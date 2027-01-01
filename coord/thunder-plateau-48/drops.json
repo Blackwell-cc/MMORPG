@@ -1,0 +1,1788 @@
+{
+  "proposal": true,
+  "classes": [
+    "Warrior",
+    "Mage",
+    "Archer",
+    "Assassin",
+    "Cleric"
+  ],
+  "slotNames": [
+    "ศีรษะ",
+    "เสื้อ",
+    "กางเกง",
+    "มือหลัก",
+    "มือรอง"
+  ],
+  "labels": [
+    "วัตถุดิบ",
+    "ของขาย",
+    "ของสะสม",
+    "สมบัติ"
+  ],
+  "sets": [
+    {
+      "key": "stormseal",
+      "name": "ผู้ผนึกอัสนี",
+      "level": 45,
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 30,
+            "mp": 22
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "break": 215,
+            "crit": 95
+          }
+        }
+      ]
+    }
+  ],
+  "gear": [
+    {
+      "id": "tp-stormseal-warrior-0",
+      "name": "หมวกเขาสายฟ้า",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 4,
+        "agi": 0,
+        "vit": 4,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 850,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "icon": [
+        0,
+        0,
+        0
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-warrior-1",
+      "name": "เกราะกรามผาแดง",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 2,
+        "agi": 2,
+        "vit": 5,
+        "int": 0,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 15
+      },
+      "sell": 1070,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "icon": [
+        0,
+        0,
+        1
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-warrior-2",
+      "name": "สนับขาสลักอัสนี",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 2,
+        "agi": 3,
+        "vit": 2,
+        "int": 0,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 890,
+      "source": "พรายไม้ผ่าซีก",
+      "icon": [
+        0,
+        0,
+        2
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-warrior-3",
+      "name": "ดาบฟ้าผ่าศิลา",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "right-hand",
+      "kind": "sword",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 10,
+        "agi": 2,
+        "vit": 1,
+        "int": 0,
+        "dex": 3,
+        "luk": 0
+      },
+      "bonus": {
+        "atk": 41
+      },
+      "sell": 1300,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "icon": [
+        0,
+        0,
+        3
+      ],
+      "net": 0.00036
+    },
+    {
+      "id": "tp-stormseal-warrior-4",
+      "name": "โล่เขี้ยวผากักฟ้า",
+      "roles": [
+        "Warrior"
+      ],
+      "slot": "left-hand",
+      "kind": "shield",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 2,
+        "agi": 0,
+        "vit": 6,
+        "int": 0,
+        "dex": 2,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 27
+      },
+      "sell": 1070,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "icon": [
+        0,
+        0,
+        4
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-mage-0",
+      "name": "หมวกเวทขดล่อฟ้า",
+      "roles": [
+        "Mage"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 5,
+        "dex": 3,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 850,
+      "source": "ขดเด้งล่อฟ้า",
+      "icon": [
+        0,
+        1,
+        0
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-mage-1",
+      "name": "เสื้อคลุมวงประจุ",
+      "roles": [
+        "Mage"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 5,
+        "int": 2,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 15
+      },
+      "sell": 1070,
+      "source": "ขดเด้งล่อฟ้า",
+      "icon": [
+        0,
+        1,
+        1
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-mage-2",
+      "name": "กางเกงเมฆคราม",
+      "roles": [
+        "Mage"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 3,
+        "vit": 2,
+        "int": 2,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 890,
+      "source": "ขดเด้งล่อฟ้า",
+      "icon": [
+        0,
+        1,
+        2
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-mage-3",
+      "name": "คทาเนตรล่อฟ้า",
+      "roles": [
+        "Mage",
+        "Cleric"
+      ],
+      "slot": "right-hand",
+      "kind": "staff",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 1,
+        "int": 12,
+        "dex": 3,
+        "luk": 0
+      },
+      "bonus": {
+        "matk": 51
+      },
+      "sell": 1300,
+      "source": "พรายไม้ผ่าซีก",
+      "icon": [
+        0,
+        1,
+        3
+      ],
+      "net": 0.00036
+    },
+    {
+      "id": "tp-stormseal-mage-4",
+      "name": "ตำราเนตรอัสนี",
+      "roles": [
+        "Mage",
+        "Cleric"
+      ],
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 3,
+        "int": 2,
+        "dex": 4,
+        "luk": 1
+      },
+      "bonus": {
+        "mp": 53,
+        "def": 7,
+        "matk": 13
+      },
+      "sell": 1070,
+      "source": "ขดเด้งล่อฟ้า",
+      "icon": [
+        0,
+        1,
+        4
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-archer-0",
+      "name": "ฮู้ดเคียวรวงทอง",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 3,
+        "vit": 0,
+        "int": 0,
+        "dex": 5,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 850,
+      "source": "เคียวรวงหมุน",
+      "icon": [
+        0,
+        2,
+        0
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-archer-1",
+      "name": "เสื้อพรานรวงวายุ",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 5,
+        "int": 0,
+        "dex": 3,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 15
+      },
+      "sell": 1070,
+      "source": "เคียวรวงหมุน",
+      "icon": [
+        0,
+        2,
+        1
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-archer-2",
+      "name": "กางเกงพรานผาแดง",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 3,
+        "vit": 2,
+        "int": 0,
+        "dex": 6,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 890,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "icon": [
+        0,
+        2,
+        2
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-archer-3",
+      "name": "ธนูเคียวแหวกพายุ",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "right-hand",
+      "kind": "bow",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 6,
+        "vit": 4,
+        "int": 0,
+        "dex": 15,
+        "luk": 0
+      },
+      "bonus": {
+        "atk": 37
+      },
+      "sell": 1300,
+      "source": "พรายไม้ผ่าซีก",
+      "icon": [
+        0,
+        2,
+        3
+      ],
+      "net": 0.00036
+    },
+    {
+      "id": "tp-stormseal-archer-4",
+      "name": "ซองลูกธนูรวงทอง",
+      "roles": [
+        "Archer"
+      ],
+      "slot": "left-hand",
+      "kind": "quiver",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 1,
+        "luk": 0
+      },
+      "bonus": {
+        "hp": 36,
+        "def": 4
+      },
+      "sell": 1070,
+      "source": "เคียวรวงหมุน",
+      "icon": [
+        0,
+        2,
+        4
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-assassin-0",
+      "name": "หน้ากากธงพราย",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 5,
+        "vit": 0,
+        "int": 0,
+        "dex": 2,
+        "luk": 2
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 850,
+      "source": "ธงพรายหางคู่",
+      "icon": [
+        0,
+        3,
+        0
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-assassin-1",
+      "name": "เสื้อเงาหางคู่",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 4,
+        "vit": 5,
+        "int": 0,
+        "dex": 1,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 15
+      },
+      "sell": 1070,
+      "source": "ธงพรายหางคู่",
+      "icon": [
+        0,
+        3,
+        1
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-assassin-2",
+      "name": "กางเกงพริบสายฟ้า",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 4,
+        "vit": 2,
+        "int": 0,
+        "dex": 4,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 890,
+      "source": "ธงพรายหางคู่",
+      "icon": [
+        0,
+        3,
+        2
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-assassin-3",
+      "name": "มีดสายฟ้าแฝด · ขวา",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "right-hand",
+      "kind": "dagger",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 8,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 0
+      },
+      "bonus": {
+        "atk": 27
+      },
+      "sell": 1300,
+      "source": "พรายไม้ผ่าซีก",
+      "icon": [
+        0,
+        3,
+        3
+      ],
+      "net": 0.00036
+    },
+    {
+      "id": "tp-stormseal-assassin-4",
+      "name": "มีดสายฟ้าแฝด · ซ้าย",
+      "roles": [
+        "Assassin"
+      ],
+      "slot": "left-hand",
+      "kind": "offDagger",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 0,
+        "int": 0,
+        "dex": 0,
+        "luk": 5
+      },
+      "bonus": {
+        "def": 17
+      },
+      "sell": 1070,
+      "source": "พรายไม้ผ่าซีก",
+      "icon": [
+        0,
+        3,
+        4
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-cleric-0",
+      "name": "หมวกพิธีทวารพายุ",
+      "roles": [
+        "Cleric"
+      ],
+      "slot": "head",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 3,
+        "int": 5,
+        "dex": 1,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 850,
+      "source": "ทวารกลืนพายุ",
+      "icon": [
+        0,
+        4,
+        0
+      ],
+      "net": 0.0003
+    },
+    {
+      "id": "tp-stormseal-cleric-1",
+      "name": "เสื้อคลุมผู้ผนึก",
+      "roles": [
+        "Cleric"
+      ],
+      "slot": "body",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 2,
+        "vit": 6,
+        "int": 2,
+        "dex": 0,
+        "luk": 1
+      },
+      "bonus": {
+        "def": 15
+      },
+      "sell": 1070,
+      "source": "ทวารกลืนพายุ",
+      "icon": [
+        0,
+        4,
+        1
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-cleric-2",
+      "name": "กางเกงผู้เฝ้าทวาร",
+      "roles": [
+        "Cleric"
+      ],
+      "slot": "legs",
+      "kind": null,
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 3,
+        "vit": 3,
+        "int": 1,
+        "dex": 4,
+        "luk": 0
+      },
+      "bonus": {
+        "def": 8
+      },
+      "sell": 890,
+      "source": "ทวารกลืนพายุ",
+      "icon": [
+        0,
+        4,
+        2
+      ],
+      "net": 0.00024
+    },
+    {
+      "id": "tp-stormseal-cleric-3",
+      "name": "คทาซุ้มผนึกพายุ",
+      "roles": [
+        "Mage",
+        "Cleric"
+      ],
+      "slot": "right-hand",
+      "kind": "staff",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 4,
+        "int": 10,
+        "dex": 2,
+        "luk": 0
+      },
+      "bonus": {
+        "matk": 47
+      },
+      "sell": 1300,
+      "source": "ทวารกลืนพายุ",
+      "icon": [
+        0,
+        4,
+        3
+      ],
+      "net": 0.00036
+    },
+    {
+      "id": "tp-stormseal-cleric-4",
+      "name": "ตำราประตูพายุ",
+      "roles": [
+        "Mage",
+        "Cleric"
+      ],
+      "slot": "left-hand",
+      "kind": "spellbook",
+      "level": 45,
+      "set": "stormseal",
+      "pool": "equipment",
+      "stats": {
+        "str": 0,
+        "agi": 0,
+        "vit": 4,
+        "int": 3,
+        "dex": 3,
+        "luk": 0
+      },
+      "bonus": {
+        "mp": 66,
+        "def": 9,
+        "matk": 9
+      },
+      "sell": 1070,
+      "source": "ทวารกลืนพายุ",
+      "icon": [
+        0,
+        4,
+        4
+      ],
+      "net": 0.0003
+    }
+  ],
+  "items": [
+    {
+      "id": "tp-storm-medallion",
+      "name": "ตราผนึกใจพายุ",
+      "pool": "mapRare",
+      "sell": 3200,
+      "net": 0.0001
+    },
+    {
+      "id": "tp-pennant-material",
+      "name": "ไหมธงฟ้าผ่า",
+      "pool": "material",
+      "basePrice": 20,
+      "sell": 46,
+      "source": "ธงพรายหางคู่",
+      "use": "ถักสายหน้ากากและชายผ้าหางคู่",
+      "net": 0.1634
+    },
+    {
+      "id": "tp-pennant-trade",
+      "name": "เศษธงปลายขาด",
+      "pool": "trade",
+      "basePrice": 17,
+      "sell": 39,
+      "source": "ธงพรายหางคู่",
+      "net": 0.060200000000000004
+    },
+    {
+      "id": "tp-pennant-collectible",
+      "name": "ลูกตุ้มยอดธง",
+      "pool": "collectible",
+      "basePrice": 46,
+      "sell": 46,
+      "source": "ธงพรายหางคู่",
+      "net": 0.03
+    },
+    {
+      "id": "tp-pennant-treasure",
+      "name": "ตราปีกธงพราย",
+      "pool": "treasure",
+      "basePrice": 265,
+      "sell": 265,
+      "source": "ธงพรายหางคู่",
+      "net": 0.003
+    },
+    {
+      "id": "tp-sheaf-material",
+      "name": "ใบเคียวหยก",
+      "pool": "material",
+      "basePrice": 20,
+      "sell": 46,
+      "source": "เคียวรวงหมุน",
+      "use": "ประกบปีกธนูและทำขอบฮู้ด",
+      "net": 0.1634
+    },
+    {
+      "id": "tp-sheaf-trade",
+      "name": "มัดรวงแห้ง",
+      "pool": "trade",
+      "basePrice": 17,
+      "sell": 39,
+      "source": "เคียวรวงหมุน",
+      "net": 0.060200000000000004
+    },
+    {
+      "id": "tp-sheaf-collectible",
+      "name": "เมล็ดวายุ",
+      "pool": "collectible",
+      "basePrice": 48,
+      "sell": 48,
+      "source": "เคียวรวงหมุน",
+      "net": 0.03
+    },
+    {
+      "id": "tp-sheaf-treasure",
+      "name": "พวงรวงกักลม",
+      "pool": "treasure",
+      "basePrice": 280,
+      "sell": 280,
+      "source": "เคียวรวงหมุน",
+      "net": 0.003
+    },
+    {
+      "id": "tp-coil-material",
+      "name": "ขดทองแดง",
+      "pool": "material",
+      "basePrice": 21,
+      "sell": 48,
+      "source": "ขดเด้งล่อฟ้า",
+      "use": "พันหัวคทาและทำห่วงแขนเสื้อเวท",
+      "net": 0.1634
+    },
+    {
+      "id": "tp-coil-trade",
+      "name": "เศษลูกถ้วยเคลือบ",
+      "pool": "trade",
+      "basePrice": 18,
+      "sell": 41,
+      "source": "ขดเด้งล่อฟ้า",
+      "net": 0.060200000000000004
+    },
+    {
+      "id": "tp-coil-collectible",
+      "name": "ขั้วล่อฟ้า",
+      "pool": "collectible",
+      "basePrice": 50,
+      "sell": 50,
+      "source": "ขดเด้งล่อฟ้า",
+      "net": 0.03
+    },
+    {
+      "id": "tp-coil-treasure",
+      "name": "เนตรขดอัสนี",
+      "pool": "treasure",
+      "basePrice": 295,
+      "sell": 295,
+      "source": "ขดเด้งล่อฟ้า",
+      "net": 0.003
+    },
+    {
+      "id": "tp-jaw-material",
+      "name": "เขี้ยวหินนิล",
+      "pool": "material",
+      "basePrice": 22,
+      "sell": 51,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "use": "ตีขอบโล่และโกร่งดาบ",
+      "net": 0.1634
+    },
+    {
+      "id": "tp-jaw-trade",
+      "name": "สะเก็ดผาแดง",
+      "pool": "trade",
+      "basePrice": 19,
+      "sell": 44,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "net": 0.060200000000000004
+    },
+    {
+      "id": "tp-jaw-collectible",
+      "name": "กลุ่มผลึกอำพัน",
+      "pool": "collectible",
+      "basePrice": 54,
+      "sell": 54,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "net": 0.03
+    },
+    {
+      "id": "tp-jaw-treasure",
+      "name": "กรามผาจันทร์ดับ",
+      "pool": "treasure",
+      "basePrice": 315,
+      "sell": 315,
+      "source": "เขี้ยวผาเสี้ยวจันทร์",
+      "net": 0.003
+    },
+    {
+      "id": "tp-wraith-material",
+      "name": "แก่นไม้ผ่าซีก",
+      "pool": "material",
+      "basePrice": 23,
+      "sell": 53,
+      "source": "พรายไม้ผ่าซีก",
+      "use": "ทำแกนธนูและด้ามมีดคู่",
+      "net": 0.1634
+    },
+    {
+      "id": "tp-wraith-trade",
+      "name": "เปลือกไม้ไหม้",
+      "pool": "trade",
+      "basePrice": 20,
+      "sell": 46,
+      "source": "พรายไม้ผ่าซีก",
+      "net": 0.060200000000000004
+    },
+    {
+      "id": "tp-wraith-collectible",
+      "name": "ใบทองรอยอัสนี",
+      "pool": "collectible",
+      "basePrice": 57,
+      "sell": 57,
+      "source": "พรายไม้ผ่าซีก",
+      "net": 0.03
+    },
+    {
+      "id": "tp-wraith-treasure",
+      "name": "ผลึกกลางราก",
+      "pool": "treasure",
+      "basePrice": 340,
+      "sell": 340,
+      "source": "พรายไม้ผ่าซีก",
+      "net": 0.003
+    },
+    {
+      "id": "tp-arch-material",
+      "name": "เล็บเงาพายุ",
+      "pool": "material",
+      "basePrice": 24,
+      "sell": 55,
+      "source": "ทวารกลืนพายุ",
+      "use": "ฝังแกนคทาและสันตำราประตูพายุ",
+      "net": 0.1634
+    },
+    {
+      "id": "tp-arch-trade",
+      "name": "เศษกระเบื้องซุ้ม",
+      "pool": "trade",
+      "basePrice": 21,
+      "sell": 48,
+      "source": "ทวารกลืนพายุ",
+      "net": 0.060200000000000004
+    },
+    {
+      "id": "tp-arch-collectible",
+      "name": "ศิลายอดซุ้ม",
+      "pool": "collectible",
+      "basePrice": 60,
+      "sell": 60,
+      "source": "ทวารกลืนพายุ",
+      "net": 0.03
+    },
+    {
+      "id": "tp-arch-treasure",
+      "name": "ทวารพายุย่อส่วน",
+      "pool": "treasure",
+      "basePrice": 365,
+      "sell": 365,
+      "source": "ทวารกลืนพายุ",
+      "net": 0.003
+    }
+  ],
+  "herbs": [
+    {
+      "id": "hw-starbloom",
+      "name": "ดอกดาวชาด",
+      "pool": "herb",
+      "sell": 5,
+      "net": 0.129
+    },
+    {
+      "id": "hw-falls-orchid",
+      "name": "กล้วยไม้ม่านธาร",
+      "pool": "herb",
+      "sell": 5,
+      "net": 0.129
+    }
+  ],
+  "recipes": [
+    {
+      "name": "ธงพรายหางคู่",
+      "key": "tp-pennant",
+      "levels": [
+        39,
+        40
+      ],
+      "rows": [
+        {
+          "itemTypeId": "tp-storm-medallion",
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "tp-pennant-material",
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.38,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "tp-pennant-trade",
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.14,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "tp-pennant-collectible",
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.03,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "tp-pennant-treasure",
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.003,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "tp-stormseal-assassin-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        },
+        {
+          "itemTypeId": "tp-stormseal-assassin-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        },
+        {
+          "itemTypeId": "tp-stormseal-assassin-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        }
+      ],
+      "gear": 0.00078,
+      "total": 0.38648000000000005,
+      "gold": 13.7296,
+      "pineGold": 14.255
+    },
+    {
+      "name": "เคียวรวงหมุน",
+      "key": "tp-sheaf",
+      "levels": [
+        40,
+        41,
+        42
+      ],
+      "rows": [
+        {
+          "itemTypeId": "tp-storm-medallion",
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "tp-sheaf-material",
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.38,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "tp-sheaf-trade",
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.14,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "tp-sheaf-collectible",
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.03,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "tp-sheaf-treasure",
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.003,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "tp-stormseal-archer-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        },
+        {
+          "itemTypeId": "tp-stormseal-archer-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        },
+        {
+          "itemTypeId": "tp-stormseal-archer-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        }
+      ],
+      "gear": 0.00084,
+      "total": 0.38654000000000005,
+      "gold": 13.942,
+      "pineGold": 14.967199999999998
+    },
+    {
+      "name": "ขดเด้งล่อฟ้า",
+      "key": "tp-coil",
+      "levels": [
+        41,
+        42,
+        43
+      ],
+      "rows": [
+        {
+          "itemTypeId": "tp-storm-medallion",
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "tp-coil-material",
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.38,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "tp-coil-trade",
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.14,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "tp-coil-collectible",
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.03,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "tp-coil-treasure",
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.003,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "tp-stormseal-mage-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        },
+        {
+          "itemTypeId": "tp-stormseal-mage-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        },
+        {
+          "itemTypeId": "tp-stormseal-mage-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        },
+        {
+          "itemTypeId": "tp-stormseal-mage-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        }
+      ],
+      "gear": 0.00108,
+      "total": 0.38678000000000007,
+      "gold": 14.707799999999999,
+      "pineGold": 14.480199999999998
+    },
+    {
+      "name": "เขี้ยวผาเสี้ยวจันทร์",
+      "key": "tp-jaw",
+      "levels": [
+        43,
+        44,
+        45
+      ],
+      "rows": [
+        {
+          "itemTypeId": "tp-storm-medallion",
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "tp-jaw-material",
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.38,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "tp-jaw-trade",
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.14,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "tp-jaw-collectible",
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.03,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "tp-jaw-treasure",
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.003,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "tp-stormseal-warrior-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        },
+        {
+          "itemTypeId": "tp-stormseal-warrior-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        },
+        {
+          "itemTypeId": "tp-stormseal-warrior-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00072,
+          "net": 0.00036
+        },
+        {
+          "itemTypeId": "tp-stormseal-warrior-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        },
+        {
+          "itemTypeId": "tp-stormseal-archer-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        }
+      ],
+      "gear": 0.0014399999999999999,
+      "total": 0.3871400000000001,
+      "gold": 16.0266,
+      "pineGold": 16.746399999999998
+    },
+    {
+      "name": "พรายไม้ผ่าซีก",
+      "key": "tp-wraith",
+      "levels": [
+        45,
+        46,
+        47
+      ],
+      "rows": [
+        {
+          "itemTypeId": "tp-storm-medallion",
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "tp-wraith-material",
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.38,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "tp-wraith-trade",
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.14,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "tp-wraith-collectible",
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.03,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "tp-wraith-treasure",
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.003,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-starbloom",
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "tp-stormseal-warrior-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        },
+        {
+          "itemTypeId": "tp-stormseal-mage-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00072,
+          "net": 0.00036
+        },
+        {
+          "itemTypeId": "tp-stormseal-archer-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00072,
+          "net": 0.00036
+        },
+        {
+          "itemTypeId": "tp-stormseal-assassin-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00072,
+          "net": 0.00036
+        },
+        {
+          "itemTypeId": "tp-stormseal-assassin-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        }
+      ],
+      "gear": 0.0016200000000000001,
+      "total": 0.3873200000000001,
+      "gold": 17.063,
+      "pineGold": 17.212199999999996
+    },
+    {
+      "name": "ทวารกลืนพายุ",
+      "key": "tp-arch",
+      "levels": [
+        46,
+        47,
+        48
+      ],
+      "rows": [
+        {
+          "itemTypeId": "tp-storm-medallion",
+          "pool": "mapRare",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0001,
+          "net": 0.0001
+        },
+        {
+          "itemTypeId": "tp-arch-material",
+          "pool": "material",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.38,
+          "net": 0.1634
+        },
+        {
+          "itemTypeId": "tp-arch-trade",
+          "pool": "trade",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.14,
+          "net": 0.060200000000000004
+        },
+        {
+          "itemTypeId": "tp-arch-collectible",
+          "pool": "collectible",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.03,
+          "net": 0.03
+        },
+        {
+          "itemTypeId": "tp-arch-treasure",
+          "pool": "treasure",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.003,
+          "net": 0.003
+        },
+        {
+          "itemTypeId": "hw-falls-orchid",
+          "pool": "herb",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.3,
+          "net": 0.129
+        },
+        {
+          "itemTypeId": "tp-stormseal-cleric-0",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        },
+        {
+          "itemTypeId": "tp-stormseal-cleric-1",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        },
+        {
+          "itemTypeId": "tp-stormseal-cleric-2",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00048,
+          "net": 0.00024
+        },
+        {
+          "itemTypeId": "tp-stormseal-cleric-3",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.00072,
+          "net": 0.00036
+        },
+        {
+          "itemTypeId": "tp-stormseal-cleric-4",
+          "pool": "equipment",
+          "selection": "exclusive",
+          "min": 1,
+          "max": 1,
+          "chance": 0.0006,
+          "net": 0.0003
+        }
+      ],
+      "gear": 0.0014399999999999999,
+      "total": 0.3871400000000001,
+      "gold": 17.251,
+      "pineGold": 17.485400000000006
+    }
+  ],
+  "quality": {
+    "grades": {
+      "common": {
+        "name": "ธรรมดา",
+        "color": "#dbe1eb",
+        "count": 0
+      },
+      "uncommon": {
+        "name": "ดี",
+        "color": "#72df94",
+        "count": 1
+      },
+      "rare": {
+        "name": "หายาก",
+        "color": "#69baff",
+        "count": 2
+      }
+    },
+    "weights": [
+      60,
+      25,
+      15
+    ],
+    "tierWeights": [
+      65,
+      30,
+      5
+    ],
+    "values": {
+      "hp": [
+        6,
+        9,
+        12
+      ],
+      "mp": [
+        5,
+        6,
+        8
+      ],
+      "damage": [
+        53,
+        83,
+        113
+      ],
+      "crit": [
+        38,
+        60,
+        83
+      ],
+      "break": [
+        90,
+        135,
+        180
+      ],
+      "guard": [
+        30,
+        45,
+        60
+      ]
+    },
+    "caps": {
+      "hp": 100,
+      "mp": 65,
+      "damage": 500,
+      "crit": 400,
+      "break": 650,
+      "guard": 300
+    }
+  }
+}
