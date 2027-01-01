@@ -1,5 +1,6 @@
 import { archerRange, ARCHER_RANGE, ARCHER_SPEED, ARCHER_SCALE, SHAFT } from "@upclass/shared/data/archer.ts";
 import { createHash } from "node:crypto";
+import { magePaths } from "@upclass/shared/data/mage-ii.ts";
 import { AIM_HEIGHT, MAGE_RANGE, MAGE_SPEED, MAGE_TIP } from "@upclass/shared/data/mage.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
@@ -32,7 +33,7 @@ export function mageTrial(options: unknown): boolean {
 
 export interface MageFlight {
   spawn: number;
-  shot?: Point & { lastAt: number; traveled: number };
+  shot?: Point & { lastAt: number; traveled: number; speed?: number };
   /** (G3.14) จุดยืนของผู้ยิงตอนปล่อยลูก: ปลายหนึ่งของแนวพื้นที่ใช้ดูว่ามีตัวขวางไหม */
   from?: Point;
 }
@@ -52,19 +53,20 @@ export const canShootAir = (p: PlayerState, now: number): boolean =>
   !p.disconnected && p.hp > 0 && p.dashUntil <= now && handsAllowCast(p, p.gear);
 
 /** (G2.17) จุดปล่อยลูกและปลายทางของการยิงลม: ตรงไปตาม angle จนสุดระยะยิง หรือจนถึงของที่บัง · สูงเท่าลูกที่ยิงใส่มอน */
-export function releaseAir(p: PlayerState, angle: number, sight: CollisionWorld, now: number): Point & { to: Point } {
+export function releaseAir(p: PlayerState, angle: number, sight: CollisionWorld, now: number, path?: keyof typeof magePaths): Point & { to: Point } {
   let length = p.archerTrial ? archerRange(p, now) : MAGE_RANGE;
   const end = () => ({ x: p.x + Math.cos(angle) * length, y: p.y + Math.sin(angle) * length });
   while (length > 60 && !lineOfSight(sight, p, end())) length -= 30;
   const to = end();
   const at = { state: to, def: {} } as MonsterBrain;
-  const from = (p.archerTrial ? releaseArrow : releaseBolt)(p, at, now);
+  const from = p.archerTrial ? releaseArrow(p, at, now) : releaseBolt(p, at, now, path);
   return { x: from.x, y: from.y, to: { x: to.x, y: to.y - 30 } };
 }
 
-export function releaseBolt(p: Point, m: MonsterBrain, at: number): NonNullable<MageFlight["shot"]> {
+export function releaseBolt(p: Point, m: MonsterBrain, at: number, path?: keyof typeof magePaths): NonNullable<MageFlight["shot"]> {
   const side = m.state.x < p.x ? -1 : 1;
-  return { x: p.x + MAGE_TIP.x * side, y: p.y + MAGE_TIP.y, lastAt: at, traveled: 0 };
+  const tip = path ? magePaths[path].tip : MAGE_TIP;
+  return { x: p.x + tip.x * side, y: p.y + tip.y, lastAt: at, traveled: 0, ...(path ? {speed:magePaths[path].speed} : {}) };
 }
 
 // Rotate the serving around the actual grip at 444 ms. Foot bob is visual only.
@@ -87,7 +89,7 @@ export function advanceBolt(shot: NonNullable<MageFlight["shot"]>, m: MonsterBra
   const d = distance(shot, aim);
   // First tick advances from the serving to the tip, including point-blank contact.
   const head = arrow && shot.traveled === 0 ? SHAFT : 0;
-  const step = Math.min(d, head + (arrow ? ARCHER_SPEED : MAGE_SPEED) * Math.max(0, now - shot.lastAt) / 1000);
+  const step = Math.min(d, head + (arrow ? ARCHER_SPEED : (shot.speed ?? MAGE_SPEED)) * Math.max(0, now - shot.lastAt) / 1000);
   const k = d > 0 ? step / d : 0;
   shot.x += (aim.x - shot.x) * k;
   shot.y += (aim.y - shot.y) * k;

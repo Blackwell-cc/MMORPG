@@ -155,6 +155,17 @@ const CUT_SWING: readonly SfxPool[] = ["swing"];
  * เสียงจริงของเหตุการณ์ (ชื่อเดียวกับ cue() ใน world.ts) · tag = รหัสเสียงมอน หรือ "coin" ตอนเก็บเงิน
  * undefined = ยังไม่มีไฟล์ ใช้เสียงสังเคราะห์เดิม
  */
+// Reuse the approved combat bank, including its mixer, spatial gain and mute control.
+function damagePool(move: string): SfxChoice | undefined {
+  if (/^(?:frostII\.(?:ice|shard|fang)|mage541\.ice)/i.test(move)) return pick("guardBreak", .68, 1.2);
+  if (/^(?:stoneII\.(?:earth|break)|mage541\.earth)/i.test(move)) return pick("land", .95, .85);
+  if (/^(?:stoneII\.|mage541\.lightning)/i.test(move)) return pick("sweepHit", .9, 1.28);
+  if (/^(?:frostII\.|mage541\.fire)/i.test(move)) return pick("skillBurst", .78, 1.14);
+  if (/^(?:archer|assassin|cleric|warrior)\./.test(move) && !/\.basic/.test(move))
+    return pick("sweepHit", .94, move.startsWith("assassin.") ? 1.18 : 1);
+  return undefined;
+}
+
 export function sfxFor(kind: string, index: number, critical: boolean, tag = ""): SfxChoice | undefined {
   const mon = Object.hasOwn(MONSTER_SOUND, tag) ? MONSTER_SOUND[tag] : undefined;
   switch (kind) {
@@ -162,6 +173,10 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
       // ทุกจังหวะคอมโบเสียงเดียวกัน ไม่สุ่มสูงต่ำ
       return pick("swing", 0.85, 1, 0);
     case "basicHit":
+      if (!critical && tag) {
+        const effect = damagePool(tag);
+        if (effect) return effect;
+      }
       return { ...(critical ? pick("crit", 1, 1, 0) : pick("hit", 1, 1, 0)), cut: CUT_SWING };
     case "critical":
       return { ...pick("crit", 1, 1, 0), cut: CUT_SWING };
@@ -169,7 +184,7 @@ export function sfxFor(kind: string, index: number, critical: boolean, tag = "")
       // ตอนดาบถึง (258ms): บูม พื้นแตกร้าว ไฟปะทุ ตรงกับคลื่นและรอยร้าวของท่า
       return pick("skillBurst", 1, 1, 0.02);
     case "sweepHit":
-      return pick("sweepHit", 1);
+      return damagePool(tag) ?? pick("sweepHit", 1);
     case "charge":
       // ตอนเริ่มท่า: ไฟก่อตัวเบา ๆ ช่วงเงื้อ แล้วลมดาบหนักดังสุดราว 235ms (ฟาด 197–258ms)
       return pick("skillCharge", 1, 1, 0);

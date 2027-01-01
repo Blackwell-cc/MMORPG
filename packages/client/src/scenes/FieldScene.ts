@@ -4081,8 +4081,8 @@ export class FieldScene extends Phaser.Scene {
       if (displaySettings.on("dodgeText")) this.hud.notice(TH.dash.dodged, "good");
     }
     if (!at) return;
-    const attackerId = this.actionActors.get(e.actionId);
-    const moveId = this.actionMoves.get(e.actionId);
+    const attackerId = e.attackerId ?? this.actionActors.get(e.actionId);
+    const moveId = e.moveId ?? this.actionMoves.get(e.actionId);
     this.world.showDamage({
       at,
       amount: e.damage,

@@ -109,6 +109,7 @@ import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 import { noviceDefenseFactor, noviceClassOf, monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
 import { attackRate, castTimeFactor, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
+import { mageAdvancement, type MagePath } from "../growth/mage-advancement.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { resetSkillPoints } from "../growth/skill-reset.ts";
 import { moveForClass, NOVICE_SKILL_BOOK, noviceSkillDamage } from "@upclass/shared/data/novice-skills.ts";
@@ -158,7 +159,7 @@ import { handsAllowCast } from "@upclass/shared/data/equipment.ts";
 import { countPulse, startPulse, type PulseSeries, type PulseShot } from "./archer-pulse.ts";
 import { aimMark, contactMark, missMark, resetMark, type MarkAttempt, type MarkFocus } from "./archer-mark.ts";
 import { PULSE, PULSE_MOVES, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RESTORE, dewInterval, THORNS, ARCHER_THORNS, THORN_BLOOM, thornPercent, SEED, ARCHER_SEED, SEED_POD, seedPercent, BURST, burstDurationMs, FIRE_BURST, burstPercent, EMBER, emberPercent, RAIN, ARCHER_RAIN, FIRE_RAIN, rainDamage, BRAND, ARCHER_BRAND, FIRE_BRAND, brandDamage, ARCHER_TEMPEST, TEMPEST, STORM, tempestDamage, WING, WING_TIME, wingFactor, archerRangeFactor, ARCHER_BASIC, ARCHER_PIERCE, PIERCE, PIERCE_PATH, pierceDamage, ARCHER_SKILL_BOOK, ARCHER_VOLLEY, VOLLEY, VOLLEY_ECHO, volleyDamage, rangedTrial } from "@upclass/shared/data/archer.ts";
-import { AIM_HEIGHT, MAGE_BASIC } from "@upclass/shared/data/mage.ts";
+import { AIM_HEIGHT, mageBasicFor } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { mageBonus, isEarthCast, ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, CHAIN_LIMIT, CHAIN_INTERVAL, THUNDER_SPEAR, FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
@@ -215,6 +216,7 @@ interface KnifeStatus { spawn:number; until:number; rank:number }
 import { pathSkill, archerIIPlayable } from "@upclass/shared/data/archer-ii.ts";
 import * as Path from "./archer-ii.mjs";
 export interface PlayerRuntime {
+  magePath?: MagePath;
   venom?: Map<string, KnifeStatus>;
   shadows?: Map<string, KnifeStatus>;
   breathAt?: number;
@@ -390,6 +392,14 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   get collision(): CollisionWorld {
     return this.cfg.collision;
   }
+  private sendMagePaths(client: Client, rt: PlayerRuntime) {
+    if (!mageAdvancement) return;
+    for (const other of this.runtimes.values()) {
+      if (other !== rt && other.magePath) client.send("mageAdvance", {actor:other.sessionId,path:other.magePath});
+    }
+    if (rt.magePath) this.broadcast("mageAdvance", {actor:rt.sessionId,path:rt.magePath});
+    else client.send("mageAdvance", {actor:rt.sessionId,path:null});
+  }
   protected readonly runtimes = new Map<string, PlayerRuntime>();
   private readonly pinchedUntil=new WeakMap<PlayerRuntime,number>();
   private pinched(rt:PlayerRuntime){return this.now<(this.pinchedUntil.get(rt)??0);}
@@ -423,6 +433,23 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   // (G9.77) ข้อความเล่นเกมจบช่วงกันโดนตอนมาถึง + ตัวรับ C2S.arrived (./arrival-guard.ts)
   override messages = guardArrivalMessages({
+    mageAdvance: (client: Client, choice: unknown) => {
+      const store = mageAdvancement, rt = this.runtimes.get(client.sessionId);
+      if (!store || !rt || !rt.state.mageTrial || rt.state.clericTrial) return;
+      const now = this.readClock(), p = rt.state;
+      if (p.hp <= 0 || p.disconnected || this.exits.isFrozen(rt.playerId, now) || this.arrival.loading(rt, now) ||
+          this.duels.get(rt) || this.pinched(rt) || rt.actionEndsAt > now || p.dashUntil > now) {
+        client.send("mageAdvance", {error:"รอให้ตัวละครพร้อมก่อนเปลี่ยนสาย"}); return;
+      }
+      try {
+        const result = store.choose(rt.playerId, choice);
+        if ("error" in result) { client.send("mageAdvance", result); return; }
+        rt.magePath = result.path;
+        this.broadcast("mageAdvance", {actor:rt.sessionId, path:rt.magePath});
+      } catch {
+        client.send("mageAdvance", {error:"บันทึกไม่ได้ กรุณาลองอีกครั้ง"});
+      }
+    },
     archerPath:(client:Client,choice:unknown)=>{
       if (!archerIIPlayable) return;
       const rt=this.runtimes.get(client.sessionId);
@@ -678,6 +705,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       rt = this.createRuntime(client.sessionId, progress);
       this.placeByTicket(rt.state, progress.transferTicket);
     }
+    if (mageAdvancement && rt.state.mageTrial && !rt.state.clericTrial) {
+      const path = mageAdvancement.path(rt.playerId);
+      if (path) rt.magePath = path;
+    }
     this.runtimes.set(rt.sessionId, rt);
     rt.state.guild = guildNameOf(rt.playerId); // (G11.85) ก่อนสถานะแรก
     this.state.players.set(rt.sessionId, rt.state);
@@ -692,6 +723,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if(!existing && this.mini && (!this.mini.owner || this.mini.owner===this.roomId) && this.mini.data.next<=this.now){
       client.send(S2C.oakNotice,"อัศวินใบบัว Lv.10 อยู่ซ้ายบนของประตูหมู่บ้าน คลิกที่ตัวบอสเมื่อต้องการสู้");
     }
+    this.sendMagePaths(client, rt);
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
@@ -742,6 +774,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (G18.73) Client ใหม่ของการต่อใหม่ไม่มีมุมมองติดมา: ใส่ตัวเองกลับ (ได้ในสถานะแรกหรือ patch ถัดไป)
     this.own.show(client, rt.state);
+    this.sendMagePaths(client, rt);
     sendGrowth(client, rt.growth, rt.state.level);
     const boosts = getServices().boosts;
     if (boosts) client.send("boostState", boosts.join(rt.playerId, client.sessionId));
@@ -1641,7 +1674,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       }
       if (air) {
         // (G2.17) ยิงลม: ท่าและจังหวะเท่ายิงปกติ (ตีไวเท่ากัน ยิงถี่ขึ้นไม่ได้) · ปล่อยลูกแล้วบินไปทางเมาส์จนสุดระยะ ไม่ตัดสินโดนใคร
-        const move = p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : MAGE_BASIC;
+        const move = p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : mageBasicFor(rt.magePath);
         p.facing = aimAngle;
         rt.actionEndsAt = startAt + move.durationMs / speed;
         event.moveId = move.moveId;
@@ -1668,7 +1701,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         Path.launch(this,rt,{move,beat:ARCHER_BASIC.beats[0],actionId,cast,angle:p.facing},m,shot);
         return;
       }
-      const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : MAGE_BASIC);
+      const move = experimental?.move ?? (thorns ? ARCHER_THORNS : seed ? ARCHER_SEED : rain ? ARCHER_RAIN : brand ? ARCHER_BRAND : tempest ? ARCHER_TEMPEST : pierce ? ARCHER_PIERCE : volley ? ARCHER_VOLLEY : p.archerTrial ? ARCHER_BASIC : rt.growth.clericTrial ? CLERIC_BASIC : mageBasicFor(rt.magePath));
       const factor=experimental ? castTimeFactor(speedStats) : 1;
       const haste=experimental ? factor*(1-this.mageBoost(rt,"haste")/100) : 1;
       const rate=!experimental && speedsUp(msg.kind, move) ? speed : 1;
@@ -2171,7 +2204,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (h.air) {
       if (p.disconnected || this.exits.isFrozen(rt.playerId, this.now)) return;
       if (!h.air.flight) {
-        const shot = releaseAir(p, h.angle, this.cfg.sight, this.now);
+        const shot = releaseAir(p, h.angle, this.cfg.sight, this.now, rt.magePath);
         this.sendBolt(rt, { actionId: h.actionId, actorId: rt.sessionId, targetId: "", x: shot.x, y: shot.y, launchedAt: h.at, air: shot.to,
           ...(p.archerTrial ? { projectile: "arrow" as const } : {}) } satisfies import("@upclass/shared").MageBoltEvent);
         h.air.flight = launchAir(p, shot, shot.to, p.archerTrial, h.at);
@@ -2214,7 +2247,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if (!h.mage.shot) {
         if (!canCast(p, m, this.cfg.sight, this.now)) return;
         p.facing = angleTo(p, m.state);
-        const shot = h.mage.shot = (p.archerTrial ? releaseArrow : releaseBolt)(p, m, h.at);
+        const shot = h.mage.shot = p.archerTrial ? releaseArrow(p, m, h.at) : releaseBolt(p, m, h.at, rt.magePath);
         if (rt.growth.clericTrial) Object.assign(shot,clericTip(p,m.state,m.def.codexKey,!!p.gear.get("right-hand")));
         h.mage.from = { x: p.x, y: p.y };
         this.sendBolt(rt, {
@@ -2538,7 +2571,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const s = m.state;
     // (G6.91) มอนที่เลิกไล่ไม่รับดาเมจเฉพาะจากคนที่ยืนอีกฝั่งลำธาร
     const immune = m.shieldedFrom(rt.state);
-    const hit: HitEvent = { actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
+    const hit: HitEvent = { attackerId: rt.sessionId, moveId: h.move.moveId, actionId: h.actionId, hitIndex: h.hitIndex, targetId: m.id, targetKind: "monster", damage: 0, critical: roll.critical, hpAfter: 0, killed: false };
     if (h.mage541?.pillar?.center) hit.pillarCenter = h.mage541.pillar.center;
     const spell=h.mage541;
     if (spell && isEarthCast(h.move.moveId)) hit.magePath={from:spell.origin,to:spell.focus};

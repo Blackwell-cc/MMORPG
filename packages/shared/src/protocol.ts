@@ -592,6 +592,9 @@ export interface ActionEvent {
 
 /** ผลการโดน 1 ครั้งต่อจังหวะต่อเป้าหมาย ฝั่งภาพแสดงเลขดาเมจตามข้อความนี้ครั้งเดียว */
 export interface HitEvent {
+  /** Player-origin hits can arrive without an ActionEvent (DoT, chained and reactive effects). */
+  attackerId?: string;
+  moveId?: string;
   knife?: { poison?: boolean; mark?: boolean; consume?: boolean; breakAt?: {x:number;y:number}; mp?: number };
   /** Status that the server actually applied to this monster. */
   /** Fixed world position of a Flame Pillar, shared by all victims and pulses. */
