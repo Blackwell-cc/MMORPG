@@ -46,7 +46,8 @@ for (const [i, center] of lineupCenters.entries()) {
   assert.ok(!isBlocked(collision, lineup.xy[0] - 900 + center, lineup.xy[1] + 13, radius), `lineup point ${i} blocked`);
 }
 const files = Object.fromEntries([...new Set([...shots, lineup].flatMap(p => p.commands.map(c => c.s.file)))].map(file => [file, data(path.join(mapRoot, file))]));
-const pack = { shots, lineup, files, viewWidth, viewHeight, sheet: data(path.join(__dirname, 'cloudwing-monsters-v2.png')), face: data(path.join(artRoot, 'v62/warrior/idle.png')), parts: data(path.join(artRoot, 'v99g/rig.png')) };
+const motionAssets = process.argv.includes('--motion-assets');
+const pack = { shots, lineup, files, viewWidth, viewHeight, motionAssets, sheet: data(path.join(__dirname, 'cloudwing-monsters-v2.png')), face: data(path.join(artRoot, 'v62/warrior/idle.png')), parts: data(path.join(artRoot, 'v99g/rig.png')) };
 const bundle = buildSync({ entryPoints: [path.join(__dirname, 'render-scale.mjs')], bundle: true, write: false, format: 'iife' }).outputFiles[0].text;
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -62,6 +63,14 @@ const bundle = buildSync({ entryPoints: [path.join(__dirname, 'render-scale.mjs'
     assert.equal(outputs.failure, undefined);
     assert.equal(errors.length, 0, errors.join('\n'));
     assert.equal(outputs.checks.monsters.length, 6);
+    if (motionAssets) {
+      const assets = await page.evaluate(() => window.motionAssets);
+      const dest = path.join(__dirname, 'motion', 'assets'); fs.mkdirSync(dest, { recursive: true });
+      for (const [name, image] of Object.entries(assets)) fs.writeFileSync(path.join(dest, name), Buffer.from(image.split(',')[1], 'base64'));
+      assert.equal(Object.keys(assets).length, 13);
+      console.log('Exported 6 neutral sprites, 6 clean map backgrounds and Warrior.');
+      return;
+    }
     outputs.checks.clearPreviewPoints = 19;
     outputs.checks.previewBodyRadius = 'Warrior 30; monster 32 × visual ratio for clearance check only';
     assert.ok(outputs.checks.heroHeight >= 110 && outputs.checks.heroHeight <= 140);

@@ -83,6 +83,14 @@ async function run(){
   const sample=canvas(240,220),g=sample.getContext('2d');g.translate(120,200);g.scale(scale,scale);dress(g,{face,parts},evaluate('idle',0),0);
   const bounds=alphaBounds(sample), hero=canvas(bounds.width,bounds.height);hero.getContext('2d').drawImage(sample,-bounds.left,-bounds.top);
   const mobs=shots.map(s=>extract(sheet,s));
+  if (window.pack.motionAssets) {
+    window.motionAssets = { 'warrior.png': hero.toDataURL('image/png') };
+    shots.forEach((shot,i)=>{
+      const bg=canvas(viewWidth,viewHeight); map(bg.getContext('2d'),shot.commands,images,shot.xy[0],shot.xy[1]-78,viewWidth,viewHeight);
+      window.motionAssets[`mob-${i+1}.png`]=mobs[i].image.toDataURL('image/png');
+      window.motionAssets[`field-${i+1}.jpg`]=bg.toDataURL('image/jpeg',.94);
+    });
+  }
   const stage=canvas(viewWidth*3, (viewHeight+52)*2+48),c=stage.getContext('2d');
   c.fillStyle='#131b19';c.fillRect(0,0,stage.width,stage.height);label(c,'สันเขาวิหคเมฆา · เทียบขนาดมอนสเตอร์กับ Warrior V99g',stage.width/2,24,25);
   const measurements=[];
