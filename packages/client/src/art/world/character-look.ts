@@ -1,6 +1,6 @@
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
 import type { Cover, Hat } from "./headwear.ts";
-import { TRAINING_CAP } from "../../logic/warrior-look.ts";
+import { antlersOn, TRAINING_CAP } from "../../logic/warrior-look.ts";
 
 type Context = CanvasRenderingContext2D;
 export interface CharacterHead {
@@ -12,6 +12,14 @@ export interface CharacterHead {
   hatSheet?(): boolean;
   back(c: Context): void;
   front(c: Context): void;
+}
+
+/** (G7.222) ภาพตัวละคร 388×524 ของทุกอาชีพ: ใส่เขากวางแล้ววาดเล็กลงนิดเดียวรอบเท้า ปลายเขาจึงไม่โดนขอบบนตัด */
+export function roomForAntlers(c: Context, bits: number): void {
+  if (!antlersOn(bits)) return;
+  const k = 0.91;
+  c.translate(194 * (1 - k), 498 * (1 - k));
+  c.scale(k, k);
 }
 
 // Resolve the local or remote head slot at draw time. A cached face can

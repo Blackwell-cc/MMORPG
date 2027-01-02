@@ -160,6 +160,8 @@ export const TH = {
   perf: (players: number, fps: number, pingMs: number, played?: number) =>
     played === undefined
       ? `ผู้เล่นออนไลน์ ${players} · เฟรมเรต ${Math.round(fps)} · หน่วง ${Math.round(pingMs)} ms`
+      : players < 10 && played > players // (G15.97 เจ้าของสั่ง 3 ม.ค. 2027) ช่วงคนน้อยให้เห็นยอดจริงของทั้งวันแทนเลขเล็ก
+      ? `เล่นใน 24 ชม. ${played} คน · เฟรมเรต ${Math.round(fps)} · หน่วง ${Math.round(pingMs)} ms`
       : `ผู้เล่นออนไลน์ ${players} · เล่นใน 24 ชม. ${played} · เฟรมเรต ${Math.round(fps)} · หน่วง ${Math.round(pingMs)} ms`,
   /** pct = มอนเลเวลต่ำกว่าเรามาก ได้ EXP ไม่เต็ม (G4.27) */
   expGained: (n: number, pct?: number) => pct ? `+${n} EXP (มอนเลเวลต่ำ ได้ ${pct}%)` : `+${n} EXP`,

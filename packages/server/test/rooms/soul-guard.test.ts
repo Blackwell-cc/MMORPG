@@ -4,13 +4,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { S2C } from "@upclass/shared";
 import { FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
+import { roomForMap } from "@upclass/shared/data/world.ts";
 import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { bossArena, buildFor } from "./auto-player.ts";
 import { cast, order } from "../../src/rooms/soul/index.mjs";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const def = FIELD_BOSSES.find((b) => b.type.typeId === "crystal-geode")!;
+// แมพของเครื่องเกมจริงเปิดด้วยสวิตช์ · ไม่มีสวิตช์ = ใช้แมพที่เปิดอยู่เสมอ
+const openDefs = FIELD_BOSSES.filter((b) => b.open && roomForMap(b.mapId));
+const def = openDefs.find((b) => b.type.typeId === "crystal-geode") ?? openDefs[0]!;
 
 /** ห้องที่มีมอนตัวเดียวของแต่ละชนิดสู้อยู่ ตัวอื่นยืนนิ่งไกล ๆ */
 async function arena(run: (x: { room: any; p: any; o: any; kinds: any[]; one: (m: any) => void; step: (ms: number, each?: () => void) => void; struck: string[] }) => void | Promise<void>) {

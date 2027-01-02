@@ -193,12 +193,19 @@ export function drawBinder(c,r,x,y,size,face,state={}){
  }
 }
 const outfits=new WeakMap()
-export function select(gear){
+// (G7.219) `own` brings the player's own head and the layers of shared gear. Only the
+// Soul Binder hood covers the hair; an empty head slot shows the bare head.
+export function select(gear,own){
  if(!outfits.has(gear)){
   sync(Object.entries(gear).map(([slot,itemTypeId])=>({slot,itemTypeId})))
   outfits.set(gear,{picture,wear})
  }
  ;({picture,wear}=outfits.get(gear))
+ if(!own)return
+ const set=byId.get(gear.head)
+ const head=set==='requiem'?'base':set??'own'
+ wear={...wear,head}
+ picture={...picture,own,wear:{...picture.wear,head}}
 }
 export function prepareArt(images,draw){img=images;actor=draw;extract()}
 export const icon=id=>icons.get(id)
