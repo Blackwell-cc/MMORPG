@@ -17,11 +17,14 @@
 //   --sync normal    SQLite ไม่รอดิสก์ทุก COMMIT (เทียบกับ full ที่เป็นค่าตั้งต้น)
 //   --commit-timing  วัดเวลา COMMIT ต่อรายการ (G18.24 เหมือน UPCLASS_COMMIT_TIMING=1) /health มี commits และแต่ละช่วง 5 วินาทีมี commits ของช่วงนั้น
 //                    เพิ่มราว 77 µs ต่อ COMMIT: รอบที่ไม่ได้วัด COMMIT ไม่ต้องเปิด
+// (G18.171 แชมป์ ทีม E 2 ม.ค. 2027) เปิดจาก cpu-rounds.mts (fork): ข้อความ {cmd:"cpu-start"} เริ่มเก็บ CPU profile
+//   {cmd:"cpu-stop",file} หยุดแล้วเขียนไฟล์ · เก็บเฉพาะช่วงวัด ไม่ปนช่วงเปิดเซิร์ฟเวอร์และช่วงบอทเข้า
 import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import v8 from "node:v8";
 import vm from "node:vm";
+import { Session } from "node:inspector";
 import { DatabaseSync } from "node:sqlite";
 import type { WorldStore } from "@upclass/shared";
 import { MAX_LEVEL } from "@upclass/shared/data/progression.ts";
@@ -32,6 +35,8 @@ import { configureFieldRoom } from "../../packages/server/src/rooms/config.ts";
 import { compactState } from "../../packages/server/src/rooms/state.ts";
 import { betaServerSetup } from "../../packages/server/src/beta/setup.ts";
 import { serverStats } from "../../packages/server/src/beta/instrument.ts";
+import { applyServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
+import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { startPickupSweeper, type PickupPruner } from "../../packages/server/src/persistence/pickup-sweeper.ts";
 import { CommitTiming, activeCommitTiming } from "../../packages/server/src/persistence/commit-timing.ts";
@@ -112,6 +117,11 @@ const roomCfg = {
 };
 if (Object.keys(roomCfg).length) configureFieldRoom(roomCfg);
 
+// (G18.171) --live-rules = สวิตช์ของเกมและผัง Novice แบบเกมออนไลน์ (ผลอุปกรณ์ ค่าพลัง สกิลของอาชีพ) · ไม่ใส่ = แบบเดิมของเครื่องมือนี้
+if (args.includes("--live-rules")) {
+  applyServerSwitches(serverSwitchesFromEnv());
+  setNoviceMode(true);
+}
 const cfg = readBetaConfig({
   UPCLASS_ENV: "production",
   UPCLASS_PORT: String(port),
@@ -223,5 +233,25 @@ if (heapLog) {
     const line = { sec: Math.round((Date.now() - t0) / 1000), rooms: st.rooms, players: st.players, heapMB: mb(m.heapUsed), rssMB: mb(m.rss), externalMB: mb(m.external), arrayBuffersMB: mb(m.arrayBuffers), gcMs };
     fs.appendFileSync(heapLog, `${JSON.stringify(line)}\n`);
   }, every * 1000).unref();
+}
+if (process.send) {
+  let session: Session | undefined;
+  process.on("message", (m: { cmd?: string; file?: string }) => {
+    if (m?.cmd === "cpu-start" && !session) {
+      session = new Session();
+      session.connect();
+      session.post("Profiler.enable");
+      session.post("Profiler.setSamplingInterval", { interval: 500 });
+      session.post("Profiler.start", () => process.send!({ ev: "cpu-started" }));
+    } else if (m?.cmd === "cpu-stop" && session && m.file) {
+      const file = m.file;
+      session.post("Profiler.stop", (err, r) => {
+        if (!err) fs.writeFileSync(file, JSON.stringify(r.profile));
+        session!.disconnect();
+        session = undefined;
+        process.send!({ ev: "cpu-stopped", ok: !err });
+      });
+    }
+  });
 }
 console.log(JSON.stringify({ ev: "load-server", port, saveFile, townPrefix, sync, pickupSweepMs: sweepMs ? Number(sweepMs) : 600000, commitTiming: activeCommitTiming() !== undefined, meadowCrowd: crowd, area: area || (process.env.UPCLASS_AREA_EVENTS === "1" ? "on (env)" : "off"), near: near || (process.env.UPCLASS_NEAR_MONSTERS === "1" ? "on (env)" : "off"), fieldMap: fieldMap || "default", farmCrowd, botLevel: botLevel || "1", maps: Object.keys(MAP_ROOMS).length, compact: compactState ? "on (env)" : "off" }));
