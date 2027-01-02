@@ -1,0 +1,113 @@
+{
+  "bindings": [
+    {
+      "slot": "head",
+      "alias": "tp-stormseal-assassin-0"
+    },
+    {
+      "slot": "body",
+      "alias": "tp-stormseal-assassin-1"
+    },
+    {
+      "slot": "legs",
+      "alias": "tp-stormseal-assassin-2"
+    },
+    {
+      "slot": "right-hand",
+      "alias": "tp-stormseal-assassin-3"
+    },
+    {
+      "slot": "left-hand",
+      "alias": "tp-stormseal-assassin-4"
+    }
+  ],
+  "probes": [
+    {
+      "floor": [
+        495,
+        495
+      ],
+      "actor": "Shadow Fang   /   ชาย",
+      "chin": 283,
+      "mixedChin": 283,
+      "otherCollar": 0,
+      "eyes": 0,
+      "hatPixels": 2624,
+      "bare": [],
+      "full": []
+    },
+    {
+      "floor": [
+        495,
+        495
+      ],
+      "actor": "Shadow Fang   /   หญิง",
+      "chin": 283,
+      "mixedChin": 283,
+      "otherCollar": 0,
+      "eyes": 0,
+      "hatPixels": 2622,
+      "bare": [],
+      "full": []
+    },
+    {
+      "floor": [
+        495,
+        495
+      ],
+      "actor": "Shadow Fang   /   ชาย  07",
+      "chin": 283,
+      "mixedChin": 283,
+      "otherCollar": 0,
+      "eyes": 0,
+      "hatPixels": 2623,
+      "bare": [],
+      "full": []
+    },
+    {
+      "floor": [
+        495,
+        495
+      ],
+      "actor": "Shadow Fang   /   หญิง  03",
+      "chin": 283,
+      "mixedChin": 283,
+      "otherCollar": 0,
+      "eyes": 0,
+      "hatPixels": 2621,
+      "bare": [],
+      "full": []
+    }
+  ],
+  "groups": [
+    {
+      "job": "assassin",
+      "style": "M01:3:0",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "assassin",
+      "style": "F01:3:0",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "assassin",
+      "style": "M07:2:2",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    },
+    {
+      "job": "assassin",
+      "style": "F03:1:1",
+      "count": 39,
+      "codes": 39,
+      "unique": 39
+    }
+  ],
+  "errors": []
+}
