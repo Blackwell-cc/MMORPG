@@ -421,7 +421,8 @@ export class ArtHud implements HudView {
     this.battlePassSend=send;
     this.battlePass??=new BattlePassWindow(this.host,action=>this.battlePassSend?.(action)??false);
     this.battlePass.update(state);
-    const hit=this.shortcuts.el.querySelector<HTMLElement>("[data-battle-pass]");if(hit?.dataset.locked){delete hit.dataset.locked;this.staticDirty=true;}
+    const hit=this.shortcuts.el.querySelector<HTMLElement>("[data-battle-pass]");if(hit?.dataset.locked){delete hit.dataset.locked;hit.setAttribute("aria-label","Battle Pass");this.staticDirty=true;}
+    this.touchBar?.setBattlePassAvailable(true);
   }
   private readonly patchNotes: PatchNoteWindow;
   private mailbox?: MailboxWindow;
@@ -1803,6 +1804,7 @@ export class ArtHud implements HudView {
     bar.setGuildRequests(this.guildRequests);
     if (this.mailbox) bar.setMailPending(this.mailPending);
     bar.setMarketAvailable(!!this.market);
+    bar.setBattlePassAvailable(!!this.battlePass);
     this.refreshNotices();
     // เมนูอยู่เหนือฉากมืดของเมนู · บัฟออกจากแถบลัดที่ซ่อน
     this.root.append(this.menu.el);
@@ -2050,7 +2052,8 @@ export class ArtHud implements HudView {
         else if (i === DISCORD_SHORTCUT && this.images.discord) c.drawImage(this.images.discord, x - 22, sc.box.top + (sc.box.h - 44) / 2, 44, 44);
         else if (i === SHORTCUT_ICONS.length && this.images.patchNote) c.drawImage(this.images.patchNote, x - 21, sc.box.top + 4, 42, 42);
         else P.icon(ICON.huntBook, x, sc.box.top + 25, 37);
-        P.txt(name, x, sc.labelY, i === SHORTCUT_ICONS.length ? 11 : i === 1 ? 11 : i === DISCORD_SHORTCUT ? 13 : 15, WHITE, "center", 4);
+        const pass = i === 1 && !!this.battlePass;
+        P.txt(pass ? "Battle Pass" : name, x, sc.labelY, i === SHORTCUT_ICONS.length || pass ? 11 : i === DISCORD_SHORTCUT ? 13 : 15, WHITE, "center", 4);
       });
       // (G15.16) กุญแจ V95 เฉพาะปุ่มที่ยังไม่เปิด (อ่านจากปุ่มจริง data-locked) · วาดบน canvas จึงไม่บังการกด
       this.shortcuts.el.querySelectorAll<HTMLElement>(".ahud-hit").forEach((b, i) => {

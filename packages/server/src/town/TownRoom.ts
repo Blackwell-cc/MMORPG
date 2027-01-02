@@ -117,7 +117,7 @@ import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachBagRoom, type BagRoomHooks } from "../bag/bag-room.ts";
-import { attachBattlePassRoom } from "../rooms/battle-pass-room.ts";
+import { attachBattlePassRoom, sendBattlePass } from "../rooms/battle-pass-room.ts";
 import { attachMarketRoom } from "../market/market-gate.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
 import { attachMessageLimit } from "../rooms/message-limit.ts";
@@ -431,7 +431,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const mailbox = getServices().mailbox;
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
-    if (getServices().battlePass) client.send("battlePassState",getServices().battlePass!.state(rt.playerId));
+    sendBattlePass(client,rt.playerId);
     await this.sendInventory(client, rt.playerId);
     await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
@@ -506,7 +506,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     const mailbox = getServices().mailbox;
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
-    if (getServices().battlePass) client.send("battlePassState",getServices().battlePass!.state(rt.playerId));
+    sendBattlePass(client,rt.playerId);
     await this.sendInventory(client, rt.playerId);
     await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);

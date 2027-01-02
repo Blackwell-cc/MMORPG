@@ -194,7 +194,8 @@ import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachBagRoom, type BagRoomHooks } from "../bag/bag-room.ts";
-import { attachBattlePassRoom } from "../rooms/battle-pass-room.ts";
+import { speciesOf } from "../guild/guild-offers.ts";
+import { attachBattlePassRoom, sendBattlePass } from "../rooms/battle-pass-room.ts";
 import { attachMarketRoom } from "../market/market-gate.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
 import { attachMessageLimit } from "./message-limit.ts";
@@ -744,7 +745,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const mailbox = getServices().mailbox;
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
-    if (getServices().battlePass) client.send("battlePassState",getServices().battlePass!.state(rt.playerId));
+    sendBattlePass(client,rt.playerId);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -795,7 +796,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const mailbox = getServices().mailbox;
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
-    if (getServices().battlePass) client.send("battlePassState",getServices().battlePass!.state(rt.playerId));
+    sendBattlePass(client,rt.playerId);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -3035,7 +3036,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
-      this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level,{species:m.def.typeId,monsterLevel:level,eventId:rewardId.slice(0,-pid.length)});
+      this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level,{species:speciesOf(m.def.typeId),monsterLevel:level,eventId:rewardId.slice(0,-pid.length)});
       const won=m.calendar.geode?rollMiniLoot(GEODE_LOOT,this.rng,dropPct,GEODE_HANDS.length):m.calendar.cobra?rollMiniLoot(COBRA_LOOT,this.rng,dropPct,COBRA_HANDS.length):m.calendar.marshal?rollMiniLoot(MARSHAL_LOOT,this.rng,dropPct,MARSHAL_HANDS.length):m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
@@ -3121,7 +3122,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const rewardId = killRewardId(this.roomId, m.id, life, row.playerId);
       // (G4.27 G4.43 G4.44) อัตราล่าตามเลเวลและเลเวลห่างจากมอน คิดแยกรายคนในปาร์ตี้ · ได้ 0 ก็ยังนับเควสด้านล่าง
       const gap = (exp: number) => expAfterLevelGap(exp, rt.state.level, monsterLevel);
-      this.grantKillExp(rt, m.id, rewardId, gap(row.exp), gap(job), monsterLevel, row.byDamage ? {species:m.def.typeId,monsterLevel,eventId:killRewardId(this.roomId,m.id,life,"battle-pass")} : undefined);
+      this.grantKillExp(rt, m.id, rewardId, gap(row.exp), gap(job), monsterLevel, row.byDamage ? {species:speciesOf(m.def.typeId),monsterLevel,eventId:killRewardId(this.roomId,m.id,life,"battle-pass")} : undefined);
       // (G11.3) คืนมานาจากการล่าเฉพาะคนที่ตีเอง · ส่วนแบ่งปาร์ตี้ได้ EXP อย่างเดียว (ไม่มีปาร์ตี้ = ทุกแถวตีเอง)
       if (!row.byDamage) continue;
       this.refundHuntMp(rt, row.playerId === killerId ? cast : undefined);

@@ -175,7 +175,7 @@ export const TH = {
     jobLv: "Job Lv.",
     baseExp: "Base EXP",
     jobExp: "Job EXP",
-    shortcuts: ["รางวัล", "Battle Pass", "อันดับ", "สมุดล่า", "ตลาด", "จดหมาย", "บันทึกอัปเดต", "Discord"] as const,
+    shortcuts: ["รางวัล", "กิจกรรม", "อันดับ", "สมุดล่า", "ตลาด", "จดหมาย", "บันทึกอัปเดต", "Discord"] as const,
     menu: ["กระเป๋า", "สกิล", "ภารกิจ", "แผนที่", "ปาร์ตี้", "กิลด์", "คลัง", "ตั้งค่า", "เพื่อน"] as const,
     chat: "แชท",
     chatInput: "แชทยังไม่เปิด",

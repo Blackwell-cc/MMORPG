@@ -72,6 +72,7 @@ export class TouchHudBar {
   private readonly waiting = { guild: 0, friends: 0, mail: 0, market: 0, news: 0, skills: 0 };
   private readonly mailBtn: HTMLButtonElement;
   private readonly marketBtn: HTMLButtonElement;
+  private readonly passBtn: HTMLButtonElement;
   private readonly patchBtn: HTMLButtonElement;
   private readonly miniBtn: HTMLButtonElement;
   private readonly fold = { quests: false, mini: false };
@@ -139,8 +140,9 @@ export class TouchHudBar {
     patchIcon.alt = "";
     patchIcon.className = "pn-menu-icon";
     patch.prepend(patchIcon);
-    const battlePass = extra("Battle Pass", () => { this.setOpen(false); deps.battlePass?.(); });
+    const battlePass = this.passBtn = extra("Battle Pass", () => { this.setOpen(false); deps.battlePass?.(); });
     battlePass.dataset.battlePass="true";
+    battlePass.hidden = true;
     battlePass.prepend(icon(ICON.calendar,battlePass));
     const discord = extra("Discord", () => { this.setOpen(false); deps.discord?.(); });
     discord.dataset.discord = "true";
@@ -202,6 +204,8 @@ export class TouchHudBar {
     this.mailBtn.hidden = !this.deps.mailbox;
     this.wait("mail", count, this.mailBtn, "จดหมาย");
   }
+  /** (G15.85) Shown only while the server has a season to show. */
+  setBattlePassAvailable(available: boolean): void { this.passBtn.hidden = !available; }
   setMarketAvailable(available: boolean): void { this.marketBtn.hidden = !available; }
   setMarketSold(count: number): void { this.wait("market", count, this.marketBtn, "ตลาดโลก"); }
   setNews(count: number): void { this.wait("news", count, this.patchBtn, "บันทึกอัปเดต"); }
