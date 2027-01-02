@@ -18,6 +18,7 @@ const {fieldDrops}=await import('@upclass/shared/rules/assassin-drops.ts');
 const {dropOdds}=await import('@upclass/shared/rules/combat.ts');
 const {allowsEquipment,activeEquipment,equipmentOf}=await import('@upclass/shared/data/equipment.ts');
 const {rollForestQuality,rollDropQuality}=await import('@upclass/shared/data/meadow-quality.ts');
+const {forgeStat,forgeBonusOf}=await import('@upclass/shared/data/forge.ts');
 const {cloudwingLanding,cloudwingFrontFactor,cloudwingPushFactor}=await import('@upclass/shared/rules/cloudwing.ts');
 const {createDurableServices}=await import('../../src/persistence/index.ts');
 const {createServer}=await import('../../src/app.ts');
@@ -62,6 +63,7 @@ test('N-02 exact Class II restriction and five grades',()=>{
   const counts={};for(let i=0;i<100;i++){const q=rollForestQuality(g.id,'quality',()=>(i+.5)/100);counts[q.grade]=(counts[q.grade]??0)+1;}
   assert.deepEqual(counts,{common:59,uncommon:25,rare:11,epic:3,legendary:2});
  }
+ for(const id of ['cw-thunder-gauntlet','cw-thunder-rune']){assert.equal(forgeStat(id).stat,'matk');assert.deepEqual(forgeBonusOf(id,3),{matk:3});}
  assert.equal(equipmentOf('acc-cloudwing').minLevel,60);
  for(const role of roles)assert.ok(allowsEquipment(equipmentOf('acc-cloudwing'),role));
 });
