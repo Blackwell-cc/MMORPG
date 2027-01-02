@@ -115,6 +115,7 @@ export interface SaveStore {
   applyKillReward(input: {
     rewardId: string;
     playerId: string;
+    battlePassKill?: import("./battle-pass.ts").BattlePassKill;
     expGained: number;
     newLevel: number;
     newExp: number;

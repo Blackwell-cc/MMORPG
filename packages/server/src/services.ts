@@ -19,6 +19,7 @@ export interface ServerServices {
   parties?: import("./party/party-store.ts").PartyStore;
   /** G11.44: both bags must share one transactional backend. */
   boosts?: import("./persistence/boost-ledger.ts").BoostLedger;
+  battlePass?: import("./persistence/battle-pass-ledger.ts").BattlePassLedger;
   mailbox?: import("./persistence/mailbox-ledger.ts").MailboxLedger;
   /** (G7.159) ช่องในกระเป๋าและการทิ้งของ · ไม่มี = ไม่จำตำแหน่ง ทิ้งไม่ได้ */
   bag?: import("./bag/bag-ledger.ts").BagLedger;

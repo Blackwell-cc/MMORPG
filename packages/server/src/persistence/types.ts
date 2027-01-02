@@ -504,6 +504,7 @@ export interface SaveBackend extends ForgeLedger, WarpFee, TownScrollLedger, Sav
   selectMainQuestLane?(input:{playerId:string;lane:string;requestId:string}):Promise<{repeated:boolean}>;
   oak?: import("../rooms/oakheart.ts").OakStore;
   readonly boosts: import("./boost-ledger.ts").BoostLedger;
+  readonly battlePass: import("./battle-pass-ledger.ts").BattlePassLedger;
   readonly mailbox: import("./mailbox-ledger.ts").MailboxLedger;
   readonly bag: import("../bag/bag-ledger.ts").BagLedger;
   readonly market: import("./market-ledger.ts").MarketLedger;

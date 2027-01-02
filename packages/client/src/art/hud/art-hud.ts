@@ -11,6 +11,8 @@ import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2
 import { BoostStrip } from "../../ui/boost-strip.ts";
 import { DISCORD_ICON, openDiscord } from "../../logic/discord-community.ts";
 import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts";
+import { BattlePassWindow } from "../../ui/battle-pass-window.ts";
+import type { BattlePassState,BattlePassAction } from "@upclass/shared/battle-pass.ts";
 import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
 import { MailboxWindow } from "../../ui/mailbox-window.ts";
 import type { MarketAccess } from "../../logic/market-access.ts";
@@ -413,6 +415,14 @@ export class ArtHud implements HudView {
   private readonly status: CanvasPanel;
   private readonly boosts: BoostStrip;
   private dailyRewards?: DailyRewardWindow;
+  private battlePass?: BattlePassWindow;
+  private battlePassSend?: (action:BattlePassAction)=>boolean;
+  setBattlePass(state:BattlePassState,send:(action:BattlePassAction)=>boolean):void {
+    this.battlePassSend=send;
+    this.battlePass??=new BattlePassWindow(this.host,action=>this.battlePassSend?.(action)??false);
+    this.battlePass.update(state);
+    const hit=this.shortcuts.el.querySelector<HTMLElement>("[data-battle-pass]");if(hit?.dataset.locked){delete hit.dataset.locked;this.staticDirty=true;}
+  }
   private readonly patchNotes: PatchNoteWindow;
   private mailbox?: MailboxWindow;
   private market?: MarketWindow;
@@ -753,11 +763,13 @@ export class ArtHud implements HudView {
       const b = this.shortcuts.hit({ x: x - 28, y: V34.shortcuts.box.top - 2, w: 56, h: V34.shortcuts.labelY + 12 - V34.shortcuts.box.top }, name);
       if (i !== SHORTCUT_ICONS.length && i !== DISCORD_SHORTCUT) b.dataset.locked = name;
       if (i === DISCORD_SHORTCUT) b.dataset.discord = "true";
+      if (i === 1) b.dataset.battlePass = "true";
       if (i === 5) b.dataset.mailbox = "true";
       if (i === 4) b.dataset.market = "true";
       b.addEventListener("click", () => {
         if (i === DISCORD_SHORTCUT) openDiscord();
         else if (i === SHORTCUT_ICONS.length) this.openNews();
+        else if (i === 1 && this.battlePass) this.battlePass.open();
         else if (i === 5 && !b.dataset.locked) this.mailbox?.open();
         else if (i === 4 && !b.dataset.locked) this.menuHandler?.("market");
         else if (i === 0 && !b.dataset.locked) {
@@ -1409,7 +1421,7 @@ export class ArtHud implements HudView {
   }
 
   windowOpen(): boolean {
-    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen || this.skillWindow.isOpen || !!this.mailbox?.isOpen || !!this.market?.isOpen;
+    return this.shopD2.isOpen || this.v88.isOpen || this.settingsWindow.isOpen || this.skillWindow.isOpen || !!this.mailbox?.isOpen || !!this.market?.isOpen || !!this.battlePass?.isOpen;
   }
 
   setPerf(p: PerfStats): void {
@@ -1553,6 +1565,7 @@ export class ArtHud implements HudView {
     this.itemDrag.cancel();
     this.shopD2.destroy();
     this.dailyRewards?.destroy();
+    this.battlePass?.destroy();
     this.patchNotes.destroy();
     this.mailbox?.destroy();
     this.marketLatest.clear();
@@ -1767,6 +1780,7 @@ export class ArtHud implements HudView {
       character: () => this.pressShortcut("character"),
       patchNotes: () => this.openNews(),
       discord: openDiscord,
+      battlePass: () => this.battlePass?.open(),
       mailbox: () => this.mailbox?.open(),
       market: () => this.menuHandler?.("market"),
       auto: (settings) => this.autoHandler?.(settings),
@@ -2036,7 +2050,7 @@ export class ArtHud implements HudView {
         else if (i === DISCORD_SHORTCUT && this.images.discord) c.drawImage(this.images.discord, x - 22, sc.box.top + (sc.box.h - 44) / 2, 44, 44);
         else if (i === SHORTCUT_ICONS.length && this.images.patchNote) c.drawImage(this.images.patchNote, x - 21, sc.box.top + 4, 42, 42);
         else P.icon(ICON.huntBook, x, sc.box.top + 25, 37);
-        P.txt(name, x, sc.labelY, i === SHORTCUT_ICONS.length ? 11 : i === DISCORD_SHORTCUT ? 13 : 15, WHITE, "center", 4);
+        P.txt(name, x, sc.labelY, i === SHORTCUT_ICONS.length ? 11 : i === 1 ? 11 : i === DISCORD_SHORTCUT ? 13 : 15, WHITE, "center", 4);
       });
       // (G15.16) กุญแจ V95 เฉพาะปุ่มที่ยังไม่เปิด (อ่านจากปุ่มจริง data-locked) · วาดบน canvas จึงไม่บังการกด
       this.shortcuts.el.querySelectorAll<HTMLElement>(".ahud-hit").forEach((b, i) => {

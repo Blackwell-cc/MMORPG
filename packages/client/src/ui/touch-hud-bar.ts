@@ -30,6 +30,7 @@ export interface TouchBarDeps {
   character(): void;
   patchNotes(): void;
   discord?(): void;
+  battlePass?(): void;
   mailbox?(): void;
   market?(): void;
   auto(settings: boolean): void;
@@ -138,6 +139,9 @@ export class TouchHudBar {
     patchIcon.alt = "";
     patchIcon.className = "pn-menu-icon";
     patch.prepend(patchIcon);
+    const battlePass = extra("Battle Pass", () => { this.setOpen(false); deps.battlePass?.(); });
+    battlePass.dataset.battlePass="true";
+    battlePass.prepend(icon(ICON.calendar,battlePass));
     const discord = extra("Discord", () => { this.setOpen(false); deps.discord?.(); });
     discord.dataset.discord = "true";
     const discordIcon = document.createElement("img");
