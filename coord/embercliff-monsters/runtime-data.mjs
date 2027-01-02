@@ -6,10 +6,10 @@ const habitats=[[6500,1150],[5600,850],[2500,3480],[4800,3070],[3320,1600],[1100
 const ratios=[.68,.84,.95,1.08,1.22,1.45];
 const ids=new Map(drops.gear.map((g,i)=>[g.id,'ec-berserker-'+i]));
 const idOf=id=>ids.get(id)??id.replace('draft-ember-loot-','ec-loot-');
-const m=profiles.models.map((s,i)=>({...s,key:keys[i],xy:habitats[i],ratio:ratios[i],xywh:[0,0,assets.sprites[i].width,assets.sprites[i].height],profiles:s.profiles.map(p=>{
+const m=profiles.models.map((s,i)=>(({name:s.name,element:s.element,period:s.period,windup:s.windup,reach:s.reach,...(s.width?{width:s.width}:{}),...(s.spread?{spread:s.spread}:{}),...(s.offset?{offset:s.offset}:{}),shape:s.shape,speed:s.speed,recovery:s.recovery,move:s.move,key:keys[i],xy:habitats[i],ratio:ratios[i],xywh:[0,0,assets.sprites[i].width,assets.sprites[i].height],profiles:s.profiles.map(p=>{
  const v=drops.groups[i].variants.find(v=>p.level>=v.lo&&p.level<=v.hi);assert.ok(v);
- return {...p,drops:v.table.filter(d=>d.itemTypeId!=='acc-ember-core').map(d=>({...d,itemTypeId:idOf(d.itemTypeId)}))};
-})}));
+ return {level:p.level,hp:p.hp,shield:p.shield,split:p.split,exp:p.exp,stunMs:p.stunMs,bonusPct:p.bonusPct,drops:v.table.filter(d=>d.itemTypeId!=='acc-ember-core').map(d=>({...d,itemTypeId:idOf(d.itemTypeId)}))};
+})})));
 const all=[...drops.groups.flatMap(g=>g.common),...drops.gear];assert.equal(all.length,29);
 const items=all.map(r=>({id:idOf(r.id),name:r.name,pool:r.pool,sell:r.basePrice??r.price,grade:'common',maxStack:r.pool==='equipment'?1:99,description:r.name+' · ลานผาอัคนี'+(r.use?' · '+r.use:'')}));
 const gear=drops.gear.map(g=>{const {str=0,agi=0,vit=0,int=0,dex=0,luk=0,...bonus}=g.stats;return{id:idOf(g.id),slot:g.slot,kind:g.slot==='right-hand'?'axe':g.slot==='left-hand'?'offAxe':null,level:g.level,stats:{str,agi,vit,int,dex,luk},bonus}});

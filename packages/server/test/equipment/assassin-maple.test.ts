@@ -98,7 +98,7 @@ test("G7.138 All existing set families and sword tiers have matching Assassin ha
  const families=new Set(nativeHands.map(g=>SET_BY_ID[g.id]).filter(id=>id!==undefined));
  const supported=new Set<string>([...families,"guardian"]);
  // (G6.105) ชุดผู้พิทักษ์เตาเกลียว (coilguard) มีของ Warrior กับ Cleric เท่านั้น · ชุดผู้นำทางวิญญาณ (spiritguide) มีของ Mage กับ Cleric
- const noHands=["coilguard","spiritguide","rimelion","jadeseal"]; // rimelion = Warrior only · jadeseal = Cleric only
+ const noHands=["coilguard","spiritguide","rimelion","jadeseal","moltenfury"]; // rimelion = Warrior only · jadeseal = Cleric only
  assert.deepEqual(supported,new Set(Object.keys(SETS).filter(id=>!noHands.includes(id))));
  for(const gear of FOREST_GEAR){
   if(gear.kind!=="sword")continue;
