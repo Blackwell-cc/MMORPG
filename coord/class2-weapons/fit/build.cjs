@@ -6,7 +6,7 @@ const mageCommit=require('child_process').execFileSync('git',['-C',mage,'rev-par
 if(mageCommit!=='6db8b930e664d99adae8f37e3913a2778df10910')throw Error('Use the approved Mage II checkout at 6db8b930e');
 const esbuild=require('esbuild');
 const assetPaths={
- source:'coord/class2-weapons/fit/fitted-source.png', icons:'coord/class2-weapons/drops/equipment-v1.png',
+ source:'coord/class2-weapons/fit/fitted-source.png', fist:'coord/class2-weapons/fit/thunder-fist.png', icons:'coord/class2-weapons/drops/equipment-v1.png',
  earring:'art/final/accessories-v1/icons/acc-cloudwing.png', field:'coord/class2-weapons/motion/assets/field-3.jpg',
  gale:'packages/client/src/art/world/codex/assassin-ii/idle-01.png',
  approved:'previews/assassin-concept/02-A-intermediate.png',partsAtlas:'previews/assassin-rig/parts.png',
