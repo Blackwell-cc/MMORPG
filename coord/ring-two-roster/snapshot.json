@@ -1,6 +1,6 @@
 {
   "date": "2 ม.ค. 2570",
-  "release": "2f1f7ba55",
+  "release": "d43feb3bf",
   "branch": "main",
   "maps": [
     {
@@ -59,7 +59,7 @@
       "exits": [
         "ที่ราบอัสนีบาต"
       ],
-      "state": "review",
+      "state": "balance",
       "species": [
         [
           "เมล็ดถ่านอัคนี",
@@ -105,7 +105,7 @@
         "แอ่งเกลือเหมันต์",
         "ช่องผาพายุเหมันต์"
       ],
-      "state": "drops",
+      "state": "live",
       "species": [
         [
           "โคมกลืนแสง",
@@ -138,7 +138,7 @@
           57
         ]
       ],
-      "sites": 0
+      "sites": 278
     },
     {
       "id": "winterstorm-pass-01",
