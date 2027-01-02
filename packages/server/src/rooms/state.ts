@@ -87,6 +87,7 @@ export const PlayerState = schema({
   /** (G11.62) PlayerView.inParty · บริการปาร์ตี้ตั้งผ่าน party/party-room.ts */
   inParty: t.boolean().default(false),
   /** (G1.40) PlayerView.clericTrial · อาชีพ Cleric · appearance เป็นหน้าที่ผู้เล่นเลือกเสมอ ห้ามใช้บอกอาชีพ */
+  soulBinder: t.boolean().default(false),
   clericTrial: t.boolean().default(false),
   /** (G11.85) PlayerView.guild · ชื่อกิลด์ "" = ไม่มี · guild/guild-service.ts ตั้งตอนเข้าห้องและเมื่อกิลด์เปลี่ยน · ช่องใหม่ต่อท้ายเสมอ */
   guild: t.string().default(""),

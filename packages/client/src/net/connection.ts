@@ -1,3 +1,4 @@
+import * as soulPlayer from "../art/soul/player.mjs";
 import * as PathFX from "../art/world/archer-ii-fx.mjs";
 import { GUILD_ACTION, GUILD_NOTICE, GUILD_PROGRESS, GUILD_RESULT, GUILD_STATE, type GuildAction, type GuildNotice, type GuildProgress, type GuildSnapshot, type GuildResult } from "@upclass/shared/guild.ts";
 import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
@@ -878,6 +879,7 @@ export class ColyseusLink implements GameLink {
     room.onStateChange(() => {
       if (this.room === room) this.emitter.emit("fieldPatch");
     });
+    soulPlayer.connect(room);
     room.onMessage(MAIN_QUEST_STATE, (e: MainQuestView) => this.emitter.emit("mainQuest", e));
     // (G10.65) คุยกับครูนาเดียแล้วหรือยัง (เควสเลือกเส้นทางอาชีพ)
     room.onMessage(CLASS_PATH_MESSAGE, (e: ClassPathView) => this.emitter.emit("classPath", e));

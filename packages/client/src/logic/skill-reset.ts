@@ -12,7 +12,7 @@ import { TH } from "./text-th.ts";
  * อาชีพใหม่ไม่เติมแถวนี้ = ตรวจชนิดข้อมูลไม่ผ่าน · ปุ่มรีเซ็ตของทุกผังตรวจใน test/skill-reset.test.ts
  */
 export const SKILL_BOARD: Readonly<Record<NoviceClass, "hud" | "mage" | "cleric">> = {
-  novice: "hud", warrior: "hud", archer: "hud", assassin: "hud", mage: "mage", cleric: "cleric",
+  "soul-binder":"hud", novice: "hud", warrior: "hud", archer: "hud", assassin: "hud", mage: "mage", cleric: "cleric",
 };
 
 /** ผังของตัวละครนี้ · ไม่รู้อาชีพ = หน้าต่างสกิลกลาง */

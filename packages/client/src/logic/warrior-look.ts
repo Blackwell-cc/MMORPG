@@ -3,7 +3,7 @@ import { FOREST_GEAR as liveGear } from "@upclass/shared/data/field-catalog.ts";
 // ของที่สวม (ช่อง → รหัสไอเทม) → บิตชิ้นของชุด V99g ที่ wardrobe.mjs ของ Codex รับ
 //   บิต 1 เสื้อ · 2 กางเกง · 4 มือขวา (ดาบ) · 8 มือซ้าย (โล่) = ชิ้นหมาป่าคราม · บิต 0 = ชิ้นเริ่มต้นของช่องนั้น
 // G7.56 เพิ่มบิตแยกของคาดหัว เสื้อ และกางเกง 03 โดยไม่เปลี่ยนบิตมือหรือสถานะเกม
-import { fashionGear, readFashion, NEW_YEAR_ANTLERS } from "@upclass/shared/fashion.ts";
+import { fashionGear, readFashion, NEW_YEAR_ANTLERS, SOUL_CROWN } from "@upclass/shared/fashion.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIP_SLOTS, equipmentOf, type EquipSlot } from "@upclass/shared/data/equipment.ts";
@@ -85,12 +85,17 @@ const headCode = slotCodes.get("head")!;
 // Above the two novice flags. Keep these out of signed bitwise operations.
 const meadowHats = [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf] as const;
 const headUnit = 2 ** 34, quiverUnit = 2 ** 36;
-export const meadowHatOn = (bits:number) => meadowHats[Math.floor(bits / headUnit) % 4 - 1];
+const specialHeadOn = (bits:number) => Math.floor((bits>>>0)/headCode.stride)%headCode.radix===headCode.radix-1;
+const headSubtype = (bits:number) => Math.floor(bits / headUnit) % 4;
+// Antlers and the crown share the reserved fashion head digit; the otherwise
+// unused meadow-head subtype distinguishes them without increasing the radix.
+export const meadowHatOn = (bits:number) => specialHeadOn(bits) ? undefined : meadowHats[headSubtype(bits) - 1];
 export const quiverOn = (bits:number) => Math.floor(bits / quiverUnit) % 2 === 1;
 export const TRAINING_CAP = "hat.training-cap";
 export const trainingCapOn = (bits: number) =>
   Math.floor((bits >>> 0) / headCode.stride) % headCode.radix === headCode.radix - 2;
-export const antlersOn = (bits:number) => Math.floor((bits>>>0)/headCode.stride)%headCode.radix===headCode.radix-1;
+export const antlersOn = (bits:number) => specialHeadOn(bits) && headSubtype(bits)===0;
+export const soulCrownOn = (bits:number) => specialHeadOn(bits) && headSubtype(bits)===1;
 export const fieldCodes = FOREST_GEAR.map((i,j)=>{
   const {stride,radix}=slotCodes.get(i.slot)!;
   const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
@@ -123,7 +128,7 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear["left-hand"] === ITEM.trackerShield) bits |= TRACKER.shield;
   if (gear["left-hand"] === ITEM.travelerShield) bits |= OUTFIT_03.shield;
   if (gear.head === TRAINING_CAP) bits += (headCode.radix - 2) * headCode.stride + OUTFIT_03.head;
-  if (gear.head === NEW_YEAR_ANTLERS) bits += (headCode.radix - 1) * headCode.stride + OUTFIT_03.head;
+  if (gear.head === NEW_YEAR_ANTLERS || gear.head === SOUL_CROWN) bits += (headCode.radix - 1) * headCode.stride + OUTFIT_03.head;
   if (gear.head === ITEM.leatherCap) bits |= OUTFIT_03.head;
   if (gear.body === ITEM.travelerOutfit) bits |= OUTFIT_03.body;
   if (gear.legs === ITEM.travelerPants) bits |= OUTFIT_03.legs;
@@ -151,7 +156,7 @@ export function lookBits(gear: WornGear | undefined): number {
   if (gear.body === ITEM.noviceShirt) bits += NOVICE_LOOK.body;
   if (gear.legs === ITEM.novicePants) bits += NOVICE_LOOK.legs;
 
-  bits += headUnit * (1 + meadowHats.findIndex(id => id === gear.head));
+  bits += headUnit * (gear.head === SOUL_CROWN ? 1 : 1 + meadowHats.findIndex(id => id === gear.head));
   if (gear["left-hand"] === ITEM.oakQuiver) bits += quiverUnit;
   let extra=0;
   if(gear.body==="top.training-shirt"){ bits+=OUTFIT_03.body; bits+=trainingDigit("body"); }

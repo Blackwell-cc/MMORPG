@@ -1,3 +1,4 @@
+import { SOUL_SKILLS } from "./soul-skills.ts";
 // (G5.128 แชมป์ 30 ธ.ค. 2026 เจ้าของสั่ง) ตารางกลางของสกิลทุกอาชีพ: อาชีพ → สมุดสกิล คูลดาวน์ คำอธิบาย
 // แถบลัด AUTO ชื่อสกิล มานา และคูลดาวน์ อ่านจากที่นี่ที่เดียว แทนการไล่สมุดทีละอาชีพในแต่ละไฟล์
 // เดิมเพิ่มอาชีพใหม่แล้วลืมบางไฟล์ สกิลจึงไม่ลงแถบและ AUTO ไม่ใช้ (Assassin 29 ธ.ค. · Cleric 30 ธ.ค.)
@@ -47,6 +48,7 @@ export const CLASS_SKILLS: Readonly<Record<NoviceClass, ClassSkills>> = {
   },
   archer: { book: ARCHER_SKILL_BOOK, cooldownMs: (id) => ARCHER_COOLDOWN[id] ?? 0 },
   assassin: { book: ASSASSIN_SKILL_BOOK, cooldownMs: (id) => KNIFE_MOVES.get(id)?.cooldownMs ?? 0 },
+  "soul-binder": { book: SOUL_SKILLS, cooldownMs:id=>SOUL_SKILLS.get(id)?.cd ?? 0, detail:id=>SOUL_SKILLS.get(id)?.effect ?? "" },
   cleric: {
     book: CLERIC_SKILL_BOOK,
     cooldownMs: (id, ranks) => (CLERIC_SKILL_BOOK.has(id) ? clericCooldownMs(keyOf(id), ranks["cleric.bell"] ?? 0) : 0),

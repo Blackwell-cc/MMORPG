@@ -1,3 +1,4 @@
+import * as soulPlayer from "../art/soul/player.mjs";
 import { atWorldMarket, WORLD_MARKET_NPC, WORLD_MARKET_NOTICE } from "@upclass/shared/data/world-market-site.ts";
 import { StorageIntroControl } from "../logic/storage-intro-control.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
@@ -1641,6 +1642,7 @@ export class FieldScene extends Phaser.Scene {
     if(duel && this.auto.active) this.auto.stop("กำลังประลอง");
     this.updateDummyRange(state);
     if (esc) this.swordQueue.clear();
+    soulPlayer.bindScene(this);
     const skillPressed = this.heldSwordSkill(this.readHotbarKeys(), now);
     if (esc) this.mageQueue.clear();
     this.runMageQueue();
@@ -1961,6 +1963,7 @@ export class FieldScene extends Phaser.Scene {
       // (G5.91) เพิ่งเปลี่ยนอาชีพ: หน้าตาเดิมจนแสงสว่างสุด (look) · แสงของคนอื่นก็จับจากสถานะเดียวกัน
       const look = this.classWatch.observe(key, jobKeyOf(p), lookOf(p, gearOfRemote(p)), nowS, (job, l) => this.world.jobArtReady?.(job, l.gear) ?? true);
       r.sprite.setAppearance?.(look.appearance);
+      r.sprite.setSoulBinder?.(!!p.soulBinder,look.gear);
       r.sprite.setAssassinTrial?.(look.assassinTrial,(p.stepUntil??0)>this.serverNow);
       r.sprite.setMageTrial?.(look.mageTrial, look.clericTrial);
       r.sprite.setStarterOutfit?.(look.starterOutfit);
@@ -2098,6 +2101,7 @@ export class FieldScene extends Phaser.Scene {
     s.setAppearance?.(look.appearance);
     this.gate.setAssassin(!!mine.assassinTrial);
     if(mine.assassinTrial)this.gate.setRate(this.ownRate*stepFactor(mine,this.serverNow));
+    s.setSoulBinder?.(!!mine.soulBinder,look.gear);
     s.setAssassinTrial?.(look.assassinTrial,(mine.stepUntil??0)>this.serverNow);
     s.setMageTrial?.(look.mageTrial, look.clericTrial);
     s.setStarterOutfit?.(look.starterOutfit);
@@ -2308,6 +2312,7 @@ export class FieldScene extends Phaser.Scene {
         else if (this.potions.slots.entry(tap)?.kind==="item") this.potions.useSlot(tap);
         continue;
       }
+      if(this.growthJob==="soul-binder"&&/^[1-9]$/.test(tap)){soulPlayer.use(tap,monsterUnder(this.aimPoint(),this.targetCandidates()));continue}
       const mageSlot=this.isMage541() ? this.hotbar.skillAt(tap) : undefined;
       const spellClass=classOfSkill(mageSlot);
       if (mageSlot && (spellClass==="mage" || spellClass==="cleric") && !this.naming?.open && !this.hud.windowOpen?.()

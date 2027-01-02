@@ -48,7 +48,7 @@ class Store {
 const client = (f: string) => import(new URL(`../../../client/src/${f}.ts`, import.meta.url).href) as Promise<any>;
 
 export interface Build { level: number; job: NoviceClass; stats: Record<string, number>; skills: Record<string, number>; gear: [string, string][] }
-const MAIN: Record<NoviceClass, string> = { novice: "str", warrior: "str", archer: "dex", mage: "int", assassin: "agi", cleric: "int" };
+const MAIN: Record<NoviceClass, string> = { novice: "str", warrior: "str", archer: "dex", mage: "int", assassin: "agi", "soul-binder": "int", cleric: "int" };
 /** Job ของคนที่เปลี่ยนอาชีพตอนเลเวล 10 แล้วล่ามาถึงเลเวลนี้ */
 function jobLevelAt(job: NoviceClass, level: number): number {
   if (job === "novice") return 10;

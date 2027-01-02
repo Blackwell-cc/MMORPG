@@ -1,3 +1,4 @@
+import * as soul from "../soul/body.ts";
 import { KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 // Warrior บนจอ: ยืนหายใจ วิ่ง 8 เฟรม และท่าโจมตีจากภาพที่เจ้าของอนุมัติ (warrior-v8 + warrior-v2)
 // วิธีวาดและตัวเลขตัดภาพมาจาก previews/warrior-wide-sweep/app.mjs ของ Codex (drawWarrior, currentBlade)
@@ -132,6 +133,9 @@ export function poseTime(a: WarriorAction, now: number): number {
 }
 
 export class WarriorView {
+  soulBinder=false;
+  soulGear:Partial<Record<string,string>>={};
+  soulKey="";
   forgeLevel = 0;
   /** ตำแหน่งโลกจริง (พิกเซล) */
   wx = 0;
@@ -295,6 +299,7 @@ export class WarriorView {
   draw(ctx: CanvasRenderingContext2D, img: WorldImages, frame: WarriorFrame, now: number, x = this.x, y = this.y, calm = false): void {
     if (RIG_ON) {
       // โครง V99g เลือกท่าเองจากท่าตี การม้วน การเดิน และท่าล้ม (frame ใช้กับภาพเดิมเท่านั้น)
+      if(this.soulBinder && soul.draw(ctx,this.soulGear,this,now,calm,x,y))return;
       this.rig.draw(this, ctx, img as RigArt, now, x, y, rollOf(this.dash, now * 1000), calm);
       return;
     }

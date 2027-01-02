@@ -64,7 +64,7 @@ export function seatGearPower(p: PlayerState, seat: GrowthSeat, worn: readonly W
   if (!seat.noviceProfile) return [0, 0];
   const job = noviceClassOf(seat.jobId);
   const gear = activeGearTotals(worn, equipmentClassOf(p));
-  return gearPower(noviceCombat(p.level, job, seat.noviceAdded(), { ...gearCombat(gear), stats: gear.stats }), gear, job === "mage" || job === "cleric", p.level);
+  return gearPower(noviceCombat(p.level, job, seat.noviceAdded(), { ...gearCombat(gear), stats: gear.stats }), gear, job === "mage" || job === "cleric" || job === "soul-binder", p.level);
 }
 
 /** ตอนเข้าห้อง (onAuth): ของที่สวมที่บันทึกไว้ · ไม่มีบริการสวมใส่ (ตัวจำลอง) = ว่าง */
