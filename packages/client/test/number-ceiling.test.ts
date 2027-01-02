@@ -165,7 +165,8 @@ test("G15.44 มอนชิดขอบบนจอ (ใต้กรอบม�
     if (Math.abs(dx) + Math.abs(dy) < nearest && !hud.some((b) => hit(b, at))) nearest = Math.abs(dx) + Math.abs(dy);
   }
   assert.ok(nearest >= 130, `มีที่ว่างใกล้กว่า ${nearest}: กลับไปใช้เกณฑ์ 130`);
-  assert.ok(Math.abs(spot.y - (m.y - 96)) + Math.abs(spot.x - (m.x + 18)) < 155, "ใกล้ตัวมอน");
+  // (G15.84) เดิม < 155 ตอนมี 7 ปุ่ม · ปุ่ม Discord เป็นปุ่มที่ 8 แถวกว้างขึ้น เลขจึงอ้อมไกลขึ้นเป็น 165
+  assert.ok(Math.abs(spot.y - (m.y - 96)) + Math.abs(spot.x - (m.x + 18)) < 170, "ใกล้ตัวมอน");
   // ทั้งแถบบนจอ: ทุกจุดที่ตัวมอนไม่อยู่ใต้ HUD · เทียบกับการค้นทุกจุด (ทีละ 4 หน่วย) ด้วยราคาเดียวกัน
   let worst = 0, n = 0;
   for (let sx = 40; sx <= W - 40; sx += 30) {

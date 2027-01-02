@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PAGE_BUILD_META } from "@upclass/shared/update-news.ts";
 import { httpsFront } from "./local-tls.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.UPCLASS_PLAYWRIGHT_MODULE ?? "playwright");
@@ -141,6 +142,14 @@ await Promise.all(SIZES.map(async ([width, height], i) => {
     await page.evaluate("document.querySelectorAll('dialog[open]').forEach((d)=>d.close())");
     await page.waitForTimeout(300);
   }
+  // (G17.77) หน้าที่รีเฟรชเพราะอัปเดต: กล่องพักหลังอัปเดตเป็นอังกฤษ กดครั้งเดียวแล้วไม่ขึ้นอีก
+  await page.evaluate(`sessionStorage.setItem("upclass.update.refresh",document.querySelector('meta[name="${PAGE_BUILD_META}"]').content+" asked")`);
+  await page.reload();
+  await page.locator(".un-root[data-rest] .un-go").waitFor();
+  check(`${tag} the box after an update lists what changed`, (await page.locator(".un-root li").count()) > 0);
+  await look("after-update");
+  await page.locator(".un-root .un-go").click();
+  check(`${tag} one press closes it`, (await page.locator(".un-root").count()) === 0);
   await context.close();
 }));
 console.log("---- ตัวไทยที่เหลือ");
