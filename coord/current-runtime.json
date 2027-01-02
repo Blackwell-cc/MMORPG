@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2027-01-02T09:12:58Z",
+  "updatedAt": "2027-01-02T09:10:39Z",
   "canonicalBranch": "main",
-  "codeCommit": "c1dd015ec",
-  "releasedAt": "2027-01-02T15:55:57+07:00",
-  "rollbackCommit": "de3031257",
+  "codeCommit": "646580993",
+  "releasedAt": "2027-01-02T16:10:39+07:00",
+  "rollbackCommit": "c1dd015ec",
   "saveSchema": 14,
   "mapCount": 21,
   "details": "coord/online-version.md",
@@ -71,5 +71,7 @@
     ]
   },
   "levelCap": 49,
-  "sourceBranch": "main"
+  "sourceBranch": "main",
+  "releaseBranch": "codex/embercliff-runtime",
+  "integrationPending": true
 }

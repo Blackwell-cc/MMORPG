@@ -9,6 +9,7 @@ import { iconCut } from "../../logic/skill-icon.ts";
 import { classSkillSprite } from "./skill-sprite.ts";
 import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 import { BoostStrip } from "../../ui/boost-strip.ts";
+import { DISCORD_ICON, openDiscord } from "../../logic/discord-community.ts";
 import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts";
 import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
 import { MailboxWindow } from "../../ui/mailbox-window.ts";
@@ -325,6 +326,7 @@ const SLOTS: readonly SlotDef[] = [
 const SKILL_TINT = "#9c4129";
 
 /** ปุ่มลัดบน (V34: icon, ชื่อ) ทุกปุ่มยังไม่มีระบบ */
+const DISCORD_SHORTCUT = 7;
 const SHORTCUT_ICONS = [ICON.gift, ICON.calendar, ICON.trophy, ICON.huntBook, ICON.market, ICON.mail] as const;
 
 const FRIENDS_ICON = `${import.meta.env?.BASE_URL ?? "/"}art/v71/ui/friends.webp`;
@@ -587,7 +589,7 @@ export class ArtHud implements HudView {
   /** ขนาด HUD: ?hud= ในลิงก์ (ทดสอบ) > ค่าที่บันทึกในเครื่อง > 85 */
   private percent: number;
   private readonly offPercent: (() => void) | undefined;
-  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource; patchNote?: CanvasImageSource; friends?: CanvasImageSource } = {};
+  private readonly images: { icons?: CanvasImageSource; hero?: CanvasImageSource; slotEmpty?: CanvasImageSource; slotDisabled?: CanvasImageSource; lock?: CanvasImageSource; patchNote?: CanvasImageSource; discord?: CanvasImageSource; friends?: CanvasImageSource } = {};
   /** ภาพแผนที่ทั้งแมพ ตามรหัสแมพ (โหลดครั้งแรกที่เห็นแมพนั้น) */
   private readonly mapImages = new Map<string, MapImage | "loading">();
   private readonly notices: Notice[] = [];
@@ -744,11 +746,13 @@ export class ArtHud implements HudView {
     TH.r8.shortcuts.forEach((name, i) => {
       const x = shortcutCenter(i);
       const b = this.shortcuts.hit({ x: x - 28, y: V34.shortcuts.box.top - 2, w: 56, h: V34.shortcuts.labelY + 12 - V34.shortcuts.box.top }, name);
-      if (i !== SHORTCUT_ICONS.length) b.dataset.locked = name;
+      if (i !== SHORTCUT_ICONS.length && i !== DISCORD_SHORTCUT) b.dataset.locked = name;
+      if (i === DISCORD_SHORTCUT) b.dataset.discord = "true";
       if (i === 5) b.dataset.mailbox = "true";
       if (i === 4) b.dataset.market = "true";
       b.addEventListener("click", () => {
-        if (i === SHORTCUT_ICONS.length) this.openNews();
+        if (i === DISCORD_SHORTCUT) openDiscord();
+        else if (i === SHORTCUT_ICONS.length) this.openNews();
         else if (i === 5 && !b.dataset.locked) this.mailbox?.open();
         else if (i === 4 && !b.dataset.locked) this.menuHandler?.("market");
         else if (i === 0 && !b.dataset.locked) {
@@ -962,6 +966,7 @@ export class ArtHud implements HudView {
     );
 
     this.images.icons = hudImage(scene, HUD_ASSETS.icons, (img) => this.imageArrived("icons", img));
+    this.images.discord = hudImage(scene, { key: "art.discord-hud", url: DISCORD_ICON }, (img) => this.imageArrived("discord", img));
     this.images.patchNote = hudImage(scene, { key: "art.patch-note", url: PATCH_NOTE_ICON }, (img) => this.imageArrived("patchNote", img));
     this.images.friends = hudImage(scene, { key: "art.friends-hud", url: FRIENDS_ICON }, (img) => this.imageArrived("friends", img));
     this.images.hero = hudImage(scene, HUD_ASSETS.hero, (img) => this.imageArrived("hero", img));
@@ -1756,6 +1761,7 @@ export class ArtHud implements HudView {
       bag: () => this.pressShortcut("bag"),
       character: () => this.pressShortcut("character"),
       patchNotes: () => this.openNews(),
+      discord: openDiscord,
       mailbox: () => this.mailbox?.open(),
       market: () => this.menuHandler?.("market"),
       auto: (settings) => this.autoHandler?.(settings),
@@ -2022,9 +2028,10 @@ export class ArtHud implements HudView {
         P.shell(x - sc.box.w / 2, sc.box.top, sc.box.w, sc.box.h, P.grad(sc.box.top, sc.box.h, "#fff1c6", "#e4c48a"), 16);
         const id = SHORTCUT_ICONS[i];
         if (id !== undefined) P.icon(id, x, sc.box.top + 25, 37);
-        else if (this.images.patchNote) c.drawImage(this.images.patchNote, x - 21, sc.box.top + 4, 42, 42);
+        else if (i === DISCORD_SHORTCUT && this.images.discord) c.drawImage(this.images.discord, x - 22, sc.box.top + (sc.box.h - 44) / 2, 44, 44);
+        else if (i === SHORTCUT_ICONS.length && this.images.patchNote) c.drawImage(this.images.patchNote, x - 21, sc.box.top + 4, 42, 42);
         else P.icon(ICON.huntBook, x, sc.box.top + 25, 37);
-        P.txt(name, x, sc.labelY, i === SHORTCUT_ICONS.length ? 12 : 15, WHITE, "center", 4);
+        P.txt(name, x, sc.labelY, i === SHORTCUT_ICONS.length ? 11 : i === DISCORD_SHORTCUT ? 13 : 15, WHITE, "center", 4);
       });
       // (G15.16) กุญแจ V95 เฉพาะปุ่มที่ยังไม่เปิด (อ่านจากปุ่มจริง data-locked) · วาดบน canvas จึงไม่บังการกด
       this.shortcuts.el.querySelectorAll<HTMLElement>(".ahud-hit").forEach((b, i) => {

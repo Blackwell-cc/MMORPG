@@ -18,16 +18,17 @@ export interface Anchor {
 
 /** ความกว้างกรอบมินิแมป A (ชั้น rail) เป็นพิกเซลตอน HUD 85% · ภาพ 1920 ใช้ 294 × 100/85 */
 export const RAIL_WIDTH = 294;
+export const SHORTCUT_LAST = 7;
 
 /** กลุ่ม HUD ทั้งแปดตามแบบ V34 */
 export const V34 = {
   /** ซ้ายบน: กรอบข้อมูลตัวละคร (shell 28,27,346,170) + แถบเงินรอบ 34 (29,205,158,37) · (G7.3) น้ำหนักกระเป๋าต่อท้ายแถบเงิน กรอบวาดจึงกว้าง 470 */
   status: { anchor: { x: 24, y: 24 }, frame: { x: 14, y: 14, w: 470, h: 236 }, shell: { x: 28, y: 27, w: 346, h: 170 }, wallet: { x: 29, y: 205, w: 158, h: 37 } },
   /**
-   * ขวาบนค่อนกลาง: ปุ่มลัด 7 ปุ่ม 73 ห่างกัน กรอบ 52 × 51 ป้ายชื่อที่ y 94
+   * ขวาบนค่อนกลาง: ปุ่มลัด 8 ปุ่ม ห่างกันพอดีในพื้นที่เดิม กรอบ 52 × 51 ป้ายชื่อที่ y 94
    * V34 วางขวาสุดห่างมินิแมป 39 หน่วย (1543 กับ 1582) · มินิแมปในเกมคือแบบ A กว้าง 346 หน่วย จึงเลื่อนแถวตามให้ห่าง 39 เท่าเดิม
    */
-  shortcuts: { anchor: { x: 1896, y: 24 }, frame: { x: 1015, y: 20, w: 503, h: 90 }, pitch: 73, box: { w: 52, h: 51, top: 26 }, labelY: 94, gap: 39 },
+  shortcuts: { anchor: { x: 1896, y: 24 }, frame: { x: 998, y: 20, w: 520, h: 90 }, pitch: 65, box: { w: 52, h: 51, top: 26 }, labelY: 94, gap: 39 },
   /** ซ้ายล่าง: กล่องแชท 24,857,385,198 แท็บที่ y 880 บรรทัดละ 25 ช่องพิมพ์ 35,1011,363,33 */
   chat: { anchor: { x: 24, y: 1056 }, box: { x: 24, y: 857, w: 385, h: 198 } },
   /**
@@ -73,11 +74,11 @@ export function menuCell(i: number): Box {
 /** ซ้ายสุดของมินิแมป A ในพิกัดภาพ 1920 (rail ขยายตาม css แผงอื่นตาม canvas อัตราส่วนคงที่ 100/85) */
 export const RAIL_LEFT = V34.shortcuts.anchor.x - (RAIL_WIDTH * 100) / 85;
 
-/** จุดกลางปุ่มลัดบนที่ i (0 = รางวัล … 6 = บันทึกอัปเดต) */
+/** จุดกลางปุ่มลัดบนที่ i (0 = รางวัล … 7 = Discord) */
 export function shortcutCenter(i: number): number {
   const s = V34.shortcuts;
   const right = RAIL_LEFT - s.gap - s.box.w / 2;
-  return right - (6 - i) * s.pitch;
+  return right - (SHORTCUT_LAST - i) * s.pitch;
 }
 
 export function slotBox(i: number): Box {
@@ -157,7 +158,7 @@ export function hudLayout(width: number, height: number, percent: number): HudLa
   const css = canvas === s.canvas ? s.css : canvas / 0.85;
   const bottom = Math.max(0.01, Math.min(canvas, stacked ? usable / V34.hotbar.reserve.w : bottomFit(width, margin)));
   const topY = stacked ? Math.round(margin + V34.shortcuts.frame.h * canvas + 6) : margin;
-  const mid = (shortcutCenter(0) + shortcutCenter(6)) / 2;
+  const mid = (shortcutCenter(0) + shortcutCenter(SHORTCUT_LAST)) / 2;
   const shortcutsX = stacked ? Math.round(width / 2 + (V34.shortcuts.anchor.x - mid) * canvas) : width - margin;
   const combat = bottom * 0.7;
   const dockY = height - margin - (stacked ? Math.ceil((V34.hotbar.anchor.y - V34.hotbar.buffs.y) * combat + 10) : 0);
@@ -184,7 +185,7 @@ export function blockRects(width: number, height: number, percent: number): Reco
   const m = L.margin;
   const sc = V34.shortcuts;
   const first = shortcutCenter(0) - sc.box.w / 2;
-  const last = shortcutCenter(6) + sc.box.w / 2;
+  const last = shortcutCenter(SHORTCUT_LAST) + sc.box.w / 2;
   const hb = V34.hotbar;
   const menuTop = menuCell(0);
   const menuLast = menuCell(7);

@@ -1,0 +1,59 @@
+{
+  "mapId": "whitecrown-glacier-01",
+  "levelBand": [
+    60,
+    75
+  ],
+  "status": "owner-approved-concept",
+  "reference": "coord/embercliff-monsters/concept-v3.png",
+  "species": [
+    {
+      "name": "เขี้ยวผลึกขาว",
+      "levels": [
+        60,
+        62
+      ],
+      "form": "small angular crystal demon"
+    },
+    {
+      "name": "อสูรวงจันทร์เยือก",
+      "levels": [
+        62,
+        65
+      ],
+      "form": "low crescent ice guardian"
+    },
+    {
+      "name": "ภูตธารเยือก",
+      "levels": [
+        64,
+        67
+      ],
+      "form": "floating waterfall wraith"
+    },
+    {
+      "name": "ป้อมเกล็ดธารน้ำแข็ง",
+      "levels": [
+        66,
+        69
+      ],
+      "form": "armored ice slab construct"
+    },
+    {
+      "name": "เพชฌฆาตหอกเหมันต์",
+      "levels": [
+        69,
+        72
+      ],
+      "form": "halberd wielding glacial demon"
+    },
+    {
+      "name": "อสูรมงกุฎสลายธาร",
+      "levels": [
+        72,
+        75
+      ],
+      "form": "huge crown colossus"
+    }
+  ]
+}
