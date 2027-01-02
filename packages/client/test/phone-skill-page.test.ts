@@ -40,3 +40,16 @@ test("G15.77 the four buttons share one row in portrait too, and narrow phones w
   const narrow = /@media \(max-width:720px\)\{\n([^]*?)\n\}/.exec(css)![1]!;
   assert.match(narrow, /:is\(\.skw-up,\.skw-reset\)\{white-space:normal/);
 });
+
+// หน้าทดลองของ Soul Binder เคยทิ้งกฎจอตั้งขนาดตายตัวไว้ในไฟล์เดียวกับเกม: ปุ่มปิดและแผงลงแต้มหลุดนอกจอมือถือแนวตั้ง
+test("G15.90 the Soul Binder styles carry no demo-page layout for portrait screens", () => {
+  const soul = read("src/art/soul/style.css").replace(/\/\*[^]*?\*\//g, "");
+  assert.match(soul, /\.binder-board/);
+  assert.doesNotMatch(soul, /#stage\b/);
+  const portrait = soul.split("@media").slice(1).filter((m) => /^[^{]*orientation\s*:\s*portrait/.test(m)).map((m) => {
+    let depth = 0, end = m.length;
+    for (let i = m.indexOf("{"); i < m.length; i++) { if (m[i] === "{") depth++; else if (m[i] === "}" && --depth === 0) { end = i; break; } }
+    return m.slice(0, end);
+  });
+  assert.deepEqual(portrait.filter((m) => /\.binder-board[^{}]*\{[^}]*!important/.test(m)), []);
+});

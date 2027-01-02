@@ -27,7 +27,10 @@ const drag = (begin) => (el, id) => el.addEventListener("pointerdown", (e) => be
 export function show(stage, close, growth, learn, begin, reset) {
   if (board?.stage !== stage) {
     board?.frame.remove();
-    board = createSoulBoard(stage, close, { ...saved(growth), reset, drag: drag(begin), apply: (up) => learn(Object.fromEntries(Object.entries(up).map(([id, v]) => ["soul." + id, v]))) });
+    const field = { ...saved(growth), reset, apply: (up) => learn(Object.fromEntries(Object.entries(up).map(([id, v]) => ["soul." + id, v]))) };
+    // Only a learned skill can go to the bar: on a phone a tap on any other one just shows it, as in the other classes.
+    field.drag = drag((id, e) => { if (field.r[id.slice(5)]) begin?.(id, e); });
+    board = createSoulBoard(stage, close, field);
   }
   board.sync(growth, true);
   board.frame.hidden = false;
