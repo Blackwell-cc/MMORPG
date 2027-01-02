@@ -203,5 +203,15 @@
  "ขอบคุณที่ช่วยกันพัฒนา UPCLASS Online": "Thank you for helping us build UPCLASS Online",
  "ขอบคุณมากนะที่เล่น ช่วยทดสอบ และส่งคำแนะนำมาให้เราเสมอ เกมดีขึ้นทุกวันเพราะทุกคน\n\nวันนี้แต้มสกิลเข้าใจง่ายขึ้นและเท่ากันทุกอาชีพ: ขึ้น Job 1 เลเวล ได้ 1 แต้ม ถึง Job 50 มีครบ 50 แต้มพอดี เราคืนแต้มสกิลทั้งหมดให้แล้ว จัดสกิลชุดใหม่ที่ถูกใจได้เลยฟรี\n\nของขวัญแทนคำขอบคุณ: หีบของขวัญ 1 หีบ ข้างในมีการ์ดคูณ 4 ใบ (Base EXP, Job EXP, อัตราดรอป และน้ำหนักกระเป๋า) พร้อมการ์ดรีสเตตัสและการ์ดรีแต้มสกิลอย่างละ 1 ใบ ของทุกชิ้นติดตัวละครนี้\n\nมีอะไรอยากแนะนำบอกเราได้ตลอดเลยนะ เราอยากพาเกมนี้ไปให้ไกลกว่านี้ และอยากไปด้วยกันกับทุกคน\n\nทีม UPCLASS Online": "Thank you so much for playing, testing and sending us your ideas. The game gets better every day because of you.\n\nSkill points are now simpler and equal for every class: 1 point per Job Level, exactly 50 at Job 50. We have returned all your skill points, so you can build the skill set you like for free.\n\nA gift to say thank you: 1 Gift Chest with 4 boost cards inside (Base EXP, Job EXP, drop rate and bag weight), plus 1 Stat Reset Card and 1 Skill Reset Card. All gifts are bound to this character.\n\nIf you have any ideas, please tell us anytime. We want to take this game much further, and we want to get there together with all of you.\n\nThe UPCLASS Online team",
  "เปิดหีบของขวัญแล้ว · ได้การ์ดติดตัว {0} ใบ ดูได้ในกระเป๋า": "Gift Chest opened · You got {0} bound cards. Check your bag",
- "กระเป๋าเต็ม · เคลียร์ให้ว่าง 4 ช่องแล้วเปิดหีบอีกครั้ง": "Bag full · Free up 4 slots, then open the chest again"
+ "กระเป๋าเต็ม · เคลียร์ให้ว่าง 4 ช่องแล้วเปิดหีบอีกครั้ง": "Bag full · Free up 4 slots, then open the chest again",
+ "เพิ่ม INT เพื่อพลังเวทและ VIT เพื่อพลังชีวิต": "Add INT for magic power and VIT for HP.",
+ "ลองโจมตีหุ่นด้วยเคียว แล้วลองใช้มือจากสุสาน": "Hit the dummy with your scythe, then try Grave Grasp.",
+ "ใช้มือจากสุสานชะลอศัตรู แล้วเข้ากวาดด้วยเคียว": "Slow enemies with Grave Grasp, then step in and sweep with your scythe.",
+ "เธอเริ่มควบคุมวิญญาณได้แล้ว": "You are starting to control the souls.",
+ "ยังไม่ได้เรียนสกิลนี้": "You haven't learned this skill yet",
+ "กำลังร่ายบัฟ": "Casting a buff",
+ "รอสกิลพร้อมอีกครั้ง": "Wait for the skill to be ready again",
+ "รอจังหวะจบท่าก่อน": "Wait for your current move to finish",
+ "ต้องใช้ {0} วิญญาณ · ใช้มือจากสุสานหรือเคียวสังหารมอนก่อน": "Needs {0} {0#soul|souls} · Kill monsters with Grave Grasp or your scythe first",
+ "ไม่มีเป้าหมายในระยะ · ลองขยับเข้าใกล้": "No target in range · Try moving closer"
 }
