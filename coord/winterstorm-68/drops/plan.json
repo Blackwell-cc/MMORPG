@@ -1,0 +1,2561 @@
+{
+  "status": "proposal",
+  "units": "probabilities 0..1, combat percentages bp",
+  "common": [
+    [
+      {
+        "name": "กลีบเหมยคม",
+        "id": "draft-ws-petal-0",
+        "pool": "trade",
+        "raw": 0.27,
+        "use": null,
+        "basePrice": 21,
+        "price": 48
+      },
+      {
+        "name": "เกสรคู่สีทอง",
+        "id": "draft-ws-petal-1",
+        "pool": "trade",
+        "raw": 0.2,
+        "use": null,
+        "basePrice": 17,
+        "price": 39
+      },
+      {
+        "name": "เคียวไม้เหมย",
+        "id": "draft-ws-petal-2",
+        "pool": "material",
+        "raw": 0.25,
+        "use": "ทำเงี่ยงลูกดอก",
+        "basePrice": 26,
+        "price": 60
+      },
+      {
+        "name": "ขวดน้ำหวานเหมยชาด",
+        "id": "draft-ws-petal-3",
+        "pool": "material",
+        "raw": 0.18,
+        "use": "ผสมน้ำยาเคลือบหนัง",
+        "basePrice": 20,
+        "price": 46
+      }
+    ],
+    [
+      {
+        "name": "กิ่งสนหิมะ",
+        "id": "draft-ws-pine-0",
+        "pool": "trade",
+        "raw": 0.27,
+        "use": null,
+        "basePrice": 22,
+        "price": 51
+      },
+      {
+        "name": "เปลือกสนบิด",
+        "id": "draft-ws-pine-1",
+        "pool": "trade",
+        "raw": 0.2,
+        "use": null,
+        "basePrice": 18,
+        "price": 41
+      },
+      {
+        "name": "เชือกรากสน",
+        "id": "draft-ws-pine-2",
+        "pool": "material",
+        "raw": 0.25,
+        "use": "ถักสายหน้าไม้",
+        "basePrice": 27,
+        "price": 62
+      },
+      {
+        "name": "อำพันเข็มสน",
+        "id": "draft-ws-pine-3",
+        "pool": "material",
+        "raw": 0.18,
+        "use": "อัดประสานคันหน้าไม้",
+        "basePrice": 21,
+        "price": 48
+      }
+    ],
+    [
+      {
+        "name": "แผ่นน้ำแข็งร้าว",
+        "id": "draft-ws-maw-0",
+        "pool": "trade",
+        "raw": 0.27,
+        "use": null,
+        "basePrice": 23,
+        "price": 53
+      },
+      {
+        "name": "เศษกรามน้ำแข็ง",
+        "id": "draft-ws-maw-1",
+        "pool": "trade",
+        "raw": 0.2,
+        "use": null,
+        "basePrice": 19,
+        "price": 44
+      },
+      {
+        "name": "เขี้ยวน้ำแข็งคู่",
+        "id": "draft-ws-maw-2",
+        "pool": "material",
+        "raw": 0.25,
+        "use": "เสริมขอบสนับขา",
+        "basePrice": 28,
+        "price": 64
+      },
+      {
+        "name": "ผลึกเนตรเหว",
+        "id": "draft-ws-maw-3",
+        "pool": "material",
+        "raw": 0.18,
+        "use": "ทำเลนส์เล็ง",
+        "basePrice": 22,
+        "price": 51
+      }
+    ],
+    [
+      {
+        "name": "ปุยเมฆม่วง",
+        "id": "draft-ws-cloud-0",
+        "pool": "trade",
+        "raw": 0.27,
+        "use": null,
+        "basePrice": 24,
+        "price": 55
+      },
+      {
+        "name": "ปลายเขาทองหัก",
+        "id": "draft-ws-cloud-1",
+        "pool": "trade",
+        "raw": 0.2,
+        "use": null,
+        "basePrice": 20,
+        "price": 46
+      },
+      {
+        "name": "เขาจันทร์อัสนี",
+        "id": "draft-ws-cloud-2",
+        "pool": "material",
+        "raw": 0.25,
+        "use": "ทำสันปกตำรา",
+        "basePrice": 30,
+        "price": 69
+      },
+      {
+        "name": "ผลึกสายฟ้าม่วง",
+        "id": "draft-ws-cloud-3",
+        "pool": "material",
+        "raw": 0.18,
+        "use": "ฝังยอดหมวกเวท",
+        "basePrice": 24,
+        "price": 55
+      }
+    ],
+    [
+      {
+        "name": "สะเก็ดผาหิมะ",
+        "id": "draft-ws-crag-0",
+        "pool": "trade",
+        "raw": 0.27,
+        "use": null,
+        "basePrice": 26,
+        "price": 60
+      },
+      {
+        "name": "งาผาบิ่น",
+        "id": "draft-ws-crag-1",
+        "pool": "trade",
+        "raw": 0.2,
+        "use": null,
+        "basePrice": 22,
+        "price": 51
+      },
+      {
+        "name": "สันผลึกธารแข็ง",
+        "id": "draft-ws-crag-2",
+        "pool": "material",
+        "raw": 0.25,
+        "use": "เสริมชายเสื้อคลุม",
+        "basePrice": 32,
+        "price": 74
+      },
+      {
+        "name": "แท่งเหล็กเหมันต์",
+        "id": "draft-ws-crag-3",
+        "pool": "material",
+        "raw": 0.18,
+        "use": "หล่อแกนคทา",
+        "basePrice": 26,
+        "price": 60
+      }
+    ],
+    [
+      {
+        "name": "เกล็ดนาคขาว",
+        "id": "draft-ws-naga-0",
+        "pool": "trade",
+        "raw": 0.27,
+        "use": null,
+        "basePrice": 28,
+        "price": 64
+      },
+      {
+        "name": "หนวดนาคเงิน",
+        "id": "draft-ws-naga-1",
+        "pool": "trade",
+        "raw": 0.2,
+        "use": null,
+        "basePrice": 23,
+        "price": 53
+      },
+      {
+        "name": "เกล็ดคอสีฟ้า",
+        "id": "draft-ws-naga-2",
+        "pool": "material",
+        "raw": 0.25,
+        "use": "ทอผ้ากันไอเย็น",
+        "basePrice": 34,
+        "price": 78
+      },
+      {
+        "name": "แก่นเพลิงนาค",
+        "id": "draft-ws-naga-3",
+        "pool": "material",
+        "raw": 0.18,
+        "use": "จุดแกนเพลิงคทา",
+        "basePrice": 28,
+        "price": 64
+      }
+    ]
+  ],
+  "gear": [
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 0,
+      "name": "ฮู้ดม่านเหมย",
+      "ppm": 400,
+      "icon": 0,
+      "slot": "head",
+      "id": "draft-ws-55-head",
+      "classTier": 2,
+      "stats": {
+        "dex": 6,
+        "agi": 4,
+        "luk": 2,
+        "def": 10
+      },
+      "price": 1020,
+      "pool": "equipment",
+      "raw": 0.0008
+    },
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 1,
+      "name": "เกราะหนังสนบิด",
+      "ppm": 300,
+      "icon": 1,
+      "slot": "body",
+      "id": "draft-ws-55-body",
+      "classTier": 2,
+      "stats": {
+        "vit": 7,
+        "agi": 3,
+        "dex": 3,
+        "def": 18
+      },
+      "price": 1284,
+      "pool": "equipment",
+      "raw": 0.0006
+    },
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 2,
+      "name": "สนับขาคมไถล",
+      "ppm": 400,
+      "icon": 2,
+      "slot": "legs",
+      "id": "draft-ws-55-legs",
+      "classTier": 2,
+      "stats": {
+        "agi": 6,
+        "vit": 3,
+        "dex": 4,
+        "def": 10
+      },
+      "price": 1068,
+      "pool": "equipment",
+      "raw": 0.0008
+    },
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 1,
+      "name": "หน้าไม้รากขย้ำ",
+      "ppm": 250,
+      "icon": 3,
+      "slot": "right-hand",
+      "id": "draft-ws-55-right-hand",
+      "classTier": 2,
+      "stats": {
+        "dex": 16,
+        "agi": 5,
+        "vit": 2,
+        "atk": 48
+      },
+      "price": 1560,
+      "pool": "equipment",
+      "raw": 0.0005
+    },
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 0,
+      "name": "ซองลูกดอกเคียวคู่",
+      "ppm": 300,
+      "icon": 4,
+      "slot": "left-hand",
+      "id": "draft-ws-55-left-hand",
+      "classTier": 2,
+      "stats": {
+        "dex": 4,
+        "agi": 3,
+        "luk": 3,
+        "hp": 45,
+        "def": 5
+      },
+      "price": 1284,
+      "pool": "equipment",
+      "raw": 0.0006
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 3,
+      "name": "หมวกผลึกเพลิงเย็น",
+      "ppm": 400,
+      "icon": 5,
+      "slot": "head",
+      "id": "draft-ws-60-head",
+      "classTier": 2,
+      "stats": {
+        "int": 6,
+        "dex": 4,
+        "luk": 2,
+        "def": 11
+      },
+      "price": 1105,
+      "pool": "equipment",
+      "raw": 0.0008
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 4,
+      "name": "เสื้อคลุมเพลิงใต้ธาร",
+      "ppm": 300,
+      "icon": 6,
+      "slot": "body",
+      "id": "draft-ws-60-body",
+      "classTier": 2,
+      "stats": {
+        "vit": 7,
+        "int": 4,
+        "agi": 2,
+        "luk": 1,
+        "def": 20
+      },
+      "price": 1391,
+      "pool": "equipment",
+      "raw": 0.0006
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 4,
+      "name": "สนับขาสันผาเยือก",
+      "ppm": 400,
+      "icon": 7,
+      "slot": "legs",
+      "id": "draft-ws-60-legs",
+      "classTier": 2,
+      "stats": {
+        "agi": 4,
+        "vit": 4,
+        "int": 2,
+        "dex": 4,
+        "def": 11
+      },
+      "price": 1157,
+      "pool": "equipment",
+      "raw": 0.0008
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 5,
+      "name": "คทานาคเพลิงเหมันต์",
+      "ppm": 250,
+      "icon": 8,
+      "slot": "right-hand",
+      "id": "draft-ws-60-right-hand",
+      "classTier": 2,
+      "stats": {
+        "int": 13,
+        "dex": 5,
+        "vit": 1,
+        "matk": 67
+      },
+      "price": 1690,
+      "pool": "equipment",
+      "raw": 0.0005
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 3,
+      "name": "ตำราเมฆาสองฤดู",
+      "ppm": 300,
+      "icon": 9,
+      "slot": "left-hand",
+      "id": "draft-ws-60-left-hand",
+      "classTier": 2,
+      "stats": {
+        "int": 5,
+        "dex": 4,
+        "vit": 3,
+        "luk": 1,
+        "mp": 69,
+        "def": 10,
+        "matk": 17
+      },
+      "price": 1391,
+      "pool": "equipment",
+      "raw": 0.0006
+    }
+  ],
+  "sets": [
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "handsApart": true,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 60,
+            "mp": 12
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 100,
+            "break": 150
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 135
+          }
+        }
+      ],
+      "total": {
+        "hp": 60,
+        "mp": 12,
+        "crit": 100,
+        "break": 150,
+        "damage": 135
+      }
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "handsApart": true,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 45,
+            "mp": 45
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 70,
+            "break": 200
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 85,
+            "crit": 75
+          }
+        }
+      ],
+      "total": {
+        "hp": 45,
+        "mp": 45,
+        "damage": 155,
+        "break": 200,
+        "crit": 75
+      }
+    }
+  ],
+  "acc": {
+    "id": "acc-winter-vortex",
+    "name": "แหวนวังวนเหมันต์",
+    "mapId": "winterstorm-pass-01",
+    "category": "ring",
+    "level": 60,
+    "setId": null,
+    "slot": "accessory-1",
+    "allClasses": true,
+    "stats": {
+      "str": 5,
+      "int": 5,
+      "luk": 5
+    },
+    "baseBonus": {
+      "hp": 100,
+      "mp": 65
+    },
+    "orangeEffect": {
+      "name": "วังวนเหมันต์",
+      "break": 145
+    },
+    "description": "เกลียวเงินฟ้าและผลึกน้ำแข็งบิดรอบแกนพายุ",
+    "icon": "acc-winter-vortex.png",
+    "sourceArt": {
+      "sheet": "atlas-05",
+      "cell": 0
+    },
+    "dropPpm": 100,
+    "gradeDropPpm": {
+      "common": 59,
+      "uncommon": 25,
+      "rare": 11,
+      "epic": 3,
+      "legendary": 2
+    },
+    "source": {
+      "kind": "field-map-local",
+      "typeIds": [],
+      "monsterNames": [],
+      "ready": false
+    },
+    "pool": "mapRare",
+    "stage": "future-map",
+    "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+    "futureSetDecision": true,
+    "raw": 0.0001
+  },
+  "grades": [
+    {
+      "id": "common",
+      "weight": 59,
+      "options": 0,
+      "unique": false,
+      "name": "ธรรมดา"
+    },
+    {
+      "id": "uncommon",
+      "weight": 25,
+      "options": 1,
+      "unique": false,
+      "name": "ดี"
+    },
+    {
+      "id": "rare",
+      "weight": 11,
+      "options": 2,
+      "unique": false,
+      "name": "หายาก"
+    },
+    {
+      "id": "epic",
+      "weight": 3,
+      "options": 3,
+      "unique": false,
+      "name": "ยอดเยี่ยม"
+    },
+    {
+      "id": "legendary",
+      "weight": 2,
+      "options": 3,
+      "unique": true,
+      "name": "ตำนาน"
+    }
+  ],
+  "profiles": [
+    {
+      "i": 0,
+      "monster": "เหมยเคียวคู่",
+      "level": 55,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-petal-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-petal-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-petal-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-petal-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-petal-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-55-left-hand",
+          "rate": 0.0003
+        }
+      ],
+      "rare": 0.0007,
+      "empty": 0.6123,
+      "commonCoins": 18.9372
+    },
+    {
+      "i": 0,
+      "monster": "เหมยเคียวคู่",
+      "level": 56,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-petal-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-petal-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-petal-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-petal-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-petal-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-55-left-hand",
+          "rate": 0.0003
+        }
+      ],
+      "rare": 0.0007,
+      "empty": 0.6123,
+      "commonCoins": 18.9372
+    },
+    {
+      "i": 0,
+      "monster": "เหมยเคียวคู่",
+      "level": 57,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-petal-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-petal-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-petal-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-petal-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-petal-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-petal-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-55-left-hand",
+          "rate": 0.0003
+        }
+      ],
+      "rare": 0.0007,
+      "empty": 0.6123,
+      "commonCoins": 18.9372
+    },
+    {
+      "i": 1,
+      "monster": "สนรากขย้ำ",
+      "level": 57,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-pine-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-pine-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-pine-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-pine-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-pine-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-ws-55-right-hand",
+          "rate": 0.00025
+        }
+      ],
+      "rare": 0.0005499999999999999,
+      "empty": 0.6124499999999999,
+      "commonCoins": 19.8273
+    },
+    {
+      "i": 1,
+      "monster": "สนรากขย้ำ",
+      "level": 58,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-pine-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-pine-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-pine-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-pine-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-pine-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-ws-55-right-hand",
+          "rate": 0.00025
+        }
+      ],
+      "rare": 0.0005499999999999999,
+      "empty": 0.6124499999999999,
+      "commonCoins": 19.8273
+    },
+    {
+      "i": 1,
+      "monster": "สนรากขย้ำ",
+      "level": 59,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-pine-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-pine-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-pine-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-pine-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-pine-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-pine-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-ws-55-right-hand",
+          "rate": 0.00025
+        }
+      ],
+      "rare": 0.0005499999999999999,
+      "empty": 0.6124499999999999,
+      "commonCoins": 19.8273
+    },
+    {
+      "i": 2,
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 59,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-maw-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-maw-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-maw-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-maw-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-maw-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-legs",
+          "rate": 0.0004
+        }
+      ],
+      "rare": 0.0004,
+      "empty": 0.6126,
+      "commonCoins": 20.7647
+    },
+    {
+      "i": 2,
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 60,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-maw-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-maw-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-maw-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-maw-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-maw-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0005,
+      "empty": 0.6125,
+      "commonCoins": 20.7647
+    },
+    {
+      "i": 2,
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 61,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-maw-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-maw-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-55-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-maw-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-maw-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-maw-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-maw-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-55-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0005,
+      "empty": 0.6125,
+      "commonCoins": 20.7647
+    },
+    {
+      "i": 3,
+      "monster": "เมฆาเขาอัสนี",
+      "level": 61,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-cloud-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-cloud-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-cloud-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-cloud-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-cloud-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-60-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 22.016
+    },
+    {
+      "i": 3,
+      "monster": "เมฆาเขาอัสนี",
+      "level": 62,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-cloud-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-cloud-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-cloud-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-cloud-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-cloud-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-60-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 22.016
+    },
+    {
+      "i": 3,
+      "monster": "เมฆาเขาอัสนี",
+      "level": 63,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-cloud-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-cloud-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-cloud-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-cloud-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-cloud-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-60-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 22.016
+    },
+    {
+      "i": 3,
+      "monster": "เมฆาเขาอัสนี",
+      "level": 64,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-cloud-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-cloud-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-cloud-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-cloud-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-cloud-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-cloud-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-60-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 22.016
+    },
+    {
+      "i": 4,
+      "monster": "อสูรสันผาถล่ม",
+      "level": 63,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-crag-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-crag-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-crag-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-crag-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-crag-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-60-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 23.951
+    },
+    {
+      "i": 4,
+      "monster": "อสูรสันผาถล่ม",
+      "level": 64,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-crag-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-crag-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-crag-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-crag-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-crag-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-60-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 23.951
+    },
+    {
+      "i": 4,
+      "monster": "อสูรสันผาถล่ม",
+      "level": 65,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-crag-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-crag-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-crag-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-crag-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-crag-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-60-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 23.951
+    },
+    {
+      "i": 4,
+      "monster": "อสูรสันผาถล่ม",
+      "level": 66,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-crag-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-crag-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-crag-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-crag-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-crag-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-crag-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-ws-60-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 23.951
+    },
+    {
+      "i": 5,
+      "monster": "นาคเศวตวายุ",
+      "level": 65,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-naga-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-naga-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-naga-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-naga-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-naga-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00035,
+      "empty": 0.61265,
+      "commonCoins": 25.327
+    },
+    {
+      "i": 5,
+      "monster": "นาคเศวตวายุ",
+      "level": 66,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-naga-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-naga-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-naga-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-naga-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-naga-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00035,
+      "empty": 0.61265,
+      "commonCoins": 25.327
+    },
+    {
+      "i": 5,
+      "monster": "นาคเศวตวายุ",
+      "level": 67,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-naga-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-naga-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-naga-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-naga-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-naga-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00035,
+      "empty": 0.61265,
+      "commonCoins": 25.327
+    },
+    {
+      "i": 5,
+      "monster": "นาคเศวตวายุ",
+      "level": 68,
+      "table": [
+        {
+          "itemTypeId": "draft-ws-naga-0",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-1",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-2",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-naga-3",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-ws-60-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-winter-vortex",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-ws-naga-0",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-ws-naga-1",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-ws-naga-2",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-ws-naga-3",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-ws-60-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-winter-vortex",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00035,
+      "empty": 0.61265,
+      "commonCoins": 25.327
+    }
+  ],
+  "tests": [
+    {
+      "i": 0,
+      "level": 55,
+      "rare": 0.0007,
+      "n": 1000000,
+      "counts": {
+        "draft-ws-petal-0": 116627,
+        "draft-ws-petal-1": 86023,
+        "draft-ws-petal-2": 107917,
+        "draft-ws-petal-3": 77319,
+        "draft-ws-55-head": 425,
+        "draft-ws-55-left-hand": 302
+      }
+    },
+    {
+      "i": 1,
+      "level": 57,
+      "rare": 0.0005499999999999999,
+      "n": 1000000,
+      "counts": {
+        "draft-ws-pine-0": 115394,
+        "draft-ws-pine-1": 86256,
+        "draft-ws-pine-2": 107526,
+        "draft-ws-pine-3": 78047,
+        "draft-ws-55-body": 320,
+        "draft-ws-55-right-hand": 244
+      }
+    },
+    {
+      "i": 2,
+      "level": 59,
+      "rare": 0.0004,
+      "n": 1000000,
+      "counts": {
+        "draft-ws-maw-0": 115854,
+        "draft-ws-maw-1": 85814,
+        "draft-ws-maw-2": 107779,
+        "draft-ws-maw-3": 77551,
+        "draft-ws-55-legs": 430
+      }
+    },
+    {
+      "i": 2,
+      "level": 60,
+      "rare": 0.0005,
+      "n": 1000000,
+      "counts": {
+        "draft-ws-maw-0": 116458,
+        "draft-ws-maw-1": 85716,
+        "draft-ws-maw-2": 107105,
+        "draft-ws-maw-3": 77558,
+        "draft-ws-55-legs": 417,
+        "acc-winter-vortex": 99
+      }
+    },
+    {
+      "i": 3,
+      "level": 61,
+      "rare": 0.0008,
+      "n": 1000000,
+      "counts": {
+        "draft-ws-cloud-0": 116595,
+        "draft-ws-cloud-1": 85878,
+        "draft-ws-cloud-2": 107517,
+        "draft-ws-cloud-3": 77754,
+        "draft-ws-60-head": 389,
+        "draft-ws-60-left-hand": 322,
+        "acc-winter-vortex": 78
+      }
+    },
+    {
+      "i": 4,
+      "level": 63,
+      "rare": 0.0008,
+      "n": 1000000,
+      "counts": {
+        "draft-ws-crag-0": 116222,
+        "draft-ws-crag-1": 86343,
+        "draft-ws-crag-2": 107197,
+        "draft-ws-crag-3": 77197,
+        "draft-ws-60-legs": 404,
+        "draft-ws-60-body": 308,
+        "acc-winter-vortex": 102
+      }
+    },
+    {
+      "i": 5,
+      "level": 65,
+      "rare": 0.00035,
+      "n": 1000000,
+      "counts": {
+        "draft-ws-naga-0": 116276,
+        "draft-ws-naga-1": 86195,
+        "draft-ws-naga-2": 107204,
+        "draft-ws-naga-3": 77169,
+        "draft-ws-60-right-hand": 258,
+        "acc-winter-vortex": 96
+      }
+    }
+  ]
+}
