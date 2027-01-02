@@ -12,6 +12,7 @@ import type { Quality } from "@upclass/shared/data/meadow-quality.ts";
 import { MARKET_DEFAULT_FILTER } from "@upclass/shared/market.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { createServer } from "../../src/app.ts";
+import { createEquipmentService } from "../../src/items/equipment-service.ts";
 import { createDurableServices, SCHEMA_VERSION } from "../../src/persistence/index.ts";
 import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
@@ -45,7 +46,7 @@ const settled = async (check: () => Promise<boolean>, label: string) => {
   for (let i = 0; i < 100; i++) { if (await check()) return; await sleep(20); }
   assert.fail(label);
 };
-const bag = async (s: Box["s"], playerId: string) => (await s.save.getInventory(playerId)).map((i) => i.stackId).sort();
+const bag = async (s: Box["s"], playerId: string) => (await s.save.getInventory(playerId)).map((i) => i.stackId).filter((id) => id !== "wallet").sort();
 
 test("G7.205 แหวนชนิดเดียวกันสองวง: ว่างก่อน เต็มแล้วแทน ลงช่องที่เลือก ถอดแยกช่อง เปิดเซฟใหม่เหมือนเดิม", async (t) => {
   const box = save(t), me = (await box.s.save.loadOrCreatePlayer("two-a", "Aster")).playerId;
@@ -103,6 +104,36 @@ test("G7.205 ชิ้นเดียวใส่สองช่องไม่�
   // ของคนอื่นสลับไม่ได้
   const other = (await box.s.save.loadOrCreatePlayer("two-c", "Mira")).playerId;
   assert.equal((await ask(box.s, other, "equip", { stackId: b, slot: "accessory-2" })).reason, "not-found");
+});
+
+test("G7.205 กระเป๋าเต็ม: ถอดไม่ได้ทั้งสองช่อง แต่ย้าย สลับ และแทนชิ้นเดิมยังทำได้ · มีที่แล้วถอดได้", async (t) => {
+  const box = save(t), me = (await box.s.save.loadOrCreatePlayer("two-full", "Aster")).playerId;
+  const small = createEquipmentService(box.s.save, { bag: { maxBagStacks: 1 } });
+  const go = (kind: "equip" | "unequip", more: { stackId?: string; slot?: string; requestId?: string }) =>
+    small.answer({ requestId: randomUUID(), playerId: me, kind, level: 50, role: "warrior", dead: false, ...more });
+  const a = await give(box.s, me, RING);
+  assert.ok((await go("equip", { stackId: a })).ok);
+  const b = await give(box.s, me, RING, graded("rare", { id: "hp", value: 20 }, { id: "guard", value: 45 }));
+  // กระเป๋า 1 ช่องเต็มแล้ว: ย้ายช่องไม่ใช้ที่ในกระเป๋า
+  assert.equal((await go("equip", { stackId: a, slot: "accessory-2" })).slot, "accessory-2");
+  assert.equal((await go("unequip", { slot: "accessory-2" })).reason, "bag-full");
+  assert.deepEqual([await worn(box.s, me), await bag(box.s, me)], [{ "accessory-2": a }, [b]]);
+  assert.equal((await go("equip", { stackId: b })).slot, "accessory-1");
+  const c = await give(box.s, me, RING);
+  const requestId = randomUUID();
+  for (const slot of ["accessory-1", "accessory-2"]) assert.equal((await go("unequip", { slot, ...(slot === "accessory-1" && { requestId }) })).reason, "bag-full", slot);
+  assert.equal((await go("equip", { stackId: b, slot: "accessory-2" })).slot, "accessory-2");
+  assert.deepEqual([await worn(box.s, me), await bag(box.s, me)], [{ "accessory-1": a, "accessory-2": b }, [c]], "สลับตอนกระเป๋าเต็ม");
+  // ชิ้นใหม่ออกจากกระเป๋าก่อน ชิ้นเดิมจึงมีที่กลับ
+  assert.equal((await go("equip", { stackId: c, slot: "accessory-1" })).slot, "accessory-1");
+  assert.deepEqual([await worn(box.s, me), await bag(box.s, me)], [{ "accessory-1": c, "accessory-2": b }, [a]]);
+  // ของเกินเพดานอยู่ก่อน: แทนไม่ได้ ไม่มีอะไรเปลี่ยน
+  const d = await give(box.s, me, RING);
+  assert.equal((await go("equip", { stackId: d })).reason, "bag-full");
+  assert.deepEqual([await worn(box.s, me), await bag(box.s, me)], [{ "accessory-1": c, "accessory-2": b }, [a, d].sort()]);
+  for (const stackId of [a, d]) assert.ok(!("reason" in await box.s.shop.sellCart({ requestId: randomUUID(), playerId: me, npcId: "town-buyer", lines: [{ stackId, qty: 1 }] })));
+  assert.ok((await go("unequip", { slot: "accessory-1", requestId })).ok, "มีที่แล้ว คำขอเดิมทำได้");
+  assert.deepEqual([await worn(box.s, me), await bag(box.s, me)], [{ "accessory-2": b }, [c]]);
 });
 
 test("G7.205 ชิ้นในช่อง 2 ขาย ฝาก ลงตลาด และแลกไม่ได้ · เซฟเดิมที่ใส่ช่อง 1 ไม่เปลี่ยน · ฐานข้อมูลไม่ขึ้นรุ่น", async (t) => {
@@ -179,10 +210,13 @@ test("G7.205 ห้องจริง: สองวงเพิ่ม HP สอ�
     await send(strong, "accessory-2");
     await settled(async () => (await worn(box.s, me))["accessory-2"] === strong, "สลับช่อง");
     assert.equal(p.maxHp, full);
+    // (G4.62) เลือดไปกับตัวข้ามแมพ: เลือดส่วนที่ได้จากสองวงต้องไม่ถูกตัดตอนเข้าห้องใหม่
+    p.hp = full - 3;
     await client.sdk.leave();
     const { room: next } = await makeRoom(server, { slimes: [{ x: 3000, y: 3000 }], spawn: { x: 1000, y: 800 } });
     const back = await join(server, next, key, "Hunter");
     const q = next.state.players.get(back.sessionId)!;
+    assert.equal(q.hp, full - 3);
     assert.deepEqual([q.maxHp, q.gear.get("accessory-1"), q.gear.get("accessory-2")], [full, RING, RING]);
   } finally {
     setNoviceMode(false);
