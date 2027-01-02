@@ -97,6 +97,20 @@ test("คำขอรีเซ็ต: ส่งครั้งละ 1 ไม่
   assert.equal(old.control.requestReset(), false);
 });
 
+test("(G4.66) คืนแต้มสเตตัสฟรี: ส่ง stats ไม่ส่งการ์ด ไม่ซ้อนกัน และบอกว่าฟรี · ต่อใหม่ส่งซ้ำด้วยคำขอเดิม", () => {
+  const { control, sent, notices, outcomes } = rig();
+  assert.equal(control.requestReset(undefined, undefined, true), true);
+  assert.deepEqual(sent, [{ requestId: "r1", stats: true }]);
+  assert.equal(control.busy, true);
+  assert.equal(control.requestReset(undefined, undefined, true), false);
+  control.resend();
+  assert.deepEqual(sent[1], { requestId: "r1", stats: true });
+  control.onResetResult({ requestId: "r1", ok: true, statReset: true, refunded: 7, ticketUsed: false, growth });
+  assert.deepEqual(outcomes, [{ kind: "stats", ok: true }]);
+  assert.deepEqual(notices, [{ text: "คืนแต้มสเตตัสแล้ว 7 แต้ม · ฟรี", tone: "good" }]);
+  assert.equal(control.busy, false);
+});
+
 test("ผลรีเซ็ต: ใช้ข้อมูลของเซิร์ฟเวอร์ บอกแต้มที่ได้คืน ผลซ้ำไม่แจ้งซ้ำ · ไม่ผ่านบอกเหตุ", () => {
   const { control, notices, outcomes, applied } = rig();
   control.requestReset();

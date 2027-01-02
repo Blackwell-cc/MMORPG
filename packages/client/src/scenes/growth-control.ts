@@ -35,7 +35,7 @@ export class GrowthControl {
   /** (G14.5) คำตอบที่มาหลังหมดเวลารอยังนับ · กดยืนยันแต้มชุดเดิมซ้ำใช้รหัสเดิม จึงไม่ลงแต้มสองครั้ง */
   private readonly pending = new PendingRequests<StatData>(LATE_ANSWER_MS);
   private readonly learning = new PendingRequests<SkillData>();
-  private readonly resetting = new PendingRequests<{ statStackId?: string }>(LATE_ANSWER_MS);
+  private readonly resetting = new PendingRequests<{ statStackId?: string; stats?: true }>(LATE_ANSWER_MS);
   private readonly done = new SeenOnce(256);
   /** ทดสอบ (window.__upclass.growth) */
   readonly log: LogLine[] = [];
@@ -44,7 +44,7 @@ export class GrowthControl {
 
   /** มีคำขอลงแต้มรอผลอยู่ (ไม่ส่งซ้อน) */
   get busy(): boolean {
-    return this.pending.find(() => true) !== undefined || this.resetting.find((d) => d.statStackId !== undefined) !== undefined;
+    return this.pending.find(() => true) !== undefined || this.resetting.find((d) => d.statStackId !== undefined || d.stats === true) !== undefined;
   }
 
   /** ส่งยืนยันแต้มสเตตัส · false = ไม่ได้ส่ง */
@@ -110,7 +110,8 @@ export class GrowthControl {
   }
 
   /** ส่งรีเซ็ตแต้มสกิลของผังปัจจุบัน · เซิร์ฟเวอร์ตัดสินว่าฟรีหรือหักตั๋ว · false = ไม่ได้ส่ง */
-  requestReset(requestId?: string, statStackId?: string): boolean {
+  // (G4.66) stats = คืนแต้มสเตตัสจากหน้าตัวละคร ฟรีถึงเลเวล 30 ไม่ใช้การ์ด
+  requestReset(requestId?: string, statStackId?: string, stats?: true): boolean {
     const { link, hud } = this.host;
     if (!link.sendResetSkills) return false;
     if (link.status !== "connected") {
@@ -118,9 +119,9 @@ export class GrowthControl {
       return false;
     }
     const repeat = requestId !== undefined && this.resetting.has(requestId);
-    if (!repeat && (this.learnBusy || (statStackId !== undefined && this.busy))) return false;
-    const data = statStackId === undefined ? {} : { statStackId };
-    const id = requestId ?? this.resetting.lateId((d) => d.statStackId === statStackId) ?? this.host.newRequestId();
+    if (!repeat && (this.learnBusy || ((statStackId !== undefined || stats) && this.busy))) return false;
+    const data = { ...(statStackId === undefined ? {} : { statStackId }), ...(stats ? { stats } : {}) };
+    const id = requestId ?? this.resetting.lateId((d) => d.statStackId === statStackId && d.stats === stats) ?? this.host.newRequestId();
     if (!link.sendResetSkills({ requestId: id, ...data })) return false;
     if (!repeat) this.resetting.add(id, data, performance.now());
     return true;
@@ -144,7 +145,7 @@ export class GrowthControl {
     hud.growthOutcome?.({ kind: r.statReset ? "stats" : "reset", ok: r.ok });
     if (!fresh) return;
     if (r.statReset) {
-      hud.notice(r.ok ? `คืนแต้มสเตตัสแล้ว ${r.refunded} แต้ม · ใช้การ์ด 1 ใบ` : r.reason === "no-ticket" ? "ไม่พบการ์ดคืนแต้มสเตตัสที่ใช้ได้" : (r.reason && TH.skills.resetPoints.reasons[r.reason]) || TH.skills.resetPoints.fail, r.ok ? "good" : "warn");
+      hud.notice(r.ok ? r.ticketUsed ? `คืนแต้มสเตตัสแล้ว ${r.refunded} แต้ม · ใช้การ์ด 1 ใบ` : `คืนแต้มสเตตัสแล้ว ${r.refunded} แต้ม · ฟรี` : r.reason === "no-ticket" ? "ไม่พบการ์ดคืนแต้มสเตตัสที่ใช้ได้" : (r.reason && TH.skills.resetPoints.reasons[r.reason]) || TH.skills.resetPoints.fail, r.ok ? "good" : "warn");
       return;
     }
     if (!r.ok) {

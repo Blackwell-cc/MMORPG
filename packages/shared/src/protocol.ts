@@ -1384,6 +1384,8 @@ export interface ResetSkillsMessage {
   requestId: string;
   /** G7.155: ใช้การ์ดคืนแต้มสเตตัสจากกองนี้ แทนการคืนแต้มสกิล */
   statStackId?: string;
+  /** (G4.66 เจ้าของสั่ง 2 ม.ค. 2027) คืนแต้มสเตตัสแทนแต้มสกิล จากหน้าตัวละคร · เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี ไม่ใช้การ์ด ทำที่ไหนก็ได้ */
+  stats?: true;
 }
 
 /**

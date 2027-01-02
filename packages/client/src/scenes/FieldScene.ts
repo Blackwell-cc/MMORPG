@@ -5938,6 +5938,7 @@ export class FieldScene extends Phaser.Scene {
       useBoost: (stackId) => !!this.link.sendBoost?.({action:"use",stackId, requestId:this.newRequestId()}),
       setFashion: settings => this.link.status === "connected" && !!this.link.sendFashion?.(settings),
       useStatResetCard: (stackId) => this.growthReq.requestReset(undefined, stackId),
+      resetStatsFree: () => this.growthReq.requestReset(undefined, undefined, true),
       openSkillResetCard: () => { this.openSkillReset(); return true; },
       useExpansion: id=>this.potions.useItem(id),
       useTownScroll: () => this.potions.useItem(ITEM.townScroll), // (G7.175)

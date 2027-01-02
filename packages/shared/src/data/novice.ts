@@ -56,7 +56,8 @@ export const CLASS_PROFILES: Readonly<Record<NoviceClass, ClassProfile>> = {
   novice: { name: "Novice", bonus: {}, hp: 0, mp: 0, mpRegenPct: 1, attackSpeed: 75, main: "str" },
   warrior: { name: "Warrior", bonus: { str: 5, vit: 3 }, hp: 30, mp: 5, mpRegenPct: 1, attackSpeed: 100, main: "str" },
   /** (G5.129) Not Mage's DEX: a Cleric stands closer to the party, so VIT gives HP, DEF and stronger wards (rules/cleric-stats.ts). */
-  "soul-binder": { name:"Soul Binder", bonus:{int:5,vit:3}, hp:15, mp:15, mpRegenPct:1, attackSpeed:100, main:"int" },
+  // (G5.250 เจ้าของสั่ง 2 ม.ค. 2027) ตีปกติช้าลงจาก 100: ใช้จังหวะ 3 ฟันเดียวกับ Warrior แต่ท่าเคียววาดไว้สำหรับจังหวะที่ช้ากว่า จึงดูเร็วเกิน
+  "soul-binder": { name:"Soul Binder", bonus:{int:5,vit:3}, hp:15, mp:15, mpRegenPct:1, attackSpeed:80, main:"int" },
   cleric: { name: "Cleric", bonus: { int: 5, vit: 3 }, hp: 10, mp: 20, mpRegenPct: 1, attackSpeed: 100, main: "int" },
   mage: { name: "Mage", bonus: { int: 5, dex: 3 }, hp: 10, mp: 20, mpRegenPct: 1, attackSpeed: 100, main: "int" },
   assassin: { name: "Assassin", bonus: { agi: 5, luk: 3 }, hp: 20, mp: 10, mpRegenPct: 1.5, attackSpeed: 105, main: "agi", crit: 10, dodge: 8, dodgeCap: 30 },

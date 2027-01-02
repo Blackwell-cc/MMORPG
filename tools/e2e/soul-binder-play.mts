@@ -24,7 +24,7 @@ import { freePort } from "../../packages/server/test/rooms/boot-free-port.ts";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const opt = (name: string, or: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]!; };
 const CLIENT = opt("client", "http://127.0.0.1:5290"), SECS = Number(opt("secs", "75")), LEVEL = Number(opt("level", "40")), LOCK = "D:/upclass-tmp/browser.lock";
-const MAP = opt("map", "plum-ridge-01"), JOB = "soul-binder", [W, H] = opt("size", "1366x768").split("x").map(Number) as [number, number], touch = W < 900;
+const MAP = opt("map", "plum-ridge-01"), JOB = opt("job", "soul-binder"), [W, H] = opt("size", "1366x768").split("x").map(Number) as [number, number], touch = W < 900;
 if (/:5173|:2567|:809\d|:8080/.test(CLIENT)) throw new Error("พอร์ตของเจ้าของหรือเกมจริง");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const grab = () => { try { mkdirSync(LOCK); return true; } catch { return false; } };
@@ -90,6 +90,31 @@ try {
   await sleep(2500);
   for (let i = 0; i < 4 && await page.locator(".un-window .un-go").count(); i++) { await page.locator(".un-window .un-go").first().click(); await sleep(500); }
   await shot("1-bar");
+  if (process.argv.includes("--stats")) {
+    // (G4.66 G5.250 เจ้าของสั่ง 2 ม.ค. 2027) รีสเตตัสฟรีถึงเลเวล 30 ที่หน้าตัวละคร · ความเร็วตีปกติเทียบ Warrior (--job warrior)
+    setInterval(() => { const x = live(); if (x) { x.rt.state.hp = x.rt.state.maxHp; x.rt.death.safeUntil = Number.MAX_SAFE_INTEGER; } }, 20).unref(); // ไม่ให้มอนเลเวล 41 ทำล้มระหว่างลองปุ่ม
+    await page.evaluate("for(const c of document.querySelectorAll('.un-window,.gn-window'))c.remove()");
+    if (!touch) {
+      const ends = new Set<number>(); const count = setInterval(() => { const e = live().rt.comboEndsAt; if (e) ends.add(Math.round(e)); }, 15);
+      await page.mouse.move(W / 2 + 90, H / 2); await page.mouse.down(); await sleep(8000); await page.mouse.up(); clearInterval(count);
+      const t = [...ends].sort((a, b) => a - b).slice(1);
+      console.log("normal attack", JOB, "Lv", LEVEL, "swings/s", ((t.length - 1) / ((t.at(-1)! - t[0]!) / 1000)).toFixed(2), "swings", t.length);
+      await sleep(600);
+    }
+    const added = () => { const r = db.prepare("SELECT str_added s, agi_added a, dex_added d, vit_added v, int_added i, luk_added l FROM players WHERE player_id=?").get(playerId) as any; return Object.values(r).reduce((x: number, y: any) => x + y, 0) as number; };
+    const points = () => page.evaluate("__upclass.scene.growthReq?.current?.statPoints??null");
+    const was = added(), button = page.locator(".v88-card-reset").first();
+    if (touch) { await page.locator(".tch-menu").first().tap(); await sleep(700); await shot("s0-menu"); await page.getByText("ตัวละคร", { exact: true }).first().tap(); } else await page.keyboard.press("c");
+    await button.waitFor({ state: "visible" }); await sleep(900); await shot("s1-page");
+    await button.click(); await sleep(500); await shot("s2-ask");
+    check("the first press only asks", added() === was && (await button.textContent()) === (LEVEL <= 30 ? "ยืนยัน" : "รีเซ็ต"), { was, now: added(), text: await button.textContent() });
+    if (LEVEL <= 30) {
+      await button.click(); await sleep(1500); await shot("s3-done");
+      check("the second press returns every point for free", was > 0 && added() === 0, { was, now: added(), points: await points(), text: await button.textContent() });
+    } else check("above 30 nothing is returned without the card", added() === was, { was, now: added() });
+    check("no page errors", errors.length === 0, errors);
+    throw "done";
+  }
   // ที่เห็นบนแถบ = ที่กดแล้วออก
   const bar = await page.evaluate(`[...document.querySelectorAll(".ahud-hit[data-key]")].map(c=>[c.dataset.key,__upclass.scene.hotbar.skillAt(c.dataset.key)??null])`) as [string, string | null][];
   check("the bar shows the arranged layout", bar.filter(([k, id]) => id?.startsWith("soul.") && (layout as any)[k]?.id === id).length >= 5, bar);
@@ -179,7 +204,7 @@ try {
     await page.evaluate("__sent.length=0"); await sleep(8000);
     check("AUTO keeps casting with the skill page open", (await page.evaluate("__sent") as any[]).some((m) => String(m[1]).startsWith("soul.")));
   }
-} catch (e) { if (e !== "drag end") { failed++; console.log("FAIL", String(e).slice(0, 500)); } }
+} catch (e) { if (e !== "drag end" && e !== "done") { failed++; console.log("FAIL", String(e).slice(0, 500)); } }
 clearInterval(watch);
 await browser.close();
 console.log("pictures", out, failed ? `SOUL_FAILED ${failed}` : "SOUL_OK");

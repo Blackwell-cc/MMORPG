@@ -221,6 +221,8 @@ export interface SkillResetCommit {
   playerId: string;
   requestId: string;
   statStackId?: string;
+  /** (G4.66) คืนแต้มสเตตัส · ไม่มี statStackId = ไม่หักการ์ด */
+  stats?: true;
   decide: (current: GrowthRecord) => SkillResetDecision;
 }
 export type SkillResetOutcome =
