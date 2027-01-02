@@ -1,0 +1,285 @@
+{
+  "checks": [
+    {
+      "branch": "Nightstalker",
+      "style": "M01:3:0",
+      "base": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "neck": 280,
+      "mixed": 280,
+      "oldThroat": 102,
+      "oldMixed": 102,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "branch": "Nightstalker",
+      "style": "F01:3:0",
+      "base": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "neck": 279,
+      "mixed": 279,
+      "oldThroat": 101,
+      "oldMixed": 101,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "branch": "Nightstalker",
+      "style": "M07:2:2",
+      "base": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "neck": 280,
+      "mixed": 280,
+      "oldThroat": 102,
+      "oldMixed": 102,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "branch": "Nightstalker",
+      "style": "F03:1:1",
+      "base": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "neck": 279,
+      "mixed": 279,
+      "oldThroat": 101,
+      "oldMixed": 101,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "branch": "Frostfire Mage",
+      "style": "M01:3:0",
+      "base": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "neck": 321,
+      "mixed": 321,
+      "oldThroat": 321,
+      "oldMixed": 321,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "branch": "Frostfire Mage",
+      "style": "F01:3:0",
+      "base": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "neck": 319,
+      "mixed": 319,
+      "oldThroat": 319,
+      "oldMixed": 319,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "branch": "Frostfire Mage",
+      "style": "M07:2:2",
+      "base": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "neck": 321,
+      "mixed": 321,
+      "oldThroat": 321,
+      "oldMixed": 321,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "branch": "Frostfire Mage",
+      "style": "F03:1:1",
+      "base": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "neck": 319,
+      "mixed": 319,
+      "oldThroat": 319,
+      "oldMixed": 319,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    }
+  ],
+  "issues": []
+}
