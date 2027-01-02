@@ -1,3 +1,4 @@
+import { WORLD_MARKET_COUNTER, WORLD_MARKET_NPC } from "./world-market-site.ts";
 // NPC ในเมือง · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
 // role: "talk" = คุยได้ (ป้ายฟองคำพูดสีเขียว) · "board" = เปิดกระดาน (ป้ายเพชรสีทอง)
 //       "ambient" = ตัวประกอบ ไม่มีป้าย คลิกไม่ได้ เซิร์ฟเวอร์ตอบ "not-interactive"
@@ -85,6 +86,7 @@ export interface NpcDef {
   shop?: true;
   /** (คลัง N10) เจ้าหน้าที่คลัง: คุยแล้วได้ InteractionEvent.storage และรับ C2S.storageDeposit / storageWithdraw · ต้องเป็น role "talk" */
   storage?: true;
+  market?: true;
   /** (G10.64) ภาพเมืองไม่มีป้ายให้คนนี้ (ตัวประกอบที่กลายเป็นคนในเนื้อเรื่อง): ฝั่งผู้เล่นวาดป้ายชื่อเหนือหัวเอง ความสูงเท่าป้ายคนอื่น */
   ownPlate?: true;
   /** Static expedition-contact sprite, distinct from town manifest actors. */
@@ -95,6 +97,7 @@ export interface NpcDef {
 export const TALK_RANGE = 140;
 
 export const NPCS: readonly NpcDef[] = [
+  {id:WORLD_MARKET_NPC,name:"ตลาดโลก",mapId:TOWN_MAP_ID,...WORLD_MARKET_COUNTER,role:"talk",lines:[],market:true},
   {
     id: "guild-clerk",
     name: npcLabel("guild-clerk"),

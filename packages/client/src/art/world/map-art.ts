@@ -1,3 +1,4 @@
+import { marketPlazaActors, WORLD_MARKET_CELL, WORLD_MARKET_HEIGHT, WORLD_MARKET_MARKER, WORLD_MARKET_PROP, WORLD_MARKET_WIDTH } from "@upclass/shared/data/world-market-site.ts";
 import { regionalQuestNpc, type RegionalNpcArt } from "@upclass/shared/data/regional-quest-npcs.ts";
 import { paintFrost, saltWind } from "./paint-frost.ts";
 import { paintEmber } from "./paint-ember.ts";
@@ -967,6 +968,11 @@ export class MapArt {
           const largest = this.decodeSize.get(spec.file);
           if (!largest || largest.worldHeight < spec.worldHeight) this.decodeSize.set(spec.file, spec);
         }
+      }
+      if(this.layout.id==="town-01"){
+        m.sprites[WORLD_MARKET_PROP]={id:WORLD_MARKET_PROP,file:"world-market-pavilion.png",cell:[...WORLD_MARKET_CELL],anchor:[WORLD_MARKET_CELL[0]/2,WORLD_MARKET_CELL[1]-3],worldWidth:WORLD_MARKET_WIDTH,worldHeight:WORLD_MARKET_HEIGHT,layer:"depth",shadow:[208,48],canopyAlpha:.65};
+        m.actors=marketPlazaActors(m.actors??[]);
+        m.markers=[...(m.markers??[]),WORLD_MARKET_MARKER];
       }
       const placed: PlacedProp[] = [];
       if (!this.layout.paintedInGround) this.layout.props.forEach((p, index) => {

@@ -122,7 +122,7 @@ export interface WorldMapNpc {
 /** ภาพหน้าของ NPC ตัวเดียวกับที่ยืนในเมืองและกล่องคุย · ไม่อยู่ในตาราง = ไม่ขึ้นแผนที่ (ยามและตัวประกอบ) */
 const NPC_FACE: Readonly<Record<string, string>> = {
   "guild-clerk": "guild-clerk", "quest-board": "board", "town-buyer": "merchant", "potion-seller": "potion-seller",
-  smith: "smith", "storage-clerk": "merchant", kai: "traveler", trainer: "hunter", luna: "healer",
+  smith: "smith", "storage-clerk": "merchant", kai: "traveler", trainer: "hunter", luna: "healer", "world-market": "world-market",
 };
 
 export function worldMapNpcs(npcs: ReadonlyArray<{ id: string; name: string; x: number; y: number; role: string; fieldArt?: string }>): WorldMapNpc[] {

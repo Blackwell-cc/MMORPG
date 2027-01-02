@@ -8,6 +8,7 @@
 // แทนผังลานกิลด์ทดสอบ 1 จอ (1920 × 1080 ภาพ square.png จาก v68 @ bf304f1) ทั้งหมด รวมทางออกใต้เดิม (955,1062)
 // ทางไปทุ่งใช้ประตูตะวันออกเฉียงเหนือ meadow-gate ตาม coord/claude-start-v69.md (c07fa34)
 
+import { WORLD_MARKET_ANCHOR, WORLD_MARKET_CENTER, WORLD_MARKET_FOOTPRINT, WORLD_MARKET_HEIGHT, WORLD_MARKET_PROP } from "./world-market-site.ts";
 import { withVillageGates } from "./town-gates.ts";
 import type { MapLayout, PropDef } from "./maps.ts";
 import {
@@ -42,16 +43,19 @@ export const TOWN_01_SPOTS = {
 } as const;
 
 /** ขอบชนของเมือง (แยกจากทุ่ง ห้ามรวมเป็นตารางเดียวโดยไม่เติมคำนำหน้า) */
-const BASE_DEFS: Readonly<Record<string, PropDef>> = TOWN_V69_DEFS;
+const BASE_DEFS: Readonly<Record<string, PropDef>> = {
+  ...TOWN_V69_DEFS,
+  [WORLD_MARKET_PROP]: {id:WORLD_MARKET_PROP,label:"ศาลาตลาดโลก",height:WORLD_MARKET_HEIGHT,colliders:[{shape:"rect",dx:0,dy:WORLD_MARKET_CENTER.y-WORLD_MARKET_ANCHOR.y,...WORLD_MARKET_FOOTPRINT}]},
+};
 
 export const TOWN_01: MapLayout = withVillageGates({
   ...TOWN_V69_MAP,
   // หน้ากิลด์ (3840,1260) เว้นรัศมี 180 ตามชุด v69
   spawn: { ...TOWN_V69_MAP.spawn },
   paintedInGround: false,
-  props: TOWN_V69_PLACEMENTS,
+  props: [...TOWN_V69_PLACEMENTS,{id:WORLD_MARKET_PROP,...WORLD_MARKET_ANCHOR}],
   defs: BASE_DEFS,
-  landmarks: TOWN_V69_LANDMARKS,
+  landmarks: TOWN_V69_LANDMARKS.map(l=>l.id==="square"?{...l,name:"ตลาดโลก · ลานรวมพล"}:l),
   links: [
     // ช่องประตูตะวันออกเฉียงเหนือ (ภาพ gate.png ระหว่างเสาสองฝั่ง) · มาจากทุ่งแล้วยืนที่ (6060,785) ใต้ประตู
     { id: "meadow-gate", label: "ทางไปทุ่งใบอ่อน", x: 6060, y: 550, radius: 56, arrive: { x: 6060, y: 785 }, to: "meadow-01" },
