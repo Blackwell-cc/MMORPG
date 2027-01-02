@@ -57,6 +57,13 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 515 ชิ้น: �
   for (const type of EQUIPMENT_ITEM_IDS) {
     if(type.startsWith("sb-gear-")){
       const item=SOUL_GEAR.find(g=>g.id===type);
+      const url="/art/soul-gear/"+type+".png";
+      for(const size of [34,48,64,96]) assert.deepEqual(pickItemIcon(type,size),{kind:"art",url});
+      assert.equal(itemWorldArt(type)?.url,url);
+      const png=readFileSync(new URL("../public"+url,import.meta.url));
+      assert.equal(png.toString("ascii",1,4),"PNG",type);
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[128,128],type);
+      assert.ok(png.length<60_000,type);
       assert.equal(item?.name,ITEM_TYPES[type]?.name,type);
       const fromArt=(file:string)=>readFileSync(new URL("../src/art/soul/"+file,import.meta.url));
       const rig="rig/soul-binder-field/";

@@ -1,6 +1,7 @@
 import { boostOf } from "@upclass/shared/boosts.ts";
 import { forestIcons } from "./forest-icons.ts";
 import { accessoryArt } from "./accessory-icons.ts";
+import { SOUL_GEAR_CONTENT } from "./soul-gear-content.ts";
 import { trainingOf } from "@upclass/shared/data/training.ts";
 // ไอคอนไอเทม V93 ของ Codex (art/final/items-v93 · approved 13 ธ.ค. 2026) · ลูกทีม ค รอบ 12
 // คัดด้วย tools/sync-visual-v93.mjs → public/art/v93/items/ (ไบต์ตรงต้นฉบับ ดู SOURCE.json)
@@ -70,7 +71,8 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
     EQUIPMENT_ITEM_IDS.filter(type => !Object.hasOwn(forestIcons, type) && !accessoryArt(type) && !ICONS_PENDING.includes(type) && !youngleafArt(type)).map((type) => {
-      const folder = [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf, ITEM.oakQuiver].some(id=>id===type) ? "meadow-kit" : type === ITEM.noviceShirt || type === ITEM.novicePants || type === ITEM.starterSword || type === ITEM.starterShield ? "novice-b-items" : trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
+      // (G7.214) Soul Binder: small files cut from the same sheets as the bag picture (tools/soul-gear-icons.mjs)
+      const folder = type.startsWith("sb-gear-") ? "soul-gear" : [ITEM.oakGuard, ITEM.sporeSage, ITEM.rangerLeaf, ITEM.oakQuiver].some(id=>id===type) ? "meadow-kit" : type === ITEM.noviceShirt || type === ITEM.novicePants || type === ITEM.starterSword || type === ITEM.starterShield ? "novice-b-items" : trainingOf(type) ? "bron" : type === ITEM.acornBow || type === ITEM.leafStaff || type === ITEM.puffcapBook ? "meadow-hands"
 
         : type === ITEM.leatherCap || type === ITEM.travelerOutfit || type === ITEM.travelerPants ? "outfit03" : "v93-extra";
       return [type, `${import.meta.env?.BASE_URL ?? "/"}art/${folder}/${equipmentIconFile(type)}.png`];
@@ -148,6 +150,7 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "training-bow": .867, "training-cap": .799,
   "training-pants": .838, "training-shirt": .846, "training-staff": .859, "training-sword": .84,
   "traveler-outfit": 0.789, "traveler-pants": 0.805, "traveler-shield": 0.711, "traveler-sword": 0.746,
+  ...SOUL_GEAR_CONTENT, // (G7.214)
 };
 
 /**

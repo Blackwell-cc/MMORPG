@@ -1,3 +1,4 @@
+import {keepInterior} from "./ink.mjs"
 import {outfit} from '../necromancer-rig/rig.mjs'
 import {sets} from './design.mjs'
 import {hairClip} from './layers.mjs'
@@ -13,7 +14,7 @@ const bounds={
 }
 // Read the independent inked components on each concept sheet. Discard
 // neighbouring cells by connectivity and retain the original highlights.
-function sprite(source,box,alpha=false){
+function sprite(source,box,alpha=false,slot){
  const [x,y,w,h]=box,c=canvas(w,h),g=ctx(c)
  g.drawImage(source,x,y,w,h,0,0,w,h)
  if(alpha)return c
@@ -45,7 +46,7 @@ function sprite(source,box,alpha=false){
    const k=q[a++]
    for(const m of [k-w,k+w,k-1,k+1])if(mark[m]===0&&Math.abs(m%w-k%w)<2){q[b++]=m;mark[m]=2}
   }
-  if(b<440)for(let i=0;i<b;i++)mark[q[i]]=1
+  if(keepInterior(p,w,h,q,b,slot))for(let i=0;i<b;i++)mark[q[i]]=1
  }
  for(let i=0;i<n;i++)if(mark[i]!==1)p[4*i+3]=0
  g.putImageData(data,0,0)
@@ -96,7 +97,7 @@ function extract(){
      [[449,24,263,441],null,[965,49,313,404],[1280,65,234,390]]):
     [bounds[key][row],[309,256*row,289,256],null,[885,256*row,334,256],[1227,256*row,303,256]]
   set.pieces.forEach((it,i)=>{
-   const pic=boxes[i]?sprite(src,boxes[i]):sprite(img.clips,set.clip,true)
+   const pic=boxes[i]?sprite(src,boxes[i],false,it.slot):sprite(img.clips,set.clip,true)
    byId.set(it.id,set.id);tiles.set(set.id+it.slot,pic)
    const icon=canvas(112,112),g=ctx(icon),k=103/Math.max(pic.width,pic.height)
    g.drawImage(pic,56-pic.width*k/2,56-pic.height*k/2,pic.width*k,pic.height*k)
