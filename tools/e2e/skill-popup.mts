@@ -1,6 +1,6 @@
 // (G15.72 แชมป์ ทีม G 1 ม.ค. 2027) ยืนยันอัปสกิลแล้วหน้าสกิลเปิดค้าง เล่นจริงใน Chrome บนเซฟทิ้ง ทุกอาชีพ 3 ขนาดจอ จอละสองระดับติดกัน ขณะเปิด AUTO
 //   (packages/client) VITE_UPCLASS_CLERIC=1 node ../../node_modules/vite/bin/vite.js --port 5174 --strictPort --host 127.0.0.1
-//   node --import tsx tools/e2e/skill-popup.mts --client http://127.0.0.1:5174 --port 2667 --out <โฟลเดอร์> [--jobs novice,mage] [--phone 390x844] [--wait]
+//   node --import tsx tools/e2e/skill-popup.mts --client http://127.0.0.1:5174 --port 2667 --out <โฟลเดอร์> [--jobs novice,mage] [--phone 390x844] [--reset-only] [--wait]
 // คำตอบของเซิร์ฟเวอร์ถูกหน่วง 0.7 วินาทีในหน้าเว็บ เพื่อดูปุ่ม "กำลังบันทึก…" และกดซ้ำระหว่างรอ · กดและแตะจริงทุกปุ่ม
 // เบราว์เซอร์ทีละหน้าต่างผ่านล็อก D:/upclass-tmp/browser.lock · เงียบเสมอ · เซฟและพอร์ตเป็นของโปรเซสนี้เท่านั้น
 import assert from "node:assert/strict";
@@ -60,8 +60,8 @@ const free = (job: NoviceClass) => defs(job).filter((d) => !d.needs && !d.needsA
 /** Job ต่ำ = แต้มหมดก่อนเต็มระดับ · Job สูง = เต็มระดับก่อน (ได้เห็นทั้งสองข้อความ) */
 const JOB_LEVEL: Record<NoviceClass, number> = { novice: 10, warrior: 3, archer: 3, mage: 25, assassin: 25, "soul-binder": 3, cleric: 3 };
 const [PW, PH] = opt("phone", "390x844").split("x").map(Number) as [number, number], R = TH.skills.resetPoints;
-async function seed(job: NoviceClass) {
-  const name = `Pop${job.slice(0, 6)}`, key = randomUUID(), now = Date.now();
+async function seed(job: NoviceClass, tag = "", at: { map: string; x: number; y: number } = { map: MAP, ...MAP_LAYOUTS[MAP]!.spawn }) {
+  const name = `Pop${job.slice(0, 6)}${tag}`, key = randomUUID(), now = Date.now();
   const { playerId } = await services.save.loadOrCreatePlayer(key, name);
   if (job === "novice") db.prepare("UPDATE players SET level=9, exp=0, job_level=10, job_exp=0 WHERE player_id=?").run(playerId);
   else {
@@ -73,7 +73,7 @@ async function seed(job: NoviceClass) {
     for (const r of ["starter-kit:class-kit:v1", "class-skills:from-zero:v1"]) db.prepare("INSERT OR IGNORE INTO applied_rewards(player_id,reward_id,exp_gained,applied_at) VALUES(?,?,0,?)").run(playerId, r, now);
   }
   for (let s = 0; s < 3; s++) await services.save.commitQuestStep({ playerId, questId: "guild-journey", goal: 3, expectProgress: s, eventId: "seed" + s, bagRules: bagRulesOf() });
-  await services.save.setLastMap(playerId, MAP, MAP_LAYOUTS[MAP]!.spawn);
+  await services.save.setLastMap(playerId, at.map, { x: at.x, y: at.y });
   return { job, name, key, playerId };
 }
 type Who = Awaited<ReturnType<typeof seed>>;
@@ -258,6 +258,12 @@ async function farReset() {
 }
 async function trainerReset() {
   const g = () => js("({ ranks: __upclass.scene.lastGrowth.skillRanks, left: __upclass.scene.lastGrowth.skillPoints })");
+  // เรียนไว้ก่อนในหน้าเดียวกัน จะได้มีแต้มให้คืน
+  await openPage(free(who.job)[0]);
+  for (let i = 0; i < 2; i++) await click("วางแต้ม", `${PAGE} ${UP}:not([disabled])`);
+  await click("ยืนยัน", `${PAGE} ${CONFIRM}:not([disabled])`);
+  await until(label + " เรียนก่อนรีเซ็ต", async () => { const v = await look(); return v.open && v.ok === "ยืนยันอัปสกิล"; }, 8000);
+  await click("ปุ่มปิด", `${PAGE} .d2-close`); await sleep(400);
   const before = await g(), spent = defs(who.job).reduce((n, d) => n + before.ranks[d.id] - (d.startRank ?? 0), 0);
   assert.ok(spent > 0, label);
   const talk = ".tdlg-extra";
@@ -287,16 +293,18 @@ let who!: Who, failed: unknown;
 try {
   await launch();
   for (const job of JOBS) {
+    if (!args.includes("--reset-only")) {
     who = await seed(job);
     const [a, b, c] = free(job);
     label = `${job}-1366x768`; await size(1366, 768, false); await enter(who); await play(job, a, false);
     label = `${job}-844x390`; await size(844, 390, true); await enter(who); await play(job, b, false);
     label = `${job}-${PW}x${PH}`; await size(PW, PH, true); await sleep(800); await play(job, c, true);
     await farReset();
-    // ออกจากห้องก่อน แล้วค่อยย้ายเซฟไปยืนข้างครู
-    const town = async () => { await send("Page.navigate", { url: "about:blank" }); await sleep(1500); await services.save.setLastMap(who.playerId, TRAINER.mapId, { x: TRAINER.x + 60, y: TRAINER.y + 60 }); };
-    await town(); await enter(who, false); await trainerReset();
-    label = `${job}-1366x768`; await town(); await size(1366, 768, false); await enter(who, false); await trainerReset();
+    }
+    // ตัวละครใหม่ที่ยืนข้างครูนาเดียอยู่แล้ว
+    const beside = { map: TRAINER.mapId, x: TRAINER.x + 60, y: TRAINER.y + 60 };
+    label = `${job}-${PW}x${PH}`; await size(PW, PH, true); who = await seed(job, "t", beside); await enter(who, false); await trainerReset();
+    label = `${job}-1366x768`; await size(1366, 768, false); who = await seed(job, "d", beside); await enter(who, false); await trainerReset();
   }
   assert.deepEqual(errors, []);
   console.log("ผ่านทุกหน้า", OUT);
