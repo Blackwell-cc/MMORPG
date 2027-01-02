@@ -3,6 +3,7 @@ import type { TouchHud } from "../logic/touch-hud.ts";
 import { BOOST_KINDS, BOOSTS, type BoostState } from "@upclass/shared/boosts.ts";
 import { setPack } from "../logic/bag-room.ts";
 import { bonusTip } from "../logic/party-bonus.ts";
+import { townRestBadge, townRestTip } from "../logic/town-rest.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import "./boost-strip.css";
@@ -50,20 +51,41 @@ export class BoostStrip {
     this.partyOnline = online;
     this.partyIcon?.remove();
     const tip = bonusTip(online);
-    if (!tip) return;
-    const el = (this.partyIcon = document.createElement("button"));
+    if (tip) this.partyIcon = this.steady("party", ICON.party, String(online), tip);
+  }
+  /** (G4.62) พักในเมือง: ไอคอนหัวใจ ไม่มีเวลานับถอยหลัง · 0 = ไม่ได้อยู่ในเมือง */
+  private restIcon?: HTMLButtonElement;
+  private restMax: [number, number] = [0, 0];
+  rest(maxHp: number, maxMp: number) {
+    if (this.restMax[0] === maxHp && this.restMax[1] === maxMp && (this.restIcon?.parentNode === this.row || !maxHp)) return;
+    this.restMax = [maxHp, maxMp];
+    const tip = townRestTip(maxHp, maxMp);
+    const help = this.restIcon?.parentNode === this.row && tip ? this.restIcon.querySelector("span") : undefined;
+    if (help) {
+      // ค่าสูงสุดเปลี่ยน (ใส่ของ ลงแต้ม): เปลี่ยนแค่ตัวเลข กล่องที่เปิดอ่านอยู่ไม่หาย
+      help.textContent = tip!;
+      this.restIcon!.setAttribute("aria-label", tip!);
+      return;
+    }
+    this.restIcon?.remove();
+    if (tip) this.restIcon = this.steady("rest", ICON.heart, townRestBadge, tip);
+  }
+  /** ไอคอนจากแผ่น HUD ที่อยู่ตลอดเท่าที่เงื่อนไขยังจริง */
+  private steady(kind: string, icon: number, badge: string, tip: string) {
+    const el = document.createElement("button");
     el.type = "button";
-    el.dataset.boost = "party";
+    el.dataset.boost = kind;
     el.setAttribute("aria-label", tip);
     el.onclick = () => el.focus({ preventScroll: true });
     const art = document.createElement("i");
     art.style.backgroundImage = `url(${HUD_ASSETS.icons.url})`;
-    art.style.backgroundPosition = iconBackground(ICON.party);
+    art.style.backgroundPosition = iconBackground(icon);
     const count = document.createElement("b"), help = document.createElement("span");
-    count.textContent = String(online);
+    count.textContent = badge;
     help.textContent = tip;
     el.append(art, count, help);
     this.row.append(el);
+    return el;
   }
   gift() {
     this.claim?.();
@@ -143,6 +165,7 @@ export class BoostStrip {
       if (!active) clearInterval(this.timer);
     };
     this.party(this.partyOnline);
+    this.rest(...this.restMax);
     if (icons.length) this.timer = setInterval(tick, 500);
     tick();
   }

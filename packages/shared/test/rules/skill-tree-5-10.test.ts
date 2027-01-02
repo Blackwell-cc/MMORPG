@@ -16,14 +16,14 @@ import { NOVICE_SKILL_BOOK, noviceSkillDamage, noviceSkillEffect } from "../../s
 import { TRAITS, WARRIOR_SKILLS, traitValue, warriorGuardBuff, warriorSkillDamage, warriorTauntMs, type Trait } from "../../src/data/warrior.ts";
 import { bonusMove } from "../../src/data/warrior-bonuses.ts";
 import { RANGED_SKILL_SCALE } from "../../src/rules/class-opening.ts";
-import { decideLearn, jobMaxLevelOf } from "../../src/rules/growth.ts";
+import { decideLearn, jobMaxLevelOf, skillPointsEarned } from "../../src/rules/growth.ts";
 
 type Book = ReadonlyMap<string, SkillDef>;
 const TREES: Record<string, { book: Book; bonus: number; job: number }> = {
   novice: { book: NOVICE_SKILL_BOOK, bonus: 0, job: 10 },
   warrior: { book: SKILL_BY_ID, bonus: GROWTH.skillPoints.classStart, job: jobMaxLevelOf("warrior") },
   archer: { book: ARCHER_SKILL_BOOK, bonus: GROWTH.skillPoints.classStart, job: jobMaxLevelOf("archer") },
-  mage: { book: MAGE_SKILL_BOOK, bonus: GROWTH.skillPoints.classStart, job: jobMaxLevelOf("mage") },
+  mage: { book: MAGE_SKILL_BOOK, bonus: GROWTH.skillPoints.classStart + skillPointsEarned(GROWTH.skillPoints.mageExtraUntilJob, "mage"), job: jobMaxLevelOf("mage") },
 };
 const all = Object.entries(TREES).flatMap(([job, t]) => [...t.book.values()].map((skill) => ({ job, skill })));
 
@@ -98,8 +98,8 @@ test("G5.111 every skill can reach its top rank with the points a real character
 test("G5.111 the second skill needs real investment in the first", () => {
   for (const [job, id, first] of [["archer", "archer.pierce", "archer.volley"], ["warrior", "warrior.skill1", "warrior.thrust"], ["mage", "mage541.fire.2", "mage541.fire.1"]] as const) {
     const { book, bonus } = TREES[job]!;
-    for (let r = 0; r < SKILL_STEP_RANK; r++) assert.equal(decideLearn(6, {}, { ...(r && { [first]: r }), [id]: 1 }, book, bonus, job).ok, false, `${id} at ${first} ${r}`);
-    assert.equal(decideLearn(6, {}, { [first]: SKILL_STEP_RANK, [id]: 1 }, book, bonus, job).ok, true);
+    for (let r = 0; r < SKILL_STEP_RANK; r++) assert.equal(decideLearn(5, {}, { ...(r && { [first]: r }), [id]: 1 }, book, bonus, job).ok, false, `${id} at ${first} ${r}`);
+    assert.equal(decideLearn(5, {}, { [first]: SKILL_STEP_RANK, [id]: 1 }, book, bonus, job).ok, true);
   }
   // ท่าสุดท้ายของสาย: พายุคมดาบ 15 แต้มก่อน · ศรพายุเวหา 15 แต้มก่อน · ท่าใหญ่ Mage 20 แต้มก่อน
   assert.deepEqual(["warrior.storm", "archer.tempest", "mage541.fire.advanced"].map((id, i) => {

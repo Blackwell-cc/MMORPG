@@ -126,23 +126,22 @@ test("ลงแต้มสกิล: ระบุระดับเป้าห
   assert.equal(skip.ok && skip.spent, 1);
 });
 
-test("(G5.92 G4.60) ผังอาชีพเริ่ม 0 ทุกท่า · แต้มทั้งหมดเท่ากับ Job Lv ทุกอาชีพ: Job 1 มี 1 แต้ม Job 50 มี 50 แต้ม", () => {
+test("(G5.92) ผังอาชีพเริ่ม 0 ทุกท่า (G5.108) ได้ 9 แต้มตั้งแต่ Job 1 = ครบเท่าที่ Novice เก็บได้ · เรียนท่าที่เคยฟรีคืนได้ครบทั้งสามอาชีพ · ผัง Novice ไม่ได้ 5 แต้มนี้", () => {
   const trees = { warrior: SKILL_BY_ID, archer: ARCHER_SKILL_BOOK as ReadonlyMap<string, SkillDef>, mage: MAGE_SKILL_BOOK as ReadonlyMap<string, SkillDef> };
   assert.equal(classStartPoints(true), 0);
   for (const [job, table] of Object.entries(trees)) {
     for (const s of table.values()) assert.equal(s.startRank, 0, s.id);
     // (G5.111) ชุดฟรีเดิมใช้กับการคืนแต้มครั้งก่อนเท่านั้น: ทุกท่าในชุดยังมีในผังและไม่เกินระดับสูงสุด
     for (const [id, rank] of Object.entries(FREE_RANKS_BEFORE_G592[job]!)) assert.ok(rank <= table.get(id)!.maxRank, id);
-    // 9 แต้มที่ Job 9 = ท่าแรกระดับ 5 และท่าที่สองระดับ 4
+    // 9 แต้มแรก = ท่าแรกระดับ 5 และท่าที่สองระดับ 4
     const first = [...table.values()].find((s) => s.kind === "active" && !s.needs)!, second = [...table.values()].find((s) => s.needs?.skillId === first.id)!;
     const start = { [first.id]: 5, [second.id]: 4 };
-    const d = decideLearn(9, {}, start, table, classStartPoints(false));
+    const d = decideLearn(1, {}, start, table, classStartPoints(false));
     assert.ok(d.ok && d.spent === 9, `${job} ${JSON.stringify(d)}`);
-    assert.equal(decideLearn(8, {}, start, table, classStartPoints(false)).ok, false, "Job 8 มี 8 แต้ม ลง 9 ไม่ได้");
-    assert.ok(decideLearn(1, {}, { [first.id]: 1 }, table, classStartPoints(false)).ok, "Job 1 เรียนท่าแรกได้ทันที");
+    assert.equal(decideLearn(1, {}, start, table).ok, false, "ไม่มีแต้มอาชีพ = ลงไม่ได้");
   }
-  for (const job of FIRST_CLASSES) for (let n = 1; n <= 50; n++) assert.equal(skillPointsLeft(n, {}, classStartPoints(false), job), n, `${job} Job ${n}`);
-  for (const job of FIRST_CLASSES) assert.equal(skillPointsLeft(99, {}, classStartPoints(false), job), 50, job);
+  assert.deepEqual([skillPointsLeft(1, {}, classStartPoints(false)), skillPointsLeft(GROWTH.job.maxLevel, {}, classStartPoints(false))], [9, 18]);
+  assert.equal(classStartPoints(false), skillPointsLeft(GROWTH.job.expToNext.length + 1, {}), "Novice Job 10 ได้คืนครบ");
 });
 
 test("ลงแต้มสกิล: ปฏิเสธรูปผิด สกิลไม่รู้จัก ยังไม่มีในเกม ลดระดับ เกินสูงสุด แต้มไม่พอ", () => {

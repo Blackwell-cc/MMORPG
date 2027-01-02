@@ -66,6 +66,8 @@ export interface PlayerSprite {
   setLabel(name: string, level: number): void;
   /** (G11.85) ชื่อกิลด์จากเซิร์ฟเวอร์ แสดงเป็น [ชื่อกิลด์] เหนือชื่อ · "" = ไม่มี */
   setGuild?(guild: string): void;
+  /** (G11.128) กำลังประลองและเราเป็นคนดู: หลอดเลือดใหญ่พร้อมตัวเลข */
+  setDuel?(watching: boolean): void;
   /** ผู้เล่นคนนี้หลุดอยู่และรอกลับ */
   setDisconnected(disconnected: boolean): void;
   /** ท่าล้มและลุก ไม่บังคับ ตัววาดที่ยังไม่รองรับยังใช้ setHp(0) แสดงสถานะตายแบบเดิมได้ */
@@ -670,6 +672,8 @@ export interface HudView {
   setBoosts?(state:import("@upclass/shared/boosts.ts").BoostState, claim:()=>void, refresh:()=>void, dailySend?:(action:import("@upclass/shared/boosts.ts").DailyRewardAction)=>boolean):void;
   /** (G11.118) ไอคอนบัฟปาร์ตี้ในแถบบัฟ ตามจำนวนสมาชิกที่ออนไลน์ */
   setPartyBuff?(online: number): void;
+  /** (G4.62) ไอคอนบัฟพักในเมือง (ค่าสูงสุดของเลือดและมานา) · 0, 0 = ไม่แสดง */
+  setTownRest?(maxHp: number, maxMp: number): void;
   setShopActions?(actions: ShopActions): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
   setLockAvailable?(available: boolean): void;

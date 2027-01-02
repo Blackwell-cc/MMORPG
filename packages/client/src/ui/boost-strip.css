@@ -44,7 +44,11 @@
 @media (prefers-reduced-motion:reduce) {.boost-strip [data-boost]::after {animation:none}}
 /* (G11.118) บัฟปาร์ตี้: กรอบเขียวและไอคอนปาร์ตี้ของ HUD แยกจากบัฟที่กดใช้เอง */
 .boost-strip button[data-boost="party"] {--glow:#f0c565;background:radial-gradient(ellipse at 50% 20%,#4d8a63,#1d4a3c 65%,#0d2523)}
-.boost-strip [data-boost="party"] i {display:block;width:92%;height:92%;background-size:500% 500%;background-repeat:no-repeat}
+/* (G4.62) พักในเมือง: หัวใจบนพื้นชมพูอ่อน */
+.boost-strip button[data-boost="rest"] {--glow:#ff9aa8;background:radial-gradient(ellipse at 50% 20%,#9a5566,#5a2c3f 65%,#33192a)}
+.boost-strip [data-boost="rest"] b {font-size:17px}
+.boost-strip.boost-touch [data-boost="rest"] b {font-size:12px}
+.boost-strip :is([data-boost="party"],[data-boost="rest"]) i {display:block;width:92%;height:92%;background-size:500% 500%;background-repeat:no-repeat}
 /* แถวแนวนอนของมือถือมีที่ห้าไอคอน: ครบหกแล้วย่อให้อยู่ในที่เดิม */
 .boost-strip.boost-touch:has(> :nth-child(6)) button:is([data-boost],.boost-daily){width:27px;height:27px}
 .boost-strip.boost-touch.vertical:has(> :nth-child(6)) button:is([data-boost],.boost-daily){width:34px;height:34px}

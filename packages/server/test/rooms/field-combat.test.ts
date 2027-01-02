@@ -88,8 +88,12 @@ test("ฆ่ามอนได้ EXP ตามตาราง เลเวล�
   assert.equal(me.id, progress.playerId, "PlayerView.id เป็นรหัสถาวร ไม่ใช่ sessionId");
   assert.deepEqual([me.level, me.exp, me.expToNext, me.maxHp], [1, 55, 60, 100]);
 
+  const growth = (room as any).runtimes.get(a.sessionId).growth;
+  growth.mp = 1;
+  me.hp = 50;
   for (let i = 0; i < 5; i++) await basicHit(room, a);
   await until(() => a.rewards.length === 1, "ได้รางวัล");
+  assert.ok(growth.mp === growth.maxMp && growth.maxMp > 1, "(G4.61) มานาเต็มด้วย");
   assert.deepEqual(a.rewards[0], {
     playerId: progress.playerId,
     monsterId: SLIME,

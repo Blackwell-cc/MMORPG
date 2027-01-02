@@ -330,7 +330,7 @@ test("3a. the same request sent again, after a reconnect, from a second page and
     await L.s.save.setLastMap(b.id,TOWN_MAP_ID,WORLD_MARKET_COUNTER);
     const inTown = listen(await server.sdk.joinOrCreate(ROOM_TOWN, { playerKey: keyOf("again-b"), name: "again-b" }), b.id);
     assert.equal(await status(inTown, lost), "bought");
-    assert.deepEqual([L.coins(b.id), L.bag(b.id)[0]!.qty, L.money()], [940, 6, 1000 - 2]);
+    assert.deepEqual([L.coins(b.id), L.bag(b.id)[0]!.qty, L.money()], [940, 6, 1000 - 3]); // (G14.17) ภาษี 5% ของ 60 ทั้งรายการ ไม่ปัดทิ้งทีละครั้ง
   });
 });
 

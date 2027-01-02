@@ -22,7 +22,8 @@ import { OAK_ID } from "@upclass/shared/data/oakheart.ts";
 import { gustContact, gustTarget } from "@upclass/shared/rules/assassin.ts";
 import { DAGGERS as D, KNIFE_THROW_RANGE, POISON_POOL, WIND_BLADE, SHADOW_REACH, SHADOW_SPLASH, KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, splitCut, stepFactor, critPoints, markBonus, poisonPercent, breathMp, breathDelay } from "@upclass/shared/data/assassin.ts";
 import { DuelTarget } from "./duel-target.ts";
-import type { DuelSeat } from "../social/sparring.ts";
+import { showDuel, type DuelSeat } from "../social/sparring.ts";
+import { levelFill } from "../growth/level-fill.ts";
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomInt, randomUUID as newGearId } from "node:crypto";
 import { rollDropQuality } from "@upclass/shared/data/meadow-quality.ts";
@@ -141,7 +142,7 @@ import { performTownScroll, type ScrollBlock } from "../world/town-scroll.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { startsFight, warpCalmLeft } from "@upclass/shared/data/warp.ts";
 import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMost } from "../world/presence.ts";
-import { recordArrival, sendQuestSnapshot, sendVisitedMaps } from "../world/world-services.ts";
+import { sendQuestSnapshot, sendVisitedMaps } from "../world/world-services.ts";
 import { loadLastSpot, loadLastVitals, SpotKeeper, standAt, type SpotPlayer } from "../world/last-spot.ts";
 import { ATTACK_TURNS_BY_MAP, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { packSenseFor, turnSenseFor } from "./monster-pack.ts";
@@ -696,7 +697,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     // (G4.35) ตัวละครยังอยู่ในห้องนี้ (เปิดหน้าใหม่) = ไม่ตรวจคืนแต้ม ค่าในห้องคือค่าจริงและผ่านการตรวจตอนเข้ามาแล้ว
     const growth=await (this.runtimeByPlayerId(progress.playerId) ? loadGrowthFor(progress.playerId) : loadEntryGrowth(progress.playerId, progress.level, "FieldRoom")), job=noviceClassOf(growth.jobId);
-    return { ...progress, clericTrial: noviceModeOn() ? job==="cleric" : !!clericTrial, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial: noviceModeOn() ? (job==="mage"||job==="cleric") : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId, this.fieldLayout.id) };
+    return { ...progress, clericTrial: noviceModeOn() ? job==="cleric" : !!clericTrial, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial: noviceModeOn() ? (job==="mage"||job==="cleric") : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId) };
   }
 
   override async onJoin(client: Client) {
@@ -900,7 +901,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.maxHp = maxWarriorHp(progress.level, growth);
     st.hp = st.maxHp;
     if (progress.vitals) {
-      // (G1.31) กลับเข้าแมพเดิม: เลือดและมานาเท่าตอนออก · ไม่เคยเข้ามาแบบล้มอยู่ (ล้มแล้วออก = อยู่เมือง G3.7)
+      // (G1.31 G4.62) เลือดและมานาเท่าตอนออกจากแมพก่อน (เปลี่ยนแมพไม่เติมให้) · ไม่เคยเข้ามาแบบล้มอยู่
       st.hp = clamp(progress.vitals.hp, 1, st.maxHp);
       growth.refreshNoviceMp(progress.level);
       growth.mp = clamp(progress.vitals.mp, 0, growth.maxMp);
@@ -1307,8 +1308,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
  rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
  await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:this.fieldLayout.id,position:at??{x:rt.state.x,y:rt.state.y},frozen:!surveyed&&this.exits.isFrozen(rt.playerId,this.readClock()),surveyed,survey:msg=>{this.now=this.readClock();this.surveys.start(rt,msg);}});
  const tutorial=getServices().tutorial;
- if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
- rt.state.maxHp=maxWarriorHp(p.level,rt.growth); /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */sendGrowth(client,rt.growth,p.level);}
+ if(tutorial){const p=await tutorial.progress(rt.playerId),up=p.level>rt.state.level;rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
+ rt.state.maxHp=maxWarriorHp(p.level,rt.growth); /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */if(up)levelFill(rt.state,rt.growth);sendGrowth(client,rt.growth,p.level);}
  }).catch(err=>console.error("[mainQuest] action save",err));
  await rt.saves;
  }
@@ -3185,7 +3186,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     p.expToNext = r.expToNext;
     if (r.leveledUp) {
       p.maxHp = maxWarriorHp(r.level, rt.growth);
-      if (p.hp > 0) p.hp = p.maxHp;
+      levelFill(p, rt.growth);
       // (G4.20) แต้มสเตตัสและค่าพลังในหน้าต่างขึ้นกับเลเวล: ส่ง S2C.growth ใหม่ท้ายรอบ (แม้ Job เต็มแล้ว)
       rt.growth.markDirty();
     }
@@ -3327,7 +3328,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     try { this.pulls.tick(); } catch (err) { this.stepFailed("rescue", err); }
     try { this.surveys.tick(); } catch (err) { this.stepFailed("survey", err); }
     for (const rt of this.runtimes.values()) {
-      try { this.flushBuffered(rt); this.updatePlayer(rt, dt); } catch (err) { this.stepFailed("player", err); }
+      try { this.flushBuffered(rt); this.updatePlayer(rt, dt); showDuel(rt.state, this.duelOf(rt.sessionId)); } catch (err) { this.stepFailed("player", err); }
     }
     if(this.oak)this.tickOak(this.oak);
     if(this.mini)this.tickOak(this.mini);
@@ -3748,7 +3749,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     rt.state.wingReadyAt = rt.state.wingUntil = rt.state.wingRank = 0;
     rt.state.burstReadyAt = rt.state.burstUntil = rt.state.burstRank = 0;
     fallDown(rt, this.now);
-    void this.pickupWork.track(rt.playerId, recordArrival(rt.playerId, TOWN_MAP_ID));
+    void this.pickupWork.track(rt.playerId, this.spots.fall(spotOf(rt), TOWN_MAP_ID));
     rt.buffered = null;
     rt.comboIndex = null;
     rt.dash.stop(rt.state, this.now);

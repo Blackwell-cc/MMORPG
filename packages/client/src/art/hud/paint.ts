@@ -39,6 +39,8 @@ export const ICON = {
   flameSword: 20,
   /** ลูกศรวน ปุ่ม AUTO */
   auto: 23,
+  /** หัวใจ (G4.62 บัฟพักในเมือง) */
+  heart: 24,
 } as const;
 
 type Fill = string | CanvasGradient;

@@ -1910,5 +1910,14 @@
  "STR +1 → +1 · ใช้กับโจมตีปกติเท่านั้น": "STR +1 → +1 · Normal attacks only",
  "INT +1 → +1 · ใช้กับสกิลทั้งหมดและฮีล": "INT +1 → +1 · Used by all skills and healing",
  "INT +1 → +1 · ใช้กับสกิลทั้งหมด": "INT +1 → +1 · Used by all skills",
- "ใช้กับโจมตีปกติเท่านั้น · สกิลใช้เจาะเกราะเวท": "Normal attacks only · Skills use magic penetration"
+ "ใช้กับโจมตีปกติเท่านั้น · สกิลใช้เจาะเกราะเวท": "Normal attacks only · Skills use magic penetration",
+ "ลงขายครบจำนวนแล้ว · ยกเลิกหรือรอขายก่อน": "All listing slots are used · Cancel one or wait for a sale",
+ "ใส่จำนวนที่จะขาย": "Enter how many to sell",
+ "ใส่ราคาต่อชิ้น": "Enter a price per item",
+ "รวม": "Total",
+ "ต่อชิ้น · รวม {0}": "each · Total {0}",
+ "พักในเมือง": "Resting in town",
+ "ฟื้นเลือด +{0}% ต่อวินาที (+{1})": "HP +{0}% per second (+{1})",
+ "ฟื้นมานา +{0}% ต่อวินาที (+{1})": "MP +{0}% per second (+{1})",
+ "มีผลเฉพาะตอนอยู่ในเมือง": "Only while you are in town"
 }

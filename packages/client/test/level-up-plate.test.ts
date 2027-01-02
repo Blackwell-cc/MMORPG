@@ -71,7 +71,7 @@ test("G16.50 world.ts uses the rule only on drawing the name tag; plate position
   const draw = world.slice(world.indexOf("private drawNameplates("), world.indexOf("/** ทุกตัวแสดงเลเวลและธาตุ"));
   assert.ok(draw.length > 0);
   assert.match(draw, /const alpha = levelUpPlateAlpha\(now - p\.levelUpAt\);/);
-  assert.match(draw, /if \(show && alpha > 0\) atScreenSize\([^\n]*this\.drawNameplate\(ctx, p, lift, alpha\)\)/);
+  assert.match(draw, /if \(\(show \|\| p\.duel\) && alpha > 0\) atScreenSize\([^\n]*this\.drawNameplate\(ctx, p, lift, alpha\)\)/);
   assert.ok(draw.indexOf("this.plateLiftOf.set(p, lift);") < draw.indexOf("levelUpPlateAlpha("), "ตำแหน่งป้ายตั้งก่อน คำที่ลอยตามป้ายยังอยู่ที่เดิม");
   assert.match(world, /ctx\.globalAlpha = \(p\.disconnected \? 0\.5 : 1\) \* alpha;/, "หลอด HP/MP และชื่อจางพร้อมกัน");
 });
