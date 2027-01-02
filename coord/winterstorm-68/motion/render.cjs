@@ -22,6 +22,16 @@ module.exports=async({quick,gear,loot,bindings})=>{
  const {leanStride}=await import('/src/art/world/stride-lean.ts');
  const clips=[[0,90,170,196,228,318,427,455,476,560],[0,125,255,320,380,430,535,670,735,790,910]];
  let active,point,loaded,crystal;
+ const original=(await import('/src/art/world/codex/nightstalker/nightstalker.mjs?reference')).body;
+
+ window.recordGrip=r=>{
+  active=r;
+  const h=r.right.hand,a=h.a*Math.PI/180,theta=a+7*Math.PI/180;
+  const d=85*r.stroke+146;
+  point=ctx.getTransform().transformPoint({x:h.x+34*Math.cos(a)+27*Math.sin(a)+d*Math.cos(theta),
+   y:h.y+34*Math.sin(a)-27*Math.cos(a)+d*Math.sin(theta)});
+  loaded=r.t<196||r.t>427;
+ };
  const bolt=new Path2D('M117 126L195 56L211 41L267 17L237 74L220 70L137 149Z');
  window.rail=(c,r,bow)=>{
   active=r;
@@ -69,13 +79,47 @@ module.exports=async({quick,gear,loot,bindings})=>{
    const {rig,kit,images}=binding;
    const pose=leanStride(rig.skeleton({kit,hero:{x:0,y:0,side:1},targets:[],moving,time:walk,gait:'jog',walked:travel},0),'archer',travel/((1400/3)*window.archerScale),moving?1:0);
    const ms=t<=196?t*444/196:444+(t-196)*356/364;
-   window.nightBody(c,pose,images,1,1,ms,t!==null,moving,moving?1:0,walk/1000,true,travel);
+   if(window.gripStudy==='hero')original(c,pose,{...images,outfit03:null,customHead:null},1,1,ms,t!==null,moving,moving?1:0,walk/1000,true,travel);
+   else window.nightBody(c,pose,images,1,1,ms,t!==null,moving,moving?1:0,walk/1000,true,travel);
   }
   c.restore();
   if(!active||!Number.isFinite(point?.x+point?.y+delta))throw Error('invalid rig');
   return {delta,x:point.x,y:point.y,loaded};
  }
- const report={frames:0,full:0,mixed:0,throatMin:1e6,throatMax:0,clipped:0,empty:0,errorPx:0,mirrorPx:0,bolts:0,styles,failures:[]};
+ const compare=async()=>{
+  await draw(0);
+  const modes=['hero','before','new'],sheet=mk(1420,1140),g=sheet.getContext('2d');
+  g.fillStyle='#0c1c24';g.fillRect(0,0,1420,1140);
+  function title(x,y,s,h=20,color='#f9e9ca',align='center'){
+   g.font='bold '+h+'px Tahoma';g.textAlign=align;g.fillStyle=color;g.fillText(s,x,y)
+  }
+  title(25,45,'NIGHTSTALKER     /     ท่าจับหน้าไม้',28,'#f6db9e','left');
+  title(1395,42,'E-01     •     พรานม่านหิมะ  Lv.55',19,'#e3eefa','right');
+  const frames=[null,170,427];
+  for(const [col,model] of modes.entries()){
+   window.gripStudy=model;
+   const x=20+464*col;
+   const tint=['#f5d79d','#c7c9d6','#9cf2d5'][col];
+   title(x+225,96,['ตัวละครหลัก','Lv.55  •  แบบก่อนแก้','Lv.55  •  ใช้มือของตัวหลัก'][col],23,tint);
+   for(const [i,t] of frames.entries()){
+    frame(0,t,false,1,0);
+    const y=[119,607,864][i],height=i===0?476:244;
+    g.save();g.beginPath();g.roundRect(x,y,451,height,16);g.clip();
+    const bg=g.createRadialGradient(x+225,y+height*.5,5,x+225,y+height*.5,320);
+    bg.addColorStop(0,['#556079','#53596d','#48736d'][col]);bg.addColorStop(1,['#222e43','#242c39','#16383c'][col]);
+    g.fillStyle=bg;g.fillRect(x,y,451,height);
+    g.imageSmoothingQuality='high';
+    if(i===0)g.drawImage(out,180,39,530,555,x-1,y+5,457,479);
+    else g.drawImage(out,303,i===2?284:245,355,190,x,y,455,244);
+    g.fillStyle='#091d2bf0';g.fillRect(x,y,101,35);title(x+50,y+24,['ท่าพัก','เล็งยิง','ขึ้นสาย'][i],16,'#fff6db');
+    g.restore()
+   }
+  }
+  window.gripStudy='new';
+  await save('grip.png',sheet.toDataURL());
+ };
+ await compare();
+ const report={handPairs:0,wristPx:0,wristDegrees:0,frames:0,full:0,mixed:0,throatMin:1e6,throatMax:0,clipped:0,empty:0,errorPx:0,mirrorPx:0,bolts:0,styles,failures:[]};
  const combos=[[31,0],[27,4],[29,2]];
  if(!quick){
   const fail=s=>{if(report.failures.length<10)report.failures.push(s)};
@@ -98,6 +142,18 @@ module.exports=async({quick,gear,loot,bindings})=>{
      if(!n){
       if(a.loaded!==(t===null||t<196||t>427))fail(tag+' bolt');
       report.bolts++;
+      const actual=active;
+      window.gripStudy='hero';
+      frame(n,t,moving,side,walk);
+      const native=active;
+      for(const arm of ['right','left']){
+       const p=actual[arm].hand,q=native[arm].hand;
+       report.wristPx=Math.max(report.wristPx,Math.hypot(p.x-q.x,p.y-q.y));
+       report.wristDegrees=Math.max(report.wristDegrees,Math.abs(p.a-q.a));
+      }
+      report.handPairs++;
+      window.gripStudy='new';
+      frame(n,t,moving,side,walk);
      }
      const pixels=ctx.getImageData(0,0,800,640).data;
      let count=0,border=false;
@@ -115,7 +171,7 @@ module.exports=async({quick,gear,loot,bindings})=>{
    }
   }
   console.log(JSON.stringify(report).slice(0,315));console.log(JSON.stringify(report.failures));
-  if(report.failures.length||report.errorPx>.01||report.mirrorPx>.01)throw Error('motion check failed');
+  if(report.handPairs!==report.bolts||report.wristPx!==0||report.wristDegrees!==0||report.failures.length||report.errorPx>.01||report.mirrorPx>.01)throw Error('motion check failed');
   await save('checks.json',JSON.stringify(report,null,2)+'\n');
  }
  const fetchMap=async f=>(await fetch('/snowmap/'+f)).json();

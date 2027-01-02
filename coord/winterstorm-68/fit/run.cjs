@@ -17,13 +17,19 @@ function transform(src,id){
    return patch(s,'night.body(c,pose,images,1,1,0,false,false,0,0,true,0);','window.nightBody(c,pose,images,1,1,0,false,false,0,0,true,0);');
  }
  if(id.endsWith('/nightstalker/archer.mjs'))return patch(s,'if (k.back === "arrows" && layers?.quiver)', 'if(layers?.eclipseCape)joint(c,r.chest,()=>layers.eclipseCape(c));if (k.back === "arrows" && layers?.quiver)');
+ if(id.endsWith('/nightstalker/nightstalker.mjs?reference'))return patch(s,'function shotGrips(c,r,kind){','function shotGrips(c,r,kind){window.recordGrip?.(r);');
  if(id.endsWith('/nightstalker/nightstalker.mjs')){
    if(motion)s=hooks.aim(s,patch);
    s=patch(s,'if(bits&1&&!images.outfit03?.head)tails(c,r)','');
    s=patch(s,'const layers=layersFor(bits,true,r)','');
    s=patch(s,'const img={...images,...layers,tailor:images.tailor}','const img={...images,customHead:images.customHead,outfit03:{...images.outfit03,twoHands:true,bow(){}}}');
    s=s.replace(/const kit=\{\.\.\.A\.defaults\.archer,(?=[^}]*\}\s*Object.assign\(r,\{clock:)/,'const kit={...A.defaults.archer,back:images.outfit03?.quiver?"arrows":"none",');
-   return patch(s,'function shotGrips(c,r,kind){','function shotGrips(c,r,kind){if(window.e01Bow)return window.wsGrip(c,r,A.fist);');
+   // In the same pivot space as the limbs, follow the two new string notches.
+   s=patch(s,'a:flex},-48,-46)','a:flex},window.e01Bow?-29:-48,window.e01Bow?-59:-46)');
+   s=patch(s,'a:-flex},-47,49)','a:-flex},window.e01Bow?-15:-47,window.e01Bow?50:49)');
+   s=patch(s,'part(c,569,746);c.restore()', 'if(window.e01Bow)window.winterTrim(c,sign>0?0:1);else part(c,569,746);c.restore()');
+   s=patch(s,'rail(c,569,746)\n    if(r.t<free','rail(c,569,746)\n    if(window.e01Bow)window.winterTrim(c,2)\n    if(r.t<free');
+   return patch(s,'function shotGrips(c,r,kind){','function shotGrips(c,r,kind){if(window.gripStudy==="before")return window.previousGrip(c,r,A.fist);window.recordGrip?.(r);');
  }
  if(!motion&&id.endsWith('/codex/archer/archer.mjs'))return patch(s,'function projected(p, q, len, draw) {','if(id==="mage" && img.outfit03?.staff)r.right={...r.right,hand:{...r.right.hand,a:r.right.hand.a-(window.mask&8?4:0),x:r.right.hand.x-(window.mask&8?12:3)}};function projected(p, q, len, draw) {');
  if(id.endsWith('/headwear.ts'))return patch(s,'const result = { key, back, front, fit, hatSheet };','const measure=(fn,part)=>c=>{const {a,b,f}=c.getTransform();window.probes?.push([part,Math.hypot(a,b),f]);fn(c)};const result={key,back:measure(back,"back"),front:measure(front,"front"),fit,hatSheet};');
