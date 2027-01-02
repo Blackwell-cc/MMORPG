@@ -1,4 +1,4 @@
-// (G17.77 แชมป์ 2 ม.ค. 2027) ในเบราว์เซอร์จริง: เปิด AUTO ค้างกลางฝูงมอน → เซิร์ฟเวอร์ปิดแล้วเปิดเป็นรุ่นใหม่ → หน้าเก่าขอรีเฟรช
+// (G17.77 แชมป์ 2 ม.ค. 2027) ในเบราว์เซอร์จริง: ยืนค้างกลางฝูงมอนโดยไม่เปิด AUTO → เซิร์ฟเวอร์ปิดแล้วเปิดเป็นรุ่นใหม่ → หน้าเก่าขอรีเฟรช
 //   → หน้าใหม่: ตัวละครยืนพัก มอนตีไม่โดน จนกด "อ่านแล้ว เล่นต่อ" → หลังกดโดนตีตามปกติ (ตัวเทียบว่ามอนดุจริง)
 //   ตั้งสวิตช์ UPCLASS_HOLLOWWOOD=1 UPCLASS_PLUM_RIDGE=1 ทั้งตอนเปิด vite และตอนรันไฟล์นี้
 //   (packages/client) node ../../node_modules/vite/bin/vite.js --port 5290 --strictPort --host 127.0.0.1
@@ -96,7 +96,7 @@ async function main(): Promise<void> {
     // แท็บถูกซ่อน: ไม่มีเฟรมจอเลย เกมเดินด้วยตัวจับเวลาของตัวเองเท่านั้น
     if (HIDDEN) await page.addInitScript({ content: 'Object.defineProperty(document,"hidden",{get:()=>true});Object.defineProperty(document,"visibilityState",{get:()=>"hidden"});window.requestAnimationFrame=()=>0;' });
     const me = () => page.evaluate(`(()=>{const s=globalThis.__upclass?.scene,p=s?.link.state?.players?.get(s.link.sessionId);return{status:s?.link.status,resting:s?.link.resting,map:s?.mapId,hp:p?.hp,maxHp:p?.maxHp,x:Math.round(p?.x),y:Math.round(p?.y),auto:s?.auto.active,near:[...(s?.link.state?.monsters?.values()??[])].filter(m=>p&&m.hp>0&&Math.hypot(m.x-p.x,m.y-p.y)<260).length}})()`) as Promise<any>;
-    const ready = () => page.waitForFunction("globalThis.__upclass?.view()?.status==='connected'&&!!__upclass.scene.selfPos()&&!__upclass.naming?.()?.open&&!__upclass.scene.arrival", undefined, { timeout: 60_000 }).catch(async (e: Error) => {
+    const ready = () => page.waitForFunction("globalThis.__upclass?.view()?.status==='connected'&&!!__upclass.scene.selfPos()&&!__upclass.naming?.()?.open&&!__upclass.scene.arrival", undefined, { timeout: 60_000, polling: 300 }).catch(async (e: Error) => {
       console.log("not ready", JSON.stringify(await page.evaluate("(()=>{const u=globalThis.__upclass;return{view:u?.view?.().status,map:u?.scene?.mapId,self:!!u?.scene?.selfPos?.(),arrival:!!u?.scene?.arrival,body:document.body.innerText.slice(0,200)}})()").catch(String)), said.slice(-6));
       await shot("not-ready");
       throw e;
