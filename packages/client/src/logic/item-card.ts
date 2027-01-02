@@ -20,6 +20,9 @@ import { itemInfo } from "./bag-v88.ts";
 import { itemLore } from "./item-lore.ts";
 import { TH } from "./text-th.ts";
 
+/** (G7.203) สีตัวหนังสือของเกรดบนกล่องพื้นครีม: โทนเดียวกับกรอบแต่เข้มพอให้อ่านออก (สีกรอบ MEADOW_GRADES ทำไว้ให้พื้นมืด) */
+export const GRADE_INK: Readonly<Record<Quality["grade"], string>> = { common: "#6b5d4d", uncommon: "#1f7a43", rare: "#1f63ad", epic: "#7a3fb5", legendary: "#a35a00" };
+
 export interface ItemCardLine {
   itemTypeId?: string;
   name: string;
@@ -181,7 +184,7 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
   }
   if (!def) return card;
   card.sub = `${grade ? grade.name + " · " : ""}${def.slot==="accessory-1"?"เครื่องประดับ":def.hand ? T.hands[def.hand] : T.parts[partOf(def.slot)] ?? card.sub}`;
-  if (grade) card.subColor = grade.color;
+  if (grade) card.subColor = GRADE_INK[q.grade];
   // เลเวลและอาชีพ: กติกาเดียวกับปุ่มสวมใส่ (logic/equip.ts equipStateOf)
   const level = q ? meadowLevel(id) : def.minLevel;
   const roles = CLASSES.filter((c) => allowsEquipment(def, c));

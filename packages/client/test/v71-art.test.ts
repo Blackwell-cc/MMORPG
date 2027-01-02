@@ -114,8 +114,8 @@ test("speaker = the townsperson standing on the server NPC's spot (sprite and fl
   assert.equal(speakerAt({ x: 100, y: 100 }, TOWN_V69_ACTORS), undefined);
   // ห่าง 5 พิกเซลขึ้นไปไม่นับ
   assert.equal(speakerAt({ x: 4055 + 5, y: 1206 }, TOWN_V69_ACTORS), undefined);
-  // คุยได้ทุกคนที่เซิร์ฟเวอร์มี: ทุก NPC ที่ไม่ใช่กระดานมีคนยืนตรงจุด
-  for (const n of npcsOnMap("town-01").filter((n) => n.role !== "board")) assert.ok(speakerAt(n, TOWN_V69_ACTORS), n.id);
+  // คุยได้ทุกคนที่เซิร์ฟเวอร์มี: ทุก NPC ที่ไม่ใช่กระดานมีคนยืนตรงจุด · เจ้าหน้าที่ตลาดโลกอยู่ในภาพศาลาแล้ว (G6.224)
+  for (const n of npcsOnMap("town-01").filter((n) => n.role !== "board" && !n.market)) assert.ok(speakerAt(n, TOWN_V69_ACTORS), n.id);
 });
 
 test("name tags: close players stack (self stays put, the one in front keeps its place); far apart = no lift", async () => {
