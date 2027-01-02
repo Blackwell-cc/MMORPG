@@ -1,0 +1,332 @@
+{
+  "checks": 2240,
+  "balance": [
+    {
+      "role": "Gale Dancer",
+      "level": 60,
+      "allocated": 250,
+      "available": 333,
+      "base": {
+        "profile": "novice",
+        "atk": 179,
+        "matk": 69,
+        "def": 90,
+        "mdef": 5,
+        "maxHp": 618,
+        "maxMp": 296,
+        "critPct": 30,
+        "critDamagePct": 180,
+        "attackSpeedPct": 151,
+        "dodgePct": 35,
+        "penetrationPct": 12.5,
+        "magicPenetrationPct": 12.5,
+        "castSpeedPct": 100,
+        "hpRegen": 3.44,
+        "live": true
+      },
+      "one": {
+        "profile": "novice",
+        "atk": 185,
+        "matk": 69,
+        "def": 90,
+        "mdef": 5,
+        "maxHp": 718,
+        "maxMp": 361,
+        "critPct": 31.6,
+        "critDamagePct": 184,
+        "attackSpeedPct": 151,
+        "dodgePct": 35,
+        "penetrationPct": 15,
+        "magicPenetrationPct": 15,
+        "castSpeedPct": 100,
+        "hpRegen": 3.44,
+        "live": true
+      },
+      "two": {
+        "profile": "novice",
+        "atk": 191,
+        "matk": 69,
+        "def": 90,
+        "mdef": 5,
+        "maxHp": 818,
+        "maxMp": 426,
+        "critPct": 33.2,
+        "critDamagePct": 188,
+        "attackSpeedPct": 151,
+        "dodgePct": 35,
+        "penetrationPct": 17.5,
+        "magicPenetrationPct": 17.5,
+        "castSpeedPct": 100,
+        "hpRegen": 3.44,
+        "live": true
+      }
+    },
+    {
+      "role": "Thunderstone Mage",
+      "level": 60,
+      "allocated": 265,
+      "available": 333,
+      "base": {
+        "profile": "novice",
+        "atk": 69,
+        "matk": 232,
+        "def": 91,
+        "mdef": 84,
+        "maxHp": 580,
+        "maxMp": 513,
+        "critPct": 9,
+        "critDamagePct": 160,
+        "attackSpeedPct": 104.2,
+        "dodgePct": 3.6,
+        "penetrationPct": 25,
+        "magicPenetrationPct": 40.8,
+        "castSpeedPct": 125,
+        "hpRegen": 3.56,
+        "live": true
+      },
+      "one": {
+        "profile": "novice",
+        "atk": 69,
+        "matk": 232,
+        "def": 91,
+        "mdef": 84,
+        "maxHp": 680,
+        "maxMp": 578,
+        "critPct": 10.6,
+        "critDamagePct": 164,
+        "attackSpeedPct": 107.8,
+        "dodgePct": 5.4,
+        "penetrationPct": 27.5,
+        "magicPenetrationPct": 43.3,
+        "castSpeedPct": 127.5,
+        "hpRegen": 3.56,
+        "live": true
+      },
+      "two": {
+        "profile": "novice",
+        "atk": 69,
+        "matk": 232,
+        "def": 91,
+        "mdef": 84,
+        "maxHp": 780,
+        "maxMp": 643,
+        "critPct": 12.2,
+        "critDamagePct": 168,
+        "attackSpeedPct": 111.4,
+        "dodgePct": 7.2,
+        "penetrationPct": 30,
+        "magicPenetrationPct": 45.8,
+        "castSpeedPct": 130,
+        "hpRegen": 3.56,
+        "live": true
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "item": "draft-cw-gale-crest",
+      "level": 50,
+      "ref": "mm-eclipse-assassin-0",
+      "refLevel": 45,
+      "statPoints": 10,
+      "refStatPoints": 9,
+      "bonus": {
+        "def": 9
+      },
+      "refBonus": {
+        "def": 8
+      }
+    },
+    {
+      "item": "draft-cw-gale-body",
+      "level": 50,
+      "ref": "mm-eclipse-assassin-1",
+      "refLevel": 45,
+      "statPoints": 12,
+      "refStatPoints": 11,
+      "bonus": {
+        "def": 17
+      },
+      "refBonus": {
+        "def": 15
+      }
+    },
+    {
+      "item": "draft-cw-gale-legs",
+      "level": 50,
+      "ref": "mm-eclipse-assassin-2",
+      "refLevel": 45,
+      "statPoints": 12,
+      "refStatPoints": 11,
+      "bonus": {
+        "def": 9
+      },
+      "refBonus": {
+        "def": 8
+      }
+    },
+    {
+      "item": "draft-cw-gale-dagger-right",
+      "level": 50,
+      "ref": "mm-eclipse-assassin-3",
+      "refLevel": 45,
+      "statPoints": 9,
+      "refStatPoints": 8,
+      "bonus": {
+        "atk": 30
+      },
+      "refBonus": {
+        "atk": 27
+      }
+    },
+    {
+      "item": "draft-cw-gale-dagger-left",
+      "level": 50,
+      "ref": "mm-eclipse-assassin-4",
+      "refLevel": 45,
+      "statPoints": 6,
+      "refStatPoints": 5,
+      "bonus": {
+        "def": 19
+      },
+      "refBonus": {
+        "def": 17
+      }
+    },
+    {
+      "item": "draft-cw-thunder-circlet",
+      "level": 60,
+      "ref": "mm-eclipse-mage-0",
+      "refLevel": 45,
+      "statPoints": 12,
+      "refStatPoints": 9,
+      "bonus": {
+        "def": 11
+      },
+      "refBonus": {
+        "def": 8
+      }
+    },
+    {
+      "item": "draft-cw-thunder-body",
+      "level": 60,
+      "ref": "mm-eclipse-mage-1",
+      "refLevel": 45,
+      "statPoints": 14,
+      "refStatPoints": 11,
+      "bonus": {
+        "def": 20
+      },
+      "refBonus": {
+        "def": 15
+      }
+    },
+    {
+      "item": "draft-cw-thunder-legs",
+      "level": 60,
+      "ref": "mm-eclipse-mage-2",
+      "refLevel": 45,
+      "statPoints": 14,
+      "refStatPoints": 11,
+      "bonus": {
+        "def": 11
+      },
+      "refBonus": {
+        "def": 8
+      }
+    },
+    {
+      "item": "draft-cw-thunder-gauntlet",
+      "level": 60,
+      "ref": "mm-eclipse-mage-3",
+      "refLevel": 45,
+      "statPoints": 19,
+      "refStatPoints": 16,
+      "bonus": {
+        "matk": 67
+      },
+      "refBonus": {
+        "matk": 51
+      }
+    },
+    {
+      "item": "draft-cw-thunder-rune",
+      "level": 60,
+      "ref": "mm-eclipse-mage-4",
+      "refLevel": 45,
+      "statPoints": 13,
+      "refStatPoints": 10,
+      "bonus": {
+        "mp": 69,
+        "def": 10,
+        "matk": 17
+      },
+      "refBonus": {
+        "mp": 53,
+        "def": 7,
+        "matk": 13
+      }
+    }
+  ],
+  "accessories": [
+    {
+      "id": "acc-ember-core",
+      "level": 50,
+      "statPoints": 12,
+      "bonus": {
+        "hp": 88,
+        "mp": 52
+      }
+    },
+    {
+      "id": "acc-shadow-veil",
+      "level": 50,
+      "statPoints": 12,
+      "bonus": {
+        "hp": 85,
+        "mp": 52
+      }
+    },
+    {
+      "id": "acc-winter-vortex",
+      "level": 60,
+      "statPoints": 15,
+      "bonus": {
+        "hp": 100,
+        "mp": 65
+      }
+    },
+    {
+      "id": "acc-whitecrown",
+      "level": 65,
+      "statPoints": 16,
+      "bonus": {
+        "hp": 110,
+        "mp": 68
+      }
+    },
+    {
+      "id": "acc-cloudwing",
+      "level": 75,
+      "statPoints": 18,
+      "bonus": {
+        "hp": 120,
+        "mp": 75
+      }
+    },
+    {
+      "id": "acc-cloudwing proposed",
+      "level": 60,
+      "statPoints": 15,
+      "bonus": {
+        "hp": 100,
+        "mp": 65
+      }
+    }
+  ],
+  "scale": 0.28044,
+  "visibleSlotChanges": 10,
+  "accessoryStatChanges": 2,
+  "frames": 252,
+  "errors": []
+}
