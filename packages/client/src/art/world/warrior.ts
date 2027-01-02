@@ -1,4 +1,4 @@
-import * as soul from "../soul/body.ts";
+import * as soul from "./soul-look.ts";
 import { KNIFE_MOVES } from "@upclass/shared/data/assassin.ts";
 // Warrior บนจอ: ยืนหายใจ วิ่ง 8 เฟรม และท่าโจมตีจากภาพที่เจ้าของอนุมัติ (warrior-v8 + warrior-v2)
 // วิธีวาดและตัวเลขตัดภาพมาจาก previews/warrior-wide-sweep/app.mjs ของ Codex (drawWarrior, currentBlade)

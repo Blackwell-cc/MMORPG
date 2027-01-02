@@ -47,6 +47,18 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
     cleric.drawPortrait(c,bits,head);
     return;
   }
+  // (G7.220 แชมป์ 2 ม.ค. 2027 · เจ้าของสั่ง) เดิมไม่มีทางของ Soul Binder ภาพในทุกหน้าจึงออกเป็น Warrior
+  if (character.job === "soul-binder") {
+    const soul = await import("../art/world/soul-look.ts");
+    await soul.ready();
+    const deadline=performance.now()+OUTFIT_WAIT_MS;
+    while(!outfitReady(bits) || !noviceReady(bits) || (trainingCapOn(bits) && !head.hatSheet?.())) {
+      if(performance.now()>=deadline) throw new Error("Soul Binder equipment images unavailable");
+      await new Promise<void>(resolve=>setTimeout(resolve,60));
+    }
+    soul.portrait(c,character.gear,head);
+    return;
+  }
   if (character.job === "assassin") {
     const assassin = await import("../art/world/assassin-art.ts");
     await assassin.ready();

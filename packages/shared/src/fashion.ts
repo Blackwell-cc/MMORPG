@@ -65,6 +65,10 @@ export function fashionGear<T extends Partial<Record<string,string>>>(gear:T, se
     if (role==="novice" || role==="hunter-trainee") {
       draw.body="top.novice-b-shirt";
       draw.legs="bottom.novice-b-pants";
+    } else if (role==="soul-binder") {
+      // (G7.220) The Soul Binder rig draws its class robe from the starter set.
+      draw.body="sb-gear-requiem-body";
+      draw.legs="sb-gear-requiem-legs";
     } else {
       // Stock class costumes use the existing stock-body/legs flags.
       draw.body="top.tracker-outfit";

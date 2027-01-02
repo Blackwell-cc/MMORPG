@@ -1,5 +1,5 @@
 import * as soulPlayer from "../soul/player.mjs";
-import * as soul from "../soul/body.ts";
+import * as soul from "./soul-look.ts";
 import { DODGE_SIZE, dodgeWordUrl } from "./dodge-word.ts";
 import { GeodeView } from "./geode-view.ts";
 import { CobraView } from "./cobra-view.ts";
@@ -379,8 +379,8 @@ export class ArtWorld implements WorldRenderer {
 
   /** (G5.91) ภาพของอาชีพนี้และของที่สวมครบ วาดได้ทั้งตัวไหม (ไม่ครบ = แสงค้างรอก่อนสลับชุด) */
   jobArtReady(job: JobKey, gear?: WornGear): boolean {
-    if (job === "soul-binder") return soul.warm();
     const worn = this.gearReady(gear);
+    if (job === "soul-binder") return soul.warm() && worn;
     if (job === "assassin") { void assassin.ready(); return assassin.loaded() && worn; }
     if (job === "cleric") { void cleric.ready().catch(() => undefined); return cleric.loaded() && worn; }
     if (job === "archer") { this.archer.preload(); return this.archer.ready() && worn; }
@@ -846,7 +846,7 @@ export class ArtWorld implements WorldRenderer {
     canvas.width = 388;
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
-    if(p.soulBinder){if(!soul.portrait(c,p.soulGear))return;}else if (this.mage.isCleric(p.id)) {
+    if(p.soulBinder){if(!soul.portrait(c,p.soulGear,p.look.head))return;}else if (this.mage.isCleric(p.id)) {
       if (!cleric.drawPortrait(c,p.rigBits,p.look.head)) return;
     } else if (assassin.has(p)) {
       if (!assassin.portrait(c,p.rigBits,p.starterOutfit,p.look.head)) return;
@@ -956,7 +956,7 @@ export class ArtWorld implements WorldRenderer {
     let appearance: string | undefined;
     // Legacy Clerics without saved hair use the same fallback as avatarOfPlayer
     // so the hat can be fitted in the field too. No change to the save.
-    const syncLook = () => view.look.set(appearance || (this.mage.isCleric(init.id) ? DEFAULT_LOOK : trainingCapOn(view.rigBits)
+    const syncLook = () => view.look.set(appearance || (view.soulBinder || this.mage.isCleric(init.id) ? DEFAULT_LOOK : trainingCapOn(view.rigBits)
       ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
       : undefined));
     // Keep the previous complete look during a swap. A newer selection
@@ -1002,6 +1002,7 @@ export class ArtWorld implements WorldRenderer {
         if (enabled === view.soulBinder) return;
         view.soulBinder = enabled;
         if (enabled) syncSoulGear();
+        syncLook();
       },
       setAssassinTrial: (enabled,step) => assassin.set(view,enabled,step),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },

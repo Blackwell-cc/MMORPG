@@ -93,10 +93,10 @@ try {
   const worn = () => (db.prepare("SELECT item_type_id i FROM equipped_items WHERE player_id=?").all(binder.playerId) as any[]).map((r) => r.i as string);
   // ตัวเรายืนกลางจอของเรา · ในจอเพื่อนอยู่ซ้ายบนของกลางจอ
   const shots: Record<string, string> = {};
-  const snap = async (name: string) => {
+  const snap = async (name: string, portrait = true) => {
     for (const [who, page, clip] of [["me", a, { x: 543, y: 200, width: 280, height: 300 }], ["friend", b, { x: 330, y: 150, width: 420, height: 300 }]] as const) {
       const png = await page.screenshot({ path: join(out, `${name}-${who}.png`), clip }) as Buffer;
-      if (who === "me") shots[name] = await a.evaluate("__upclass.scene.world.outfitPortrait?.()?.url ?? ''") as string;
+      if (who === "me" && portrait) shots[name] = await a.evaluate("__upclass.scene.world.outfitPortrait?.()?.url ?? ''") as string;
       if (png.length < 2000) check(name + " picture", false);
     }
   };
@@ -107,6 +107,12 @@ try {
     check(name + " worn", on.every((t) => have.includes(t)), on.filter((t) => !have.includes(t)));
     await sleep(1800);
     await snap(name);
+    // ท่าฟันและเดิน: ผม ของบนหัว และแขนต้องติดตัว
+    if (/2|5|7/.test(name[0]!)) {
+      await a.evaluate("__upclass.scene.link.sendAttack({requestId:crypto.randomUUID(),kind:'basic',aimX:__upclass.scene.selfPos().x+80,aimY:__upclass.scene.selfPos().y})");
+      await sleep(190); await snap(name + "-swing", false); await sleep(900);
+      await a.keyboard.down("a"); await sleep(420); await snap(name + "-walk", false); await a.keyboard.up("a"); await a.keyboard.down("d"); await sleep(420); await a.keyboard.up("d"); await sleep(500);
+    }
   }
   const names = STEPS.map((s) => s[0]);
   check("every step has a portrait", names.every((n) => shots[n]!.length > 1000), names.filter((n) => shots[n]!.length <= 1000));

@@ -170,6 +170,8 @@ export function glove(c,img,item,b,near){
  c.restore()
 }
 export function hood(c,img,r,id,draw){
+ // (G7.219) The player's own face and hair inside the same hood.
+ if(img.own?.customHead){base.hood(c,img,r,'own',()=>img.own.customHead.front(c));return}
  // Only hair and ear from the bare head belong behind the hooded portrait.
  base.hood(c,img,r,id,()=>{
   brush(c).p('M-41 -28 L-21 -22 Q9 -3 38 6 L38 9 Q7 4 -26 -17 L-33 -22 L-40 -21Z','#28121d',null)
@@ -178,8 +180,10 @@ export function hood(c,img,r,id,draw){
  })
 }
 export function bare(c,img){
- base.bare(c,img)
+ if(img.own?.customHead)img.own.customHead.front(c)
+ else base.bare(c,img)
  hairClip(c,img,img.wear.head)
+ img.own?.layers.head?.(c)
 }
 export const pivot={x:773,y:962,scale:shaftBelowGrip/(1523-962)}
 export function weapon(c,img,r,item){
