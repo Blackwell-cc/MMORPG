@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {JADECRAG_SPECIES,JADECRAG_TYPES,JADECRAG_MOVES,JADECRAG_ART} from "../../src/data/jadecrag-monsters.ts";
-import {JADECRAG_ITEMS,JADECRAG_GEAR,JADECRAG_CLASS2_ITEMS,JADECRAG_CLASS2_ARMOR,JADECRAG_FAMILIES,JADECRAG_ROLES} from "../../src/data/jadecrag-gear.ts";
+import {JADECRAG_ITEMS,JADECRAG_GEAR,JADECRAG_CLASS2_ITEMS,JADECRAG_CLASS2_ARMOR,JADECRAG_FAMILIES,JADECRAG_ROLES,JADECRAG_SETS,JADECRAG_CLASS2_SET} from "../../src/data/jadecrag-gear.ts";
 import {jadecragPopulation,JADECRAG_CROWD_RULES} from "../../src/data/jadecrag-population.ts";
 import {JADECRAG_GROUPS,JADECRAG_ROADS} from "../../src/data/jadecrag-groups.generated.ts";
 import {roadGapOf} from "../../src/data/field-packs.ts";
@@ -39,6 +39,8 @@ test("G6.191 current loot keeps exact accepted odds; class-2 and accessory regis
  const registered=new Set<string>(JADECRAG_ITEMS.map(i=>i.id));
  assert.equal(registered.size,21);assert.equal(JADECRAG_GEAR.length,5);
  assert.equal(JADECRAG_CLASS2_ITEMS.length,3);assert.equal(JADECRAG_CLASS2_ARMOR.length,3);
+ assert.deepEqual(JADECRAG_SETS.jadeseal.tiers.map(t=>t.count),[3,4]);
+ assert.deepEqual(JADECRAG_CLASS2_SET.tiers.map(t=>t.count),[3,4]);
  assert.equal(accessoryOf("acc-jade-sky")?.mapId,JADECRAG_BASE.id);
  for(const def of JADECRAG_TYPES){
   const variant=proposal.groups.find(g=>g.name===def.name)!.variants.find(v=>def.level!>=v.lo&&def.level!<=v.hi)!;
@@ -72,7 +74,7 @@ test("G6.191 216 map-native spawns are unique, outside the safe areas and collis
  const packs=JADECRAG_GROUPS.filter(g=>g.kind==="pack");
  assert.ok(packs.every(g=>g.members.length>=3&&g.members.length<=5));
  for(const group of packs){
-   const linked=new Set([group.members[0]!]);
+   const linked=new Set<{n:number;x:number;y:number}>([group.members[0]!]);
    for(const member of linked)for(const candidate of group.members)if(Math.hypot(member.x-candidate.x,member.y-candidate.y)<=150)linked.add(candidate);
    assert.equal(linked.size,group.members.length,"pack return adjacency "+group.id);
  }

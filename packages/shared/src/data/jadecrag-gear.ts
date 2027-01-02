@@ -304,14 +304,14 @@ export const JADECRAG_SETS = {
     "legacy": [],
     "tiers": [
       {
-        "count": 2,
+        "count": 3,
         "bonus": {
           "hp": 34,
           "mp": 24
         }
       },
       {
-        "count": 3,
+        "count": 4,
         "bonus": {
           "break": 215,
           "guard": 95
@@ -415,14 +415,14 @@ export const JADECRAG_CLASS2_SET = {
   "legacy": [],
   "tiers": [
     {
-      "count": 2,
+      "count": 3,
       "bonus": {
         "hp": 38,
         "mp": 27
       }
     },
     {
-      "count": 3,
+      "count": 4,
       "bonus": {
         "break": 240,
         "guard": 105
