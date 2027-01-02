@@ -1,3 +1,4 @@
+import {solarLayers} from "./sun-fit.mjs";
 import {jadecrag45} from "./jadecrag-fit.ts";
 import * as quarry from "./ironwhorl-fit.ts";
 import * as eclipse from "./eclipse-fit.ts";
@@ -116,7 +117,8 @@ function forestParts(bits:number){
       forestCache.set(cacheKey,img);
     }
     if(img.complete && img.naturalWidth){
-      if(i.kind==="staff")worn.rod={image:img,id:i.id};
+      if(i.id.startsWith("sr-")){ worn[i.slot]={image:img,id:i.id};return; }
+      if(i.kind==="staff")worn["right-hand"]=worn.rod={image:img,id:i.id};
       if(i.kind==="spellbook")worn.grimoire={image:img,id:i.id};
       if(i.id==="guardian-dagger") Object.assign(result,heldForestItem(i.id,img));
       else if(i.kind==="dagger" || i.kind==="offDagger") worn[i.kind]={image:img,id:i.id};
@@ -265,7 +267,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const queenCoat = worn.body?.id === "fsq-cuirass";
   const furnace=worn.body?.id==="wtfb-cuirass";
   const bookSleeve = worn.body?.id==="sw-mage-1"?["#613b34","#ffedcf","#c59772"]:worn.body?.id==="tp-stormseal-mage-1"?["#111436","#4e55a3","#292455"]:worn.body?.id==="mm-eclipse-mage-1"?["#402351","#925cb5","#381348"]: furnace?["#22151a","#794031","#452021"]:queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id==="pr-mage-1"?["#203e30","#52805a","#2e4935"]:worn.body?.id==="pr-cleric-1"?["#8e704d","#efe0bc","#bb9c70"]:worn.body?.id==="bp-mage-1"?["#462028","#903f62","#5c2739"]:worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
-  const coat = parts && worn.body
+  const coat = parts && worn.body && !worn.body.id.startsWith("sr-")
     ? fit==="cleric" && worn.body.id==="oakheart-cuirass"
       ? clericOakCoat(worn.body,parts,tone)
       : forestJacket(worn.body,parts,tone)
@@ -275,7 +277,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     : fit==="cleric" && worn.head?.id==="oakheart-crown"
       ? (c:Ctx,back=false)=>clericOakCrown(c,worn.head!.image,back)
       : undefined;
-  return {
+  const layers={
     tone,
     grimoire:worn.grimoire?.image ?? book,
     pineCleric:worn.body?.id==="bp-cleric-1",
@@ -313,13 +315,13 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     windOffhand:!!ringFiles(worn.offDagger?.id??"")||worn.offDagger?.id==="pr-assassin-4"||worn.offDagger?.id==="bp-assassin-4"||worn.offDagger?.id==="wind-compass-dagger-off",
     wardenQuiver: worn.quiver?.id === "cv-warden-quiver",
     stairsQuiver: worn.quiver?.id==="wtfb-quiver" || worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver",
-    headBack: clericHat ? (c:Ctx)=>clericHat(c,true) : !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
+    headBack: clericHat ? (c:Ctx)=>clericHat(c,true) : !hatArt && worn.head && !worn.head.id.startsWith("sr-") ? forestHatBack(worn.head) : undefined,
     head: crown ? (c:Ctx)=>paintSoulCrown(c,crown) : antlers ? (c:Ctx)=>c.drawImage(antlers,-128,-263,256,256) : clericHat ?? (hatArt ? (c:Ctx) => {
       if (hat === "hat.oak-guard") c.drawImage(hatArt,-127,-194,269,215);
       else if (hat === "hat.ranger-leaf") c.drawImage(hatArt,-142,-242,301,212);
       else c.drawImage(hatArt,-154,-242,326,202);
     } : worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined),
-    legs: worn.legs && parts ? forestTrousers(worn.legs,parts,shirtCoversWaist) :
+    legs: worn.legs && parts && !worn.legs.id.startsWith("sr-") ? forestTrousers(worn.legs,parts,shirtCoversWaist) :
       pants && lower && pelvis ? (c:Ctx,r:Rig) => {
         lower(c,r.far,1,true);
         lower(c,r.near,0,true);
@@ -328,4 +330,5 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     chest: coat?.chest ?? (top && chest ? (c:Ctx,r:Rig)=>chest(c,r,tone) : undefined),
     arm: coat?.arm ?? (top && arm ? (c:Ctx,r:Rig,side:"left"|"right")=>arm(c,r[side],side==="left"?1:0,true,false,tone) : undefined),
   };
+  return solarLayers(layers,tone,bookPainter,skinPalette[tone],worn,fit==="cleric") as typeof layers & {solarLion?:boolean};
 }

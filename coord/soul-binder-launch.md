@@ -18,3 +18,5 @@ G5.243 · 2 ม.ค. 2027 · เจ้าของอนุมัติเป้
 ## G5-c108 และ G5-c109
 
 Codex · codex/soul-binder-launch · เฉพาะ packages/client/src/scenes/FieldScene.ts, art/world/world.ts, view/renderer.ts, ui/combat-details.ts และเทสต์ภาพ Soul Binder กับข่าวรุ่นแก้ไข ต่อจากรุ่นออนไลน์โดยคงชุดซากนครหากเปิดก่อน ห้ามเปลี่ยนสิทธิ์หรือแจกไอเทมซ้ำ
+
+สาขาแก้เป็น codex/soul-binder-hands-fix เก็บ 27851965b ของ G6.104 ครบ ปล่อยหลังการอัปเดตที่ประกาศก่อนหน้าเสร็จเท่านั้น

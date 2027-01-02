@@ -17,7 +17,8 @@ export interface CharacterHead {
 // Resolve the local or remote head slot at draw time. A cached face can
 // be worn by several actors with different headgear at the same time.
 export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string; headBack?: (c: Context) => void }, training: Hat = "steel") {
-  const id = outfit?.headId;
+  // W-02 uses the same hair masks as the accepted fitting rigs.
+  const id = outfit?.headId==="sr-45-head"?"sw-mage-0":outfit?.headId==="sr-50-head"?"fg-warrior-0":outfit?.headId;
   const cover = id==="fg-warrior-0"?"hat.fg":id==="iq-warrior-0"?"hat.iq":id === TRAINING_CAP ? training :
     id==="pr-warrior-0" || id==="bp-warrior-0" || id==="mm-eclipse-warrior-0" || id==="tp-stormseal-warrior-0" || id==="wr-ram-helm" || id==="pb-sunbell-helm" || id==="cv-warden-helm" || id==="cv-explorer-helm" ? "hat.field-helm" :
     id==="hw-slate-helm" || id==="hw-maple-helm" || id==="fs-ember-helm" || id==="fs-solar-helm" || id==="wt-guard-helm" || id==="cc-guard-helm" ? "hat.hw-helm" :
