@@ -10,6 +10,7 @@ function transform(src,id){
   s=patch(s,'  return {\n    tone,','  const layers={\n    tone,');
   return s.replace(/(    arm: coat\?\.arm[^\n]*\n  };)/,'$1\n  return window.sunLayers(layers,tone,bookPainter,skinPalette[tone]);');
  }
+ if(id.endsWith('/character-painter.ts'))return patch(s,'const c=canvas.getContext("2d")!;','const c=canvas.getContext("2d")!; if(window.loupe){canvas.width*=2;canvas.height*=2;c.scale(2,2)}');
  if(id.endsWith('/meadow-hands.mjs')){
   s=patch(s,'function towerCuff(c){','function towerCuff(c,dye){');
   s=patch(s,"c.fillStyle='#6b3427';","c.fillStyle=dye?.[1]||'#6b3427';");
@@ -27,6 +28,10 @@ function transform(src,id){
   return patch(s,'function projected(p, q, len, draw) {','if(id==="mage" && img.outfit03?.staff)r.right={...r.right,hand:{...r.right.hand,a:r.right.hand.a+(window.mask&8?0:-.75),x:r.right.hand.x-(window.mask&8?9:5)}};function projected(p, q, len, draw) {');
  }
  if(id.endsWith('/headwear.ts'))return patch(s,'const result = { key, back, front, fit, hatSheet };','const measure=(fn,part)=>c=>{const {a,b,f}=c.getTransform();window.probes?.push([part,Math.hypot(a,b),f]);fn(c)};const result={key,back:measure(back,"back"),front:measure(front,"front"),fit,hatSheet};');
+ if(id.endsWith('/eclipse-fit.ts')){
+  s=patch(s,'if(!short){','const silk=role==="mage"&&near&&window.eclipseSilk; if(silk)window.eclipseSilk(c,b);if(!short&&!silk){');
+  s=patch(s,'if(!covered){','if(!covered&&!silk){');
+ }
  if(id.endsWith('/eclipse-fit.ts'))s=patch(s,'if(role==="mage"){\n      at(c,r.chest);','if(role==="mage"||role==="warrior"){\n      at(c,r.chest);');
  if(id.endsWith('/eclipse-fit.ts')||id.endsWith('/hollowwood-fit.ts'))return s.replaceAll('insetNeck(c,tone,','window.mark(insetNeck)(c,tone,').replaceAll('fittedNeck(c,r,insetNeck','fittedNeck(c,r,window.mark(insetNeck)');
 }
@@ -41,7 +46,7 @@ function transform(src,id){
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>{if(m.type()!=='warning')console.log(m.text().slice(0,330))});page.on('response',r=>{if(r.status()>=400)console.log('HTTP',r.status(),r.url().slice(0,165))});
  if(process.env.UPCLASS_ART)await page.route('**/art/moon-storm/*',r=>r.fulfill({path:path.join(root,'packages/client/public/art/moon-storm',path.basename(new URL(r.request().url()).pathname))}));
  await page.route('**/sun-fit',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}));
- for(const f of ['source.png','layers.mjs','../../../skills/upclass-equipment-fit/scripts/probes.mjs','../../../skills/upclass-equipment-fit/scripts/anchors.mjs'])await page.route('**/'+path.basename(f),r=>r.fulfill({path:path.resolve(__dirname,f),contentType:f.endsWith('png')?'image/png':'text/javascript'}));
+ for(const f of ['source.png','robe.png','layers.mjs','../../../skills/upclass-equipment-fit/scripts/probes.mjs','../../../skills/upclass-equipment-fit/scripts/anchors.mjs'])await page.route('**/'+path.basename(f),r=>r.fulfill({path:path.resolve(__dirname,f),contentType:f.endsWith('png')?'image/png':'text/javascript'}));
 
  await page.addInitScript(()=>window.process={env:{}});await page.goto(v.resolvedUrls.local[0]+'sun-fit');
  await page.exposeFunction('save',(file,data)=>{const dst=path.join(__dirname,file);fs.mkdirSync(path.dirname(dst),{recursive:true});fs.writeFileSync(dst,data.startsWith('data:')?Buffer.from(data.split(',')[1],'base64'):data)});

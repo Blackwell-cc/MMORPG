@@ -100,17 +100,18 @@
     "id": "draft-sr-45-body",
     "name": "เสื้อคลุมม้วนสุริย์",
     "parts": [
+      "doublet",
       "1-coat",
       "1-hem",
-      "1-arm00",
-      "1-arm01",
+      "sunSleeve",
       "1-arm10",
       "1-arm11",
       "1-pad0",
       "1-pad1"
     ],
     "procedural": [
-      "fittedNeck"
+      "collar",
+      "insetNeck"
     ],
     "alias": "sw-mage-1",
     "anchor": "chest / shoulder / elbow / hand"
