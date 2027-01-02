@@ -1,0 +1,2278 @@
+{
+  "status": "proposal",
+  "units": "probabilities 0..1, combat percentages bp",
+  "common": [
+    [
+      {
+        "name": "เศษผนึกอัคนี",
+        "id": "draft-sr-seal-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 16,
+        "price": 37
+      },
+      {
+        "name": "เถ้าถ่านแดง",
+        "id": "draft-sr-seal-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 13,
+        "price": 30
+      },
+      {
+        "name": "แร่เพลิงร้าว",
+        "id": "draft-sr-seal-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "หลอมขอบเกราะ",
+        "basePrice": 18,
+        "price": 41
+      },
+      {
+        "name": "แก่นไฟผนึก",
+        "id": "draft-sr-seal-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "ตีร่องไฟบนดาบ",
+        "basePrice": 29,
+        "price": 67
+      }
+    ],
+    [
+      {
+        "name": "เศษเสาหิน",
+        "id": "draft-sr-column-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 17,
+        "price": 39
+      },
+      {
+        "name": "รากมอสเก่า",
+        "id": "draft-sr-column-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 14,
+        "price": 32
+      },
+      {
+        "name": "หินสายแร่คราม",
+        "id": "draft-sr-column-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "เสริมสนับขา",
+        "basePrice": 19,
+        "price": 44
+      },
+      {
+        "name": "ตรารากศิลา",
+        "id": "draft-sr-column-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "เสริมแกนโล่",
+        "basePrice": 30,
+        "price": 69
+      }
+    ],
+    [
+      {
+        "name": "หน้าคัมภีร์ขาด",
+        "id": "draft-sr-vine-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 18,
+        "price": 41
+      },
+      {
+        "name": "กลีบแดงแต้มทอง",
+        "id": "draft-sr-vine-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 15,
+        "price": 35
+      },
+      {
+        "name": "เถาหนามพันเกลียว",
+        "id": "draft-sr-vine-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "ถักสายรัดหมวก",
+        "basePrice": 20,
+        "price": 46
+      },
+      {
+        "name": "เมล็ดทับทิม",
+        "id": "draft-sr-vine-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "ย้อมพู่เวท",
+        "basePrice": 31,
+        "price": 71
+      }
+    ],
+    [
+      {
+        "name": "เขี้ยวเปื้อนหมึก",
+        "id": "draft-sr-codex-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 18,
+        "price": 41
+      },
+      {
+        "name": "มุมปกชำรุด",
+        "id": "draft-sr-codex-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 15,
+        "price": 35
+      },
+      {
+        "name": "หมึกเงามีมิค",
+        "id": "draft-sr-codex-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "จารอักขระ",
+        "basePrice": 21,
+        "price": 48
+      },
+      {
+        "name": "ตาเล่มต้องห้าม",
+        "id": "draft-sr-codex-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "ทำตัวล็อกตำรา",
+        "basePrice": 32,
+        "price": 74
+      }
+    ],
+    [
+      {
+        "name": "เศษโมเสกบัว",
+        "id": "draft-sr-lotus-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 19,
+        "price": 44
+      },
+      {
+        "name": "ครีบธารา",
+        "id": "draft-sr-lotus-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 16,
+        "price": 37
+      },
+      {
+        "name": "น้ำค้างบัวแก้ว",
+        "id": "draft-sr-lotus-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "ชุบด้ายเสื้อคลุม",
+        "basePrice": 22,
+        "price": 51
+      },
+      {
+        "name": "ไข่มุกเกลียวคลื่น",
+        "id": "draft-sr-lotus-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "เจียรเลนส์คทา",
+        "basePrice": 33,
+        "price": 76
+      }
+    ],
+    [
+      {
+        "name": "คมจักรบิ่น",
+        "id": "draft-sr-dial-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 20,
+        "price": 46
+      },
+      {
+        "name": "นาฬิกาแดดเก่า",
+        "id": "draft-sr-dial-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 17,
+        "price": 39
+      },
+      {
+        "name": "ทองแท่งสุริยะ",
+        "id": "draft-sr-dial-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "หล่อแผงคอเกราะ",
+        "basePrice": 23,
+        "price": 53
+      },
+      {
+        "name": "หัวใจจักรสุริยะ",
+        "id": "draft-sr-dial-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "ฝังตราราชสีห์",
+        "basePrice": 35,
+        "price": 81
+      }
+    ]
+  ],
+  "gear": [
+    {
+      "name": "หมวกเนตรผู้จารึก",
+      "source": 2,
+      "ppm": 300,
+      "price": 850,
+      "stats": {
+        "int": 5,
+        "dex": 3,
+        "luk": 1,
+        "def": 8
+      },
+      "icon": 0,
+      "slot": "head",
+      "set": "ผู้จารึกเนตรสุริย์",
+      "branch": "Mage",
+      "level": 45,
+      "allow": [
+        "Mage",
+        "Frostfire Mage",
+        "Thunderstone Mage"
+      ],
+      "id": "draft-sr-45-head",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.0006
+    },
+    {
+      "name": "เสื้อคลุมม้วนสุริย์",
+      "source": 1,
+      "ppm": 240,
+      "price": 1070,
+      "stats": {
+        "int": 4,
+        "vit": 5,
+        "agi": 2,
+        "def": 15
+      },
+      "icon": 1,
+      "slot": "body",
+      "set": "ผู้จารึกเนตรสุริย์",
+      "branch": "Mage",
+      "level": 45,
+      "allow": [
+        "Mage",
+        "Frostfire Mage",
+        "Thunderstone Mage"
+      ],
+      "id": "draft-sr-45-body",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00048
+    },
+    {
+      "name": "กางเกงผนึกชาด",
+      "source": 2,
+      "ppm": 300,
+      "price": 890,
+      "stats": {
+        "agi": 3,
+        "vit": 3,
+        "int": 3,
+        "dex": 2,
+        "def": 8
+      },
+      "icon": 2,
+      "slot": "legs",
+      "set": "ผู้จารึกเนตรสุริย์",
+      "branch": "Mage",
+      "level": 45,
+      "allow": [
+        "Mage",
+        "Frostfire Mage",
+        "Thunderstone Mage"
+      ],
+      "id": "draft-sr-45-legs",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.0006
+    },
+    {
+      "name": "คทาวงโคจร",
+      "source": 4,
+      "ppm": 240,
+      "price": 1300,
+      "stats": {
+        "int": 10,
+        "dex": 4,
+        "vit": 2,
+        "matk": 51
+      },
+      "icon": 3,
+      "slot": "right-hand",
+      "set": "ผู้จารึกเนตรสุริย์",
+      "branch": "Mage",
+      "level": 45,
+      "allow": [
+        "Mage",
+        "Cleric",
+        "Frostfire Mage",
+        "Dawn Bishop",
+        "Apostate"
+      ],
+      "id": "draft-sr-45-right-hand",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00048
+    },
+    {
+      "name": "ตำราเนตรสุริย์",
+      "source": 3,
+      "ppm": 360,
+      "price": 1070,
+      "stats": {
+        "int": 4,
+        "vit": 2,
+        "dex": 3,
+        "luk": 1,
+        "mp": 50,
+        "def": 7,
+        "matk": 13
+      },
+      "icon": 4,
+      "slot": "left-hand",
+      "set": "ผู้จารึกเนตรสุริย์",
+      "branch": "Mage",
+      "level": 45,
+      "allow": [
+        "Mage",
+        "Cleric",
+        "Frostfire Mage",
+        "Dawn Bishop",
+        "Apostate"
+      ],
+      "id": "draft-sr-45-left-hand",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00072
+    },
+    {
+      "name": "หมวกแผงคอตะวัน",
+      "source": 4,
+      "ppm": 400,
+      "price": 935,
+      "stats": {
+        "str": 4,
+        "vit": 4,
+        "dex": 2,
+        "def": 9
+      },
+      "icon": 5,
+      "slot": "head",
+      "set": "ราชสีห์จักรตะวัน",
+      "branch": "Lion Knight",
+      "level": 50,
+      "allow": [
+        "Lion Knight"
+      ],
+      "id": "draft-sr-50-head",
+      "classTier": 2,
+      "pool": "equipment",
+      "raw": 0.0008
+    },
+    {
+      "name": "เกราะราชสีห์ทอแสง",
+      "source": 5,
+      "ppm": 300,
+      "price": 1177,
+      "stats": {
+        "str": 4,
+        "vit": 6,
+        "agi": 2,
+        "def": 17
+      },
+      "icon": 6,
+      "slot": "body",
+      "set": "ราชสีห์จักรตะวัน",
+      "branch": "Lion Knight",
+      "level": 50,
+      "allow": [
+        "Lion Knight"
+      ],
+      "id": "draft-sr-50-body",
+      "classTier": 2,
+      "pool": "equipment",
+      "raw": 0.0006
+    },
+    {
+      "name": "สนับเขี้ยวทวิ",
+      "source": 5,
+      "ppm": 400,
+      "price": 979,
+      "stats": {
+        "agi": 3,
+        "vit": 5,
+        "dex": 2,
+        "str": 2,
+        "def": 9
+      },
+      "icon": 7,
+      "slot": "legs",
+      "set": "ราชสีห์จักรตะวัน",
+      "branch": "Lion Knight",
+      "level": 50,
+      "allow": [
+        "Lion Knight"
+      ],
+      "id": "draft-sr-50-legs",
+      "classTier": 2,
+      "pool": "equipment",
+      "raw": 0.0008
+    },
+    {
+      "name": "ดาบใหญ่คมอรุณ",
+      "source": 5,
+      "ppm": 250,
+      "price": 1430,
+      "stats": {
+        "str": 12,
+        "vit": 3,
+        "dex": 4,
+        "atk": 46
+      },
+      "icon": 8,
+      "slot": "right-hand",
+      "set": "ราชสีห์จักรตะวัน",
+      "branch": "Lion Knight",
+      "level": 50,
+      "allow": [
+        "Lion Knight"
+      ],
+      "id": "draft-sr-50-right-hand",
+      "classTier": 2,
+      "pool": "equipment",
+      "raw": 0.0005
+    },
+    {
+      "name": "โล่สุริยราช",
+      "source": 4,
+      "ppm": 300,
+      "price": 1177,
+      "stats": {
+        "str": 3,
+        "vit": 8,
+        "dex": 1,
+        "def": 30
+      },
+      "icon": 9,
+      "slot": "left-hand",
+      "set": "ราชสีห์จักรตะวัน",
+      "branch": "Lion Knight",
+      "level": 50,
+      "allow": [
+        "Lion Knight"
+      ],
+      "id": "draft-sr-50-left-hand",
+      "classTier": 2,
+      "pool": "equipment",
+      "raw": 0.0006
+    }
+  ],
+  "sets": [
+    {
+      "set": "ผู้จารึกเนตรสุริย์",
+      "branch": "Mage",
+      "level": 45,
+      "handsApart": false,
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 30,
+            "mp": 22
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "crit": 75,
+            "break": 175
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 85,
+            "mp": 12
+          }
+        }
+      ],
+      "total": {
+        "hp": 30,
+        "mp": 34,
+        "crit": 75,
+        "break": 175,
+        "damage": 85
+      }
+    },
+    {
+      "set": "ราชสีห์จักรตะวัน",
+      "branch": "Lion Knight",
+      "level": 50,
+      "handsApart": true,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 55,
+            "mp": 10
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "guard": 110,
+            "break": 160
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 90,
+            "guard": 35
+          }
+        }
+      ],
+      "total": {
+        "hp": 55,
+        "mp": 10,
+        "guard": 145,
+        "break": 160,
+        "damage": 90
+      }
+    }
+  ],
+  "acc": {
+    "id": "acc-sun-stone",
+    "name": "แหวนสุริยศิลา",
+    "mapId": "sun-ruins-01",
+    "category": "ring",
+    "level": 45,
+    "setId": null,
+    "stats": {
+      "str": 4,
+      "agi": 0,
+      "vit": 0,
+      "int": 4,
+      "dex": 0,
+      "luk": 3
+    },
+    "bonus": {
+      "hp": 80,
+      "mp": 48
+    },
+    "orange": {
+      "name": "สุริยศิลาร้อนแรง",
+      "power": {
+        "damage": 75
+      }
+    },
+    "stage": "future-map",
+    "description": "แผ่นอาทิตย์ทองเก่าล้อมแกนสุริยศิลาส้ม",
+    "pool": "mapRare",
+    "raw": 0.0001,
+    "dropPpm": 100
+  },
+  "grades": [
+    {
+      "id": "common",
+      "weight": 59,
+      "options": 0,
+      "unique": false,
+      "name": "ธรรมดา"
+    },
+    {
+      "id": "uncommon",
+      "weight": 25,
+      "options": 1,
+      "unique": false,
+      "name": "ดี"
+    },
+    {
+      "id": "rare",
+      "weight": 11,
+      "options": 2,
+      "unique": false,
+      "name": "หายาก"
+    },
+    {
+      "id": "epic",
+      "weight": 3,
+      "options": 3,
+      "unique": false,
+      "name": "ยอดเยี่ยม"
+    },
+    {
+      "id": "legendary",
+      "weight": 2,
+      "options": 3,
+      "unique": true,
+      "name": "ตำนาน"
+    }
+  ],
+  "profiles": [
+    {
+      "i": 0,
+      "monster": "ผนึกอัคนีตื่น",
+      "level": 42,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-seal-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-seal-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-seal-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-seal-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-seal-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 15.3338
+    },
+    {
+      "i": 0,
+      "monster": "ผนึกอัคนีตื่น",
+      "level": 43,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-seal-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-seal-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-seal-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-seal-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-seal-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 15.3338
+    },
+    {
+      "i": 0,
+      "monster": "ผนึกอัคนีตื่น",
+      "level": 44,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-seal-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-seal-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-seal-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-seal-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-seal-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-seal-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 15.3338
+    },
+    {
+      "i": 1,
+      "monster": "โกเลมเสาหัก",
+      "level": 43,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-column-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-column-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-column-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-column-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-column-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 16.2196
+    },
+    {
+      "i": 1,
+      "monster": "โกเลมเสาหัก",
+      "level": 44,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-column-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-column-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-column-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-column-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-column-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 16.2196
+    },
+    {
+      "i": 1,
+      "monster": "โกเลมเสาหัก",
+      "level": 45,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-column-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-column-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-body",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-column-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-column-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-column-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-column-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-body",
+          "rate": 0.00024
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00034,
+      "empty": 0.61266,
+      "commonCoins": 16.2196
+    },
+    {
+      "i": 2,
+      "monster": "บุปผาคัมภีร์โบราณ",
+      "level": 45,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-vine-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-head",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-legs",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-vine-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-vine-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-vine-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-vine-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-head",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-sr-45-legs",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0007,
+      "empty": 0.6123,
+      "commonCoins": 17.0968
+    },
+    {
+      "i": 2,
+      "monster": "บุปผาคัมภีร์โบราณ",
+      "level": 46,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-vine-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-head",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-legs",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-vine-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-vine-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-vine-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-vine-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-head",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-sr-45-legs",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0007,
+      "empty": 0.6123,
+      "commonCoins": 17.0968
+    },
+    {
+      "i": 2,
+      "monster": "บุปผาคัมภีร์โบราณ",
+      "level": 47,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-vine-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-vine-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-head",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-legs",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-vine-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-vine-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-vine-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-vine-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-head",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-sr-45-legs",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0007,
+      "empty": 0.6123,
+      "commonCoins": 17.0968
+    },
+    {
+      "i": 3,
+      "monster": "มีมิคคัมภีร์ต้องห้าม",
+      "level": 46,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-codex-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-left-hand",
+          "pool": "equipment",
+          "chance": 0.00072,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-codex-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-codex-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-codex-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-codex-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-left-hand",
+          "rate": 0.00036
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00046,
+      "empty": 0.61254,
+      "commonCoins": 17.4494
+    },
+    {
+      "i": 3,
+      "monster": "มีมิคคัมภีร์ต้องห้าม",
+      "level": 47,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-codex-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-left-hand",
+          "pool": "equipment",
+          "chance": 0.00072,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-codex-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-codex-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-codex-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-codex-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-left-hand",
+          "rate": 0.00036
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00046,
+      "empty": 0.61254,
+      "commonCoins": 17.4494
+    },
+    {
+      "i": 3,
+      "monster": "มีมิคคัมภีร์ต้องห้าม",
+      "level": 48,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-codex-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-codex-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-left-hand",
+          "pool": "equipment",
+          "chance": 0.00072,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-codex-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-codex-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-codex-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-codex-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-left-hand",
+          "rate": 0.00036
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00046,
+      "empty": 0.61254,
+      "commonCoins": 17.4494
+    },
+    {
+      "i": 4,
+      "monster": "ภูตธาราโมเสก",
+      "level": 48,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-lotus-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-right-hand",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-lotus-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-lotus-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-lotus-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-lotus-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-right-hand",
+          "rate": 0.00024
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00034,
+      "empty": 0.61266,
+      "commonCoins": 18.4642
+    },
+    {
+      "i": 4,
+      "monster": "ภูตธาราโมเสก",
+      "level": 49,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-lotus-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-right-hand",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-lotus-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-lotus-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-lotus-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-lotus-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-right-hand",
+          "rate": 0.00024
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00034,
+      "empty": 0.61266,
+      "commonCoins": 18.4642
+    },
+    {
+      "i": 4,
+      "monster": "ภูตธาราโมเสก",
+      "level": 50,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-lotus-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-lotus-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-45-right-hand",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-lotus-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-lotus-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-lotus-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-lotus-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-45-right-hand",
+          "rate": 0.00024
+        },
+        {
+          "id": "draft-sr-50-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-sr-50-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0010400000000000001,
+      "empty": 0.61196,
+      "commonCoins": 18.4642
+    },
+    {
+      "i": 5,
+      "monster": "จักรพิทักษ์สุริยะ",
+      "level": 50,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-dial-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-dial-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-dial-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-dial-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-dial-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-50-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-sr-50-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-sr-50-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00105,
+      "empty": 0.61195,
+      "commonCoins": 19.3672
+    },
+    {
+      "i": 5,
+      "monster": "จักรพิทักษ์สุริยะ",
+      "level": 51,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-dial-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-dial-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-dial-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-dial-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-dial-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-50-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-sr-50-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-sr-50-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00105,
+      "empty": 0.61195,
+      "commonCoins": 19.3672
+    },
+    {
+      "i": 5,
+      "monster": "จักรพิทักษ์สุริยะ",
+      "level": 52,
+      "table": [
+        {
+          "itemTypeId": "draft-sr-dial-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-dial-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-sr-50-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-sun-stone",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-sr-dial-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-sr-dial-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-sr-dial-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-sr-dial-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-sr-50-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-sr-50-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-sr-50-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-sun-stone",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00105,
+      "empty": 0.61195,
+      "commonCoins": 19.3672
+    }
+  ],
+  "tests": [
+    {
+      "i": 0,
+      "level": 42,
+      "rare": 0,
+      "n": 1000000,
+      "counts": {
+        "draft-sr-seal-0": 129136,
+        "draft-sr-seal-1": 102832,
+        "draft-sr-seal-2": 112207,
+        "draft-sr-seal-3": 43053
+      }
+    },
+    {
+      "i": 1,
+      "level": 43,
+      "rare": 0,
+      "n": 1000000,
+      "counts": {
+        "draft-sr-column-0": 128993,
+        "draft-sr-column-1": 103112,
+        "draft-sr-column-2": 111501,
+        "draft-sr-column-3": 42818
+      }
+    },
+    {
+      "i": 1,
+      "level": 45,
+      "rare": 0.00034,
+      "n": 1000000,
+      "counts": {
+        "draft-sr-column-0": 128612,
+        "draft-sr-column-1": 102921,
+        "draft-sr-column-2": 112772,
+        "draft-sr-column-3": 42881,
+        "draft-sr-45-body": 222,
+        "acc-sun-stone": 97
+      }
+    },
+    {
+      "i": 2,
+      "level": 45,
+      "rare": 0.0007,
+      "n": 1000000,
+      "counts": {
+        "draft-sr-vine-0": 129118,
+        "draft-sr-vine-1": 103328,
+        "draft-sr-vine-2": 112090,
+        "draft-sr-vine-3": 43296,
+        "draft-sr-45-head": 304,
+        "draft-sr-45-legs": 310,
+        "acc-sun-stone": 113
+      }
+    },
+    {
+      "i": 3,
+      "level": 46,
+      "rare": 0.00046,
+      "n": 1000000,
+      "counts": {
+        "draft-sr-codex-0": 128337,
+        "draft-sr-codex-1": 103059,
+        "draft-sr-codex-2": 111977,
+        "draft-sr-codex-3": 43029,
+        "draft-sr-45-left-hand": 375,
+        "acc-sun-stone": 96
+      }
+    },
+    {
+      "i": 4,
+      "level": 48,
+      "rare": 0.00034,
+      "n": 1000000,
+      "counts": {
+        "draft-sr-lotus-0": 129523,
+        "draft-sr-lotus-1": 103258,
+        "draft-sr-lotus-2": 112075,
+        "draft-sr-lotus-3": 43003,
+        "draft-sr-45-right-hand": 246,
+        "acc-sun-stone": 123
+      }
+    },
+    {
+      "i": 4,
+      "level": 50,
+      "rare": 0.0010400000000000001,
+      "n": 1000000,
+      "counts": {
+        "draft-sr-lotus-0": 128406,
+        "draft-sr-lotus-1": 103490,
+        "draft-sr-lotus-2": 111941,
+        "draft-sr-lotus-3": 43493,
+        "draft-sr-45-right-hand": 252,
+        "draft-sr-50-head": 398,
+        "draft-sr-50-left-hand": 290,
+        "acc-sun-stone": 94
+      }
+    },
+    {
+      "i": 5,
+      "level": 50,
+      "rare": 0.00105,
+      "n": 1000000,
+      "counts": {
+        "draft-sr-dial-0": 128598,
+        "draft-sr-dial-1": 103190,
+        "draft-sr-dial-2": 111695,
+        "draft-sr-dial-3": 43044,
+        "draft-sr-50-body": 300,
+        "draft-sr-50-legs": 401,
+        "draft-sr-50-right-hand": 279,
+        "acc-sun-stone": 101
+      }
+    }
+  ]
+}
