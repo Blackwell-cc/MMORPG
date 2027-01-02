@@ -35,7 +35,7 @@ import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
 import { FARM_CROWD, farmCrowdPlans, farmPackDef } from "@upclass/shared/data/farm-crowd.ts";
-import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { NATIVE_CROWD, WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { aliveMonsters, spawnClearOf } from "./respawn-spot.ts";
 import { packsOf } from "./pack-return.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
@@ -641,7 +641,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G6.79) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 4 วินาที ไม่ทับผู้เล่นหรือของตก
     // farmCrowd: false = ไม่มีมอนแบบก่อน G6.79 · ห้องมีเฉพาะตอนสวิตช์แมพเปิด (app.ts)
     const wild = this.cfg.farmCrowd !== false ? wildCrowdPlans(this.fieldLayout.id) : [];
-    this.packsReturnTogether = this.cfg.farmCrowd !== false && !!(farm ? FARM_CROWD[this.fieldLayout.id]!.packed : WILD_CROWD[this.fieldLayout.id]?.packed);
+    this.packsReturnTogether = this.cfg.farmCrowd !== false && !!(farm ? FARM_CROWD[this.fieldLayout.id]!.packed : (WILD_CROWD[this.fieldLayout.id] ?? NATIVE_CROWD[this.fieldLayout.id])?.packed);
     for (const plan of farm ? farmCrowdPlans(this.fieldLayout.id) : wild) {
       const home = nearestFree(this.cfg.collision, plan.home.x, plan.home.y, plan.def.bodyRadius);
       const brain = new MonsterBrain(plan.id, plan.def, home, this, giveUp, stream);

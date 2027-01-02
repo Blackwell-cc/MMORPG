@@ -2041,11 +2041,12 @@ function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[])
 }
 
 /**
- * (G6.223) แมพที่ไฟล์มอนของแมพวางจุดเกิดมาครบแล้ว ไม่ผ่านตัววางจุดของไฟล์นี้ (ไม่มีฝูงและไม่มีถิ่น)
+ * (G6.223) แมพที่ไฟล์มอนของแมพวางจุดเกิดมาครบแล้ว ไม่ผ่านตัววางจุดของไฟล์นี้
+ * packed = วางเป็นฝูงแล้ว: ทั้งฝูงกลับมาพร้อมกัน ตัวเดี่ยวและคู่ (def.loose) กลับมาเอง (pack-return.ts)
  * band = ป้ายเลเวลของแมพ · entrance = ประตูที่ใช้นับ "เดินถึง" เหมือน WildCrowdMap
  */
-export const NATIVE_CROWD: Readonly<Record<string, { band: readonly [number, number]; entrance: string; plans: () => { id: string; def: MonsterTypeDef; home: Point }[] }>> = {
-  "jadecrag-valley-01": { band: [43, 53], entrance: "bell-pines-west", plans: jadecragPopulation },
+export const NATIVE_CROWD: Readonly<Record<string, { band: readonly [number, number]; entrance: string; packed?: boolean; plans: () => { id: string; def: MonsterTypeDef; home: Point }[] }>> = {
+  "jadecrag-valley-01": { band: [43, 53], entrance: "bell-pines-west", packed: true, plans: jadecragPopulation },
 };
 
 export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef; home: Point }[] {

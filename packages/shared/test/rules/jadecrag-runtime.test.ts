@@ -4,6 +4,8 @@ import fs from "node:fs";
 import {JADECRAG_SPECIES,JADECRAG_TYPES,JADECRAG_MOVES,JADECRAG_ART} from "../../src/data/jadecrag-monsters.ts";
 import {JADECRAG_ITEMS,JADECRAG_GEAR,JADECRAG_CLASS2_ITEMS,JADECRAG_CLASS2_ARMOR,JADECRAG_FAMILIES,JADECRAG_ROLES} from "../../src/data/jadecrag-gear.ts";
 import {jadecragPopulation,JADECRAG_CROWD_RULES} from "../../src/data/jadecrag-population.ts";
+import {JADECRAG_GROUPS,JADECRAG_ROADS} from "../../src/data/jadecrag-groups.generated.ts";
+import {roadGapOf} from "../../src/data/field-packs.ts";
 import {JADECRAG_BASE} from "../../src/data/jadecrag-valley.generated.ts";
 import {compileCollision,isBlocked} from "../../src/rules/collision.ts";
 import {openGround} from "../../src/data/field-crowd.ts";
@@ -66,10 +68,29 @@ test("G6.191 216 map-native spawns are unique, outside the safe areas and collis
   assert.equal(local.length,36);
   assert.deepEqual([...new Set(local.map(p=>p.def.level))].sort(),species.profiles.map(p=>p.level));
  }
- for(const [i,{home,def}] of plans.entries()){
+ const gap=roadGapOf(JADECRAG_ROADS);
+ const packs=JADECRAG_GROUPS.filter(g=>g.kind==="pack");
+ assert.ok(packs.every(g=>g.members.length>=3&&g.members.length<=5));
+ for(const group of packs){
+   const linked=new Set([group.members[0]!]);
+   for(const member of linked)for(const candidate of group.members)if(Math.hypot(member.x-candidate.x,member.y-candidate.y)<=150)linked.add(candidate);
+   assert.equal(linked.size,group.members.length,"pack return adjacency "+group.id);
+ }
+ assert.ok(plans.filter(p=>p.kind==="pack").length<=Math.round(plans.length*.45));
+ assert.ok(plans.some(p=>p.kind==="solo")&&plans.some(p=>p.kind==="pair"));
+ assert.ok(JADECRAG_GROUPS.filter(g=>g.kind==="solo").every(g=>g.members.length===1));
+ assert.ok(JADECRAG_GROUPS.filter(g=>g.kind==="pair").every(g=>g.members.length===2));
+ for(const [i,{home,def,groupId,kind}] of plans.entries()){
   assert.equal(isBlocked(world,home.x,home.y,def.bodyRadius+25),false);assert.equal(open(home),true);
   assert.ok(Math.hypot(home.x-JADECRAG_BASE.spawn.x,home.y-JADECRAG_BASE.spawn.y)>=480);
   for(const link of JADECRAG_BASE.links!)assert.ok(Math.hypot(home.x-link.x,home.y-link.y)>=link.radius+230);
-  for(const other of plans.slice(0,i))assert.ok(Math.hypot(home.x-other.home.x,home.y-other.home.y)>150);
+  assert.equal(!!def.loose,kind!=="pack");assert.equal(def.wanderRadius,kind==="pack"?40:120);
+  assert.ok(gap(home)>=(kind==="pack"?220:40));
+  for(const other of plans.slice(0,i)){const d=Math.hypot(home.x-other.home.x,home.y-other.home.y);
+    if(other.groupId===groupId)assert.ok(d>=100);
+    else if(kind==="pack"&&other.kind==="pack")assert.ok(d>=340);
+    else if(kind==="pack"||other.kind==="pack")assert.ok(d>=220);
+    else assert.ok(d>=100);
+  }
  }
 });

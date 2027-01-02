@@ -12,10 +12,11 @@ for (const k of ["BELL_PINES", "JADECRAG_VALLEY"]) process.env[`UPCLASS_${k}`] =
 const { C2S } = await import("@upclass/shared");
 const { ROOM_JADECRAG } = await import("@upclass/shared/data/world.ts");
 const { JADECRAG_VALLEY, MEADOW_01 } = await import("@upclass/shared/data/maps.ts");
-const { MONSTER_TYPES } = await import("@upclass/shared/data/slime.ts");
+const { MONSTER_TYPES, withLevelBreak } = await import("@upclass/shared/data/slime.ts");
 const { wildCrowdPlans, NATIVE_CROWD, WILD_CROWD } = await import("@upclass/shared/data/wild-crowd.ts");
-const { FARM_CROWD, farmCrowdPlans } = await import("@upclass/shared/data/farm-crowd.ts");
+const { FARM_CROWD, FARM_CROWD_RESPAWN_MS, FARM_PACK_WANDER, LOOSE_WANDER, farmCrowdPlans } = await import("@upclass/shared/data/farm-crowd.ts");
 const { JADECRAG_TYPES } = await import("@upclass/shared/data/jadecrag-monsters.ts");
+const { jadecragPopulation } = await import("@upclass/shared/data/jadecrag-population.ts");
 const { JADECRAG_ITEMS, JADECRAG_GEAR, JADECRAG_CLASS2_ITEMS } = await import("@upclass/shared/data/jadecrag-gear.ts");
 const { RING_ITEMS } = await import("@upclass/shared/data/moon-storm-gear.ts");
 const { ITEM_TYPES } = await import("@upclass/shared/data/items.ts");
@@ -84,12 +85,50 @@ test("เกิดครบ 216 ตัว ชนิดละ 36 ตรงแผ�
   assert.equal(new Set(t.brains.map((b) => b.def.typeId)).size, 19);
   const levels = t.brains.map((b) => b.state.level);
   assert.deepEqual([Math.min(...levels), Math.max(...levels)], [...NATIVE_CROWD[MAP]!.band]);
-  const one = t.brains[0]!, died = t.room.now;
+  const one = t.brains.find((b) => b.def.loose)!, died = t.room.now;
   one.die(died);
   while (t.room.now < died + 19_900) t.room.advance(100);
   assert.equal(one.alive, false, "ก่อน 20 วินาทียังไม่กลับ");
   for (let i = 0; i < 20 && !one.alive; i++) t.room.advance(50);
   assert.ok(one.alive && t.room.now - died <= 20_500, `กลับที่ ${t.room.now - died}`);
+});
+
+test("ผังฝูง: 25 ฝูงกลับมาพร้อมกันหลังตายหมดฝูง 20 วินาที · ตัวเดี่ยวและคู่กลับเองไม่รอใคร", async () => {
+  const t = await open(), now = () => t.room.now, groups = new Map<string, any[]>(), kinds = new Map<string, string>();
+  for (const p of jadecragPopulation()) {
+    groups.set(p.groupId, [...(groups.get(p.groupId) ?? []), t.room.monster(p.id)]);
+    kinds.set(p.groupId, p.kind);
+  }
+  const of = (kind: string) => [...groups].filter(([id]) => kinds.get(id) === kind).map(([, m]) => m);
+  const packs = of("pack"), pairs = of("pair"), solos = of("solo");
+  assert.deepEqual([packs.length, packs.flat().length, solos.length, pairs.length, pairs.flat().length], [25, 95, 73, 24, 48]);
+  // ห้องแบ่งฝูงจากระยะจุดเกิด ต้องได้ฝูงเดียวกับที่ Codex วาง
+  for (const pack of packs) for (const m of pack) assert.deepEqual(m.packMates.map((x: any) => x.id).sort(), pack.map((x) => x.id).sort(), m.id);
+  for (const m of [...pairs, ...solos].flat()) assert.equal(m.packMates, undefined, m.id);
+
+  const wait = (ms: number) => { for (const end = now() + ms; now() < end;) t.room.advance(100); };
+  const pack = packs.find((p) => p.length === 5)!, pair = pairs[0]!, solo = solos[0]![0];
+  const [last, ...first] = pack;
+  for (const m of [...first, pair[0], solo]) m.die(now());
+  wait(19_000);
+  assert.deepEqual([pair[0].alive, solo.alive], [false, false], "ก่อน 20 วินาที");
+  wait(3000);
+  assert.deepEqual([pair[0].alive, solo.alive], [true, true], "ตัวเดี่ยวและคู่กลับเอง");
+  assert.ok(first.every((m: any) => !m.alive), "เพื่อนยังรอด ฝูงยังไม่กลับ");
+  last.die(now());
+  wait(19_000);
+  assert.ok(pack.every((m: any) => !m.alive), "นับจากตัวสุดท้าย");
+  wait(3000);
+  assert.ok(pack.every((m: any) => m.alive), "กลับมาครบฝูง");
+});
+
+test("ผังฝูงไม่เปลี่ยนค่าสู้และดรอป: ต่างจากตารางของ Codex แค่ระยะเดินเล่น ตัวเดี่ยว และเวลาเกิดใหม่", () => {
+  const base = new Map(JADECRAG_TYPES.map((d) => [d.typeId, withLevelBreak(d)]));
+  for (const p of wildCrowdPlans(MAP)) {
+    const { wanderRadius, respawnMs, loose, ...fight } = p.def, { wanderRadius: _w, respawnMs: _r, loose: _l, ...want } = base.get(p.def.typeId)!;
+    assert.deepEqual(fight, want, p.id);
+    assert.deepEqual([wanderRadius, respawnMs], [loose ? LOOSE_WANDER : FARM_PACK_WANDER, FARM_CROWD_RESPAWN_MS], p.id);
+  }
 });
 
 test("ยืนเฉยกลางมอน 12 แห่ง: เข้าตีก่อนพร้อมกันไม่เกินเพดาน", async () => {
