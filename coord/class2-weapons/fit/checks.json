@@ -328,5 +328,6 @@
   "visibleSlotChanges": 10,
   "accessoryStatChanges": 2,
   "frames": 252,
+  "extraAttackFrames": 106,
   "errors": []
 }

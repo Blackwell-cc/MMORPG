@@ -14,6 +14,10 @@ const folder=path.resolve('coord/class2-weapons/fit');
  await page.evaluate(()=>review.frame('idle',1,100));
  await page.locator('#cards').screenshot({path:path.join(folder,'detail.png')});
  await page.locator('#field').screenshot({path:path.join(folder,'field.png')});
+ const proof=await page.evaluate(()=>review.proof());
+ fs.writeFileSync(path.join(folder,'edge-review.png'),Buffer.from(proof.split(',')[1],'base64'));
+ await page.evaluate(()=>review.frame('attack',1,470));
+ await page.locator('#cards').screenshot({path:path.join(folder,'release.png')});
  await page.evaluate(()=>review.frame('attack',-1,350));
  await page.locator('#cards').screenshot({path:path.join(folder,'attack.png')});
  await page.evaluate(()=>review.frame('walk',1,420));
@@ -39,6 +43,7 @@ const folder=path.resolve('coord/class2-weapons/fit');
   }
   return {visibleSlotChanges:changes,accessoryStatChanges:2};
  });
+ const extraFrames=await page.evaluate(()=>{let count=0;for(const face of [1,-1])for(let ms=0;ms<=1040;ms+=20){review.frame('attack',face,ms);count++;}return count;});
  const cases=await page.evaluate(()=>{
   let count=0;
   const slots=['head','body','legs','right-hand','left-hand','accessory-1','accessory-2'];
@@ -61,7 +66,7 @@ const folder=path.resolve('coord/class2-weapons/fit');
  await page.evaluate(()=>{review.reset(0);review.reset(1);review.set(0,'head','starter');review.set(0,'right-hand','none');review.set(1,'body','starter');review.set(1,'left-hand','none');review.frame('idle',1,0)});
  await page.locator('#cards').screenshot({path:path.join(folder,'mix.png')});
  if(errors.length)throw Error(errors.join('\n'));
- fs.writeFileSync(path.join(folder,'checks.json'),JSON.stringify({...audit,...visual,frames:cases,errors},null,2));
+ fs.writeFileSync(path.join(folder,'checks.json'),JSON.stringify({...audit,...visual,frames:cases,extraAttackFrames:extraFrames,errors},null,2));
  console.log(JSON.stringify({checks:audit.checks,frames:cases,balance:audit.balance.map(x=>({role:x.role,level:x.level,points:[x.allocated,x.available],base:[x.base.maxHp,x.base.maxMp,x.base.critPct],one:[x.one.maxHp,x.one.maxMp,x.one.critPct],two:[x.two.maxHp,x.two.maxMp,x.two.critPct]})),errors},null,2));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -1,6 +1,6 @@
 {
   "mapId": "cloudwing-ridge-01",
-  "stage": "fitted-review",
+  "stage": "fitted-review-v2",
   "dataSource": "../drops/plan.json",
   "placement": "class2-exclusive",
   "requirements": "Use plan level and tier, exact class ID. Server owns final permission. Do not allocate production IDs before G5.11/G7.196.",
@@ -107,7 +107,13 @@
       "slot": "right-hand",
       "kind": "magic-glove",
       "icon": "icons/8.png",
-      "binding": "main"
+      "binding": "main",
+      "heldArt": {
+        "closed": "thunder-fist.png",
+        "release": "../drops/equipment-v1.png#8",
+        "socket": "right.hand",
+        "motion": "closed at rest and chamber; opens on original cast spread"
+      }
     },
     {
       "draftId": "draft-cw-thunder-rune",
@@ -145,5 +151,11 @@
       "G4.58",
       "G17.3"
     ]
+  },
+  "revision": {
+    "matte": "remove exposed mint/cream fringe from source and icons; preserve enclosed highlights",
+    "galeBoot": "shin joint anchored to each boot collar via ankle transform",
+    "review": "edge-review.png",
+    "release": "release.png"
   }
 }

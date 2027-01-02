@@ -101,7 +101,7 @@ async function init(){
    const c=can.getContext('2d');c.clearRect(0,0,can.width,can.height);
    const g=c.createRadialGradient(250,220,10,250,205,330);g.addColorStop(0,'#485b6c');g.addColorStop(1,'#152432');c.fillStyle=g;c.fillRect(0,0,500,510);
    c.fillStyle='#c8d6df25';c.beginPath();c.ellipse(250,464,100,15,0,0,2*Math.PI);c.fill();
-   actor(c,i,worn[i],250,464,.86,t,side,mode);
+   actor(c,i,worn[i],250-(i===1?15*side:0),464,.86,t,side,mode);
   });
   const map=$('field'),ctx=map.getContext('2d');
   ctx.clearRect(0,0,map.width,map.height);ctx.drawImage(images.field,0,0,map.width,map.height);
@@ -121,6 +121,22 @@ async function init(){
  requestAnimationFrame(frame);
  window.review={
   exportIcons:()=>iconFiles,
+  // Fixed-camera views for inspecting edges over dark and light backgrounds.
+  proof(){
+   const canvas=document.createElement('canvas');canvas.width=1680;canvas.height=570;
+   const c=canvas.getContext('2d');
+   for(let i=0;i<4;i++){
+    const x=420*i;
+    c.fillStyle=i%2?'#edf0ee':'#172833';c.fillRect(x,0,420,570);
+    c.save();c.beginPath();c.rect(x,0,420,570);c.clip();
+    actor(c,i<2?0:1,full(roleDefs[i<2?0:1]),x+210,500,.78,0,i%2?-1:1,'idle');
+    c.restore();
+    c.fillStyle=i%2?'#21313e':'#ecf4f8';c.font='bold 16px Tahoma';c.textAlign='center';
+    c.fillText(i<2?'Gale Dancer':'Thunderstone Mage',x+210,42);
+    c.font='13px Tahoma';c.fillText(i%2?'หันซ้าย · พื้นสว่าง':'หันขวา · พื้นเข้ม',x+210,65);
+   }
+   return canvas.toDataURL('image/png');
+  },
   set(i,slot,id){const ok=equip(worn[i],id,slot,roleDefs[i].role,roleDefs[i].level);update(i);return ok;},
   frame(action,dir,time){paused=true;mode=action;side=dir;draw(time,action==='walk'?.08:0);},
   reset(i){worn[i]=full(roleDefs[i]);update(i);},
