@@ -1,0 +1,19 @@
+{
+  "frames": 1440,
+  "full": 480,
+  "mixed": 960,
+  "throatMin": 45,
+  "throatMax": 358,
+  "clipped": 0,
+  "empty": 0,
+  "errorPx": 0.000009618834945706044,
+  "mirrorPx": 0,
+  "bolts": 696,
+  "styles": [
+    "M01:3:0",
+    "F01:3:0",
+    "M07:2:2",
+    "F03:1:1"
+  ],
+  "failures": []
+}

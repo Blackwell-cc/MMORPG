@@ -1,0 +1,895 @@
+{
+  "profiles": 21,
+  "loadouts": [
+    {
+      "branch": "Nightstalker",
+      "worn": {
+        "head": "draft-ws-55-head",
+        "left-hand": "draft-ws-55-left-hand",
+        "body": "draft-ws-55-body",
+        "right-hand": "draft-ws-55-right-hand",
+        "legs": "draft-ws-55-legs"
+      }
+    },
+    {
+      "branch": "Frostfire Mage",
+      "worn": {
+        "head": "draft-ws-60-head",
+        "left-hand": "draft-ws-60-left-hand",
+        "legs": "draft-ws-60-legs",
+        "body": "draft-ws-60-body",
+        "right-hand": "draft-ws-60-right-hand"
+      }
+    }
+  ],
+  "records": [
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 55,
+      "id": "draft-ws-petal-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 55,
+      "id": "draft-ws-petal-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 55,
+      "id": "draft-ws-petal-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 55,
+      "id": "draft-ws-petal-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 55,
+      "id": "draft-ws-55-head",
+      "rate": 0.0004,
+      "branch": "Nightstalker",
+      "slot": "head"
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 55,
+      "id": "draft-ws-55-left-hand",
+      "rate": 0.0003,
+      "branch": "Nightstalker",
+      "slot": "left-hand"
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 56,
+      "id": "draft-ws-petal-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 56,
+      "id": "draft-ws-petal-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 56,
+      "id": "draft-ws-petal-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 56,
+      "id": "draft-ws-petal-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 56,
+      "id": "draft-ws-55-head",
+      "rate": 0.0004,
+      "branch": "Nightstalker",
+      "slot": "head"
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 56,
+      "id": "draft-ws-55-left-hand",
+      "rate": 0.0003,
+      "branch": "Nightstalker",
+      "slot": "left-hand"
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 57,
+      "id": "draft-ws-petal-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 57,
+      "id": "draft-ws-petal-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 57,
+      "id": "draft-ws-petal-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 57,
+      "id": "draft-ws-petal-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 57,
+      "id": "draft-ws-55-head",
+      "rate": 0.0004,
+      "branch": "Nightstalker",
+      "slot": "head"
+    },
+    {
+      "monster": "เหมยเคียวคู่",
+      "level": 57,
+      "id": "draft-ws-55-left-hand",
+      "rate": 0.0003,
+      "branch": "Nightstalker",
+      "slot": "left-hand"
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 57,
+      "id": "draft-ws-pine-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 57,
+      "id": "draft-ws-pine-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 57,
+      "id": "draft-ws-pine-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 57,
+      "id": "draft-ws-pine-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 57,
+      "id": "draft-ws-55-body",
+      "rate": 0.0003,
+      "branch": "Nightstalker",
+      "slot": "body"
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 57,
+      "id": "draft-ws-55-right-hand",
+      "rate": 0.00025,
+      "branch": "Nightstalker",
+      "slot": "right-hand"
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 58,
+      "id": "draft-ws-pine-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 58,
+      "id": "draft-ws-pine-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 58,
+      "id": "draft-ws-pine-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 58,
+      "id": "draft-ws-pine-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 58,
+      "id": "draft-ws-55-body",
+      "rate": 0.0003,
+      "branch": "Nightstalker",
+      "slot": "body"
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 58,
+      "id": "draft-ws-55-right-hand",
+      "rate": 0.00025,
+      "branch": "Nightstalker",
+      "slot": "right-hand"
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 59,
+      "id": "draft-ws-pine-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 59,
+      "id": "draft-ws-pine-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 59,
+      "id": "draft-ws-pine-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 59,
+      "id": "draft-ws-pine-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 59,
+      "id": "draft-ws-55-body",
+      "rate": 0.0003,
+      "branch": "Nightstalker",
+      "slot": "body"
+    },
+    {
+      "monster": "สนรากขย้ำ",
+      "level": 59,
+      "id": "draft-ws-55-right-hand",
+      "rate": 0.00025,
+      "branch": "Nightstalker",
+      "slot": "right-hand"
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 59,
+      "id": "draft-ws-maw-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 59,
+      "id": "draft-ws-maw-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 59,
+      "id": "draft-ws-maw-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 59,
+      "id": "draft-ws-maw-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 59,
+      "id": "draft-ws-55-legs",
+      "rate": 0.0004,
+      "branch": "Nightstalker",
+      "slot": "legs"
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 60,
+      "id": "draft-ws-maw-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 60,
+      "id": "draft-ws-maw-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 60,
+      "id": "draft-ws-maw-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 60,
+      "id": "draft-ws-maw-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 60,
+      "id": "draft-ws-55-legs",
+      "rate": 0.0004,
+      "branch": "Nightstalker",
+      "slot": "legs"
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 60,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 61,
+      "id": "draft-ws-maw-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 61,
+      "id": "draft-ws-maw-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 61,
+      "id": "draft-ws-maw-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 61,
+      "id": "draft-ws-maw-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 61,
+      "id": "draft-ws-55-legs",
+      "rate": 0.0004,
+      "branch": "Nightstalker",
+      "slot": "legs"
+    },
+    {
+      "monster": "ปากเหวน้ำแข็ง",
+      "level": 61,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 61,
+      "id": "draft-ws-cloud-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 61,
+      "id": "draft-ws-cloud-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 61,
+      "id": "draft-ws-cloud-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 61,
+      "id": "draft-ws-cloud-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 61,
+      "id": "draft-ws-60-head",
+      "rate": 0.0004,
+      "branch": "Frostfire Mage",
+      "slot": "head"
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 61,
+      "id": "draft-ws-60-left-hand",
+      "rate": 0.0003,
+      "branch": "Frostfire Mage",
+      "slot": "left-hand"
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 61,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 62,
+      "id": "draft-ws-cloud-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 62,
+      "id": "draft-ws-cloud-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 62,
+      "id": "draft-ws-cloud-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 62,
+      "id": "draft-ws-cloud-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 62,
+      "id": "draft-ws-60-head",
+      "rate": 0.0004,
+      "branch": "Frostfire Mage",
+      "slot": "head"
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 62,
+      "id": "draft-ws-60-left-hand",
+      "rate": 0.0003,
+      "branch": "Frostfire Mage",
+      "slot": "left-hand"
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 62,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 63,
+      "id": "draft-ws-cloud-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 63,
+      "id": "draft-ws-cloud-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 63,
+      "id": "draft-ws-cloud-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 63,
+      "id": "draft-ws-cloud-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 63,
+      "id": "draft-ws-60-head",
+      "rate": 0.0004,
+      "branch": "Frostfire Mage",
+      "slot": "head"
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 63,
+      "id": "draft-ws-60-left-hand",
+      "rate": 0.0003,
+      "branch": "Frostfire Mage",
+      "slot": "left-hand"
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 63,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 64,
+      "id": "draft-ws-cloud-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 64,
+      "id": "draft-ws-cloud-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 64,
+      "id": "draft-ws-cloud-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 64,
+      "id": "draft-ws-cloud-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 64,
+      "id": "draft-ws-60-head",
+      "rate": 0.0004,
+      "branch": "Frostfire Mage",
+      "slot": "head"
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 64,
+      "id": "draft-ws-60-left-hand",
+      "rate": 0.0003,
+      "branch": "Frostfire Mage",
+      "slot": "left-hand"
+    },
+    {
+      "monster": "เมฆาเขาอัสนี",
+      "level": 64,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 63,
+      "id": "draft-ws-crag-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 63,
+      "id": "draft-ws-crag-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 63,
+      "id": "draft-ws-crag-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 63,
+      "id": "draft-ws-crag-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 63,
+      "id": "draft-ws-60-legs",
+      "rate": 0.0004,
+      "branch": "Frostfire Mage",
+      "slot": "legs"
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 63,
+      "id": "draft-ws-60-body",
+      "rate": 0.0003,
+      "branch": "Frostfire Mage",
+      "slot": "body"
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 63,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 64,
+      "id": "draft-ws-crag-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 64,
+      "id": "draft-ws-crag-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 64,
+      "id": "draft-ws-crag-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 64,
+      "id": "draft-ws-crag-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 64,
+      "id": "draft-ws-60-legs",
+      "rate": 0.0004,
+      "branch": "Frostfire Mage",
+      "slot": "legs"
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 64,
+      "id": "draft-ws-60-body",
+      "rate": 0.0003,
+      "branch": "Frostfire Mage",
+      "slot": "body"
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 64,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 65,
+      "id": "draft-ws-crag-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 65,
+      "id": "draft-ws-crag-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 65,
+      "id": "draft-ws-crag-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 65,
+      "id": "draft-ws-crag-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 65,
+      "id": "draft-ws-60-legs",
+      "rate": 0.0004,
+      "branch": "Frostfire Mage",
+      "slot": "legs"
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 65,
+      "id": "draft-ws-60-body",
+      "rate": 0.0003,
+      "branch": "Frostfire Mage",
+      "slot": "body"
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 65,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 66,
+      "id": "draft-ws-crag-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 66,
+      "id": "draft-ws-crag-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 66,
+      "id": "draft-ws-crag-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 66,
+      "id": "draft-ws-crag-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 66,
+      "id": "draft-ws-60-legs",
+      "rate": 0.0004,
+      "branch": "Frostfire Mage",
+      "slot": "legs"
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 66,
+      "id": "draft-ws-60-body",
+      "rate": 0.0003,
+      "branch": "Frostfire Mage",
+      "slot": "body"
+    },
+    {
+      "monster": "อสูรสันผาถล่ม",
+      "level": 66,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 65,
+      "id": "draft-ws-naga-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 65,
+      "id": "draft-ws-naga-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 65,
+      "id": "draft-ws-naga-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 65,
+      "id": "draft-ws-naga-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 65,
+      "id": "draft-ws-60-right-hand",
+      "rate": 0.00025,
+      "branch": "Frostfire Mage",
+      "slot": "right-hand"
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 65,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 66,
+      "id": "draft-ws-naga-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 66,
+      "id": "draft-ws-naga-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 66,
+      "id": "draft-ws-naga-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 66,
+      "id": "draft-ws-naga-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 66,
+      "id": "draft-ws-60-right-hand",
+      "rate": 0.00025,
+      "branch": "Frostfire Mage",
+      "slot": "right-hand"
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 66,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 67,
+      "id": "draft-ws-naga-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 67,
+      "id": "draft-ws-naga-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 67,
+      "id": "draft-ws-naga-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 67,
+      "id": "draft-ws-naga-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 67,
+      "id": "draft-ws-60-right-hand",
+      "rate": 0.00025,
+      "branch": "Frostfire Mage",
+      "slot": "right-hand"
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 67,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 68,
+      "id": "draft-ws-naga-0",
+      "rate": 0.11610000000000001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 68,
+      "id": "draft-ws-naga-1",
+      "rate": 0.08600000000000001
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 68,
+      "id": "draft-ws-naga-2",
+      "rate": 0.1075
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 68,
+      "id": "draft-ws-naga-3",
+      "rate": 0.0774
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 68,
+      "id": "draft-ws-60-right-hand",
+      "rate": 0.00025,
+      "branch": "Frostfire Mage",
+      "slot": "right-hand"
+    },
+    {
+      "monster": "นาคเศวตวายุ",
+      "level": 68,
+      "id": "acc-winter-vortex",
+      "rate": 0.0001
+    }
+  ]
+}
