@@ -74,3 +74,29 @@ test('N-03 · class-II-only slots, 64 mixes per class, all five grades',()=>{
  assert.equal(whitecrownContact('wc-reaper',area,{x:149,y:0},100),115);
  assert.equal(whitecrownContact('wc-reaper',area,{x:215,y:0},100),undefined);
 });
+
+test('N-03 · saved bag survives a SQLite reopen, exclusive equipment stays locked',async t=>{
+ const {tempSaves}=await import('../persistence/temp-save.ts');
+ const {rollDropQuality}=await import('@upclass/shared/data/meadow-quality.ts');
+ const temp=tempSaves(t);
+ let svc=temp.open({sqlite:{checkpointWorker:false}});
+ const playerId=(await svc.save.loadOrCreatePlayer('whitecrown-save-probe','Probe')).playerId;
+ const ids=['wc-lion-head','wc-lion-right-hand','wc-drake-body','wc-drake-left-hand','wc-loot-13','acc-whitecrown'];
+ for(const id of ids){
+  const quality=rollDropQuality(id,'wc-test:'+id,()=>.995);
+  const [drop]=svc.loot.spawnDrops({monsterId:'save:'+id,x:10,y:10,topDamagePlayerId:playerId,now:0,drops:[{itemTypeId:id,qty:1,...(quality?{quality}:{})}]});
+  const got=await svc.loot.pickup({requestId:'pick:'+id,playerId,playerX:10,playerY:10,dropId:drop.dropId,now:1});
+  assert.ok(got.ok&&got.stack,id);
+  if(id.startsWith('wc-lion-')||id.startsWith('wc-drake-')){
+   const denied=await svc.equipment.answer({requestId:'equip:'+id,playerId,kind:'equip',level:99,role:id.startsWith('wc-lion-')?'warrior':'archer',stackId:got.stack.stackId,dead:false});
+   assert.equal(denied.ok,false,id);
+  }
+ }
+ const before=(await svc.save.getInventory(playerId)).filter(s=>ids.includes(s.itemTypeId));
+ assert.equal(before.length,ids.length);
+ await svc.save.close();
+ svc=temp.open({sqlite:{checkpointWorker:false}});
+ const after=(await svc.save.getInventory(playerId)).filter(s=>ids.includes(s.itemTypeId));
+ assert.deepEqual(after,before);
+ assert.ok(after.filter(s=>s.itemTypeId!=='wc-loot-13').every(s=>s.quality?.grade==='legendary'));
+});
