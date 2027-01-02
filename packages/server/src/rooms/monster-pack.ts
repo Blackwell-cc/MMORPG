@@ -4,6 +4,7 @@
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import { MAIN_QUEST_DATA, MAIN_QUEST_POINTS } from "@upclass/shared/data/main-quests.ts";
 import { SURVEY_PLACES } from "@upclass/shared/data/survey-places.ts";
+import { regionalQuestNpc } from "@upclass/shared/data/regional-quest-npcs.ts";
 import { PACK_HAVEN, attackTurnsAt, type AttackTurnBand, type MonsterPackRule } from "@upclass/shared/data/monster-pack.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
@@ -26,8 +27,12 @@ const HUNT_GROUNDS: ReadonlySet<string> = new Set(MAIN_QUEST_DATA
 /** วงที่มอนไม่เข้าตีก่อน: จุดเกิดของแมพ ประตูทุกบาน (รวมที่ยังไม่เปิด) จุดที่โผล่จากประตู · (G6.102) จุดคุยเควสของแมพ */
 export function havensOf(layout: Pick<MapLayout, "spawn" | "links"> & { id?: string }): Circle[] {
   const { spawn, links = [] } = layout;
+  // G6.228: Whitecrown's guide stands outside the entry haven. The native
+  // spawn layout already reserves the guide's surroundings.
+  const contact = layout.id === "whitecrown-glacier-01" ? regionalQuestNpc(layout.id) : undefined;
   return [
     { x: spawn.x, y: spawn.y, r: spawn.clearRadius },
+    ...(contact ? [{ x: contact.x, y: contact.y, r: PACK_HAVEN.talkRadius }] : []),
     ...links.flatMap((l) => [
       { x: l.x, y: l.y, r: l.radius + PACK_HAVEN.gateMargin },
       { x: l.arrive.x, y: l.arrive.y, r: PACK_HAVEN.arriveRadius },
