@@ -169,6 +169,22 @@ test("G7.193 เซ็ตเปิดที่ 3/4/5 หรือ 3/4 ประ�
   assert.equal(on([...body, worn("acc-crystal-prism")]).counts.maple, 4);
 });
 
+test("G7.212 Jade Seal: ring completes five groups, duplicate ring does not double count", () => {
+  const body = outfit("jadeseal", "cleric")!;
+  assert.ok(body);
+  const on = (rows: WornGear[]) => gearSets(rows, "jadeseal", "cleric");
+  assert.equal(on(body.slice(0, 2)).active, null);
+  assert.deepEqual(on(body.slice(0, 3)).bonus, { hp: 34, mp: 24 });
+  assert.deepEqual(on(body).bonus, { hp: 34, mp: 24, break: 215, guard: 95 });
+  const ring = worn("acc-jade-sky", plain("jade"));
+  for (const slot of ["accessory-1", "accessory-2"] as const) {
+    const five = on([...body, { ...ring, slot }]);
+    assert.equal(five.counts.jadeseal, 5);
+    assert.deepEqual(five.bonus, { hp: 34, mp: 32, break: 215, guard: 130 });
+  }
+  assert.equal(on([...body, ring, { ...ring, slot: "accessory-2" }]).counts.jadeseal, 5);
+});
+
 test("G7.193 เซ็ตมีดคู่เก่า 6 ตระกูลยังเป็น 2/3 และไม่ถูกเซ็ตที่ยังไม่ครบขั้นบัง", () => {
   const old = ACCESSORY_SETS.filter((s) => s.waitsForHead).map((s) => s.id);
   assert.deepEqual(old, ["traveler", "tracker", "training", "wolf", "moon", "wasp"]);

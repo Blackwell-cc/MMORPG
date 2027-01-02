@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "basis": "V4 + Jadecrag N-06 G6.191",
+  "version": 6,
+  "basis": "V5 + Jade Seal set G7.212",
   "unit": "drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points",
   "maps": {
     "meadow-01": "ทุ่งใบอ่อน",
@@ -1950,7 +1950,7 @@
       "mapId": "jadecrag-valley-01",
       "category": "ring",
       "level": 45,
-      "setId": null,
+      "setId": "jadeseal",
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
@@ -2811,6 +2811,34 @@
           "bonus": {
             "damage": 45,
             "crit": 95
+          }
+        }
+      ]
+    },
+    {
+      "id": "jadeseal",
+      "name": "ผู้พิทักษ์ผนึกหยก",
+      "accessoryId": "acc-jade-sky",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 34,
+            "mp": 24
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 215,
+            "guard": 95
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "mp": 8,
+            "guard": 35
           }
         }
       ]

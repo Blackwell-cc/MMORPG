@@ -14,9 +14,10 @@ const {MONSTER_TYPES}=await load('data/slime.ts');
 const {fieldDrops}=await load('rules/assassin-drops.ts');
 const {dropOdds}=await load('rules/combat.ts');
 const quality=await load('data/meadow-quality.ts');
-const {gearSets}=await load('rules/gear-sets.ts');
+const {gearSets,handsApart}=await load('rules/gear-sets.ts');
 const {activeGearTotals}=await load('rules/gear-stats.ts');
 const roles=['warrior','mage','archer','assassin','cleric'];
+const setRoles=[...roles,'shadow-fang','gale-dancer','venom-sovereign','berserker','lion-knight','drake-ranger'];
 const allIds=new Set(c.items.map(i=>i.id));
 const checks=new Map();
 function assert(group,condition,message) {
@@ -103,22 +104,22 @@ for(const s of c.setPlan){
   if(s.accessoryId)assert('set membership',SET_BY_ID[s.accessoryId]===s.id||ASSASSIN_SET_BY_ID[s.accessoryId]===s.id,`${s.id}/${s.accessoryId} not linked`);
   const ids=Object.entries(ASSASSIN_SET_BY_ID).filter(([,family])=>family===s.id).map(([id])=>id);
   let eligible=0;
-  for(const role of roles){
+  for(const role of setRoles){
     const groups=new Map();
-    for(const id of ids){const d=equipmentOf(id);if(!d||!activeEquipment(d.slot,id,role)||d.slot==='accessory-1')continue;const group=d.slot.endsWith('-hand')?'hand':d.slot;groups.set(group,{slot:d.slot,itemTypeId:id});}
-    if(!['head','body','legs','hand'].every(g=>groups.has(g)))continue;
+    for(const id of ids){const d=equipmentOf(id);if(!d||!activeEquipment(d.slot,id,role)||d.slot.startsWith('accessory-'))continue;const group=!handsApart(s.id)&&d.slot.endsWith('-hand')?'hand':d.slot;groups.set(group,{slot:d.slot,itemTypeId:id});}
+    const worn=[...groups.values()];
+    if(s.accessoryId&&equipmentOf(s.accessoryId))worn.push({slot:'accessory-1',itemTypeId:s.accessoryId});
+    const top=s.tiers.at(-1).count;
+    if(worn.length<top)continue;
     eligible++;
-    const worn=['head','body','legs','hand'].map(g=>groups.get(g));
-    assert('set equip flow',gearSets(worn.slice(0,2),s.id,role).active===null,`${s.id}/${role} unlocks early`);
-    for(const count of [3,4]){const got=gearSets(worn.slice(0,count),s.id,role);assert('set equip flow',got.active===s.id&&got.counts[s.id]===count,`${s.id}/${role} at ${count}`);}
-    if(s.accessoryId&&equipmentOf(s.accessoryId)){
-      const five=gearSets([...worn,{slot:'accessory-1',itemTypeId:s.accessoryId}],s.id,role);
-      assert('set equip flow',five.active===s.id&&five.counts[s.id]===5,`${s.id}/${role} at 5`);
-      const expected={};for(const tier of s.tiers)for(const [key,v]of Object.entries(tier.bonus))expected[key]=(expected[key]??0)+v;
-      assert('set cumulative bonuses',same(entriesSorted(five.bonus),entriesSorted(expected)),`${s.id}/${role} full bonus differs`);
+    for(let count=1;count<=top;count++){
+      const got=gearSets(worn.slice(0,count),s.id,role);
+      const expected={};for(const tier of s.tiers)if(tier.count<=count)for(const [key,v]of Object.entries(tier.bonus))expected[key]=(expected[key]??0)+v;
+      assert('set equip flow',got.counts[s.id]===count&&got.active===(count>=s.tiers[0].count?s.id:null),`${s.id}/${role} at ${count}`);
+      assert('set cumulative bonuses',same(entriesSorted(got.bonus),entriesSorted(expected)),`${s.id}/${role} at ${count}`);
     }
   }
-  assert('set equip flow',eligible>0,`${s.id} has no attainable 4-group outfit`);
+  assert('set equip flow',eligible>0,`${s.id} has no attainable full outfit`);
 }
 
 let failed=0;

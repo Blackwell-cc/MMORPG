@@ -1,5 +1,5 @@
 {
-  "base": "86ad2f796 + Spirit Wreck 78a63a59a",
+  "base": "86ad2f796 + Spirit Wreck 78a63a59a + V5 forward baseline (e2b8c43fb, existing rates only)",
   "profiles": [
     {
       "mapId": "meadow-01",
@@ -4314,6 +4314,1067 @@
         "sw-loot-17": 0.03,
         "sw-loot-19": 0.0001,
         "sw-mage-3": 0.00023999999999999998
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-spark.42",
+      "odds": {
+        "fg-loot-5": 0.1892,
+        "fg-loot-11": 0.16770000000000002,
+        "fg-loot-17": 0.03
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-spark.43",
+      "odds": {
+        "fg-loot-5": 0.1892,
+        "fg-loot-11": 0.16770000000000002,
+        "fg-loot-17": 0.03
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-pine.43",
+      "odds": {
+        "fg-loot-6": 0.1892,
+        "fg-loot-12": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-2": 0.0003
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-pine.44",
+      "odds": {
+        "fg-loot-6": 0.1892,
+        "fg-loot-12": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-2": 0.0003
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-pine.45",
+      "odds": {
+        "fg-loot-6": 0.1892,
+        "fg-loot-12": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-2": 0.0003
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-dew.44",
+      "odds": {
+        "fg-loot-7": 0.1892,
+        "fg-loot-13": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-0": 0.0003
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-dew.45",
+      "odds": {
+        "fg-loot-7": 0.1892,
+        "fg-loot-13": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-0": 0.0003
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-dew.46",
+      "odds": {
+        "fg-loot-7": 0.1892,
+        "fg-loot-13": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-0": 0.0003
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-salt.45",
+      "odds": {
+        "fg-loot-8": 0.1892,
+        "fg-loot-14": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-4": 0.00036
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-salt.46",
+      "odds": {
+        "fg-loot-8": 0.1892,
+        "fg-loot-14": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-4": 0.00036
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-salt.47",
+      "odds": {
+        "fg-loot-8": 0.1892,
+        "fg-loot-14": 0.16770000000000002,
+        "fg-loot-18": 0.03,
+        "fg-warrior-4": 0.00036
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-chime.47",
+      "odds": {
+        "fg-loot-9": 0.1892,
+        "fg-loot-15": 0.16770000000000002,
+        "fg-loot-17": 0.03,
+        "fg-warrior-1": 0.00024
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-chime.48",
+      "odds": {
+        "fg-loot-9": 0.1892,
+        "fg-loot-15": 0.16770000000000002,
+        "fg-loot-17": 0.03,
+        "fg-warrior-1": 0.00024
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-chime.49",
+      "odds": {
+        "fg-loot-9": 0.1892,
+        "fg-loot-15": 0.16770000000000002,
+        "fg-loot-17": 0.03,
+        "fg-warrior-1": 0.00024
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-rift.49",
+      "odds": {
+        "fg-loot-10": 0.1892,
+        "fg-loot-16": 0.16770000000000002,
+        "fg-loot-17": 0.03,
+        "fg-loot-19": 0.0001,
+        "fg-warrior-3": 0.00024
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-rift.50",
+      "odds": {
+        "fg-loot-10": 0.1892,
+        "fg-loot-16": 0.16770000000000002,
+        "fg-loot-17": 0.03,
+        "fg-loot-19": 0.0001,
+        "fg-warrior-3": 0.00024
+      }
+    },
+    {
+      "mapId": "frostglass-basin-01",
+      "typeId": "hollow.fg-rift.51",
+      "odds": {
+        "fg-loot-10": 0.1892,
+        "fg-loot-16": 0.16770000000000002,
+        "fg-loot-17": 0.03,
+        "fg-loot-19": 0.0001,
+        "fg-warrior-3": 0.00024
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-fang.43",
+      "odds": {
+        "jc-trade-0": 0.1892,
+        "jc-material-0": 0.16770000000000002,
+        "jc-collect-0": 0.03,
+        "jc-seal45-0": 0.0004
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-fang.44",
+      "odds": {
+        "jc-trade-0": 0.1892,
+        "jc-material-0": 0.16770000000000002,
+        "jc-collect-0": 0.03,
+        "jc-seal45-0": 0.0004
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-root.44",
+      "odds": {
+        "jc-trade-1": 0.1892,
+        "jc-material-1": 0.16770000000000002,
+        "jc-collect-0": 0.03,
+        "jc-seal45-2": 0.0004
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-root.45",
+      "odds": {
+        "jc-trade-1": 0.1892,
+        "jc-material-1": 0.16770000000000002,
+        "jc-collect-0": 0.03,
+        "jc-seal45-2": 0.0004
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-root.46",
+      "odds": {
+        "jc-trade-1": 0.1892,
+        "jc-material-1": 0.16770000000000002,
+        "jc-collect-0": 0.03,
+        "jc-seal45-2": 0.0004
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-eye.45",
+      "odds": {
+        "jc-trade-2": 0.1892,
+        "jc-material-2": 0.16770000000000002,
+        "jc-collect-1": 0.03,
+        "jc-seal45-3": 0.0003
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-eye.46",
+      "odds": {
+        "jc-trade-2": 0.1892,
+        "jc-material-2": 0.16770000000000002,
+        "jc-collect-1": 0.03,
+        "jc-seal45-3": 0.0003
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-eye.47",
+      "odds": {
+        "jc-trade-2": 0.1892,
+        "jc-material-2": 0.16770000000000002,
+        "jc-collect-1": 0.03,
+        "jc-seal45-3": 0.0003
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-current.46",
+      "odds": {
+        "jc-trade-3": 0.1892,
+        "jc-material-3": 0.16770000000000002,
+        "jc-collect-1": 0.03,
+        "jc-seal45-4": 0.0004
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-current.47",
+      "odds": {
+        "jc-trade-3": 0.1892,
+        "jc-material-3": 0.16770000000000002,
+        "jc-collect-1": 0.03,
+        "jc-seal45-4": 0.0004
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-current.48",
+      "odds": {
+        "jc-trade-3": 0.1892,
+        "jc-material-3": 0.16770000000000002,
+        "jc-collect-1": 0.03,
+        "jc-seal45-4": 0.0004
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-executioner.48",
+      "odds": {
+        "jc-trade-4": 0.1892,
+        "jc-material-4": 0.16770000000000002,
+        "jc-collect-2": 0.03,
+        "jc-seal45-1": 0.0003
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-executioner.49",
+      "odds": {
+        "jc-trade-4": 0.1892,
+        "jc-material-4": 0.16770000000000002,
+        "jc-collect-2": 0.03,
+        "jc-seal45-1": 0.0003
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-executioner.50",
+      "odds": {
+        "jc-trade-4": 0.1892,
+        "jc-material-4": 0.16770000000000002,
+        "jc-collect-2": 0.03,
+        "jc-seal45-1": 0.0003
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-executioner.51",
+      "odds": {
+        "jc-trade-4": 0.1892,
+        "jc-material-4": 0.16770000000000002,
+        "jc-collect-2": 0.03,
+        "jc-seal45-1": 0.0003
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-rift.50",
+      "odds": {
+        "jc-trade-5": 0.1892,
+        "jc-material-5": 0.16770000000000002,
+        "jc-collect-2": 0.03,
+        "jc-portal": 0.0001
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-rift.51",
+      "odds": {
+        "jc-trade-5": 0.1892,
+        "jc-material-5": 0.16770000000000002,
+        "jc-collect-2": 0.03,
+        "jc-portal": 0.0001
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-rift.52",
+      "odds": {
+        "jc-trade-5": 0.1892,
+        "jc-material-5": 0.16770000000000002,
+        "jc-collect-2": 0.03,
+        "jc-portal": 0.0001
+      }
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-rift.53",
+      "odds": {
+        "jc-trade-5": 0.1892,
+        "jc-material-5": 0.16770000000000002,
+        "jc-collect-2": 0.03,
+        "jc-portal": 0.0001
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-lamp.45",
+      "odds": {
+        "sv-loot-4": 0.11610000000000001,
+        "sv-loot-10": 0.1075,
+        "sv-loot-16": 0.08600000000000001,
+        "sv-loot-22": 0.0774
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-lamp.46",
+      "odds": {
+        "sv-loot-4": 0.11610000000000001,
+        "sv-loot-10": 0.1075,
+        "sv-loot-16": 0.08600000000000001,
+        "sv-loot-22": 0.0774
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-lamp.47",
+      "odds": {
+        "sv-loot-4": 0.11610000000000001,
+        "sv-loot-10": 0.1075,
+        "sv-loot-16": 0.08600000000000001,
+        "sv-loot-22": 0.0774
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-gate.47",
+      "odds": {
+        "sv-loot-5": 0.11610000000000001,
+        "sv-loot-11": 0.1075,
+        "sv-loot-17": 0.08600000000000001,
+        "sv-loot-23": 0.0774
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-gate.48",
+      "odds": {
+        "sv-loot-5": 0.11610000000000001,
+        "sv-loot-11": 0.1075,
+        "sv-loot-17": 0.08600000000000001,
+        "sv-loot-23": 0.0774
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-gate.49",
+      "odds": {
+        "sv-loot-5": 0.11610000000000001,
+        "sv-loot-11": 0.1075,
+        "sv-loot-17": 0.08600000000000001,
+        "sv-loot-23": 0.0774
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-silk.49",
+      "odds": {
+        "sv-loot-6": 0.11610000000000001,
+        "sv-loot-12": 0.1075,
+        "sv-loot-18": 0.08600000000000001,
+        "sv-loot-24": 0.0774
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-silk.50",
+      "odds": {
+        "sv-loot-6": 0.11610000000000001,
+        "sv-loot-12": 0.1075,
+        "sv-loot-18": 0.08600000000000001,
+        "sv-loot-24": 0.0774,
+        "sv-assassin-0": 0.0004
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-silk.51",
+      "odds": {
+        "sv-loot-6": 0.11610000000000001,
+        "sv-loot-12": 0.1075,
+        "sv-loot-18": 0.08600000000000001,
+        "sv-loot-24": 0.0774,
+        "sv-assassin-0": 0.0004
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-thorn.50",
+      "odds": {
+        "sv-loot-7": 0.11610000000000001,
+        "sv-loot-13": 0.1075,
+        "sv-loot-19": 0.08600000000000001,
+        "sv-loot-25": 0.0774,
+        "sv-assassin-2": 0.0004
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-thorn.51",
+      "odds": {
+        "sv-loot-7": 0.11610000000000001,
+        "sv-loot-13": 0.1075,
+        "sv-loot-19": 0.08600000000000001,
+        "sv-loot-25": 0.0774,
+        "sv-assassin-2": 0.0004
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-thorn.52",
+      "odds": {
+        "sv-loot-7": 0.11610000000000001,
+        "sv-loot-13": 0.1075,
+        "sv-loot-19": 0.08600000000000001,
+        "sv-loot-25": 0.0774,
+        "sv-assassin-2": 0.0004
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-thorn.53",
+      "odds": {
+        "sv-loot-7": 0.11610000000000001,
+        "sv-loot-13": 0.1075,
+        "sv-loot-19": 0.08600000000000001,
+        "sv-loot-25": 0.0774,
+        "sv-assassin-2": 0.0004
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-echo.52",
+      "odds": {
+        "sv-loot-8": 0.11610000000000001,
+        "sv-loot-14": 0.1075,
+        "sv-loot-20": 0.08600000000000001,
+        "sv-loot-26": 0.0774,
+        "sv-assassin-3": 0.00025
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-echo.53",
+      "odds": {
+        "sv-loot-8": 0.11610000000000001,
+        "sv-loot-14": 0.1075,
+        "sv-loot-20": 0.08600000000000001,
+        "sv-loot-26": 0.0774,
+        "sv-assassin-3": 0.00025
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-echo.54",
+      "odds": {
+        "sv-loot-8": 0.11610000000000001,
+        "sv-loot-14": 0.1075,
+        "sv-loot-20": 0.08600000000000001,
+        "sv-loot-26": 0.0774,
+        "sv-assassin-3": 0.00025
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-echo.55",
+      "odds": {
+        "sv-loot-8": 0.11610000000000001,
+        "sv-loot-14": 0.1075,
+        "sv-loot-20": 0.08600000000000001,
+        "sv-loot-26": 0.0774,
+        "sv-assassin-3": 0.00025
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-hall.54",
+      "odds": {
+        "sv-loot-9": 0.11610000000000001,
+        "sv-loot-15": 0.1075,
+        "sv-loot-21": 0.08600000000000001,
+        "sv-loot-27": 0.0774,
+        "sv-assassin-1": 0.0003,
+        "sv-assassin-4": 0.0003
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-hall.55",
+      "odds": {
+        "sv-loot-9": 0.11610000000000001,
+        "sv-loot-15": 0.1075,
+        "sv-loot-21": 0.08600000000000001,
+        "sv-loot-27": 0.0774,
+        "sv-assassin-1": 0.0003,
+        "sv-assassin-4": 0.0003
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-hall.56",
+      "odds": {
+        "sv-loot-9": 0.11610000000000001,
+        "sv-loot-15": 0.1075,
+        "sv-loot-21": 0.08600000000000001,
+        "sv-loot-27": 0.0774,
+        "sv-assassin-1": 0.0003,
+        "sv-assassin-4": 0.0003
+      }
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-hall.57",
+      "odds": {
+        "sv-loot-9": 0.11610000000000001,
+        "sv-loot-15": 0.1075,
+        "sv-loot-21": 0.08600000000000001,
+        "sv-loot-27": 0.0774,
+        "sv-assassin-1": 0.0003,
+        "sv-assassin-4": 0.0003
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-seed.47",
+      "odds": {
+        "ec-loot-1": 0.11610000000000001,
+        "ec-loot-7": 0.08600000000000001,
+        "ec-loot-13": 0.1075,
+        "ec-loot-19": 0.0774
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-seed.48",
+      "odds": {
+        "ec-loot-1": 0.11610000000000001,
+        "ec-loot-7": 0.08600000000000001,
+        "ec-loot-13": 0.1075,
+        "ec-loot-19": 0.0774
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-bloom.48",
+      "odds": {
+        "ec-loot-2": 0.11610000000000001,
+        "ec-loot-8": 0.08600000000000001,
+        "ec-loot-14": 0.1075,
+        "ec-loot-20": 0.0774
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-bloom.49",
+      "odds": {
+        "ec-loot-2": 0.11610000000000001,
+        "ec-loot-8": 0.08600000000000001,
+        "ec-loot-14": 0.1075,
+        "ec-loot-20": 0.0774
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-bloom.50",
+      "odds": {
+        "ec-loot-2": 0.11610000000000001,
+        "ec-loot-8": 0.08600000000000001,
+        "ec-loot-14": 0.1075,
+        "ec-loot-20": 0.0774,
+        "ec-berserker-0": 0.0004
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-steam.50",
+      "odds": {
+        "ec-loot-3": 0.11610000000000001,
+        "ec-loot-9": 0.08600000000000001,
+        "ec-loot-15": 0.1075,
+        "ec-loot-21": 0.0774,
+        "ec-berserker-2": 0.0004
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-steam.51",
+      "odds": {
+        "ec-loot-3": 0.11610000000000001,
+        "ec-loot-9": 0.08600000000000001,
+        "ec-loot-15": 0.1075,
+        "ec-loot-21": 0.0774,
+        "ec-berserker-2": 0.0004
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-steam.52",
+      "odds": {
+        "ec-loot-3": 0.11610000000000001,
+        "ec-loot-9": 0.08600000000000001,
+        "ec-loot-15": 0.1075,
+        "ec-loot-21": 0.0774,
+        "ec-berserker-2": 0.0004
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-carapace.51",
+      "odds": {
+        "ec-loot-4": 0.11610000000000001,
+        "ec-loot-10": 0.08600000000000001,
+        "ec-loot-16": 0.1075,
+        "ec-loot-22": 0.0774,
+        "ec-berserker-1": 0.0003
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-carapace.52",
+      "odds": {
+        "ec-loot-4": 0.11610000000000001,
+        "ec-loot-10": 0.08600000000000001,
+        "ec-loot-16": 0.1075,
+        "ec-loot-22": 0.0774,
+        "ec-berserker-1": 0.0003
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-carapace.53",
+      "odds": {
+        "ec-loot-4": 0.11610000000000001,
+        "ec-loot-10": 0.08600000000000001,
+        "ec-loot-16": 0.1075,
+        "ec-loot-22": 0.0774,
+        "ec-berserker-1": 0.0003
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-carapace.54",
+      "odds": {
+        "ec-loot-4": 0.11610000000000001,
+        "ec-loot-10": 0.08600000000000001,
+        "ec-loot-16": 0.1075,
+        "ec-loot-22": 0.0774,
+        "ec-berserker-1": 0.0003
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-imp.53",
+      "odds": {
+        "ec-loot-5": 0.11610000000000001,
+        "ec-loot-11": 0.08600000000000001,
+        "ec-loot-17": 0.1075,
+        "ec-loot-23": 0.0774,
+        "ec-berserker-3": 0.00025
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-imp.54",
+      "odds": {
+        "ec-loot-5": 0.11610000000000001,
+        "ec-loot-11": 0.08600000000000001,
+        "ec-loot-17": 0.1075,
+        "ec-loot-23": 0.0774,
+        "ec-berserker-3": 0.00025
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-imp.55",
+      "odds": {
+        "ec-loot-5": 0.11610000000000001,
+        "ec-loot-11": 0.08600000000000001,
+        "ec-loot-17": 0.1075,
+        "ec-loot-23": 0.0774,
+        "ec-berserker-3": 0.00025
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-imp.56",
+      "odds": {
+        "ec-loot-5": 0.11610000000000001,
+        "ec-loot-11": 0.08600000000000001,
+        "ec-loot-17": 0.1075,
+        "ec-loot-23": 0.0774,
+        "ec-berserker-3": 0.00025
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-troll.56",
+      "odds": {
+        "ec-loot-6": 0.11610000000000001,
+        "ec-loot-12": 0.08600000000000001,
+        "ec-loot-18": 0.1075,
+        "ec-loot-24": 0.0774,
+        "ec-berserker-4": 0.0003
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-troll.57",
+      "odds": {
+        "ec-loot-6": 0.11610000000000001,
+        "ec-loot-12": 0.08600000000000001,
+        "ec-loot-18": 0.1075,
+        "ec-loot-24": 0.0774,
+        "ec-berserker-4": 0.0003
+      }
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-troll.58",
+      "odds": {
+        "ec-loot-6": 0.11610000000000001,
+        "ec-loot-12": 0.08600000000000001,
+        "ec-loot-18": 0.1075,
+        "ec-loot-24": 0.0774,
+        "ec-berserker-4": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-shard.60",
+      "odds": {
+        "wc-loot-1": 0.11610000000000001,
+        "wc-loot-7": 0.08600000000000001,
+        "wc-loot-13": 0.1075,
+        "wc-loot-19": 0.0774,
+        "wc-lion-head": 0.0004,
+        "wc-lion-legs": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-shard.61",
+      "odds": {
+        "wc-loot-1": 0.11610000000000001,
+        "wc-loot-7": 0.08600000000000001,
+        "wc-loot-13": 0.1075,
+        "wc-loot-19": 0.0774,
+        "wc-lion-head": 0.0004,
+        "wc-lion-legs": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-shard.62",
+      "odds": {
+        "wc-loot-1": 0.11610000000000001,
+        "wc-loot-7": 0.08600000000000001,
+        "wc-loot-13": 0.1075,
+        "wc-loot-19": 0.0774,
+        "wc-lion-head": 0.0004,
+        "wc-lion-legs": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crescent.62",
+      "odds": {
+        "wc-loot-2": 0.11610000000000001,
+        "wc-loot-8": 0.08600000000000001,
+        "wc-loot-14": 0.1075,
+        "wc-loot-20": 0.0774,
+        "wc-lion-left-hand": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crescent.63",
+      "odds": {
+        "wc-loot-2": 0.11610000000000001,
+        "wc-loot-8": 0.08600000000000001,
+        "wc-loot-14": 0.1075,
+        "wc-loot-20": 0.0774,
+        "wc-lion-left-hand": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crescent.64",
+      "odds": {
+        "wc-loot-2": 0.11610000000000001,
+        "wc-loot-8": 0.08600000000000001,
+        "wc-loot-14": 0.1075,
+        "wc-loot-20": 0.0774,
+        "wc-lion-left-hand": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crescent.65",
+      "odds": {
+        "wc-loot-2": 0.11610000000000001,
+        "wc-loot-8": 0.08600000000000001,
+        "wc-loot-14": 0.1075,
+        "wc-loot-20": 0.0774,
+        "wc-lion-left-hand": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-cascade.64",
+      "odds": {
+        "wc-loot-3": 0.11610000000000001,
+        "wc-loot-9": 0.08600000000000001,
+        "wc-loot-15": 0.1075,
+        "wc-loot-21": 0.0774,
+        "wc-lion-right-hand": 0.00025
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-cascade.65",
+      "odds": {
+        "wc-loot-3": 0.11610000000000001,
+        "wc-loot-9": 0.08600000000000001,
+        "wc-loot-15": 0.1075,
+        "wc-loot-21": 0.0774,
+        "wc-lion-right-hand": 0.00025,
+        "wc-drake-head": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-cascade.66",
+      "odds": {
+        "wc-loot-3": 0.11610000000000001,
+        "wc-loot-9": 0.08600000000000001,
+        "wc-loot-15": 0.1075,
+        "wc-loot-21": 0.0774,
+        "wc-lion-right-hand": 0.00025,
+        "wc-drake-head": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-cascade.67",
+      "odds": {
+        "wc-loot-3": 0.11610000000000001,
+        "wc-loot-9": 0.08600000000000001,
+        "wc-loot-15": 0.1075,
+        "wc-loot-21": 0.0774,
+        "wc-lion-right-hand": 0.00025,
+        "wc-drake-head": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-bastion.66",
+      "odds": {
+        "wc-loot-4": 0.11610000000000001,
+        "wc-loot-10": 0.08600000000000001,
+        "wc-loot-16": 0.1075,
+        "wc-loot-22": 0.0774,
+        "wc-lion-body": 0.0003,
+        "wc-drake-legs": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-bastion.67",
+      "odds": {
+        "wc-loot-4": 0.11610000000000001,
+        "wc-loot-10": 0.08600000000000001,
+        "wc-loot-16": 0.1075,
+        "wc-loot-22": 0.0774,
+        "wc-lion-body": 0.0003,
+        "wc-drake-legs": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-bastion.68",
+      "odds": {
+        "wc-loot-4": 0.11610000000000001,
+        "wc-loot-10": 0.08600000000000001,
+        "wc-loot-16": 0.1075,
+        "wc-loot-22": 0.0774,
+        "wc-lion-body": 0.0003,
+        "wc-drake-legs": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-bastion.69",
+      "odds": {
+        "wc-loot-4": 0.11610000000000001,
+        "wc-loot-10": 0.08600000000000001,
+        "wc-loot-16": 0.1075,
+        "wc-loot-22": 0.0774,
+        "wc-lion-body": 0.0003,
+        "wc-drake-legs": 0.0004
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-reaper.69",
+      "odds": {
+        "wc-loot-5": 0.11610000000000001,
+        "wc-loot-11": 0.08600000000000001,
+        "wc-loot-17": 0.1075,
+        "wc-loot-23": 0.0774,
+        "wc-drake-right-hand": 0.00025,
+        "wc-drake-left-hand": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-reaper.70",
+      "odds": {
+        "wc-loot-5": 0.11610000000000001,
+        "wc-loot-11": 0.08600000000000001,
+        "wc-loot-17": 0.1075,
+        "wc-loot-23": 0.0774,
+        "wc-drake-right-hand": 0.00025,
+        "wc-drake-left-hand": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-reaper.71",
+      "odds": {
+        "wc-loot-5": 0.11610000000000001,
+        "wc-loot-11": 0.08600000000000001,
+        "wc-loot-17": 0.1075,
+        "wc-loot-23": 0.0774,
+        "wc-drake-right-hand": 0.00025,
+        "wc-drake-left-hand": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-reaper.72",
+      "odds": {
+        "wc-loot-5": 0.11610000000000001,
+        "wc-loot-11": 0.08600000000000001,
+        "wc-loot-17": 0.1075,
+        "wc-loot-23": 0.0774,
+        "wc-drake-right-hand": 0.00025,
+        "wc-drake-left-hand": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crown.72",
+      "odds": {
+        "wc-loot-6": 0.11610000000000001,
+        "wc-loot-12": 0.08600000000000001,
+        "wc-loot-18": 0.1075,
+        "wc-loot-24": 0.0774,
+        "wc-drake-body": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crown.73",
+      "odds": {
+        "wc-loot-6": 0.11610000000000001,
+        "wc-loot-12": 0.08600000000000001,
+        "wc-loot-18": 0.1075,
+        "wc-loot-24": 0.0774,
+        "wc-drake-body": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crown.74",
+      "odds": {
+        "wc-loot-6": 0.11610000000000001,
+        "wc-loot-12": 0.08600000000000001,
+        "wc-loot-18": 0.1075,
+        "wc-loot-24": 0.0774,
+        "wc-drake-body": 0.0003
+      }
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crown.75",
+      "odds": {
+        "wc-loot-6": 0.11610000000000001,
+        "wc-loot-12": 0.08600000000000001,
+        "wc-loot-18": 0.1075,
+        "wc-loot-24": 0.0774,
+        "wc-drake-body": 0.0003
       }
     }
   ]
