@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { equipmentOf } from "../../src/data/equipment.ts";
 import { gearCapOf } from "../../src/data/drop-rate.ts";
+import { CLASS_KIT_HATS, CLASS_KITS } from "../../src/data/items.ts";
 import { MONSTER_TYPES } from "../../src/data/slime.ts";
 import { SOUL_GEAR, SOUL_HUNTS } from "../../src/data/soul-gear.ts";
 import { withAccessories } from "../../src/rules/accessory-drops.ts";
@@ -32,7 +33,11 @@ test("every listed monster gives its piece, equipment gives up at most one sixth
     assert.ok(worn <= gearCapOf(m.level) + 1e-9, `${where}: ${worn} equipment`);
     seen.add(item);
   }
-  assert.deepEqual([...seen].sort(), SOUL_GEAR.map((g) => g.id).sort(), "every piece drops somewhere");
+  // The starter set comes with the class change only; every other piece drops somewhere
+  const kit = [...CLASS_KITS["soul-binder"]!.map(([, id]) => id), CLASS_KIT_HATS["soul-binder"]!];
+  assert.equal(kit.length, 5);
+  for (const id of kit) assert.ok(!seen.has(id), id + " is the class kit and must not drop");
+  assert.deepEqual([...seen, ...kit].sort(), SOUL_GEAR.map((g) => g.id).sort(), "every piece drops somewhere");
 });
 
 test("the dice of the server really give the piece", () => {
