@@ -1,14 +1,13 @@
 // (G9.129 เจ้าของสั่ง 2 ม.ค. 2027) ของที่ดรอปทั้งแมพ: มอนทุกชนิดของแมพและบอส รวมเป็นรายการเดียวไม่ซ้ำ · ตรรกะล้วน ไม่มี DOM
 // โอกาสทุกตัวมาจากฟังก์ชันเดียวกับที่เซิร์ฟเวอร์สุ่ม (fieldDrops, dropOdds ผ่าน chanceByLevel) และตารางบอส (FIELD_BOSSES)
 // test/map-drops.test.ts เทียบกับมอนที่เซิร์ฟเวอร์วางจริงทุกแมพ: แมพใหม่ที่ข้อมูลไม่ครบ เทสต์แดงทันที
-import { ACCESSORY_DROP_GROUPS } from "@upclass/shared/data/accessories.generated.ts";
 import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { FIELD_BOSSES } from "@upclass/shared/data/field-bosses.ts";
 import { MEADOW_LEVEL_PROFILES } from "@upclass/shared/data/meadow-levels.ts";
 import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES, type DropChance, type MonsterTypeDef } from "@upclass/shared/data/slime.ts";
 import { dropOdds } from "@upclass/shared/rules/combat.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
-import { chanceByLevel, chanceText, v88CategoryOf } from "./bag-v88.ts";
+import { chanceByLevel, chanceText, homeMapOf, v88CategoryOf } from "./bag-v88.ts";
 
 /** ชนิดมอนของแมพ 1 ชนิด (ทุกเลเวลรวมกัน) */
 export interface MapMonster {
@@ -18,19 +17,19 @@ export interface MapMonster {
   profiles: readonly { level: number; drops: readonly DropChance[] }[];
 }
 
-/** ทะเบียนดรอปของ Codex บอกมอนประจำแมพทุกตัว แมพใหม่จึงเข้ามาเอง */
-const typesOf = (mapId: string): MonsterTypeDef[] => {
-  const own = new Set(ACCESSORY_DROP_GROUPS.filter((g) => g.mapId === mapId).flatMap((g): readonly string[] => g.typeIds));
-  return Object.values(MONSTER_TYPES).filter((m) => own.has(m.typeId) && !m.boss);
-};
+/**
+ * (G7.214) Every monster whose home is this map, the same rule as the "ได้จาก" line of an item.
+ * The accessory register was used before, but it only holds monsters that drop an accessory (Sun Ruins Lv 42–44 were missing).
+ */
+const typesOf = (mapId: string): MonsterTypeDef[] => Object.values(MONSTER_TYPES).filter((m) => !m.boss && homeMapOf(m.typeId) === mapId);
 
 /** มอนประจำแมพ เรียงตามสมุดมอน · [] = เมือง หรือแมพที่ยังไม่มีมอนของตัวเอง (ยังไม่เปิดออนไลน์ G9.122) */
 export function mapMonsters(mapId: string): MapMonster[] {
   if (mapId === "meadow-01") return FIELD_MONSTER_TYPE_IDS.map((id) => {
-    // (G9.113) มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล ใช้ตารางดรอปเดียวกัน
-    const def = MONSTER_TYPES[id]!, drops = fieldDrops(mapId, def);
+    // (G9.113) มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล · (G7.214) ห้องสุ่มจากตารางของเลเวลตัวนั้น การ์ดจึงคิดทีละเลเวลเหมือนกัน
+    const def = MONSTER_TYPES[id]!;
     const rows = (MEADOW_LEVEL_PROFILES as Record<string, readonly { level: number }[]>)[def.codexKey ?? ""] ?? [{ level: def.level ?? 1 }];
-    return { def, levels: rows.map((r) => r.level), profiles: rows.map((r) => ({ level: r.level, drops })) };
+    return { def, levels: rows.map((r) => r.level), profiles: rows.map((r) => ({ level: r.level, drops: fieldDrops(mapId, { ...def, level: r.level }) })) };
   });
   const byKey = new Map<string, MonsterTypeDef[]>();
   for (const m of typesOf(mapId)) {
