@@ -17,6 +17,7 @@ import { createServer } from "../../packages/server/src/app.ts";
 import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { growthLedger, SKILL_TREE_REFUND } from "../../packages/server/src/growth/room-growth.ts";
 import { buildFor } from "../../packages/server/test/rooms/auto-player.ts";
+import { order } from "../../packages/server/src/rooms/soul/index.mjs";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
 import { freePort } from "../../packages/server/test/rooms/boot-free-port.ts";
@@ -74,8 +75,7 @@ const live = () => rooms.flatMap((r) => [...(r.runtimes?.values() ?? [])].map((r
 const casts: Record<string, number> = {}; const last: Record<string, number> = {}; let attacks = 0;
 const watch = setInterval(() => {
   const x = live(); if (!x) return;
-  const o = [...(x.room.soul?.owners?.values?.() ?? [])].find((v: any) => v.playerId === playerId || v.rt === x.rt) as any;
-  for (const [id, t] of Object.entries((o?.ready ?? {}) as Record<string, number>)) { if (last[id] !== undefined ? t > last[id]! : t > 0) casts["soul." + id] = (casts["soul." + id] ?? 0) + 1; last[id] = t; }
+  for (const [id, t] of Object.entries((order(x.rt) as any).ready as Record<string, number>)) { if (last[id] !== undefined ? t > last[id]! : t > 0) casts["soul." + id] = (casts["soul." + id] ?? 0) + 1; last[id] = t; }
 }, 20);
 try {
   const page = await (await browser.newContext({ viewport: { width: W, height: H }, ...(touch ? { isMobile: true, hasTouch: true } : {}) })).newPage();
@@ -193,7 +193,8 @@ try {
   await shot("3-auto");
   const sent = await page.evaluate("__sent") as [string, string, boolean][], count: Record<string, number> = {};
   for (const [kind, id] of sent) count[id || kind] = (count[id || kind] ?? 0) + 1;
-  check("AUTO casts every learned skill", skills.every((id) => count[id]), { asked: count, room: casts, never: skills.filter((id) => !count[id]) });
+  // (G5-c119) นับจากคูลดาวน์ที่ห้องตั้งจริง ไม่ใช่จำนวนคำขอที่หน้าเกมส่ง
+  check("AUTO casts every learned skill (cooldowns set by the room)", skills.every((id) => casts[id]), { room: casts, asked: count, never: skills.filter((id) => !casts[id]) });
   check("AUTO stayed on", await page.evaluate("__upclass.scene.auto.active") === true);
   const warn = await page.evaluate(`[...document.querySelectorAll(".ahud-notices *")].map(e=>e.textContent).slice(0,6)`);
   check("the page had no errors", errors.length === 0, errors.slice(0, 4));
