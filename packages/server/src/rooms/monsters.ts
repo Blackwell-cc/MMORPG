@@ -233,6 +233,8 @@ export class MonsterBrain {
   private detour = 0;
   /** เป้าเดินตอนนี้คือบ้าน (เดินกลับ) ใช้เลือกว่าจะเลี้ยงหลบหรือไม่ */
   private veilCycle=0;
+  private solarRushReady=0;
+  private solarEngaged=false;
   private sidestepReady=0;
   private mirrorTrack?:{session:string; samples:{at:number;point:Point}[]};
   private frostCycle=0;
@@ -384,6 +386,7 @@ export class MonsterBrain {
    * คืนจุดที่จะไปถึง (คำนวณแบบเดียวกับที่ใช้ขยับจริง) ให้ห้องส่งใน HitEvent.knockback
    */
   knockBack(world: CollisionWorld, from: Point, distanceTotal: number, ms: number, now: number): Point {
+    if(this.def.codexKey==="sr-column" && this.attack && this.state.shield>0)distanceTotal*=.4;
     if (this.state.rootUntil > now) return {x:this.state.x, y:this.state.y};
     const d = distance(from, this.state);
     const dx = d > 1e-6 ? (this.state.x - from.x) / d : Math.cos(this.state.facing + Math.PI);
@@ -492,6 +495,8 @@ export class MonsterBrain {
     this.goingHome = false;
     this.lampRushUntil=undefined;
     this.veilCycle=0;
+    this.solarRushReady=0;
+    this.solarEngaged=false;
     this.sidestepReady=0;
     this.mirrorTrack=undefined;
     this.frostCycle=0;
@@ -735,7 +740,7 @@ export class MonsterBrain {
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="sr-dial"||skill==="sr-codex"||skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
@@ -758,6 +763,8 @@ export class MonsterBrain {
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
         if (!rooted && attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
         if(!attack.sweep && (skill!=="iq-cart" || attack.cartContact))host.resolveMonsterAttack(this,attack);
+        if(skill==="sr-lotus" && !rooted)
+          this.startCharge({kind:"charge",distance:62,ms:340},(attack.angle??this.state.facing)+(this.attackCount%2?1:-1)*Math.PI/2,now);
         if(skill==="sv-lamp" && !attack.landed && !rooted && now>=this.sidestepReady){
           const angle=(attack.angle??this.state.facing)+Math.PI/2;
           this.moveBy(host,60*Math.cos(angle),60*Math.sin(angle));
@@ -805,6 +812,11 @@ export class MonsterBrain {
     }
     if (this.charge) {
       const angle=Math.atan2(this.charge.uy,this.charge.ux);
+      if(this.def.codexKey?.startsWith("sr-")){
+        const p=this.targetSession && host.targetablePlayer(this.targetSession);
+        if(rooted || (this.def.codexKey==="sr-seal" && (!p || distance(this.state,p)<=this.nextAttack!.triggerRange))) this.charge=null;
+        else { this.runCharge(host,dt,now); return; }
+      }
       this.runCharge(host, dt, now);
       if(!this.charge && this.returnDive){
         this.returnDive=false;
@@ -823,6 +835,7 @@ export class MonsterBrain {
     }
 
     const target = this.pickTarget(host);
+    if(!target)this.solarEngaged=false;
     const next = this.nextAttack;
     if (target && next) {
       const [sessionId, p] = target;
@@ -832,6 +845,16 @@ export class MonsterBrain {
       }
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
+      if(this.def.codexKey==="sr-seal" && !this.solarEngaged){
+        this.solarEngaged=true;
+        if(!rooted && !this.holdGround && d>next.triggerRange && now>=this.solarRushReady){
+          const length=Math.min(145,d-next.triggerRange);
+          this.startCharge({kind:"charge",distance:length,ms:length*1000/(this.def.chaseSpeed*1.65)},this.state.facing,now);
+          this.solarRushReady=now+8000;
+          this.setMode("chase");
+          return;
+        }
+      }
       if(this.def.codexKey==="sw-lamp"||this.def.codexKey==="fg-spark"){
         const spark=this.def.codexKey==="fg-spark";
         this.lampRushUntil??=now+(spark?600:650);
@@ -1009,6 +1032,16 @@ export class MonsterBrain {
     if (area) attack.area = area;
     const species=this.def.codexKey;
     const target=counter??host.targetablePlayer(targetSession);
+    if(species?.startsWith("sr-")){
+      attack.angle=this.state.facing;
+      if(species==="sr-dial" && area?.shape==="cone"){
+        const offset=(this.attackCount%2?-1:1)*35*Math.PI/180;
+        attack.lanes=[{...area,angle:area.angle+offset},{...area,angle:area.angle-offset}];
+        attack.area=attack.lanes[0];
+      }
+      if(species==="sr-codex" && area?.shape==="rect" && move.beats[1])
+        attack.lanes=[area,{...area,length:move.beats[1].reach}];
+    }
     if(species?.startsWith("wc-")){
       attack.angle=this.state.facing;
       attack.origin={x:this.state.x,y:this.state.y};
@@ -1111,7 +1144,7 @@ export class MonsterBrain {
       targetId: targetSession,
     };
     if (attack.area) event.area = attack.area;
-    if(species?.startsWith("wc-") && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
+    if((species?.startsWith("wc-")||species?.startsWith("sr-")) && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
     if (area && (area.shape === "cone" || area.shape === "rect")) event.angle = area.angle;
     host.broadcastAction(event);
   }
@@ -1223,7 +1256,13 @@ export class MonsterBrain {
     if (!c) return;
     const step = Math.min(c.left, c.speed * dt);
     const before = { x: this.state.x, y: this.state.y };
-    this.moveBy(host, c.ux * step, c.uy * step);
+    if(this.def.codexKey?.startsWith("sr-")){
+      for(let left=step;left>0;left-=4){
+        const s=Math.min(4,left),x=this.state.x,y=this.state.y;
+        this.moveBy(host,c.ux*s,c.uy*s);
+        if(Math.hypot(this.state.x-x-c.ux*s,this.state.y-y-c.uy*s)>.01){this.charge=null;return}
+      }
+    }else this.moveBy(host, c.ux * step, c.uy * step);
     const moved = distance(before, this.state);
     c.left -= step;
     if (c.left <= 0.01 || moved < step * 0.5 || now >= c.until) this.charge = null;
