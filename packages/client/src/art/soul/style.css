@@ -179,26 +179,6 @@
 .skw .binder-board .skw-node-ico{background-repeat:no-repeat}
 .skw .binder-board .skw-detail .skw-info:has(.soul-open){cursor:pointer}
 .skw .binder-board .skw-detail .skw-info:has(.soul-open):hover{border-color:#d9b86b}
-@media (orientation:portrait){
- #root{pointer-events:auto;overflow:auto}
- #stage{width:780px;height:1360px}
- .skw .binder-board{inset:0 auto auto 0!important;width:780px!important;height:1358px!important}
- .skw .binder-board .skw-head{width:776px!important;height:126px!important}
- .skw .binder-board .skw-head .skw-points{left:548px!important;width:215px!important}
- .skw .binder-board .skw-nav{top:71px!important;left:333px!important;width:280px!important}
- .skw .binder-board .skw-nav:first-of-type{left:136px!important;width:180px!important}
- .skw .binder-board .d2-close{left:715px!important;top:75px!important}
- .skw .binder-board .skw-board{left:15px!important;top:140px!important}
- .skw .binder-board .skw-detail{top:744px!important;left:148px!important}
- .skw .binder-board .skw-plan{top:122px!important;left:324px!important}
-}
-
-@media (orientation:portrait) {
- .skw .binder-board .skw-detail{top:744px!important;left:100px!important;transform-origin:top left;transform:scale(1.23)}
- .skw .binder-board{height:1480px!important}
- #field{background-size:auto 100%;filter:blur(3px)}
-}
-
 .skw .binder-board .skw-tag.guard{background:#197580}
 .skw .binder-board .as-element[data-element=fire]{background:linear-gradient(#e55859,#a21628)}
 .skw .binder-board .skw-line-name{font-size:16px}
