@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2027-01-02T15:09:19Z",
+  "updatedAt": "2027-01-02T16:19:19Z",
   "canonicalBranch": "main",
-  "codeCommit": "e2639f2b5",
-  "releasedAt": "2027-01-02T22:09:19+07:00",
-  "rollbackCommit": "8eca15a35",
+  "codeCommit": "6c45f35d0",
+  "releasedAt": "2027-01-02T23:19:19+07:00",
+  "rollbackCommit": "e2639f2b5",
   "saveSchema": 14,
   "mapCount": 21,
   "details": "coord/online-version.md",
@@ -72,6 +72,6 @@
   },
   "levelCap": 49,
   "sourceBranch": "main",
-  "releaseBranch": "codex/soul-binder-hands-fix",
+  "releaseBranch": "codex/soul-icon-atlas",
   "integrationPending": true
 }

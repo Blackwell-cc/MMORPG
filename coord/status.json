@@ -1,4 +1,5 @@
 {
+  "soulBinderAtlas": {"version":"6c45f35d0","previous":"e2639f2b5","date":"2027-01-02T16:19:19Z","deployed":true,"onlineVerified":true,"mapCount":21,"savedPlayers":230,"schema":14,"focusedTests":16,"publicIcons":65,"verifiedLootSlots":967,"patchNote":"2027-01-02-soul-atlas","notes":"coord/soul-binder-launch.md"},
   "soulBinderKitAuto": {"version":"e2639f2b5","previous":"8eca15a35","date":"2027-01-02T15:09:19Z","deployed":true,"onlineVerified":true,"mapCount":21,"savedPlayers":227,"schema":14,"focusedTests":363,"patchNote":"2027-01-02-soul-kit-auto","notes":"coord/soul-binder-launch.md"},
   "soulBinderGearFix": {"version":"7cf217555","previous":"27851965b","date":"2027-01-02T14:50:20Z","deployed":true,"onlineVerified":true,"mapCount":21,"savedPlayers":221,"schema":14,"focusedTests":43,"patchNote":"2027-01-02-soul-gear","notes":"coord/soul-binder-launch.md"},
   "soulBinderRelease": {"version":"0f930e750","previous":"85fe841a5","date":"2027-01-02T14:30:18Z","deployed":true,"onlineVerified":true,"mapCount":21,"savedPlayers":214,"schema":14,"focusedTests":67,"loginSmoke":12,"patchNote":"2027-01-02-soul-binder","notes":"coord/soul-binder-launch.md"},
