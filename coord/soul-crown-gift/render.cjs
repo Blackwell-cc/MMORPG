@@ -40,6 +40,24 @@ module.exports=async name=>{
  }
  await sheet(2,7,name,i=>[jobs[i%7],i<7?'M01':'F01',true])
  await sheet(3,6,name+'-hair',i=>['warrior',(i<9?'M':'F')+'0'+(i%9+1),true])
+ const kit=mk(960,370),k=kit.getContext('2d')
+ k.fillStyle='#10292d';k.fillRect(0,0,960,370)
+ k.font='bold 17px Tahoma';k.textAlign='center'
+ for(let n=0;n<4;n++){
+   const a=mk(388,524),prefix=n<2?'mm-eclipse-warrior-':'fg-warrior-'
+   const worn=n===3?{...gear,body:'sb-gear-bud-body',legs:'sb-gear-bud-legs','right-hand':'sb-gear-bud-scythe','left-hand':'sb-gear-bud-lantern'}:
+     {head:n===0?prefix+'0':gear.head,body:prefix+'1',legs:prefix+'2','right-hand':prefix+'3','left-hand':prefix+'4'}
+   seen=[]
+   if(n===3)soul.portrait(a.getContext('2d'),worn)
+   else await paintCharacter(a,{job:'warrior',appearance:n===2?'F04:5:1':'M09:8:0',gear:worn})
+   if(seen.length!==Number(n>0))throw Error('gear '+n)
+   const x=n*240
+   const g=k.createLinearGradient(0,0,0,325);g.addColorStop(0,'#21433e');g.addColorStop(1,'#436458')
+   k.fillStyle=g;k.fillRect(x+4,6,232,319)
+   k.drawImage(a,x+4,6,232,314)
+   k.fillStyle='#ffdfa7';k.fillText(['Warrior • หมวกเดิม','Warrior • เปิดแฟชั่น','Warrior • ผมยาว','Soul Binder'][n],x+120,352)
+ }
+ await window.save('equipped.png',kit.toDataURL())
  const styles=Array.from({length:18},(_,i)=>(i<9?'M':'F')+'0'+(i%9+1))
  let checked=0
  for(const job of jobs)for(const style of job==='soul-binder'?['M01']:styles) {
