@@ -204,7 +204,18 @@
       "oldMixed": 361,
       "eyes": 0,
       "newMasks": 32,
-      "mixedMasks": 32
+      "mixedMasks": 32,
+      "sleeves": {
+        "holes": 0,
+        "fullDye": [
+          340,
+          401
+        ],
+        "mixDye": [
+          381,
+          424
+        ]
+      }
     },
     {
       "floor": [
@@ -244,7 +255,18 @@
       "oldMixed": 359,
       "eyes": 0,
       "newMasks": 32,
-      "mixedMasks": 32
+      "mixedMasks": 32,
+      "sleeves": {
+        "holes": 0,
+        "fullDye": [
+          340,
+          401
+        ],
+        "mixDye": [
+          381,
+          424
+        ]
+      }
     },
     {
       "floor": [
@@ -284,7 +306,18 @@
       "oldMixed": 361,
       "eyes": 0,
       "newMasks": 32,
-      "mixedMasks": 32
+      "mixedMasks": 32,
+      "sleeves": {
+        "holes": 0,
+        "fullDye": [
+          340,
+          401
+        ],
+        "mixDye": [
+          381,
+          424
+        ]
+      }
     },
     {
       "floor": [
@@ -324,7 +357,18 @@
       "oldMixed": 359,
       "eyes": 0,
       "newMasks": 32,
-      "mixedMasks": 32
+      "mixedMasks": 32,
+      "sleeves": {
+        "holes": 0,
+        "fullDye": [
+          340,
+          401
+        ],
+        "mixDye": [
+          381,
+          424
+        ]
+      }
     }
   ],
   "issues": []

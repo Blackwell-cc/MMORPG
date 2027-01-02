@@ -10,7 +10,22 @@ function transform(src,id){
   s=patch(s,'  return {\n    tone,','  const layers={\n    tone,');
   return s.replace(/(    arm: coat\?\.arm[^\n]*\n  };)/,'$1\n  return window.sunLayers(layers,tone,bookPainter,skinPalette[tone]);');
  }
- if(id.endsWith('/codex/archer/archer.mjs'))return patch(s,'function projected(p, q, len, draw) {','if(id==="mage" && img.outfit03?.staff)r.right={...r.right,hand:{...r.right.hand,a:r.right.hand.a+(window.mask&8?0:-.75),x:r.right.hand.x-(window.mask&8?9:5)}};function projected(p, q, len, draw) {');
+ if(id.endsWith('/meadow-hands.mjs')){
+  s=patch(s,'function towerCuff(c){','function towerCuff(c,dye){');
+  s=patch(s,"c.fillStyle='#6b3427';","c.fillStyle=dye?.[1]||'#6b3427';");
+  s=patch(s,'else if(fabric) towerCuff(c)','else if(fabric) towerCuff(c,dye)');
+  s=patch(s,'wrap=true,fabric,skin,bracer)','wrap=true,fabric,skin,bracer,dye)');
+  s=patch(s,"'#713725','#422522',2.2","dye?.[1]||'#713725',dye?.[0]||'#422522',2.2");
+  s=patch(s,"['#ad6542','#8a472f','#6c3425','#462222']","dye?[dye[2],dye[3],dye[1],dye[0]]:['#ad6542','#8a472f','#6c3425','#462222']");
+  s=patch(s,"'#4a251e',2.2","dye?.[0]||'#4a251e',2.2");
+  return patch(s,"'#d78f61',null","dye?'#fffbef59':'#d78f61',null");
+ }
+ if(id.endsWith('/codex/archer/archer.mjs')){
+  s=patch(s,'function fist(c, b, kind, gripping = false, mirror = false) {','function fist(c,b,kind,gripping=false,mirror=false,robeDye){');
+  s=patch(s,'brush(c), dye = glove[kind];','brush(c), dye = robeDye ?? glove[kind];');
+  s=patch(s,'k.wrists, grip, mirror);','k.wrists, grip, mirror, layers?.robeDye);');
+  return patch(s,'function projected(p, q, len, draw) {','if(id==="mage" && img.outfit03?.staff)r.right={...r.right,hand:{...r.right.hand,a:r.right.hand.a+(window.mask&8?0:-.75),x:r.right.hand.x-(window.mask&8?9:5)}};function projected(p, q, len, draw) {');
+ }
  if(id.endsWith('/headwear.ts'))return patch(s,'const result = { key, back, front, fit, hatSheet };','const measure=(fn,part)=>c=>{const {a,b,f}=c.getTransform();window.probes?.push([part,Math.hypot(a,b),f]);fn(c)};const result={key,back:measure(back,"back"),front:measure(front,"front"),fit,hatSheet};');
  if(id.endsWith('/eclipse-fit.ts'))s=patch(s,'if(role==="mage"){\n      at(c,r.chest);','if(role==="mage"||role==="warrior"){\n      at(c,r.chest);');
  if(id.endsWith('/eclipse-fit.ts')||id.endsWith('/hollowwood-fit.ts'))return s.replaceAll('insetNeck(c,tone,','window.mark(insetNeck)(c,tone,').replaceAll('fittedNeck(c,r,insetNeck','fittedNeck(c,r,window.mark(insetNeck)');
