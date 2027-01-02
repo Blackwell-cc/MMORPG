@@ -28,3 +28,4 @@
 ## ตรวจซ้ำ
 
 จากราก repository ใช้ Node 24 และ esbuild ของเกม (หรือ `UPCLASS_ESBUILD_MODULE` ชี้โมดูล esbuild ในเครื่อง) รัน `node coord/wildwood-monsters-v3/fit/build.mjs` แล้ว `node coord/wildwood-monsters-v3/fit/capture.mjs` ซึ่งใช้ Chrome ในเครื่องหรือค่า `CHROME_PATH`
+G7.206 · Monster Design 2 จอง codex/wildwood-fit-v2 เฉพาะโฟลเดอร์นี้และ skills/upclass-equipment-fit สำหรับแก้การประกอบตามสองภาพต้นทาง ไม่แตะ runtime
