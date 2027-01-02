@@ -1,0 +1,21 @@
+{
+  "tested": "Warrior",
+  "mode": "UPCLASS_PLAYTEST",
+  "idleFrames": 99,
+  "walkingFrames": 71,
+  "seconds": 10.976699999999258,
+  "xRange": [
+    3655.2293635024716,
+    4190.463196507375
+  ],
+  "left": true,
+  "right": true,
+  "wispRange": [
+    -481.04383496458195,
+    -236.6159324593917
+  ],
+  "pulseRange": [
+    0.0003352843223316526,
+    0.999924045230982
+  ]
+}
