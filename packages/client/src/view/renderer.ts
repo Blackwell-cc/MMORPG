@@ -664,7 +664,7 @@ export interface HudView {
   /** (G15.73) บันทึกอัปเดตที่ยังไม่อ่าน · เรียกได้ทุกเฟรม · undefined = ยังไม่รู้ */
   unreadNews?(level: number): number | undefined;
   setMailbox?(state: import("@upclass/shared/mailbox.ts").MailboxState, send: (action: import("@upclass/shared/mailbox.ts").MailboxAction) => boolean): void;
-  openMarket?(): void;
+  openMarket?(access?: import("../logic/market-access.ts").MarketAccess): void;
   closeMarket?(): void;
   setMarket?(state: import("@upclass/shared/market.ts").MarketState, send: (action: import("@upclass/shared/market.ts").MarketAction) => boolean): void;
   setBoosts?(state:import("@upclass/shared/boosts.ts").BoostState, claim:()=>void, refresh:()=>void, dailySend?:(action:import("@upclass/shared/boosts.ts").DailyRewardAction)=>boolean):void;

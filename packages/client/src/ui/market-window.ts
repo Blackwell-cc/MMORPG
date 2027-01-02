@@ -1,3 +1,5 @@
+import { MARKET_ART, marketBlock, type MarketAccess } from "../logic/market-access.ts";
+import { TRADE_MIN_LEVEL } from "@upclass/shared/player-interaction.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIPMENT } from "@upclass/shared/data/equipment.ts";
 import { MARKET_CATEGORIES, MARKET_DEFAULT_FILTER, MARKET_LIMIT, MARKET_MAX_PRICE, MARKET_TAX, MARKET_TIERS, marketCategory, marketLevel, marketTax, marketTier, type MarketAction, type MarketCategory, type MarketFilter, type MarketItem, type MarketListing, type MarketResult, type MarketState } from "@upclass/shared/market.ts";
@@ -62,6 +64,8 @@ export class MarketWindow {
   private bagScroll = 0;
   private buyScroll = 0;
   private mailPending = 0;
+  private access?: MarketAccess;
+  private blocked?: string;
   constructor(private readonly host: HTMLElement, private readonly send: (msg: MarketAction) => boolean, private readonly mail: () => void, private readonly notify: (text: string,good: boolean) => void) {}
   get isOpen() { return this.dialog?.open ?? false; }
   setMailPending(n: number) { this.mailPending = n; const badge = this.dialog?.querySelector(".wm-mail-count"); if (badge) badge.textContent = n ? String(n) : ""; }
@@ -75,8 +79,9 @@ export class MarketWindow {
     }
     if (this.isOpen) this.render();
   }
-  open() {
-    if (this.isOpen) { this.refresh(); return; }
+  open(access?: MarketAccess) {
+    this.access = access; this.blocked = undefined;
+    if (this.isOpen) { this.render(); this.refresh(); return; }
     const d = this.dialog = el("dialog","world-market",this.host); d.ariaLabel = "ตลาดโลก";
     d.addEventListener("close",()=>{ itemTip().hide(); d.remove(); if (this.dialog === d) this.dialog = undefined; },{once:true});
     this.render(); d.showModal(); this.refresh();
@@ -100,8 +105,36 @@ export class MarketWindow {
     }
     this.changeFilter(range);
   }
+  private allowed(action: Mutation["action"]): boolean {
+    const reason = this.access && marketBlock(this.access, action);
+    if (!reason) return true;
+    this.blocked = reason;
+    this.render();
+    return false;
+  }
+  private marketAccessPanel(paper: HTMLElement) {
+    if (!this.access) return;
+    const a = this.access, bar = el("div", "wm-access", paper);
+    const img = el("img", "wm-access-art", bar); img.src = MARKET_ART; img.alt = "";
+    const info = el("div", "wm-access-copy", bar);
+    text(info, "wm-access-title", a.near ? "เจ้าหน้าที่ตลาดโลก · ยินดีต้อนรับ" : "เปิดดูตลาดโลกได้ทุกที่");
+    text(info, "", a.near ? `ซื้อและยกเลิกได้ทุกเลเวล · ลงขาย Lv. ${TRADE_MIN_LEVEL} ขึ้นไป` : "ซื้อ ลงขาย และยกเลิกที่ศาลากลางลานหมู่บ้านนักผจญภัย");
+    if (!a.near && a.inTown && a.navigate) button(bar,"wm-gold","เดินไปที่ร้าน",()=>{this.dialog?.close();a.navigate?.();});
+    if (a.near && a.level < TRADE_MIN_LEVEL) text(bar,"wm-access-lock",`ลงขาย Lv. ${TRADE_MIN_LEVEL}`);
+  }
+  private blockPanel(d: HTMLDialogElement) {
+    if (!this.blocked || !this.access) return;
+    const a = this.access, overlay = el("div", "wm-access-overlay", d), box = el("section", "wm-access-box", overlay);
+    box.setAttribute("role","alertdialog"); box.setAttribute("aria-label","เงื่อนไขตลาดโลก");
+    const face = el("img","wm-access-portrait",box); face.src = MARKET_ART; face.alt = "ศาลาตลาดโลก";
+    text(box,"wm-access-heading","เงื่อนไขตลาดโลก"); text(box,"",this.blocked);
+    text(box,"wm-access-location","กลางวงลานหมู่บ้านนักผจญภัย ใกล้น้ำพุ");
+    const buttons = el("div","wm-access-actions",box);
+    if (!a.near && a.inTown && a.navigate) button(buttons,"wm-gold","เดินไปที่ร้าน",()=>{this.blocked=undefined;d.close();a.navigate?.();});
+    button(buttons,"","รับทราบ",()=>{this.blocked=undefined;this.render();}).focus();
+  }
   private transact(action: Mutation) {
-    if (this.pending) return;
+    if (this.pending || !this.allowed(action.action)) return;
     this.pending = action; this.retry = false; this.notice = "กำลังดำเนินการ…"; this.sendPending(); this.render();
   }
   private sendPending() {
@@ -122,6 +155,7 @@ export class MarketWindow {
     button(head,"wm-close","×",()=>d.close()).ariaLabel = "ปิดตลาดโลก";
     const paper = el("section","wm-paper",d), nav = el("nav","wm-tabs",paper);
     for (const [tab,label] of tabs) { const b = button(nav,tab === this.tab ? "active" : "",label,()=>{this.tab=tab;this.buying=undefined;this.render();this.refresh();}); b.setAttribute("aria-pressed",String(tab === this.tab)); }
+    this.marketAccessPanel(paper);
     const main = el("main","wm-main",paper);
     if (!this.state) text(main,"wm-empty","กำลังโหลดตลาดโลก…");
     else if (this.tab === "buy") this.drawBuy(main,this.state);
@@ -135,6 +169,7 @@ export class MarketWindow {
     if (this.pending && this.retry) button(footer,"wm-gold","ลองอีกครั้ง",()=>{this.sendPending();this.render();});
     const purchaseList = d.querySelector(".wm-list");
     if (purchaseList) purchaseList.scrollTop = this.buyScroll;
+    this.blockPanel(d);
   }
   private categoryButtons(parent: HTMLElement, active: MarketCategory, change:(cat:MarketCategory)=>void) {
     for (const category of MARKET_CATEGORIES) {
@@ -170,7 +205,7 @@ export class MarketWindow {
       portraitInto(el("span", "wm-face", seller), item.sellerAvatar);
       text(seller,"",item.sellerName);
       text(row,"wm-qty",fmt(item.qty)); money(row,item.unitPrice);
-      const b = button(row,"wm-gold",item.own?"ของคุณ":"ซื้อ",()=>{this.buying=item;this.buyQty=1;this.render();}); b.disabled=item.own||!!this.pending;
+      const b = button(row,"wm-gold",item.own?"ของคุณ":"ซื้อ",()=>{if(!this.allowed("buy"))return;this.buying=item;this.buyQty=1;this.render();}); b.disabled=item.own||!!this.pending;
     }
     const page = el("div","wm-pages",panel); text(page,"",`${fmt(state.total)} รายการ`);
     const prev = button(page,"","‹",()=>this.changeFilter({page:state.filter.page-1})); prev.disabled=state.filter.page<=1;

@@ -453,7 +453,7 @@ test("6e. a reconnect, a second page and leaving and returning share one allowan
   });
 });
 
-test("G14.15 field and distant town cannot trade or open; six simultaneous pavilion visitors can buy",async t=>{
+test("G14.15 field and distant town can browse but cannot trade or talk to shop; six simultaneous pavilion visitors can buy",async t=>{
  await world(t,async({L,field,town,server})=>{
    const seller=await town("plaza-seller"),item=L.put(seller.id,ITEM.hpPotionM,9);
    const sold=await ask(seller,{action:"sell",stackId:item,qty:9,unitPrice:10});
@@ -462,6 +462,11 @@ test("G14.15 field and distant town cannot trade or open; six simultaneous pavil
    const distant=await town("plaza-distant"),far=await field("plaza-field");
    const position=(p:Seat,x:number,y:number)=>{const state=(server.getRoomById(p.sdk.roomId) as any).runtimes.get(p.sdk.sessionId).state;state.x=x;state.y=y;};
    position(distant,3840,1260);
+   for (const visitor of [distant,far]) {
+     const before = visitor.states.length;
+     visitor.sdk.send("marketAction",{action:"list",filter:MARKET_DEFAULT_FILTER});
+     await until(()=>visitor.states.length>before && visitor.states.at(-1)!.listings.some(item=>item.id===lot),"remote browse" );
+   }
    const failed=(p:Seat)=>status(p,{action:"buy",id:lot,qty:1,unitPrice:10});
    assert.equal(await failed(distant),"unavailable");assert.equal(await failed(far),"unavailable");
    distant.sdk.send("interact",{requestId:"distant-shop",targetId:WORLD_MARKET_NPC});

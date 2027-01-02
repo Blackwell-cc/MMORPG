@@ -1,4 +1,4 @@
-import { atWorldMarket, WORLD_MARKET_NPC, WORLD_MARKET_NOTICE, WORLD_MARKET_REACH } from "@upclass/shared/data/world-market-site.ts";
+import { atWorldMarket, WORLD_MARKET_NPC, WORLD_MARKET_NOTICE } from "@upclass/shared/data/world-market-site.ts";
 import { StorageIntroControl } from "../logic/storage-intro-control.ts";
 import { BAG_MAX_STACKS } from "@upclass/shared/data/bag-cap.ts";
 import * as PathFX from "../art/world/archer-ii-fx.mjs";
@@ -3149,7 +3149,6 @@ export class FieldScene extends Phaser.Scene {
    */
   private handleTownInput(now: number, connected: boolean, esc: boolean): void {
     const me = this.selfPos();
-    if(!atWorldMarket(this.mapId,me,WORLD_MARKET_REACH+12))this.hud.closeMarket?.();
     const near = this.questNpcHere(me) ?? nearestInteractable(this.npcs, me);
     if (near?.id !== this.npcInRange) {
       if (this.npcInRange) this.npcSprites.get(this.npcInRange)?.setInRange(false);
@@ -3282,6 +3281,14 @@ export class FieldScene extends Phaser.Scene {
   }
 
   /** ขอคุย/เปิดกระดาน 1 ครั้ง (คำขอเดิมยังรอคำตอบอยู่ไม่ส่งซ้ำ) */
+  private openWorldMarket(): void {
+    const self = this.link.sessionId ? this.link.state?.players?.get(this.link.sessionId) : undefined;
+    this.hud.openMarket?.({
+      near: atWorldMarket(this.mapId, self), inTown: this.town, level: self?.level ?? 0,
+      navigate: () => { if (!this.walkToNpc(WORLD_MARKET_NPC)) this.hud.notice(WORLD_MARKET_NOTICE,"info"); },
+    });
+  }
+
   private requestInteract(npcId: string, now: number, connected: boolean, shopOnly=false): void {
     if (!connected) {
       this.hud.notice(TH.notConnected, "warn");
@@ -3305,7 +3312,7 @@ export class FieldScene extends Phaser.Scene {
     // (คลัง N10) คุยกับเจ้าหน้าที่คลัง: เซิร์ฟเวอร์ส่งของในคลังมาด้วย → เปิดหน้าต่างคลัง
     // (G10.91) รับใบขยายคลังแล้ว = เสร็จธุระกับเรน: กด E ครั้งต่อไปไปเควสที่ติดตาม ไม่เปิดคลังวนซ้ำ
     if(e.storageIntro){if(this.storageIntro)this.storageIntro.claimed=true;this.questNpcDone=e.targetId;this.hud.notice("ปลดล็อกคลังแล้ว รับใบขยายคลัง 1 ใบทางจดหมาย","good");}
-    if (e.market) {if(atWorldMarket(this.mapId,this.selfPos()))this.hud.openMarket?.();return;}
+    if (e.market) {this.openWorldMarket();return;}
     if (this.storage.onInteraction(e)) return this.openStorage();
     const shop = readShop(e);
     if (e.level30Gift) return this.showGift30(e, shop);
@@ -5601,12 +5608,7 @@ export class FieldScene extends Phaser.Scene {
   /** ปุ่มเมนูของ HUD ที่ฉากทำเอง (กระเป๋าและตั้งค่า HUD เปิดเอง) */
   private onHudMenu(id: HudMenuId): void {
     if (this.transferTo) return;
-    if(id==="market"){
-      if(!this.town){this.hud.notice(WORLD_MARKET_NOTICE,"info");return;}
-      if(atWorldMarket(this.mapId,this.selfPos(),WORLD_MARKET_REACH-12))this.requestInteract(WORLD_MARKET_NPC,performance.now(),this.link.status==="connected");
-      else if(!this.walkToNpc(WORLD_MARKET_NPC))this.hud.notice(WORLD_MARKET_NOTICE,"info");
-      return;
-    }
+    if(id==="market"){this.openWorldMarket();return;}
     if(id==="storage"){
       if(this.storageWin?.isOpen){this.closeStorage();return;}
       if(!this.town){this.hud.notice("กลับเมืองและคุยกับเรน เจ้าหน้าที่คลัง","info");return;}

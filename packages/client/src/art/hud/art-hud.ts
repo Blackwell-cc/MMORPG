@@ -12,6 +12,7 @@ import { BoostStrip } from "../../ui/boost-strip.ts";
 import { PatchNoteWindow, PATCH_NOTE_ICON } from "../../ui/patch-note-window.ts";
 import { DailyRewardWindow } from "../../ui/daily-reward-window.ts";
 import { MailboxWindow } from "../../ui/mailbox-window.ts";
+import type { MarketAccess } from "../../logic/market-access.ts";
 import { MarketWindow } from "../../ui/market-window.ts";
 import { MarketLatest } from "../../ui/market-latest.ts";
 import type { MarketAction, MarketState } from "@upclass/shared/market.ts";
@@ -447,8 +448,8 @@ export class ArtHud implements HudView {
     this.newsRead.readAll();
     this.refreshNotices();
   }
-  openMarket(): void {
-    this.market?.open();
+  openMarket(access?: MarketAccess): void {
+    this.market?.open(access);
     this.sold.view();
     this.refreshNotices();
   }
