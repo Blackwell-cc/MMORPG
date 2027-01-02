@@ -2046,4 +2046,4 @@ export const EMBERCLIFF_ART=EMBERCLIFF_SPECIES.flatMap((m,i)=>m.profiles.map(p=>
  EMBERCLIFF_TYPES.push({typeId,codexKey:m.key,element:m.element,name:m.name,level:p.level,maxHp:p.hp,exp:p.exp,bodyRadius:Math.round(30*m.ratio),wanderSpeed:42,wanderRadius:40,idleMinMs:3000,idleMaxMs:5000,chaseSpeed:m.speed,aggroRadius:Math.max(200,m.reach+40),loseInterestDistance:620,leashRadius:780,attackCycle:[{move,triggerRange:m.reach}],respawnMs:20000,shield:{max:p.shield,stunMs:p.stunMs,bonusPct:p.bonusPct},drops:p.drops.map(d=>({...d}))});
  return {typeId,key:m.key,xywh:m.xywh,ratio:m.ratio,area:m.shape==='rect'?'rect':'circle',lift:i===2?14:0,right:false} as const;
 }));
-export const EMBERCLIFF_ACCESSORY_GROUP={mapId:'embercliff-flats-01',typeIds:EMBERCLIFF_TYPES.filter(t=>t.level>=50).map(t=>t.typeId),rows:[['acc-ember-core',100]] as const};
+export const EMBERCLIFF_ACCESSORY_GROUP={mapId:'embercliff-flats-01',typeIds:EMBERCLIFF_TYPES.filter(t=>(t.level??0)>=50).map(t=>t.typeId),rows:[['acc-ember-core',100]] as const};

@@ -108,7 +108,7 @@ function simulate(key,d=60,stepAside=false){
     targetablePlayer:()=>rt.state,targetablePlayers:()=>[['s',rt.state]],sessionOfPlayer:()=>null,
     runtimes:new Map([['s',rt]]),isHittablePlayer:()=>true,newActionId:()=>'test',broadcastAction:e=>actions.push(e),
     evades:()=>false,defend:(_,amount)=>({amount,absorbed:0}),sendPlayerHit:(_,__,___,____,hit)=>hits.push({...hit,time:host.now}),
-    knotReady:new WeakMap(),prowPull:new WeakMap(),hookReady:new WeakMap(),monsterRoot:new WeakMap(),pinchedUntil:new WeakMap(),grovePush:new WeakMap(),monsterSlow:new WeakMap()
+    emberSlowReady:new WeakMap(),emberPushReady:new WeakMap(),knotReady:new WeakMap(),prowPull:new WeakMap(),hookReady:new WeakMap(),monsterRoot:new WeakMap(),pinchedUntil:new WeakMap(),grovePush:new WeakMap(),monsterSlow:new WeakMap()
   });
   const m=new MonsterBrain('test',def,{x:900,y:900},host,null);
   if(key==='tp-wraith')m.counterStorm(host,'s',rt.state);
@@ -284,4 +284,25 @@ test('E-03 • 24 common drops, Lv.50 gate, approved effective odds and five gra
    }
    assert.deepEqual(grades,{common:59,uncommon:25,rare:11,epic:3,legendary:2});
  }
+});
+
+// G6.225 owner-accepted Embercliff passives, with the real brain and hit path.
+test('Embercliff • charge, locked two-hit attacks, frontal guard and enrage',()=>{
+ const seed=simulate('ec-seed');
+ seed.m.attack=null;seed.m.attackCount=2;seed.m.startAttack(seed.host,seed.m.def.attackCycle[0],'s');
+ assert.equal(seed.m.attack.move.beats[0].atMs,700);
+ assert.equal(seed.m.attack.move.beats[0].damage,Math.round(seed.m.def.attackCycle[0].move.beats[0].damage*1.2));
+ assert.equal(seed.m.attack.move.cooldownMs,3000);
+ seed.m.shieldBroke(seed.host.now);assert.equal(seed.m.attack,null);assert.equal(seed.m.attackCount,3);
+ for(const key of ['ec-steam','ec-troll']){const hit=simulate(key);assert.deepEqual(hit.hits.map(h=>h.hitIndex),[0,1]);assert.equal(simulate(key,60,true).hits.length,0);}
+ const guard=simulate('ec-carapace').m;guard.state.shield=guard.state.shieldMax;guard.attack={angle:0,startedAt:5000};
+ assert.equal(guard.shieldFactor(5599,{x:guard.state.x+70,y:guard.state.y}),.8);
+ assert.equal(guard.shieldFactor(5599,{x:guard.state.x,y:guard.state.y+70}),1);
+ assert.equal(guard.shieldFactor(5600,{x:guard.state.x+70,y:guard.state.y}),1);
+ const troll=simulate('ec-troll');troll.m.attack=null;troll.m.state.hp=Math.floor(troll.m.state.maxHp/2);troll.m.startAttack(troll.host,troll.m.def.attackCycle[0],'s');
+ assert.equal(troll.m.attack.move.cooldownMs,4300);assert.deepEqual(troll.m.attack.move.beats.map(b=>b.atMs),[960,1490]);
+});
+test('Embercliff • player slow and push only on damage, shared five-second cooldown',()=>{
+ const bloom=simulate('ec-bloom');assert.equal(bloom.slow.factor,.8);assert.equal(bloom.slow.until,bloom.hits[0].time+800);
+ const imp=simulate('ec-imp');assert.equal(imp.rt.state.x,988);assert.ok(imp.host.emberPushReady.get(imp.rt)>imp.hits[0].time);
 });

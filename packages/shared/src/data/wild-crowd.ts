@@ -1924,13 +1924,6 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     spotsPerMonster: 86,
     habitats: THUNDER_HABITATS, sites: THUNDER_SITES,
   }),
-  // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 98 จุดเป็น seeds
-  "embercliff-flats-01": packedWild("embercliff-flats-01", {
-    band: [30, 35], entrance: "thunder-east", low: { x: 6913, y: 2070 },
-    rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 380, side: 380 } },
-    spotsPerMonster: 91,
-    habitats: EMBER_HABITATS, sites: EMBER_SITES,
-  }),
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 105 จุดเป็น seeds
   "ironwhorl-quarry-01": packedWild("ironwhorl-quarry-01", {
     band: [36, 44], entrance: "storm-road", low: { x: 1900, y: 1100 },
@@ -2049,7 +2042,9 @@ function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[])
  * packed = วางเป็นฝูงแล้ว: ทั้งฝูงกลับมาพร้อมกัน ตัวเดี่ยวและคู่ (def.loose) กลับมาเอง (pack-return.ts)
  * band = ป้ายเลเวลของแมพ · entrance = ประตูที่ใช้นับ "เดินถึง" เหมือน WildCrowdMap
  */
+import {embercliffPopulation} from "./embercliff-population.ts";
 export const NATIVE_CROWD: Readonly<Record<string, { band: readonly [number, number]; entrance: string; packed?: boolean; plans: () => { id: string; def: MonsterTypeDef; home: Point }[] }>> = {
+  "embercliff-flats-01": {band:[47,58], entrance:"thunder-east", packed:true, plans:embercliffPopulation},
   "jadecrag-valley-01": { band: [43, 53], entrance: "bell-pines-west", packed: true, plans: jadecragPopulation },
 };
 
