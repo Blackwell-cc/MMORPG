@@ -115,7 +115,7 @@ export function setCard(id: string, ctx: ItemCardContext): ItemCardSet | undefin
   const pool = Object.keys(catalog)
     .filter((i) => catalog[i] === family)
     .map((i) => equipmentOf(i)!)
-    .filter((d) => allowsEquipment(d, role))
+    .filter((d) => allowsEquipment(d, family==="mirrorfang"?"shadow-fang":role))
     .sort((a, b) => Math.abs(a.minLevel - def.minLevel) - Math.abs(b.minLevel - def.minLevel));
   // นับแบบเดียวกับเซิร์ฟเวอร์
   const now = gearSets(ctx.equipped, "maple", ctx.equipmentClass ?? "warrior");
@@ -185,7 +185,7 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
   const mine = ctx.equipmentClass;
   card.tags = [
     { text: T.level(level), bad: ctx.level !== undefined && ctx.level < level },
-    { text: roles.length === CLASSES.length ? T.anyClass : roles.map((c) => T.classes[c]).join(" · "), bad: mine !== undefined && mine !== "hunter-trainee" && !allowsEquipment(def, mine) },
+    { text: def.itemTypeId.startsWith("sv-assassin-")?"Shadow Fang · สายพิษ":roles.length === CLASSES.length ? T.anyClass : roles.map((c) => T.classes[c]).join(" · "), bad: mine !== undefined && mine !== "hunter-trainee" && !allowsEquipment(def, mine) },
   ];
   const base: Bonus = gearBonusOf(id) ?? {};
   const forge: Bonus = forgeBonusOf(id, line.forgeLevel) ?? {};

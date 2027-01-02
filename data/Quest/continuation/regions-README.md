@@ -51,9 +51,9 @@
 | แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-01 | 41 | hollow.fg-spark.42 ×20 | 11100/5550 | 245 |
 | แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-02 | 43 | hollow.fg-dew.44 ×25 | 15150/7575 | 270 |
 | แอ่งเกลือเหมันต์ | regional-frostglass-basin-01-03 | 46 | hollow.fg-chime.47 ×30 | 20070/10035 | 300 |
-| ศาลาม่านเงา | regional-shadowveil-pavilion-01-01 | 38 | hollow.grove-amber-cleft.39 ×20 | 9720/4860 | 230 |
-| ศาลาม่านเงา | regional-shadowveil-pavilion-01-02 | 39 | hollow.grove-birch-whistler.40 ×25 | 12675/6337 | 250 |
-| ศาลาม่านเงา | regional-shadowveil-pavilion-01-03 | 40 | hollow.grove-heartroot-wraith.41 ×30 | 15930/7965 | 270 |
+| ศาลาม่านเงา | regional-shadowveil-pavilion-01-01 | 44 | hollow.sv-lamp.45 ×20 | 12540/6270 | 260 |
+| ศาลาม่านเงา | regional-shadowveil-pavilion-01-02 | 46 | hollow.sv-gate.47 ×25 | 16725/8362 | 285 |
+| ศาลาม่านเงา | regional-shadowveil-pavilion-01-03 | 48 | hollow.sv-silk.49 ×30 | 21330/10665 | 310 |
 | ช่องผาพายุเหมันต์ | survey-winterstorm-pass-01-01 | 44 | สำรวจประตูจริง | 80/40 | 15 |
 | ช่องผาพายุเหมันต์ | survey-winterstorm-pass-01-02 | 44 | สำรวจประตูจริง | 120/60 | 20 |
 | สันเขาวิหคเมฆา | survey-cloudwing-ridge-01-01 | 11 | สำรวจประตูจริง | 80/40 | 15 |

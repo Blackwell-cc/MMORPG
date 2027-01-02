@@ -60,4 +60,4 @@ const DROPPED_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...
 const accessorySell = accessorySellPrices(DROPPED_ITEMS, DROPPED_GEAR);
 /** sell 0 = no price yet: an accessory of a map that is not open, above every level with a price to follow. */
 export const FOREST_ITEMS = [...DROPPED_ITEMS,...NEW_ACCESSORIES.map(({id,name,level,description})=>
-  ({id,name,maxStack:1,pool:"mapRare",sell:accessorySell(level),grade:"common" as const,description}))] as const;
+  ({id,name,maxStack:1,pool:"mapRare",sell:id==="acc-shadow-veil"?1760:accessorySell(level),grade:"common" as const,description}))] as const;

@@ -19,7 +19,7 @@ import { FIELD_TOTAL } from '@upclass/shared/data/farm-packs.ts';
 
 
 
-for(const [prefix,map,min,max] of [['fg-','frostglass-basin-01',42,51],['sw-','spirit-wreck-01',39,47],['iq-','ironwhorl-quarry-01',36,44],['mm-','moon-mirror-01',38,46],['tp-','thunder-plateau-01',39,48]]){
+for(const [prefix,map,min,max] of [['sv-','shadowveil-pavilion-01',45,57],['fg-','frostglass-basin-01',42,51],['sw-','spirit-wreck-01',39,47],['iq-','ironwhorl-quarry-01',36,44],['mm-','moon-mirror-01',38,46],['tp-','thunder-plateau-01',39,48]]){
  test(map+' • live spawns, levels, shield breaks and exclusive loot',()=>{
   const sites=wildCrowdPlans(map);
   assert.equal(sites.length,FIELD_TOTAL[map]);
@@ -50,9 +50,24 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
    for(const i of RING_GEAR){
      assert.equal(equipmentOf(i.id)?.minLevel,i.level,i.id);
      assert.equal(activeEquipment(i.slot,i.id,role),RING_ROLES[i.id].some(r=>r.toLowerCase()===role),role+' '+i.id);
-     for(const [draw,n] of i.id.startsWith("fg-")?[[0,0],[.62,1],[.85,2],[.96,3],[.99,3]]:[[0,0],[.62,1],[.95,2]])assert.equal(rollForestQuality(i.id,'sample',()=>draw).options.length,n,i.id);
+     for(const [draw,n] of /^(sv|fg)-/.test(i.id)?[[0,0],[.62,1],[.85,2],[.96,3],[.99,3]]:[[0,0],[.62,1],[.95,2]])assert.equal(rollForestQuality(i.id,'sample',()=>draw).options.length,n,i.id);
    }
    for(const [key,set] of Object.entries(RING_SETS)){
+    if(key==='mirrorfang'){
+      const parts=RING_GEAR.filter(i=>i.id.startsWith('sv-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
+      for(const part of parts){
+        assert.ok(activeEquipment(part.slot,part.itemTypeId,'shadow-fang'));
+        assert.ok(!activeEquipment(part.slot,part.itemTypeId,'gale-dancer'));
+      }
+      parts.push({slot:'accessory-1',itemTypeId:'acc-shadow-veil'});
+      const expected=[{},{},{},{},{hp:45,mp:10},{hp:45,mp:10,crit:120,break:150},{hp:45,mp:10,crit:150,break:150,damage:80}];
+      for(let k=0;k<64;k++){
+        const worn=parts.filter((_,j)=>k&(1<<j));
+        assert.deepEqual(gearSets(worn,key,role).bonus,{});
+        assert.deepEqual(gearSets([...worn,...worn],key,'shadow-fang').bonus,expected[worn.length]);
+      }
+      continue;
+    }
     if(key==='rimelion'){
       const setRows=RING_GEAR.filter(i=>i.id.startsWith('fg-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
       setRows.push({slot:'accessory-1',itemTypeId:'acc-frost-salt'});
@@ -100,7 +115,7 @@ function simulate(key,d=60,stepAside=false){
 for(const spec of RING_SPECIES)test('Skill • '+spec.key,()=>{
  const d=spec.key==='fg-chime'?60:Math.min(130,spec.range-8);
  const {hits,root,push}=simulate(spec.key,d);
- assert.deepEqual(hits.map(h=>h.hitIndex),spec.echo?[0,1]:[0]);
+ assert.deepEqual(hits.map(h=>h.hitIndex),spec.echo&&spec.key!=='sv-hall'?[0,1]:[0]);
  if(spec.key==='iq-hook')assert.equal(push.hook,48);
  if(spec.key==='tp-jaw'||spec.key==='mm-moon-lotus')assert.ok(root>hits[0].time);
  assert.equal(simulate(spec.key,d,true).hits.length,0);
@@ -210,4 +225,54 @@ test('E-05 • rush, alternating roots, dew recoil, split bite and concentric be
  assert.equal(bell.hits.length,0);
  for(let n=0;n<156;n++){bell.host.now+=25;bell.m.update(bell.host,.025)}
  assert.equal(bell.hits.length,1);
+});
+
+test('E-03 • misses, gate pull, two cuts, thorn slow and alternating pillars',()=>{
+ const dodge=simulate('sv-lamp',60,true);
+ assert.ok(dodge.trail.some(p=>Math.abs(p.y-900)>=59));
+ assert.equal(simulate('sv-gate',96).rt.state.x,966);
+ const silk=simulate('sv-silk',80);
+ assert.equal(silk.hits.length,2);
+ const briar=simulate('sv-thorn');
+ assert.equal(briar.slow,undefined);
+ for(let t=0;t<115;t++){briar.host.now+=25;briar.m.update(briar.host,.025)}
+ assert.deepEqual(briar.host.monsterSlow.get(briar.rt),{until:briar.hits[1].time+1000,factor:.8});
+ assert.equal(simulate('sv-hall').hits.length,1);
+});
+
+test('E-03 • the third mirror strike remembers a moving target',()=>{
+ const echo=simulate('sv-echo',60);
+ for(let t=0;t<310;t++){
+   echo.host.now+=25;
+   if(echo.host.now>=8950)echo.rt.state.y=1010;
+   echo.m.update(echo.host,.025);
+ }
+ assert.equal(echo.actions.length,3);
+ assert.equal(echo.hits.length,2);
+});
+
+test('E-03 • 24 common drops, Lv.50 gate, approved effective odds and five grades',()=>{
+ const common=new Set();
+ for(const def of RING_TYPES.filter(t=>t.codexKey.startsWith('sv-'))){
+   const odds=dropOdds(fieldDrops('shadowveil-pavilion-01',def),def.level);
+   const items=[...odds].filter(([id])=>id.startsWith('sv-loot-'));
+   assert.equal(items.length,4);
+   for(const [id] of items)common.add(id);
+   assert.ok(Math.abs(items.reduce((s,r)=>s+r[1],0)-.387)<1e-8);
+   assert.equal(odds.get('acc-shadow-veil'),def.level>=50?.0001:undefined);
+   for(const [id,rate] of odds)if(id.startsWith('sv-assassin-')){
+     assert.ok(def.level>=50);
+     assert.equal(rate,[.0004,.0003,.0004,.00025,.0003][Number(id.at(-1))]);
+   }
+ }
+ assert.equal(common.size,24);
+ for(const g of RING_GEAR.filter(g=>g.id.startsWith('sv-'))){
+   const grades={};
+   for(let j=0;j<100;j++){
+     const q=rollForestQuality(g.id,'test',()=>(j+.5)/100);
+     grades[q.grade]=(grades[q.grade]??0)+1;
+     assert.equal(new Set(q.options.map(o=>o.id)).size,q.options.length);
+   }
+   assert.deepEqual(grades,{common:59,uncommon:25,rare:11,epic:3,legendary:2});
+ }
 });

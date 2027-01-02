@@ -88,6 +88,7 @@ export interface TurnSense {
 export interface PendingAttack {
   cartContact?:string;
   cartTravel?:number;
+  pillarHits?:Set<string>;
   ringPass?:number;
   rootStrike?:boolean;
   locked?:Point;
@@ -221,6 +222,9 @@ export class MonsterBrain {
   /** มุมเลี้ยงหลบที่ใช้อยู่ (0 = เดินตรง) จำฝั่งไว้ให้เลี้ยงไปทางเดิมต่อ */
   private detour = 0;
   /** เป้าเดินตอนนี้คือบ้าน (เดินกลับ) ใช้เลือกว่าจะเลี้ยงหลบหรือไม่ */
+  private veilCycle=0;
+  private sidestepReady=0;
+  private mirrorTrack?:{session:string; samples:{at:number;point:Point}[]};
   private frostCycle=0;
   private dewReadyAt=0;
   private lampRushUntil:number | undefined;
@@ -472,6 +476,9 @@ export class MonsterBrain {
     this.detour = 0;
     this.goingHome = false;
     this.lampRushUntil=undefined;
+    this.veilCycle=0;
+    this.sidestepReady=0;
+    this.mirrorTrack=undefined;
     this.frostCycle=0;
     this.dewReadyAt=0;
     this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
@@ -644,6 +651,15 @@ export class MonsterBrain {
       if (this.state.shield < this.state.shieldMax) this.state.shield = this.state.shieldMax;
     }
 
+    if(this.def.codexKey==="sv-echo" && this.targetSession){
+      const p=host.targetablePlayer(this.targetSession);
+      if(p){
+        if(this.mirrorTrack?.session!==this.targetSession)this.mirrorTrack={session:this.targetSession,samples:[]};
+        const track=this.mirrorTrack.samples;
+        track.push({at:now,point:{x:p.x,y:p.y}});
+        while(track.length>1 && track[1]!.at<=now-600)track.shift();
+      }
+    }
     if (this.attack) {
       const skill=this.def.codexKey;
       if(!rooted && skill==="iq-turn" && this.attack.origin){
@@ -701,11 +717,14 @@ export class MonsterBrain {
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill==="fg-salt"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
           attack.resolvesAt=attack.startedAt+nextBeat.atMs;
+          if(skill==="sv-hall" && attack.locked && attack.area?.shape==="circle"){
+            attack.area={...attack.area,...attack.locked};
+          }
           if(skill==="mm-twin-tide" && attack.area?.shape==="rect"){
             const l=attack.area;
             attack.area={...l,x:l.x+l.length*Math.cos(l.angle),y:l.y+l.length*Math.sin(l.angle),angle:l.angle+Math.PI};
@@ -721,6 +740,11 @@ export class MonsterBrain {
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
         if (!rooted && attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
         if(!attack.sweep && (skill!=="iq-cart" || attack.cartContact))host.resolveMonsterAttack(this,attack);
+        if(skill==="sv-lamp" && !attack.landed && !rooted && now>=this.sidestepReady){
+          const angle=(attack.angle??this.state.facing)+Math.PI/2;
+          this.moveBy(host,60*Math.cos(angle),60*Math.sin(angle));
+          this.sidestepReady=now+6000;
+        }
         const key=this.def.codexKey;
         if(flight && !rooted){
           if((key==="mm-ember-thief"||key==="tp-pennant") && attack.origin){
@@ -943,6 +967,24 @@ export class MonsterBrain {
     if (area) attack.area = area;
     const species=this.def.codexKey;
     const target=counter??host.targetablePlayer(targetSession);
+    if(target && species?.startsWith("sv-")){
+      const a=attack.angle=angleTo(this.state,target);
+      this.veilCycle++;
+      if(species==="sv-thorn")attack.rootStrike=this.veilCycle%2===0;
+      if(species==="sv-echo"){
+        const track=this.mirrorTrack;
+        const old=track?.session===targetSession?track.samples[0]:undefined;
+        const point=this.veilCycle%3===0 && old && old.at<=now-600?old.point:target;
+        attack.area={shape:"circle",x:point.x,y:point.y,radius:beat.reach};
+      }
+      if(species==="sv-hall"){
+        // Centres stay locked to the original aim. Players can cross after the first impact.
+        const dx=54*Math.sin(a),dy=54*Math.cos(a);
+        attack.area={shape:"circle",x:target.x+dx,y:target.y-dy,radius:76};
+        attack.locked={x:target.x-dx,y:target.y+dy};
+        attack.pillarHits=new Set();
+      }
+    }
     if(target && species?.startsWith("fg-")){
       attack.angle=angleTo(this.state,target);
       attack.origin={x:this.state.x,y:this.state.y};

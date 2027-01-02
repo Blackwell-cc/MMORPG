@@ -1953,7 +1953,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
   }),
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 101 จุดเป็น seeds
   "shadowveil-pavilion-01": packedWild("shadowveil-pavilion-01", {
-    band: [39, 44], entrance: "frost-south", low: { x: 4630, y: 4403 },
+    band: [45, 57], entrance: "frost-south", low: { x: 4630, y: 4403 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 560, side: 420 } },
     spotsPerMonster: 85,
     habitats: SHADOW_HABITATS, sites: SHADOW_SITES,
@@ -2032,6 +2032,7 @@ function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: rea
 }
 
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  if(mapId==="shadowveil-pavilion-01")return fieldPopulation([...map.sites,...loose],false,"sv-");
   if(mapId==="frostglass-basin-01")return fieldPopulation([...map.sites,...loose],false,"fg-");
   if(mapId==="spirit-wreck-01")return fieldPopulation([...map.sites,...loose],false,"sw-");
   if(mapId==="ironwhorl-quarry-01")return fieldPopulation([...map.sites,...loose],false,"iq-");

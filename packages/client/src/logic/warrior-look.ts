@@ -42,7 +42,7 @@ let pageSize = 0;
 let stride = 2 ** 13;
 const slotCodes = new Map<string,{stride:number;radix:number}>();
 for(const slot of fields){
-  const radix=(slot === "head" ? 3 : slot==="body" || slot==="legs" ? 2 : 1)+FOREST_GEAR.filter(i=>i.slot===slot).length;
+  const radix=(slot === "head" ? 3 : slot==="body" || slot==="legs" ? 3 : 1)+FOREST_GEAR.filter(i=>i.slot===slot).length;
   slotCodes.set(slot,{stride,radix});
   if(slot==="right-hand"){
     pageSize=Math.floor(2**32 / stride);
@@ -67,12 +67,19 @@ export const stockOff = stride * 2;
 export const hasMain = (bits:number) => !!(bits & (4|TRACKER.sword|MEADOW_HANDS.staff|MEADOW_HANDS.bow)) || Math.floor(bits/stockMain)%2===1;
 // A quiver rides on the back. It never closes the far hand.
 export const hasOff = (bits:number) => !!(bits & (8|TRACKER.shield|OUTFIT_03.shield|MEADOW_HANDS.book)) || Math.floor(bits/stockOff)%2===1;
-// (G7.120) A worn shirt or trousers without art of its own (tracker, moon alpha). The class costume shows there
-// (art/world/class-costume.ts). An empty slot has no flag and keeps Novice B (G7.98).
-export const stockBody = stride * 4;
-export const stockLegs = stride * 8;
-export const stockOn = (bits:number,slot:"body"|"legs") => Math.floor(bits/(slot==="body"?stockBody:stockLegs))%2===1;
-if(16*stride>Number.MAX_SAFE_INTEGER)throw Error("Equipment art exceeds safe integer space");
+// A stock garment and an illustrated one cannot occupy the same slot. Reserve
+// the penultimate clothing digits for stock, leaving the last digits for training.
+function stockDigit(slot:"body"|"legs"){
+  const {stride,radix}=slotCodes.get(slot)!;
+  return (radix-2)*stride;
+}
+export const stockBody = stockDigit("body");
+export const stockLegs = stockDigit("legs");
+export function stockOn(bits:number,slot:"body"|"legs"){
+  const {stride,radix}=slotCodes.get(slot)!;
+  return Math.floor((bits>>>0)/stride)%radix===radix-2;
+}
+if(4*stride>Number.MAX_SAFE_INTEGER)throw Error("Equipment art exceeds safe integer space");
 // Last head digit belongs to Bron's padded cap. Other slots retain their own radix.
 const headCode = slotCodes.get("head")!;
 // Above the two novice flags. Keep these out of signed bitwise operations.

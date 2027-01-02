@@ -37,8 +37,8 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
   const get = (selector:string) => box.querySelector<HTMLElement>(selector)!;
   const levels = forest?fieldTypes.map(m=>m.level!):monsters.flatMap(meadowLevels);
   box.innerHTML = `<style>${fieldStyle}</style><section class="ua-field">
-    <div id="hero" style="--field:url('${mapPicture(ring==="fg-"?"frostglass-basin-01":ring==="sw-"?"spirit-wreck-01":ring==="iq-"?"ironwhorl-quarry-01":ring==="mm-"?"moon-mirror-01":ring==="tp-"?"thunder-plateau-01":plum?"plum-ridge-01":pine?"bell-pines-01":wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
-      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${ring==="fg-"?"แอ่งเกลือเหมันต์":ring==="sw-"?"สุสานเรือวิญญาณ":ring==="iq-"?"เหมืองเกลียวเหล็ก":ring==="mm-"?"แอ่งจันทร์สะท้อน":ring==="tp-"?"ที่ราบอัสนีบาต":plum?"เนินเหมยชายสน":pine?"หุบสนระฆังเก่า":wind?"เนินรวงลม":pollen?"ทุ่งกระดิ่งเกสร":crystal?"ถ้ำผลึก":amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
+    <div id="hero" style="--field:url('${mapPicture(ring==="sv-"?"shadowveil-pavilion-01":ring==="fg-"?"frostglass-basin-01":ring==="sw-"?"spirit-wreck-01":ring==="iq-"?"ironwhorl-quarry-01":ring==="mm-"?"moon-mirror-01":ring==="tp-"?"thunder-plateau-01":plum?"plum-ridge-01":pine?"bell-pines-01":wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
+      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${ring==="sv-"?"ศาลาม่านเงา":ring==="fg-"?"แอ่งเกลือเหมันต์":ring==="sw-"?"สุสานเรือวิญญาณ":ring==="iq-"?"เหมืองเกลียวเหล็ก":ring==="mm-"?"แอ่งจันทร์สะท้อน":ring==="tp-"?"ที่ราบอัสนีบาต":plum?"เนินเหมยชายสน":pine?"หุบสนระฆังเก่า":wind?"เนินรวงลม":pollen?"ทุ่งกระดิ่งเกสร":crystal?"ถ้ำผลึก":amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
       <div class="ua-range">Lv. ${Math.min(...levels)}–${Math.max(...levels)} ${risk}</div>
     </div>
     <div id="pad">${route}
@@ -77,7 +77,7 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     roster.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
     get("#from").textContent=m.name;
     let selected=0;
-    const region=ring==="fg-"?"frostglass-basin-01":ring==="sw-"?"spirit-wreck-01":ring==="iq-"?"ironwhorl-quarry-01":ring==="mm-"?"moon-mirror-01":ring==="tp-"?"thunder-plateau-01":plum?"plum-ridge-01":pine?"bell-pines-01":wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01";
+    const region=ring==="sv-"?"shadowveil-pavilion-01":ring==="fg-"?"frostglass-basin-01":ring==="sw-"?"spirit-wreck-01":ring==="iq-"?"ironwhorl-quarry-01":ring==="mm-"?"moon-mirror-01":ring==="tp-"?"thunder-plateau-01":plum?"plum-ridge-01":pine?"bell-pines-01":wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01";
     const profiles=(ring||plum||pine||wind||pollen||crystal?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m]).map(o=>({...o,drops:fieldDrops(region,o)}));
     // มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล (ตารางเดียวกัน) เพดานอุปกรณ์ต่างกันที่ Lv 8
     const oddsLevels=forest?profiles:meadowLevels(m).map(level=>({level,drops:profiles[0]!.drops}));
