@@ -26,5 +26,5 @@ test("the room's Soul Binder refusals pass through the word table on the way to 
   useServerWords(serverWords(readWords()));
   heard["soul:error"]!(few);
   heard["soul:state"]!({ error: "กำลังร่ายบัฟ" });
-  assert.deepEqual(shown, [few, "Needs 2 souls · Kill monsters with Grave Grasp or your scythe first", "Casting a buff"]);
+  assert.deepEqual(shown, [few, "Needs 2 souls · Kill monsters with Grave Grasp or scythe", "Casting a buff"]);
 });
