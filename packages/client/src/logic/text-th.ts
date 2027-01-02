@@ -404,7 +404,7 @@ export const TH = {
     level: (n: number) => `Lv. ${n} ขึ้นไป`,
     anyClass: "ทุกอาชีพ",
     classes: { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin", cleric: "Cleric" },
-    hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง", dagger: "มีด · มือหลัก", offDagger: "มีด · มือรอง", axe: "ขวาน · มือหลัก", offAxe: "ขวาน · มือรอง" },
+    hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง", dagger: "มีด · มือหลัก", offDagger: "มีด · มือรอง", axe: "ขวาน · มือหลัก", offAxe: "ขวาน · มือรอง", "magic-glove": "ถุงมือเวท · มือหลัก", "rune-focus": "ศิลารูน · มือรอง" },
     parts: { hand: "มือ", "right-hand": "มือหลัก", "left-hand": "มือรอง", head: "หมวก", body: "เสื้อ", legs: "กางเกง", "accessory-1": "ประดับ" },
     weight: (each: string) => `น้ำหนัก ${each} WT`,
     weightAll: (each: string, all: string) => `น้ำหนัก ${each} WT · รวม ${all} WT`,

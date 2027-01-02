@@ -59,7 +59,7 @@ const GEAR: Readonly<Record<string, readonly [base: number, perLevel: number]>> 
   "accessory-1": [3, 0],
   "fashion-head":[8,0], "fashion-body":[15,0], "fashion-cape":[8,0], "fashion-accessory":[1,0],
   head: [20, 1], body: [50, 1], legs: [30, 1],
-  sword: [40, 1], shield: [60, 2], staff: [35, 1], spellbook: [20, 1], bow: [30, 1], quiver: [15, 1], dagger: [20, 1], offDagger: [20, 1], axe: [50, 1], offAxe: [35, 1],
+  sword: [40, 1], shield: [60, 2], staff: [35, 1], spellbook: [20, 1], bow: [30, 1], quiver: [15, 1], dagger: [20, 1], offDagger: [20, 1], axe: [50, 1], offAxe: [35, 1], "magic-glove": [35, 1], "rune-focus": [20, 1],
 };
 
 /** น้ำหนักต่อชิ้น · undefined = ไม่มีในรายการไอเทมของเกม */

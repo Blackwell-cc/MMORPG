@@ -252,9 +252,9 @@ test("G9.77 monster art: slime uses preloaded art; youngleaf waits for its sheet
 
 test("G9.77 forest monsters count as ready only when their sheet decoded; a failed sheet is asked again with a new query", () => {
   const forest = src("art/world/forest-view.ts");
-  assert.match(forest, /override artReady\(\)\{return sheetReady\(this\.atlas\);\}/);
-  assert.match(forest, /override artFailed\(\)\{return sheetFailed\(this\.atlas\);\}/);
-  assert.match(forest, /override artProgress\(\)\{return sheetFraction\(this\.atlas\);\}/, "ไบต์ที่มาแล้วนับเป็นเศษ");
+  assert.match(forest, /override artReady\(\)\{return sheetReady\(this\.atlas\)&&\(!this\.cloudwingAtlas\|\|sheetReady\(this\.cloudwingAtlas\)\);\}/);
+  assert.match(forest, /override artFailed\(\)\{return sheetFailed\(this\.atlas\)\|\|!!this\.cloudwingAtlas&&sheetFailed\(this\.cloudwingAtlas\);\}/);
+  assert.match(forest, /override artProgress\(\)\{return this\.cloudwingAtlas\?\(sheetFraction\(this\.atlas\)\+sheetFraction\(this\.cloudwingAtlas\)\)\/2:sheetFraction\(this\.atlas\);\}/, "ไบต์ที่มาแล้วนับเป็นเศษ");
   assert.match(forest, /export function retryForestSheets\(\)[\s\S]*?if\(!sheetFailed\(img\)\)continue;\s*loadSheetImage\(img,url\+/, "ขอใหม่เฉพาะแผ่นที่พลาด ไม่ขอซ้ำระหว่างโหลด");
   assert.equal((forest.match(/new Image\(\)/g) ?? []).length, 1, "สร้างภาพที่เดียว (sheetOf) แผ่นละครั้ง");
   assert.match(forest, /if\(!atlas\)\{atlas=new Image\(\);sheets\.set\(url,atlas\);loadSheetImage\(atlas,url\)\}/);

@@ -2021,22 +2021,22 @@
       "name": "ต่างหูขนเมฆา",
       "mapId": "cloudwing-ridge-01",
       "category": "earring",
-      "level": 75,
+      "level": 60,
       "setId": null,
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
-        "agi": 7,
-        "dex": 6,
-        "luk": 5
+        "agi": 6,
+        "dex": 5,
+        "luk": 4
       },
       "baseBonus": {
-        "hp": 120,
-        "mp": 75
+        "hp": 100,
+        "mp": 65
       },
       "orangeEffect": {
         "name": "วิหคเหนือเมฆ",
-        "crit": 95
+        "crit": 80
       },
       "description": "ขนนกเมฆาสีเงินฟ้าขลิบทองประดับมุกเล็ก",
       "icon": "acc-cloudwing.png",
@@ -2054,14 +2054,40 @@
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.cw-mist.50",
+          "hollow.cw-mist.51",
+          "hollow.cw-mist.52",
+          "hollow.cw-stone.52",
+          "hollow.cw-stone.53",
+          "hollow.cw-stone.54",
+          "hollow.cw-wing.54",
+          "hollow.cw-wing.55",
+          "hollow.cw-wing.56",
+          "hollow.cw-serpent.56",
+          "hollow.cw-serpent.57",
+          "hollow.cw-serpent.58",
+          "hollow.cw-serpent.59",
+          "hollow.cw-bell.59",
+          "hollow.cw-bell.60",
+          "hollow.cw-bell.61",
+          "hollow.cw-bell.62",
+          "hollow.cw-griffin.62",
+          "hollow.cw-griffin.63",
+          "hollow.cw-griffin.64"
+        ],
+        "monsterNames": [
+          "ภูตเขี้ยวหมอก",
+          "ศิลากลืนลม",
+          "อสูรกรงปีก",
+          "อสรพิษผลึกเวหา",
+          "ระฆังยักษ์พายุ",
+          "กริฟฟอนทัณฑ์เมฆา"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
-      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
-      "futureSetDecision": true
+      "stage": "new"
     },
     {
       "id": "acc-dawnstream",
@@ -7461,6 +7487,266 @@
       ],
       "rawNoDropBeforePpm": 99400,
       "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-mist.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-mist.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-mist.52",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-stone.52",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-stone.53",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-stone.54",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-wing.54",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138900,
+      "rawNoDropAfterPpm": 138800
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-wing.55",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138900,
+      "rawNoDropAfterPpm": 138800
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-wing.56",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138900,
+      "rawNoDropAfterPpm": 138800
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-serpent.56",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-serpent.57",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-serpent.58",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-serpent.59",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-bell.59",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 140000,
+      "rawNoDropAfterPpm": 139900
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-bell.60",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138300,
+      "rawNoDropAfterPpm": 138200
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-bell.61",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138300,
+      "rawNoDropAfterPpm": 138200
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-bell.62",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 138300,
+      "rawNoDropAfterPpm": 138200
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-griffin.62",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139000,
+      "rawNoDropAfterPpm": 138900
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-griffin.63",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139000,
+      "rawNoDropAfterPpm": 138900
+    },
+    {
+      "mapId": "cloudwing-ridge-01",
+      "typeId": "hollow.cw-griffin.64",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-cloudwing",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139000,
+      "rawNoDropAfterPpm": 138900
     }
   ]
 }

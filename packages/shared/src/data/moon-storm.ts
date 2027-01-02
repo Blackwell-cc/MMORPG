@@ -2,6 +2,7 @@ import {VEIL_SPECIES} from "./shadowveil-monsters.ts";
 import {FROST_SPECIES} from "./frostglass-monsters.ts";
 import {WRECK_SPECIES} from "./spirit-wreck-monsters.ts";
 import {QUARRY_SPECIES} from "./ironwhorl-monsters.ts";
+import {CLOUDWING_ART,CLOUDWING_MOVES,CLOUDWING_TYPES} from "./cloudwing-monsters.ts";
 import {WHITECROWN_ART,WHITECROWN_MOVES,WHITECROWN_TYPES} from "./whitecrown-monsters.ts";
 import {EMBERCLIFF_ART,EMBERCLIFF_MOVES,EMBERCLIFF_TYPES} from "./embercliff-monsters.ts";
 import {JADECRAG_ART,JADECRAG_MOVES,JADECRAG_TYPES} from "./jadecrag-monsters.ts";
@@ -46,6 +47,6 @@ const FIELD_ART=RING_SPECIES.flatMap(m=>m.profiles.map(p=>{
 }));
 
 // (G6.223) Jadecrag comes with its own finished rows: its loot differs by level, so it is not part of RING_SPECIES.
-RING_TYPES.push(...JADECRAG_TYPES,...EMBERCLIFF_TYPES,...WHITECROWN_TYPES);
-RING_MOVES.push(...JADECRAG_MOVES,...EMBERCLIFF_MOVES,...WHITECROWN_MOVES);
-export const RING_ART=[...FIELD_ART,...JADECRAG_ART,...EMBERCLIFF_ART,...WHITECROWN_ART];
+RING_TYPES.push(...JADECRAG_TYPES,...EMBERCLIFF_TYPES,...WHITECROWN_TYPES,...CLOUDWING_TYPES);
+RING_MOVES.push(...JADECRAG_MOVES,...EMBERCLIFF_MOVES,...WHITECROWN_MOVES,...CLOUDWING_MOVES);
+export const RING_ART=[...FIELD_ART,...JADECRAG_ART,...EMBERCLIFF_ART,...WHITECROWN_ART,...CLOUDWING_ART];

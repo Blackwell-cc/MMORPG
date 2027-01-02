@@ -1,3 +1,4 @@
+import {cloudwingFrontFactor,cloudwingPushFactor,cloudwingLanding,cloudwingAreas} from "@upclass/shared/rules/cloudwing.ts";
 import {whitecrownMove,whitecrownAreas,whitecrownRearFactor} from "@upclass/shared/rules/whitecrown.ts";
 import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
 // สมองของมอน: เดินเล่น ไล่ผู้เล่น โจมตีตามวงท่า (ชน หรือทุบมีวงเตือน) ตาย และเกิดใหม่ · เจ้าของไฟล์: ลูกทีม ก
@@ -186,6 +187,7 @@ export class MonsterBrain {
     const attack=this.attack;
     if(attack && this.state.shield>0 && now>=attack.startedAt){
       const elapsed=now-attack.startedAt;
+      if(this.def.codexKey==="cw-stone" && source)return cloudwingFrontFactor(elapsed,this.state.shield,attack.angle??this.state.facing,this.state,source);
       if(this.def.codexKey==="wc-bastion" && source)return whitecrownRearFactor(elapsed,this.state.shield,attack.angle??this.state.facing,this.state,source);
       if((this.def.codexKey==="sw-anchor"||this.def.codexKey==="fg-rift") && elapsed<550 && source &&
         Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .8;
@@ -367,7 +369,7 @@ export class MonsterBrain {
 
   shieldBroke(until: number) {
     this.stun(until);
-    if (this.def.codexKey === "jc-fang") this.lampRushUntil = 0;
+    if (this.def.codexKey === "jc-fang" || this.def.codexKey==="cw-mist") this.lampRushUntil = 0;
     if (this.def.boss) this.controlReadyAt = until + BOSS_CONTROL.immunityAfterStunMs;
     this.shieldRefillAt = until + SHIELD_FLOW.refillAfterStunMs;
   }
@@ -385,6 +387,7 @@ export class MonsterBrain {
    */
   knockBack(world: CollisionWorld, from: Point, distanceTotal: number, ms: number, now: number): Point {
     if (this.state.rootUntil > now) return {x:this.state.x, y:this.state.y};
+    distanceTotal*=cloudwingPushFactor(this.def.codexKey,this.state.shield);
     const d = distance(from, this.state);
     const dx = d > 1e-6 ? (this.state.x - from.x) / d : Math.cos(this.state.facing + Math.PI);
     const dy = d > 1e-6 ? (this.state.y - from.y) / d : Math.sin(this.state.facing + Math.PI);
@@ -528,6 +531,7 @@ export class MonsterBrain {
       this.dewReadyAt=hitAt+6000;
       push+=42;
     }
+    push*=cloudwingPushFactor(this.def.codexKey,this.state.shield);
     if (!this.attack && push > 0 && this.state.stunUntil === 0 && this.state.rootUntil === 0) {
       const d = distance(from, this.state) || 1;
       this.push.x += ((this.state.x - from.x) / d) * push;
@@ -729,16 +733,17 @@ export class MonsterBrain {
       }
       if (now >= this.attack.resolvesAt) {
         if(this.attack.lanes)this.attack.area=this.attack.lanes[this.attack.ringPass?1:0];
-        if(flight || this.def.codexKey==="bp-bell-tortoise"){
+        if((flight && skill!=="cw-griffin") || this.def.codexKey==="bp-bell-tortoise"){
           const contact=attackArea(this.attack.move,this.state,flight?.angle??this.state.facing);
           if(contact)this.attack.area=contact;
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="cw-wing"||skill==="cw-bell"||skill==="cw-griffin"||skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
+          if(skill==="cw-griffin")attack.flight=undefined;
           attack.resolvesAt=attack.startedAt+nextBeat.atMs;
           if(skill==="sv-hall" && attack.locked && attack.area?.shape==="circle"){
             attack.area={...attack.area,...attack.locked};
@@ -777,6 +782,8 @@ export class MonsterBrain {
         // (G6.223) ร่างน้ำไหล: คลื่นย้อนจบแล้วลอยเฉียงถอยในช่วงพัก สลับข้างทุกรอบ ชนของแล้วหยุด (runCharge)
         if(key==="jc-current" && !rooted)
           this.startCharge({kind:"charge",distance:45,ms:400},(attack.angle??this.state.facing)+(this.attackCount%2?.75:-.75)*Math.PI,now);
+        if((key==="cw-wing"||key==="cw-griffin")&&!rooted)
+          this.startCharge({kind:"charge",distance:key==="cw-wing"?35:55,ms:400},(attack.angle??this.state.facing)+(this.attackCount%2?.8:-.8)*Math.PI,now);
         const first=attack.move!==this.def.followup?.move;
         if(key==="stairs-ringtail-civet" && attack.landed)
           this.startCharge({kind:"charge",distance:55,ms:280},this.state.facing+Math.PI,now);
@@ -839,6 +846,7 @@ export class MonsterBrain {
       }
       // (G6.223) แรงผลึกสะสม: เร่ง 35% ครั้งแรกที่ไล่ ไม่เกิน 0.75 วิ · เริ่มง้างหรือโล่แตก = จบ
       if(this.def.codexKey==="jc-fang")this.lampRushUntil??=now+750;
+      if(this.def.codexKey==="cw-mist")this.lampRushUntil??=now+650;
       // (G6.223) วงผนึกตั้งระยะ: เป้าชิดตอนใกล้ถึงรอบโจมตี ถอยรอบละครั้งก่อน แล้วค่อยล็อกแนว
       if(this.def.codexKey==="jc-eye" && !rooted && !this.holdGround && d<=JADE_EYE.near &&
         this.eyeBackAt!==this.attackCount && now>=this.attackReadyAt-JADE_EYE.ms){
@@ -865,7 +873,7 @@ export class MonsterBrain {
       if (d > stopAt) {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
         const run = this.def.chaseSpeed;
-        const speed = (this.def.codexKey==="sw-lamp"||this.def.codexKey==="fg-spark") ? (now<(this.lampRushUntil??0)?1.6:1)*run : this.def.codexKey==="jc-fang" ? (now<(this.lampRushUntil??0)?1.35:1)*run : this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
+        const speed = (this.def.codexKey==="sw-lamp"||this.def.codexKey==="fg-spark") ? (now<(this.lampRushUntil??0)?1.6:1)*run : this.def.codexKey==="jc-fang" ? (now<(this.lampRushUntil??0)?1.35:1)*run : this.def.codexKey==="cw-mist" ? (now<(this.lampRushUntil??0)?1.3:1)*run : this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
         const step = Math.min(speed * this.tauntSpeed * dt * this.frostSpeed(now), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // (G6.82) อยู่ในระยะเริ่มท่าแล้ว = ถึงเป้าแล้ว รอคูลดาวน์อยู่: ยังขยับเข้าใกล้ได้ แต่ไม่นับว่าไล่ไม่คืบ
@@ -1009,6 +1017,18 @@ export class MonsterBrain {
     if (area) attack.area = area;
     const species=this.def.codexKey;
     const target=counter??host.targetablePlayer(targetSession);
+    if(species?.startsWith("cw-") && area){
+      attack.angle=this.state.facing;attack.origin={x:this.state.x,y:this.state.y};
+      if(species==="cw-mist")this.lampRushUntil=0;
+      let lockedArea=area;let landing:Point|undefined;
+      if(species==="cw-griffin" && area.shape==="rect"){
+        const end=cloudwingLanding(host.collision,this.state,area.angle,area.length,this.def.bodyRadius);
+        landing=end.point;lockedArea={...area,length:end.travel};
+        attack.flight={angle:area.angle,total:end.travel,moved:0,start:now+Math.max(0,beat.atMs-300)};
+      }
+      const shapes=cloudwingAreas(species,lockedArea,landing);
+      attack.area=shapes?.[0]??lockedArea;if(shapes)attack.lanes=shapes;
+    }
     if(species?.startsWith("wc-")){
       attack.angle=this.state.facing;
       attack.origin={x:this.state.x,y:this.state.y};
@@ -1111,7 +1131,7 @@ export class MonsterBrain {
       targetId: targetSession,
     };
     if (attack.area) event.area = attack.area;
-    if(species?.startsWith("wc-") && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
+    if((species?.startsWith("wc-")||species?.startsWith("cw-")) && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
     if (area && (area.shape === "cone" || area.shape === "rect")) event.angle = area.angle;
     host.broadcastAction(event);
   }

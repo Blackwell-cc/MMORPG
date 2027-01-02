@@ -24,7 +24,7 @@ const types = Object.values(MONSTER_TYPES).filter(t=>!t.boss);
 const sum = (odds: ReadonlyMap<string, number>) => [...odds.values()].reduce((n, p) => n + p, 0);
 /** โอกาสสุดท้ายในตารางของ Codex ก่อนลด: ตารางที่สุ่มแยกแถวเก็บไว้ใน winnerChance · ตารางสุ่มครั้งเดียว chance คือค่านั้นอยู่แล้ว */
 // (G6.103 G6.104) สองแมพใหม่ใส่ winnerChance เป็นโอกาสหลังลดแล้ว โอกาสก่อนลดจึงเป็น chance
-const RING = /^hollow\.(wc|ec|sv|jc|fg|sw|iq|mm|tp)-/;
+const RING = /^hollow\.(cw|wc|ec|sv|jc|fg|sw|iq|mm|tp)-/;
 const ringRows = new Set<DropChance>(types.filter((t) => RING.test(t.typeId)).flatMap((t) => [...t.drops]));
 const ringRow = (row: DropChance) => ringRows.has(row) || /^(wc|ec|sv|jc|fg|sw|iq|mm|tp)-/.test(row.itemTypeId);
 const STORM_HERBS = /^hollow\.tp-(coil|jaw|arch)\./;
@@ -37,7 +37,7 @@ const gearOdds = (table: readonly DropChance[], level: number | undefined) => [.
 const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (capped(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 361); // G6.228 +23 Whitecrown profiles
+  assert.equal(types.length, 381); // G6.192 +20 Cloudwing profiles
   // G6.223 หุบเขาศิลาหยก 19 แถว · G6.105 +18 · G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
