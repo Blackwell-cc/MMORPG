@@ -1,3 +1,5 @@
+import { SOUL_HUNTS } from "../../src/data/soul-gear.ts";
+import { SUN_TYPES } from "../../src/data/sun-monsters.ts";
 import {FURNACE_LOOT} from "../../src/data/furnace-gear.ts";
 import {QUEEN_LOOT} from "../../src/data/queen.ts";
 import {GUARDIAN_LOOT} from "../../src/data/guardian.ts";
@@ -25,8 +27,8 @@ import { accessoryOf } from "../../src/data/accessories.ts";
 import { ACCESSORY_DROP_GROUPS } from "../../src/data/accessories.generated.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 510 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 510); // G6.223 +5 ผู้พิทักษ์ผนึกหยก · G6.105 +5 ผู้นำทางวิญญาณ · G7.193 +26 เครื่องประดับ · G7.14 +1 แหวนอำพัน · G6.103 G6.104 +50 ผู้พิทักษ์คราสและผู้ผนึกอัสนี · G6.143 +12 เขี้ยวเตาหลอม · G6.131 +9 ราชินีเคียวตะวัน · G6.104 +25 ผู้พิทักษ์ชายสน · G6.103 +25 ผู้เฝ้าระฆังสน · G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
+test("อุปกรณ์ 515 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 515); // G6.223 +5 ผู้พิทักษ์ผนึกหยก · G6.105 +5 ผู้นำทางวิญญาณ · G7.193 +26 เครื่องประดับ · G7.14 +1 แหวนอำพัน · G6.103 G6.104 +50 ผู้พิทักษ์คราสและผู้ผนึกอัสนี · G6.143 +12 เขี้ยวเตาหลอม · G6.131 +9 ราชินีเคียวตะวัน · G6.104 +25 ผู้พิทักษ์ชายสน · G6.103 +25 ผู้เฝ้าระฆังสน · G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
 
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
@@ -84,7 +86,7 @@ test("อุปกรณ์ 510 ชิ้น: ชนิดไอเทม ซ้
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 510);
+  assert.equal(Object.keys(EQUIPMENT).length, 515);
 
 });
 
@@ -98,7 +100,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   const live = new Set(Object.values(MEADOW_DROPS).flatMap(rows => rows.map(r => r.itemTypeId)));
   const proposed = Object.values(PROPOSED_GEAR_DROPS).flatMap(rows => rows.map(r => r.itemTypeId));
   for (const id of proposed) assert.equal(live.has(id), false, `${id} ยังเป็นข้อเสนอ ไม่อยู่ในตารางจริง`);
-  const drops = new Set([...FURNACE_LOOT.map(i=>i.id),...QUEEN_LOOT.map(i=>i.id),...GUARDIAN_LOOT.map(i=>i.id),...OAK_LOOT.map(i=>i.id),...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES,...POLLEN_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
+  const drops = new Set([...Object.values(SOUL_HUNTS),...SUN_TYPES.flatMap(m=>m.drops.map(d=>d.itemTypeId)),...FURNACE_LOOT.map(i=>i.id),...QUEEN_LOOT.map(i=>i.id),...GUARDIAN_LOOT.map(i=>i.id),...OAK_LOOT.map(i=>i.id),...live, ...proposed,...[...FOREST_SPECIES,...STAIRS_SPECIES,...TOWER_SPECIES,...CAMP_SPECIES,...MILL_SPECIES,...AMBER_SPECIES,...CRYSTAL_TYPES,...POLLEN_TYPES].flatMap(s=>s.drops.map(d=>d.itemTypeId))]);
   for(const map of Object.keys(BLADE_HUNTS))for(const m of Object.values(HUNT_TYPES)){
     for(const d of fieldDrops(map,m))drops.add(d.itemTypeId);
   }
@@ -106,7 +108,7 @@ test("ช่างตีเหล็ก: NPC ร้านในเมือง �
   for(const {mapId,typeIds} of ACCESSORY_DROP_GROUPS)for(const t of typeIds)for(const d of fieldDrops(mapId,HUNT_TYPES[t]!))drops.add(d.itemTypeId);
   for (const id of EQUIPMENT_ITEM_IDS) {
     const training = TRAINING.some(t => t.id === id);
-    const starter=id===ITEM.shadeDagger||id===ITEM.shadeOffhand||id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
+    const starter=id.startsWith("sb-gear-requiem-")||id===ITEM.shadeDagger||id===ITEM.shadeOffhand||id===ITEM.noviceShirt||id===ITEM.novicePants||id===ITEM.starterSword||id===ITEM.starterShield;
     // (G6.104) เจ้าของให้เนินเหมยชายสนดรอปเฉพาะ Warrior: ชุด Lv.45 ของสายอื่นสวมได้แต่ยังไม่มีแหล่งดรอป
     const parked=/^pr-(mage|archer|assassin|cleric)-|^tp-stormseal-(warrior|mage|cleric)-/.test(id);
     const waiting=accessoryOf(id)?.stage==="future-map";
