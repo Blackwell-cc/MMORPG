@@ -53,7 +53,7 @@ export const FASHION_ITEMS: readonly FashionItem[] = [
 export function fashionItem(id: string | undefined): FashionItem | undefined {
   return FASHION_ITEMS.find(item=>item.id===id);
 }
-type Role = "hunter-trainee"|"novice"|"warrior"|"mage"|"archer"|"assassin"|"cleric";
+type Role = "hunter-trainee"|"novice"|"warrior"|"mage"|"archer"|"assassin"|"cleric"|"soul-binder";
 /** Class 1 uses the existing rig-compatible stock outfit. Higher class looks remain reserved. */
 export function fashionGear<T extends Partial<Record<string,string>>>(gear:T, settings:FashionSettings, role:Role): T {
   const out = {...gear};

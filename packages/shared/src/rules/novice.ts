@@ -7,7 +7,7 @@ const IDS: readonly StatId[] = ["str", "agi", "vit", "int", "dex", "luk"];
 const whole = (n: unknown): number => typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0;
 const levelOf = (n: number): number => Math.max(1, whole(n));
 export function noviceClassOf(jobId: string): NoviceClass {
-  return jobId === "warrior" || jobId === "mage" || jobId === "archer" || jobId === "assassin" || jobId === "cleric" ? jobId : "novice";
+  return jobId === "warrior" || jobId === "mage" || jobId === "archer" || jobId === "assassin" || jobId === "cleric" || jobId === "soul-binder" ? jobId : "novice";
 }
 export function noviceStats(added: Partial<StatBlock>, job: NoviceClass, profile: ClassProfile = CLASS_PROFILES[job]): StatBlock {
   const out = { ...NOVICE.base } as StatBlock;
@@ -106,7 +106,7 @@ export function noviceCombat(level: number, job: NoviceClass, added: Partial<Sta
     attackSpeedPct: tenth(profile.attackSpeed + Math.min(NOVICE.attackSpeedCap, above(stats.agi) * NOVICE.attackSpeedPerAgi)),
     dodgePct: tenth(Math.min(profile.dodgeCap ?? NOVICE.dodgeCap, (profile.dodge ?? 0) + stats.agi * NOVICE.dodgePerAgi)),
     penetrationPct: pen.physical, magicPenetrationPct: pen.magic,
-    castSpeedPct: tenth(100 + ((job === "mage" || job === "cleric") ? Math.min(NOVICE.castSpeedCap, above(stats.dex) * NOVICE.castSpeedPerDex) : 0)),
+    castSpeedPct: tenth(100 + ((job === "mage" || job === "cleric" || job === "soul-binder") ? Math.min(NOVICE.castSpeedCap, above(stats.dex) * NOVICE.castSpeedPerDex) : 0)),
     hpRegen: Math.round(noviceHpRegen(level, stats.vit, false) * 100) / 100,
     live: true,
   };

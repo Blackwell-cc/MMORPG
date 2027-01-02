@@ -27,7 +27,7 @@ const JOBS: readonly NoviceClass[] = ["novice", ...FIRST_CLASSES];
 /** ผู้เล่นของอาชีพนี้ตามที่ห้องบอก (ธงใน PlayerView) */
 const FLAGS: Readonly<Record<NoviceClass, object>> = {
   novice: { novice: true }, warrior: {}, archer: { archerTrial: true }, assassin: { assassinTrial: true },
-  mage: { mageTrial: true }, cleric: { mageTrial: true, clericTrial: true },
+  mage: { mageTrial: true }, "soul-binder": { soulBinder:true }, cleric: { mageTrial: true, clericTrial: true },
 };
 const skillIds = (job: NoviceClass) => job === "novice" ? NOVICE_SKILLS.map((s) => s.id) : [...CLASS_SKILLS[job].book.keys()];
 const startOf = (job: NoviceClass, id: string) => job === "novice" ? NOVICE_SKILLS.find((s) => s.id === id)!.startRank : 0;
