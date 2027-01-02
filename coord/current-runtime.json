@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2027-01-02T16:26:53Z",
+  "updatedAt": "2027-01-02T17:02:35Z",
   "canonicalBranch": "main",
-  "codeCommit": "d3d289376",
-  "releasedAt": "2027-01-02T23:26:53+07:00",
-  "rollbackCommit": "6c45f35d0",
+  "codeCommit": "c38670024",
+  "releasedAt": "2027-01-03T00:01:00+07:00",
+  "rollbackCommit": "d3d289376",
   "saveSchema": 14,
   "mapCount": 21,
   "details": "coord/online-version.md",
