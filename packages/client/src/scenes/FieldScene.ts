@@ -4689,6 +4689,7 @@ export class FieldScene extends Phaser.Scene {
         fps: this.game.loop.actualFps,
         // (G15.86 เจ้าของสั่ง 2 ม.ค. 2027) ผู้เล่นทั้งเซิร์ฟเวอร์ ไม่ใช่เฉพาะแมพนี้ · เลขมอนเอาออก
         players: this.link.onlineCount?.() ?? state?.players?.size ?? 0,
+        played: this.link.playedCount?.(),
         pingMs: this.link.rttMs(),
       });
     }

@@ -2090,6 +2090,12 @@ class SqliteSaveBackend implements SaveBackend {
     );
   }
 
+  /** (G15.87) บัญชีที่ตัวละครถูกบันทึกจุดยืนหรือเลือดล่าสุดตั้งแต่เวลานี้ (ไม่ซ้ำ) · อ่านอย่างเดียว */
+  playedSince(ms: number): string[] {
+    const rows = this.#q.playedSince.all(ms, ms) as { player_id: string; player_key: string }[];
+    return [...new Set(rows.map((r) => /(?:^|^deleted\.\d+\.)account\.([^.]+)\./.exec(r.player_key)?.[1] ?? this.oak?.account(r.player_id) ?? r.player_id))];
+  }
+
   /** จุดยืน + (G1.31) เลือดมานาในรายการเดียวกัน เวลาเดียวกัน */
   #putSpot(playerId: string, mapId: string, s: SpotToSave, now: number): void {
     const put = this.#q.putSpot.run(s.x, s.y, now, playerId, mapId);
@@ -2465,6 +2471,7 @@ interface Statements {
   putSpot: StatementSync;
   dropSpot: StatementSync;
   putVitals: StatementSync;
+  playedSince: Query;
   vitalsOf: Query;
   spotOf: Query;
   coinsOf: Query;
@@ -2597,6 +2604,10 @@ function prepareStatements(db: DatabaseSync): Statements {
         " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, x = excluded.x, y = excluded.y, saved_at = excluded.saved_at",
     ),
     dropSpot: db.prepare("DELETE FROM player_spots WHERE player_id = ?"),
+    playedSince: q(
+      "SELECT player_id, player_key FROM players WHERE player_id IN" +
+        " (SELECT player_id FROM player_vitals WHERE saved_at >= ? UNION SELECT player_id FROM player_spots WHERE saved_at >= ?)",
+    ),
     putVitals: db.prepare(
       "INSERT INTO player_vitals (player_id, map_id, hp, mp, saved_at) VALUES (?, ?, ?, ?, ?)" +
         " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, hp = excluded.hp, mp = excluded.mp, saved_at = excluded.saved_at",

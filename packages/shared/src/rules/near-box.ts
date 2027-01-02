@@ -22,14 +22,3 @@ export function nearCentre(p: Point, map: Size): Point {
 }
 
 export const inBox = (c: Point, p: Point, b: Box): boolean => Math.abs(p.x - c.x) <= b.w && Math.abs(p.y - c.y) <= b.h;
-
-/** มอนที่ยังไม่ตายในกล่องเพิ่มรอบตัว · ห้องที่ส่งเฉพาะมอนใกล้ตัวส่งทุกตัวในกล่องนี้เสมอ จึงได้เลขเดียวกันทั้งสองแบบ */
-type NearMob = Point & { readonly hp: number; readonly mode?: string };
-export function countNear(me: Point, map: Size, monsters: { forEach(cb: (m: NearMob) => void): void }): number {
-  const c = nearCentre(me, map);
-  let n = 0;
-  monsters.forEach((m) => {
-    if (m.hp > 0 && m.mode !== "dead" && inBox(c, m, NEAR_BOX.add)) n++;
-  });
-  return n;
-}

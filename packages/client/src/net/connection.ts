@@ -41,6 +41,7 @@ import {
   RECONNECT_WINDOW_SECONDS,
   ROOM_FIELD,
   S2C,
+  type OnlineEvent,
   C2S,
   type AllocateStatsMessage,
   type AttackMessage,
@@ -428,9 +429,13 @@ export class ColyseusLink implements GameLink {
     return this.rtt;
   }
 
-  private online: number | undefined;
+  private online: OnlineEvent | undefined;
   onlineCount(): number | undefined {
-    return this.online;
+    return this.online?.now;
+  }
+
+  playedCount(): number | undefined {
+    return this.online?.day;
   }
 
   /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด · 0 = ยังไม่เคยได้ */
@@ -956,7 +961,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.rescueResult, (e: import("@upclass/shared").RescueResult) => this.emitter.emit("rescueResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
     room.onMessage(S2C.dummyMeter, (e) => this.emitter.emit("dummyMeter", e));
-    room.onMessage(S2C.online, (n: number) => { if (Number.isInteger(n) && n > 0) this.online = n; });
+    room.onMessage(S2C.online, (e: OnlineEvent) => { if (e?.now > 0) this.online = e; });
     room.onMessage(S2C.updateNotice, (e: UpdateNoticeEvent) => this.emitter.emit("updateNotice", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 

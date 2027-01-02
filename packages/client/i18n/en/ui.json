@@ -119,6 +119,7 @@
  "มาถึง": "Arrived at",
  "เลเวล {0}": "Level {0}",
  "ผู้เล่นออนไลน์ {0} · เฟรมเรต {1} · หน่วง {2} ms": "Players online {0} · FPS {1} · Ping {2} ms",
+ "ผู้เล่นออนไลน์ {0} · เล่นใน 24 ชม. {1} · เฟรมเรต {2} · หน่วง {3} ms": "Players online {0} · Played in 24h {1} · FPS {2} · Ping {3} ms",
  "+{0} EXP (มอนเลเวลต่ำ ได้ {1}%)": "+{0} EXP (low-level monster, {1}%)",
  "เลเวลอัป! ตอนนี้เลเวล {0}": "Level up! You are now level {0}",
  "เก็บ {0} ×{1} แล้ว": "Picked up {0} ×{1}",

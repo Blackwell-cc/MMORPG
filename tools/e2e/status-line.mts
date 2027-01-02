@@ -52,7 +52,7 @@ async function open(name: string, map: string, width: number, height: number, to
   return page;
 }
 const line = (page: any) => page.evaluate("(()=>{const e=document.querySelector('.ahud-perf');return e.hidden?null:e.textContent})()") as Promise<string | null>;
-const shows = async (page: any, n: number) => page.waitForFunction(`document.querySelector('.ahud-perf')?.textContent.startsWith('ผู้เล่นออนไลน์ ${n} ·')`, undefined, { timeout: 12_000 }).then(() => true, () => false);
+const shows = async (page: any, n: number) => page.waitForFunction(`document.querySelector('.ahud-perf')?.textContent.startsWith('ผู้เล่นออนไลน์ ${n} · เล่นใน 24 ชม. ')`, undefined, { timeout: 12_000 }).then(() => true, () => false);
 try {
   const town = await open("LineTown", TOWN_MAP_ID, 1366, 768, false);
   check("alone in town: 1", await shows(town, 1), await line(town));
@@ -60,7 +60,7 @@ try {
   check("on the meadow: 2 with the one in town", await shows(field, 2), await line(field));
   check("town hears about the newcomer", await shows(town, 2), await line(town));
   const text = await line(field);
-  check("players, frame rate, delay and no monsters", /^ผู้เล่นออนไลน์ \d+ · เฟรมเรต \d+ · หน่วง \d+ ms$/.test(text ?? ""), text);
+  check("players, frame rate, delay and no monsters", /^ผู้เล่นออนไลน์ 2 · เล่นใน 24 ชม. 2 · เฟรมเรต \d+ · หน่วง \d+ ms$/.test(text ?? ""), text);
   await field.screenshot({ path: join(out, "field.png"), clip: { x: 966, y: 468, width: 400, height: 300 } });
   const fits = await field.evaluate("(()=>{const r=document.querySelector('.ahud-perf').getBoundingClientRect();return r.left>0&&r.right<=innerWidth&&r.height<24})()");
   check("one line inside the screen", fits);

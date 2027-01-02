@@ -321,6 +321,8 @@ export interface GameLink {
   rttMs(): number;
   /** (G15.86) ผู้เล่นที่อยู่ในเกมตอนนี้ทุกแมพรวมกัน · undefined = เซิร์ฟเวอร์ยังไม่บอก */
   onlineCount?(): number | undefined;
+  /** (G15.87) ผู้เล่นที่เข้าเล่นใน 24 ชั่วโมงล่าสุด · undefined = เซิร์ฟเวอร์ยังไม่บอก */
+  playedCount?(): number | undefined;
   /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด (performance.now) · 0 = ยังไม่เคยได้ */
   rttSampleAt?(): number;
   /** (G9.77) จอโหลดปิดแล้ว (ย้ายแมพหรือเข้าเกม): จบช่วงกันโดนตอนมาถึงของห้องทุ่ง · เมืองไม่ส่ง */

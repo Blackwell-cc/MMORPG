@@ -402,6 +402,8 @@ export interface MinimapView {
 export interface PerfStats {
   /** ผู้เล่นที่อยู่ในเกมตอนนี้ทุกแมพรวมกัน */
   players: number;
+  /** (G15.87) ผู้เล่นที่เข้าเล่นใน 24 ชั่วโมงล่าสุด · undefined = ไม่แสดง */
+  played?: number | undefined;
   fps: number;
   pingMs: number;
 }

@@ -403,8 +403,14 @@ export interface UseItemMessage {
 
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
+/** (G15.86 G15.87) Real people (accounts), all maps together: in the game now, and in the last 24 hours. */
+export interface OnlineEvent {
+  now: number;
+  day: number;
+}
+
 export const S2C = {
-  /** (G15.86) number: characters in the game right now, all maps together */
+  /** (G15.86) OnlineEvent */
   online: "online",
   changeJobResult: "changeJobResult",
   oakNotice: "oakNotice",

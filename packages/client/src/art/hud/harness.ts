@@ -194,7 +194,7 @@ class HarnessScene extends Phaser.Scene {
           { id: "d2", x: 900, y: 1010 },
         ],
       });
-      this.hud.setPerf({ fps: this.game.loop.actualFps, players: 24, pingMs: 42 });
+      this.hud.setPerf({ fps: this.game.loop.actualFps, players: 24, played: 114, pingMs: 42 });
     }
     this.hud.update(time, w, h);
     const now = performance.now();
