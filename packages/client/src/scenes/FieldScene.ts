@@ -212,6 +212,7 @@ import { HotbarControl, skillNameOf } from "./hotbar-control.ts";
 import { BagControl } from "./bag-control.ts";
 import { bagNews } from "../logic/bag-new.ts";
 import { handWords, touchMode } from "../logic/touch-mode.ts";
+import { adventurerCount } from "../logic/town-adventurers.ts";
 import { loadingHidden, playsHidden } from "../logic/hidden-loop.ts";
 import { TouchControls } from "../ui/touch-controls.ts";
 import { emailReminder } from "../ui/settings-security.ts";
@@ -683,6 +684,8 @@ export class FieldScene extends Phaser.Scene {
   // ---------- เมือง (ลูกทีม ค 12 ธ.ค.) ----------
   /** แมพนี้เป็นเมือง: ไม่มีการต่อสู้ คลิก/E = คุยกับ NPC */
   private town = false;
+  /** (G15.88) จำนวน NPC นักผจญภัย ตัดสินครั้งเดียวหลังเข้าเมือง · undefined = ยังไม่ตัดสินหรือไม่มี */
+  private strollers: number | undefined;
   private npcs: NpcDef[] = [];
   private readonly npcSprites = new Map<string, NpcSprite>();
   /** NPC ที่กด E แล้วจะคุย (อยู่ในระยะ ใกล้ที่สุด) */
@@ -1607,6 +1610,10 @@ export class FieldScene extends Phaser.Scene {
     // (G5.91) Novice Lv 10 ขึ้นไปหรือเควสเลือกอาชีพเปิด: โหลดภาพอาชีพแรกไว้เงียบ ๆ หลังจอโหลดปิดและภาพของแมพเข้าครบ (ไม่แย่งการเข้าแมพ)
     if (!this.jobArtAsked && !coverUp && picturesFree && this.wantsJobArt()) { this.jobArtAsked = true; this.world.preloadJobArt?.(classKitGears()); }
     this.frameUpdates(!coverUp && connected);
+    // (G15.88) NPC นักผจญภัยในเมือง: สร้างหลังจอโหลดปิดและภาพของแมพเข้าครบ · ออกจากเมืองหรือหลุด = เอาออก
+    if (!this.town || coverUp || !connected) this.strollers = undefined;
+    else if (picturesFree) this.strollers ??= adventurerCount(this.link.onlineCount?.(), touchMode());
+    this.world.setAdventurers?.(this.strollers === undefined ? undefined : { serverNow, count: this.strollers, touch: touchMode() });
     this.classTitle?.frame(performance.now() / 1000);
     // (G9.80 ต่อ 5 · หัวหน้าสั่ง) ภาพที่ปล่อยแล้วทยอยทีละ 2 ไฟล์ ไฟล์ในจอของแมพมาก่อน
     setLineBusy(this.world.mapViewLoading?.() ?? false);
