@@ -130,7 +130,7 @@ check('แก่นแตก: เริ่มเฟสที่ครึ่ง H
 const fields=['name','level','element','hp','armor','shield','hit','parts','phaseParts','dps','exp','job','net','netJob','capExp','capJob','stunMs','bonusPct','period'];
 const csv=[fields.join(','),...rows.map(p=>fields.map(k=>Array.isArray(p[k])?'"'+p[k].join('+')+'"':p[k]??'').join(','))].join('\n');
 save('balance.csv','\ufeff'+csv+'\n');
-const data={status:'proposed',map:'wildwood-01',source:{live:'85fe841a5',main:'f83bb9966',baselines:['coord/embercliff-monsters/profiles.json','coord/winterstorm-68/balance.json']},currentCap:MAX_LEVEL,models,rows,checks,simulationScenarios:rows.length*4,guardScenarios:rows.filter(p=>p.guardTrial).length,contactScenarios};
+const data={status:'owner-approved',map:'wildwood-01',source:{live:'85fe841a5',main:'f83bb9966',baselines:['coord/embercliff-monsters/profiles.json','coord/winterstorm-68/balance.json']},currentCap:MAX_LEVEL,models,rows,checks,simulationScenarios:rows.length*4,guardScenarios:rows.filter(p=>p.guardTrial).length,contactScenarios};
 save('balance.json',JSON.stringify(data,null,2)+'\n');
 const table=(headers,body)=>[headers,headers.map(()=> '---'),...body].map(a=>'| '+a.join(' | ')+' |').join('\n');
 const damage=p=>p.phaseParts?`${p.hit} / ${p.phaseParts.join('+')}`:p.parts.join('+');
@@ -139,7 +139,7 @@ const md=`# G6.104 · ป่าพฤกษาบรรพกาล W-01 · ส�
 
 เจ้าของรับภาพมอนทั้ง 6 ตัวแล้ว · [ภาพ V3](concept-v3.png) · [หน้าตรวจรายตัว/เลเวล](review.html) · [CSV](balance.csv) · [ข้อมูลคำนวณ](balance.json)
 
-ข้อเสนอ 18 โปรไฟล์ ครบ Lv.50–62 · อิงฐาน S-01 ที่ผ่านแล้ว (Lv.50–58) และ E-01 ที่ผ่านแบบแล้ว Lv.59–62 · เทียบ W-02, S-01 และ N-03 · EXP ใช้สูตรกลุ่มเดียวกับ E-01/N-03 คือ 210 + 5.5 × (Lv−49) ปัดเป็นจำนวนเต็ม
+เจ้าของรับค่าสู้อย่างเป็นทางการ 2 ม.ค. 2027 · 18 โปรไฟล์ ครบ Lv.50–62 · อิงฐาน S-01 ที่ผ่านแล้ว (Lv.50–58) และ E-01 ที่ผ่านแบบแล้ว Lv.59–62 · เทียบ W-02, S-01 และ N-03 · EXP ใช้สูตรกลุ่มเดียวกับ E-01/N-03 คือ 210 + 5.5 × (Lv−49) ปัดเป็นจำนวนเต็ม
 
 ## คู่เทียบก่อนเข้าพื้นที่
 
@@ -160,7 +160,7 @@ ${models.map(m=>`### ${m.name} · ${m.passive}\n\n${ELEMENT_NAME[m.element]} · 
 ## ผลจำลองและข้อจำกัด
 
 - ${rows.length*4} กรณีจำลอง HP/Shield (ผู้เล่นพลังสมมติสามระดับเท่ามอน และ Lv.50) · ${data.guardScenarios} กรณีเกราะหน้าของเนตรศิลาจารึก · ${contactScenarios} กรณีรูปทรงระดับ/รอบ · ${checks.length} กลุ่มทดสอบพาสซีฟผ่าน
-- Shield รับ 65% HP รับ 35% · โล่เติมหลังสตันจบ 5 วิ · BREAK ${Math.min(...rows.map(p=>p.stunMs))}–${Math.max(...rows.map(p=>p.stunMs))} ms โบนัส 14% ตามสูตรจริง · ดาเมจที่ Lv.50 ทำใส่ Lv.50–52 = 100%, Lv.53 = 78%, Lv.54 = 56%, Lv.55 = 34%, Lv.56–62 = 25% · EXP ลดตามระยะเลเวล (ยังตัน 50 ตาม G4.58)\n- ตัวเลขเวลาเทียบเป็นเป้านิ่งและพลังสมมติ ไม่รวมธาตุ บัฟ การหลบ คอมโบ เดิน และเวลาเกิดใหม่ · รอเจ้าของรับค่าก่อนขั้นไอเทม/เรท และทดสอบคลาสสองเมื่อเปิดจริง
+- Shield รับ 65% HP รับ 35% · โล่เติมหลังสตันจบ 5 วิ · BREAK ${Math.min(...rows.map(p=>p.stunMs))}–${Math.max(...rows.map(p=>p.stunMs))} ms โบนัส 14% ตามสูตรจริง · ดาเมจที่ Lv.50 ทำใส่ Lv.50–52 = 100%, Lv.53 = 78%, Lv.54 = 56%, Lv.55 = 34%, Lv.56–62 = 25% · EXP ลดตามระยะเลเวล (ยังตัน 50 ตาม G4.58)\n- ตัวเลขเวลาเทียบเป็นเป้านิ่งและพลังสมมติ ไม่รวมธาตุ บัฟ การหลบ คอมโบ เดิน และเวลาเกิดใหม่ · เจ้าของรับค่าแล้ว อยู่ในขั้นออกแบบไอเทม/เรท และจะทดสอบคลาสสองเมื่อเปิดจริง
 `;
 save('balance.md',md);
 const template=readFileSync(new URL('review-template.html',import.meta.url),'utf8');

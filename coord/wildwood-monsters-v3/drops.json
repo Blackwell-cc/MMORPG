@@ -1,0 +1,2298 @@
+{
+  "status": "owner-approved",
+  "source": "85fe841a5",
+  "map": "wildwood-01",
+  "common": [
+    [
+      {
+        "id": "draft-wildwood-loot-1",
+        "name": "เขี้ยวไม้หนามบิ่น",
+        "pool": "trade",
+        "raw": 0.27,
+        "ppm": 116100,
+        "source": 0,
+        "icon": 0,
+        "basePrice": 19,
+        "price": 44,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-7",
+        "name": "เปลือกเมล็ดร้าว",
+        "pool": "trade",
+        "raw": 0.2,
+        "ppm": 86000,
+        "source": 0,
+        "icon": 6,
+        "basePrice": 16,
+        "price": 37,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-13",
+        "name": "แผ่นใบเขี้ยวคม",
+        "pool": "material",
+        "raw": 0.25,
+        "ppm": 107500,
+        "source": 0,
+        "icon": 12,
+        "basePrice": 23,
+        "price": 53,
+        "use": "ตีขอบใบปกหมวกและปลายคทา"
+      },
+      {
+        "id": "draft-wildwood-loot-19",
+        "name": "ลูกแก้วยางอำพัน",
+        "pool": "material",
+        "raw": 0.18,
+        "ppm": 77400,
+        "source": 0,
+        "icon": 18,
+        "basePrice": 19,
+        "price": 44,
+        "use": "ฝังอัญมณีหรือประสานเครื่องราง"
+      }
+    ],
+    [
+      {
+        "id": "draft-wildwood-loot-2",
+        "name": "เศษหมวกเห็ดแดง",
+        "pool": "trade",
+        "raw": 0.27,
+        "ppm": 116100,
+        "source": 1,
+        "icon": 1,
+        "basePrice": 20,
+        "price": 46,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-8",
+        "name": "เขี้ยวเห็ดโบราณ",
+        "pool": "trade",
+        "raw": 0.2,
+        "ppm": 86000,
+        "source": 1,
+        "icon": 7,
+        "basePrice": 17,
+        "price": 39,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-14",
+        "name": "ถุงสปอร์ชาด",
+        "pool": "material",
+        "raw": 0.25,
+        "ppm": 107500,
+        "source": 1,
+        "icon": 13,
+        "basePrice": 24,
+        "price": 55,
+        "use": "ทำหมึกอาคมสีเข้มและสารสกัด"
+      },
+      {
+        "id": "draft-wildwood-loot-20",
+        "name": "หนังเส้นใยก้านเห็ด",
+        "pool": "material",
+        "raw": 0.18,
+        "ppm": 77400,
+        "source": 1,
+        "icon": 19,
+        "basePrice": 20,
+        "price": 46,
+        "use": "ทำซับในเสื้อและขอบรองเท้า"
+      }
+    ],
+    [
+      {
+        "id": "draft-wildwood-loot-3",
+        "name": "เศษศิลาจารึกร้าว",
+        "pool": "trade",
+        "raw": 0.27,
+        "ppm": 116100,
+        "source": 2,
+        "icon": 2,
+        "basePrice": 21,
+        "price": 48,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-9",
+        "name": "ข้อกำปั้นศิลามอส",
+        "pool": "trade",
+        "raw": 0.2,
+        "ppm": 86000,
+        "source": 2,
+        "icon": 8,
+        "basePrice": 18,
+        "price": 41,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-15",
+        "name": "แท่นรูนสุริยจารึก",
+        "pool": "material",
+        "raw": 0.25,
+        "ppm": 107500,
+        "source": 2,
+        "icon": 14,
+        "basePrice": 26,
+        "price": 60,
+        "use": "ฝังตราหนังคัมภีร์และอัญมณีหัวหมวก"
+      },
+      {
+        "id": "draft-wildwood-loot-21",
+        "name": "แท่งศิลาเขียวอำพัน",
+        "pool": "material",
+        "raw": 0.18,
+        "ppm": 77400,
+        "source": 2,
+        "icon": 20,
+        "basePrice": 21,
+        "price": 48,
+        "use": "หลอมฐานหัวคทาและเครื่องประดับ"
+      }
+    ],
+    [
+      {
+        "id": "draft-wildwood-loot-4",
+        "name": "รากทองธาราขาด",
+        "pool": "trade",
+        "raw": 0.27,
+        "ppm": 116100,
+        "source": 3,
+        "icon": 3,
+        "basePrice": 23,
+        "price": 53,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-10",
+        "name": "ริ้วใบวารีฉีก",
+        "pool": "trade",
+        "raw": 0.2,
+        "ppm": 86000,
+        "source": 3,
+        "icon": 9,
+        "basePrice": 19,
+        "price": 44,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-16",
+        "name": "ขวดน้ำตาน้ำพฤกษา",
+        "pool": "material",
+        "raw": 0.25,
+        "ppm": 107500,
+        "source": 3,
+        "icon": 15,
+        "basePrice": 28,
+        "price": 64,
+        "use": "ชุบวัสดุอาคมและขัดเส้นใย"
+      },
+      {
+        "id": "draft-wildwood-loot-22",
+        "name": "ผลึกหยดธารพันราก",
+        "pool": "material",
+        "raw": 0.18,
+        "ppm": 77400,
+        "source": 3,
+        "icon": 21,
+        "basePrice": 23,
+        "price": 53,
+        "use": "ฝังยอดคทาและมุมคัมภีร์"
+      }
+    ],
+    [
+      {
+        "id": "draft-wildwood-loot-5",
+        "name": "เศษเคียวใบหนาม",
+        "pool": "trade",
+        "raw": 0.27,
+        "ppm": 116100,
+        "source": 4,
+        "icon": 4,
+        "basePrice": 25,
+        "price": 57,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-11",
+        "name": "เถาวัลย์ม่วงแห้ง",
+        "pool": "trade",
+        "raw": 0.2,
+        "ppm": 86000,
+        "source": 4,
+        "icon": 10,
+        "basePrice": 21,
+        "price": 48,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-17",
+        "name": "แผ่นคมใบพฤกษา",
+        "pool": "material",
+        "raw": 0.25,
+        "ppm": 107500,
+        "source": 4,
+        "icon": 16,
+        "basePrice": 30,
+        "price": 69,
+        "use": "ทำขอบไหล่และผนึกสัญลักษณ์"
+      },
+      {
+        "id": "draft-wildwood-loot-23",
+        "name": "มัดหนามม่วงถัก",
+        "pool": "material",
+        "raw": 0.18,
+        "ppm": 77400,
+        "source": 4,
+        "icon": 22,
+        "basePrice": 25,
+        "price": 57,
+        "use": "ถักสายรัดคัมภีร์และขอบฮูด"
+      }
+    ],
+    [
+      {
+        "id": "draft-wildwood-loot-6",
+        "name": "เศษกำปั้นรากแตก",
+        "pool": "trade",
+        "raw": 0.27,
+        "ppm": 116100,
+        "source": 5,
+        "icon": 5,
+        "basePrice": 27,
+        "price": 62,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-12",
+        "name": "แผ่นเปลือกอำพันบิ่น",
+        "pool": "trade",
+        "raw": 0.2,
+        "ppm": 86000,
+        "source": 5,
+        "icon": 11,
+        "basePrice": 23,
+        "price": 53,
+        "use": "ขายร้าน"
+      },
+      {
+        "id": "draft-wildwood-loot-18",
+        "name": "แก่นพฤกษาอำพัน",
+        "pool": "material",
+        "raw": 0.25,
+        "ppm": 107500,
+        "source": 5,
+        "icon": 17,
+        "basePrice": 33,
+        "price": 76,
+        "use": "ฝังแกนตะเกียงคำสาปและอัญมณี"
+      },
+      {
+        "id": "draft-wildwood-loot-24",
+        "name": "เกราะเปลือกพฤกษาหนา",
+        "pool": "material",
+        "raw": 0.18,
+        "ppm": 77400,
+        "source": 5,
+        "icon": 23,
+        "basePrice": 27,
+        "price": 62,
+        "use": "ทำเกราะไหล่และขอบสนับรองเท้า"
+      }
+    ]
+  ],
+  "gear": [
+    {
+      "name": "มงกุฎสุริยพฤกษา",
+      "source": 2,
+      "ppm": 400,
+      "stats": {
+        "vit": 4,
+        "int": 5,
+        "dex": 2,
+        "def": 10
+      },
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "branch": "Dawn Bishop",
+      "level": 55,
+      "classTier": 2,
+      "slot": "head",
+      "id": "draft-wildwood-dawn-head",
+      "icon": 0,
+      "pool": "equipment",
+      "raw": 0.0008,
+      "price": 1020
+    },
+    {
+      "name": "จีวรแสงพฤกษาศักดิ์สิทธิ์",
+      "source": 4,
+      "ppm": 300,
+      "stats": {
+        "vit": 7,
+        "int": 3,
+        "agi": 1,
+        "luk": 2,
+        "def": 18
+      },
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "branch": "Dawn Bishop",
+      "level": 55,
+      "classTier": 2,
+      "slot": "body",
+      "id": "draft-wildwood-dawn-body",
+      "icon": 1,
+      "pool": "equipment",
+      "raw": 0.0006,
+      "price": 1284
+    },
+    {
+      "name": "สนับขาธารศักดิ์สิทธิ์",
+      "source": 3,
+      "ppm": 400,
+      "stats": {
+        "agi": 4,
+        "vit": 5,
+        "int": 1,
+        "dex": 3,
+        "def": 10
+      },
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "branch": "Dawn Bishop",
+      "level": 55,
+      "classTier": 2,
+      "slot": "legs",
+      "id": "draft-wildwood-dawn-legs",
+      "icon": 2,
+      "pool": "equipment",
+      "raw": 0.0008,
+      "price": 1068
+    },
+    {
+      "name": "คทาตะวันแก่นพฤกษา",
+      "source": 3,
+      "ppm": 250,
+      "stats": {
+        "int": 10,
+        "vit": 6,
+        "dex": 2,
+        "matk": 57
+      },
+      "kind": "staff",
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "branch": "Dawn Bishop",
+      "level": 55,
+      "classTier": 2,
+      "slot": "right-hand",
+      "id": "draft-wildwood-dawn-right-hand",
+      "icon": 3,
+      "pool": "equipment",
+      "raw": 0.0005,
+      "price": 1560
+    },
+    {
+      "name": "คัมภีร์สุริยรากทอง",
+      "source": 2,
+      "ppm": 300,
+      "stats": {
+        "vit": 5,
+        "int": 4,
+        "dex": 2,
+        "luk": 1,
+        "mp": 80,
+        "def": 11,
+        "matk": 11
+      },
+      "kind": "spellbook",
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "branch": "Dawn Bishop",
+      "level": 55,
+      "classTier": 2,
+      "slot": "left-hand",
+      "id": "draft-wildwood-dawn-left-hand",
+      "icon": 4,
+      "pool": "equipment",
+      "raw": 0.0006,
+      "price": 1284
+    },
+    {
+      "name": "ฮู้ดหนามเนตรทมิฬ",
+      "source": 4,
+      "ppm": 400,
+      "stats": {
+        "int": 6,
+        "vit": 3,
+        "dex": 2,
+        "luk": 1,
+        "def": 11
+      },
+      "set": "พันธนาการรากทมิฬ",
+      "branch": "Apostate",
+      "level": 60,
+      "classTier": 2,
+      "slot": "head",
+      "id": "draft-wildwood-apostate-head",
+      "icon": 5,
+      "pool": "equipment",
+      "raw": 0.0008,
+      "price": 1105
+    },
+    {
+      "name": "อาภรณ์รากต้องสาป",
+      "source": 5,
+      "ppm": 300,
+      "stats": {
+        "int": 5,
+        "vit": 5,
+        "agi": 1,
+        "luk": 3,
+        "def": 20
+      },
+      "set": "พันธนาการรากทมิฬ",
+      "branch": "Apostate",
+      "level": 60,
+      "classTier": 2,
+      "slot": "body",
+      "id": "draft-wildwood-apostate-body",
+      "icon": 6,
+      "pool": "equipment",
+      "raw": 0.0006,
+      "price": 1391
+    },
+    {
+      "name": "สนับขาอาคมหนามรัตติกาล",
+      "source": 4,
+      "ppm": 400,
+      "stats": {
+        "agi": 4,
+        "vit": 4,
+        "int": 3,
+        "dex": 3,
+        "def": 11
+      },
+      "set": "พันธนาการรากทมิฬ",
+      "branch": "Apostate",
+      "level": 60,
+      "classTier": 2,
+      "slot": "legs",
+      "id": "draft-wildwood-apostate-legs",
+      "icon": 7,
+      "pool": "equipment",
+      "raw": 0.0008,
+      "price": 1157
+    },
+    {
+      "name": "คทาตะเกียงแก่นพฤกษาผนึกมาร",
+      "source": 5,
+      "ppm": 250,
+      "stats": {
+        "int": 14,
+        "vit": 3,
+        "dex": 2,
+        "matk": 61
+      },
+      "kind": "staff",
+      "set": "พันธนาการรากทมิฬ",
+      "branch": "Apostate",
+      "level": 60,
+      "classTier": 2,
+      "slot": "right-hand",
+      "id": "draft-wildwood-apostate-right-hand",
+      "icon": 8,
+      "pool": "equipment",
+      "raw": 0.0005,
+      "price": 1690
+    },
+    {
+      "name": "คัมภีร์เนตรรากต้องสาป",
+      "source": 5,
+      "ppm": 300,
+      "stats": {
+        "int": 6,
+        "vit": 3,
+        "dex": 2,
+        "luk": 2,
+        "mp": 86,
+        "def": 12,
+        "matk": 12
+      },
+      "kind": "spellbook",
+      "set": "พันธนาการรากทมิฬ",
+      "branch": "Apostate",
+      "level": 60,
+      "classTier": 2,
+      "slot": "left-hand",
+      "id": "draft-wildwood-apostate-left-hand",
+      "icon": 9,
+      "pool": "equipment",
+      "raw": 0.0006,
+      "price": 1391
+    }
+  ],
+  "sets": [
+    {
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "branch": "Dawn Bishop",
+      "level": 55,
+      "handsApart": true,
+      "accessoryIndependent": true,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 65,
+            "mp": 15
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "guard": 100,
+            "break": 140
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 100,
+            "guard": 45
+          }
+        }
+      ],
+      "total": {
+        "hp": 65,
+        "mp": 15,
+        "guard": 145,
+        "break": 140,
+        "damage": 100
+      }
+    },
+    {
+      "set": "พันธนาการรากทมิฬ",
+      "branch": "Apostate",
+      "level": 60,
+      "handsApart": true,
+      "accessoryIndependent": true,
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 60,
+            "mp": 22
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 110,
+            "break": 170
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "crit": 100,
+            "damage": 40
+          }
+        }
+      ],
+      "total": {
+        "hp": 60,
+        "mp": 22,
+        "damage": 150,
+        "break": 170,
+        "crit": 100
+      }
+    }
+  ],
+  "acc": {
+    "id": "acc-wildwood-heart",
+    "name": "สร้อยชีพพฤกษา",
+    "level": 55,
+    "branch": "all",
+    "slot": "accessory-1",
+    "pool": "mapRare",
+    "raw": 0.0001,
+    "ppm": 100,
+    "price": 1936,
+    "priceStatus": "proposed from current Lv.50 bracelet price 1760 × 55/50",
+    "stats": {
+      "vit": 6,
+      "int": 4,
+      "luk": 4,
+      "hp": 95,
+      "mp": 60
+    },
+    "orangeEffect": {
+      "name": "ชีพแห่งพฤกษา",
+      "hp": 22
+    },
+    "gradeDropPpm": {
+      "common": 59,
+      "uncommon": 25,
+      "rare": 11,
+      "epic": 3,
+      "legendary": 2
+    },
+    "icon": "acc-wildwood-heart.png",
+    "existing": true,
+    "setId": null
+  },
+  "grades": [
+    {
+      "id": "common",
+      "weight": 59,
+      "options": 0,
+      "unique": false,
+      "name": "ธรรมดา"
+    },
+    {
+      "id": "uncommon",
+      "weight": 25,
+      "options": 1,
+      "unique": false,
+      "name": "ดี"
+    },
+    {
+      "id": "rare",
+      "weight": 11,
+      "options": 2,
+      "unique": false,
+      "name": "หายาก"
+    },
+    {
+      "id": "epic",
+      "weight": 3,
+      "options": 3,
+      "unique": false,
+      "name": "ยอดเยี่ยม"
+    },
+    {
+      "id": "legendary",
+      "weight": 2,
+      "options": 3,
+      "unique": true,
+      "name": "ตำนาน"
+    }
+  ],
+  "profiles": [
+    {
+      "source": 0,
+      "name": "เขี้ยวเมล็ดหนาม",
+      "level": 50,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-1",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-7",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-13",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-19",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-1",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-7",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-13",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-19",
+          "rate": 0.0774
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 17.3935
+    },
+    {
+      "source": 0,
+      "name": "เขี้ยวเมล็ดหนาม",
+      "level": 51,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-1",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-7",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-13",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-19",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-1",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-7",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-13",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-19",
+          "rate": 0.0774
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 17.3935
+    },
+    {
+      "source": 0,
+      "name": "เขี้ยวเมล็ดหนาม",
+      "level": 52,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-1",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-7",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-13",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-19",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-1",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-7",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-13",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-19",
+          "rate": 0.0774
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 17.3935
+    },
+    {
+      "source": 1,
+      "name": "อสูรเห็ดกลืนราก",
+      "level": 52,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-2",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-8",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-14",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-20",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-2",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-8",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-14",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-20",
+          "rate": 0.0774
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 18.1675
+    },
+    {
+      "source": 1,
+      "name": "อสูรเห็ดกลืนราก",
+      "level": 53,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-2",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-8",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-14",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-20",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-2",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-8",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-14",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-20",
+          "rate": 0.0774
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 18.1675
+    },
+    {
+      "source": 1,
+      "name": "อสูรเห็ดกลืนราก",
+      "level": 54,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-2",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-8",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-14",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-20",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-2",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-8",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-14",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-20",
+          "rate": 0.0774
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 18.1675
+    },
+    {
+      "source": 2,
+      "name": "เนตรศิลาจารึก",
+      "level": 54,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-3",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-9",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-15",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-21",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-3",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-9",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-15",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-21",
+          "rate": 0.0774
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 19.264
+    },
+    {
+      "source": 2,
+      "name": "เนตรศิลาจารึก",
+      "level": 55,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-3",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-9",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-15",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-21",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-3",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-9",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-15",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-21",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-dawn-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-wildwood-dawn-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 19.264
+    },
+    {
+      "source": 2,
+      "name": "เนตรศิลาจารึก",
+      "level": 56,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-3",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-9",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-15",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-21",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-3",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-9",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-15",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-21",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-dawn-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-wildwood-dawn-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0008,
+      "empty": 0.6122,
+      "commonCoins": 19.264
+    },
+    {
+      "source": 3,
+      "name": "ภูตวารีพันราก",
+      "level": 56,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-4",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-10",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-16",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-22",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-4",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-10",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-16",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-22",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-dawn-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-wildwood-dawn-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00075,
+      "empty": 0.61225,
+      "commonCoins": 20.9195
+    },
+    {
+      "source": 3,
+      "name": "ภูตวารีพันราก",
+      "level": 57,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-4",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-10",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-16",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-22",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-4",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-10",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-16",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-22",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-dawn-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-wildwood-dawn-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00075,
+      "empty": 0.61225,
+      "commonCoins": 20.9195
+    },
+    {
+      "source": 3,
+      "name": "ภูตวารีพันราก",
+      "level": 58,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-4",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-10",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-16",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-22",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-4",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-10",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-16",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-22",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-dawn-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-wildwood-dawn-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00075,
+      "empty": 0.61225,
+      "commonCoins": 20.9195
+    },
+    {
+      "source": 4,
+      "name": "เพชฌฆาตเคียวพฤกษา",
+      "level": 58,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-5",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-11",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-17",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-23",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-5",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-11",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-17",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-23",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-dawn-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00039999999999999996,
+      "empty": 0.6126,
+      "commonCoins": 22.575
+    },
+    {
+      "source": 4,
+      "name": "เพชฌฆาตเคียวพฤกษา",
+      "level": 59,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-5",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-11",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-17",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-23",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-5",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-11",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-17",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-23",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-dawn-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00039999999999999996,
+      "empty": 0.6126,
+      "commonCoins": 22.575
+    },
+    {
+      "source": 4,
+      "name": "เพชฌฆาตเคียวพฤกษา",
+      "level": 60,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-5",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-11",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-17",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-23",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-dawn-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-head",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-legs",
+          "pool": "equipment",
+          "chance": 0.0008,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-5",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-11",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-17",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-23",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-dawn-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-wildwood-apostate-head",
+          "rate": 0.0004
+        },
+        {
+          "id": "draft-wildwood-apostate-legs",
+          "rate": 0.0004
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0012000000000000001,
+      "empty": 0.6118,
+      "commonCoins": 22.575
+    },
+    {
+      "source": 5,
+      "name": "อสูรรากพฤกษาบรรพกาล",
+      "level": 60,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-6",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-12",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-18",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-24",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-6",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-12",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-18",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-24",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-apostate-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-wildwood-apostate-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "draft-wildwood-apostate-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0009499999999999999,
+      "empty": 0.61205,
+      "commonCoins": 24.725
+    },
+    {
+      "source": 5,
+      "name": "อสูรรากพฤกษาบรรพกาล",
+      "level": 61,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-6",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-12",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-18",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-24",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-6",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-12",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-18",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-24",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-apostate-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-wildwood-apostate-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "draft-wildwood-apostate-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0009499999999999999,
+      "empty": 0.61205,
+      "commonCoins": 24.725
+    },
+    {
+      "source": 5,
+      "name": "อสูรรากพฤกษาบรรพกาล",
+      "level": 62,
+      "table": [
+        {
+          "itemTypeId": "draft-wildwood-loot-6",
+          "pool": "trade",
+          "chance": 0.27,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-12",
+          "pool": "trade",
+          "chance": 0.2,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-18",
+          "pool": "material",
+          "chance": 0.25,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-loot-24",
+          "pool": "material",
+          "chance": 0.18,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-body",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-right-hand",
+          "pool": "equipment",
+          "chance": 0.0005,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-wildwood-apostate-left-hand",
+          "pool": "equipment",
+          "chance": 0.0006,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-wildwood-heart",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-wildwood-loot-6",
+          "rate": 0.11610000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-12",
+          "rate": 0.08600000000000001
+        },
+        {
+          "id": "draft-wildwood-loot-18",
+          "rate": 0.1075
+        },
+        {
+          "id": "draft-wildwood-loot-24",
+          "rate": 0.0774
+        },
+        {
+          "id": "draft-wildwood-apostate-body",
+          "rate": 0.0003
+        },
+        {
+          "id": "draft-wildwood-apostate-right-hand",
+          "rate": 0.00025
+        },
+        {
+          "id": "draft-wildwood-apostate-left-hand",
+          "rate": 0.0003
+        },
+        {
+          "id": "acc-wildwood-heart",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0009499999999999999,
+      "empty": 0.61205,
+      "commonCoins": 24.725
+    }
+  ],
+  "tests": [
+    {
+      "key": "draft-wildwood-loot-1:0.11610000000000001|draft-wildwood-loot-7:0.08600000000000001|draft-wildwood-loot-13:0.1075|draft-wildwood-loot-19:0.0774",
+      "source": 0,
+      "level": 50,
+      "n": 1000000,
+      "counts": {
+        "draft-wildwood-loot-1": 115948,
+        "draft-wildwood-loot-7": 85787,
+        "draft-wildwood-loot-13": 107801,
+        "draft-wildwood-loot-19": 77812
+      }
+    },
+    {
+      "key": "draft-wildwood-loot-2:0.11610000000000001|draft-wildwood-loot-8:0.08600000000000001|draft-wildwood-loot-14:0.1075|draft-wildwood-loot-20:0.0774",
+      "source": 1,
+      "level": 52,
+      "n": 1000000,
+      "counts": {
+        "draft-wildwood-loot-2": 116541,
+        "draft-wildwood-loot-8": 85978,
+        "draft-wildwood-loot-14": 107333,
+        "draft-wildwood-loot-20": 76855
+      }
+    },
+    {
+      "key": "draft-wildwood-loot-3:0.11610000000000001|draft-wildwood-loot-9:0.08600000000000001|draft-wildwood-loot-15:0.1075|draft-wildwood-loot-21:0.0774",
+      "source": 2,
+      "level": 54,
+      "n": 1000000,
+      "counts": {
+        "draft-wildwood-loot-3": 115742,
+        "draft-wildwood-loot-9": 86138,
+        "draft-wildwood-loot-15": 107425,
+        "draft-wildwood-loot-21": 77711
+      }
+    },
+    {
+      "key": "draft-wildwood-loot-3:0.11610000000000001|draft-wildwood-loot-9:0.08600000000000001|draft-wildwood-loot-15:0.1075|draft-wildwood-loot-21:0.0774|draft-wildwood-dawn-head:0.0004|draft-wildwood-dawn-left-hand:0.0003|acc-wildwood-heart:0.0001",
+      "source": 2,
+      "level": 55,
+      "n": 1000000,
+      "counts": {
+        "draft-wildwood-loot-3": 115982,
+        "draft-wildwood-loot-9": 86172,
+        "draft-wildwood-loot-15": 107810,
+        "draft-wildwood-loot-21": 77323,
+        "draft-wildwood-dawn-head": 417,
+        "draft-wildwood-dawn-left-hand": 285,
+        "acc-wildwood-heart": 83
+      }
+    },
+    {
+      "key": "draft-wildwood-loot-4:0.11610000000000001|draft-wildwood-loot-10:0.08600000000000001|draft-wildwood-loot-16:0.1075|draft-wildwood-loot-22:0.0774|draft-wildwood-dawn-legs:0.0004|draft-wildwood-dawn-right-hand:0.00025|acc-wildwood-heart:0.0001",
+      "source": 3,
+      "level": 56,
+      "n": 1000000,
+      "counts": {
+        "draft-wildwood-loot-4": 115946,
+        "draft-wildwood-loot-10": 85527,
+        "draft-wildwood-loot-16": 107164,
+        "draft-wildwood-loot-22": 77407,
+        "draft-wildwood-dawn-legs": 410,
+        "draft-wildwood-dawn-right-hand": 289,
+        "acc-wildwood-heart": 100
+      }
+    },
+    {
+      "key": "draft-wildwood-loot-5:0.11610000000000001|draft-wildwood-loot-11:0.08600000000000001|draft-wildwood-loot-17:0.1075|draft-wildwood-loot-23:0.0774|draft-wildwood-dawn-body:0.0003|acc-wildwood-heart:0.0001",
+      "source": 4,
+      "level": 58,
+      "n": 1000000,
+      "counts": {
+        "draft-wildwood-loot-5": 116211,
+        "draft-wildwood-loot-11": 86605,
+        "draft-wildwood-loot-17": 107376,
+        "draft-wildwood-loot-23": 77170,
+        "draft-wildwood-dawn-body": 310,
+        "acc-wildwood-heart": 125
+      }
+    },
+    {
+      "key": "draft-wildwood-loot-5:0.11610000000000001|draft-wildwood-loot-11:0.08600000000000001|draft-wildwood-loot-17:0.1075|draft-wildwood-loot-23:0.0774|draft-wildwood-dawn-body:0.0003|draft-wildwood-apostate-head:0.0004|draft-wildwood-apostate-legs:0.0004|acc-wildwood-heart:0.0001",
+      "source": 4,
+      "level": 60,
+      "n": 1000000,
+      "counts": {
+        "draft-wildwood-loot-5": 115874,
+        "draft-wildwood-loot-11": 86284,
+        "draft-wildwood-loot-17": 107591,
+        "draft-wildwood-loot-23": 77107,
+        "draft-wildwood-dawn-body": 304,
+        "draft-wildwood-apostate-head": 406,
+        "draft-wildwood-apostate-legs": 367,
+        "acc-wildwood-heart": 91
+      }
+    },
+    {
+      "key": "draft-wildwood-loot-6:0.11610000000000001|draft-wildwood-loot-12:0.08600000000000001|draft-wildwood-loot-18:0.1075|draft-wildwood-loot-24:0.0774|draft-wildwood-apostate-body:0.0003|draft-wildwood-apostate-right-hand:0.00025|draft-wildwood-apostate-left-hand:0.0003|acc-wildwood-heart:0.0001",
+      "source": 5,
+      "level": 60,
+      "n": 1000000,
+      "counts": {
+        "draft-wildwood-loot-6": 116566,
+        "draft-wildwood-loot-12": 86117,
+        "draft-wildwood-loot-18": 106916,
+        "draft-wildwood-loot-24": 77058,
+        "draft-wildwood-apostate-body": 315,
+        "draft-wildwood-apostate-right-hand": 269,
+        "draft-wildwood-apostate-left-hand": 276,
+        "acc-wildwood-heart": 96
+      }
+    }
+  ],
+  "totalRolls": 8000000,
+  "setChecks": 64
+}
