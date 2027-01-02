@@ -11,6 +11,8 @@
 //   ข้อความใหม่ในอนาคตไม่จบช่วงนี้จนกว่าจะเติมใน PLAY
 // - C2S.arrived ไม่มีข้อมูล ส่งซ้ำไม่มีผล ไม่เริ่มและไม่ต่อเวลา · ครบ arrivalGuardMs ของห้อง (5 นาที) จบเอง: ตัวที่ยังไม่ลงมือทำอะไรไม่ได้เปรียบใคร
 // - ต่อใหม่ที่นั่งเดิม (onReconnect): ได้ช่วงตั้งตัว ARRIVAL_GRACE_MS (ระหว่างหลุดมอนไม่เห็นอยู่แล้ว)
+// - (G17.77 เจ้าของสั่ง 2 ม.ค. 2027) หน้าที่เพิ่งรีเฟรชเพราะอัปเดตแต่ผู้เล่นยังไม่กลับมากดอ่าน (BetaJoinOptions.resting):
+//   ช่วงเดียวกันแต่ไม่มีเวลาหมด จนหน้าเกมส่ง C2S.arrived ตอนกดปุ่ม หรือผู้เล่นลงมือเล่นเอง · ระหว่างนั้นไม่ได้ส่วนแบ่งปาร์ตี้
 import type { Client } from "colyseus";
 import { ARRIVAL_GUARD_MS, C2S } from "@upclass/shared";
 import type { Point } from "@upclass/shared/rules/geometry.ts";
@@ -23,6 +25,11 @@ export { ARRIVAL_GUARD_MS };
 export const ARRIVAL_HOLD_MS = 5 * 60_000;
 /** (G1.31) เวลาตั้งตัวหลังจอโหลดปิด หรือหลังต่อใหม่ */
 export const ARRIVAL_GRACE_MS = 5000;
+
+/** (G17.77) ยืนพักรอผู้เล่นกลับมา: ไม่มีเวลาหมด */
+export const ARRIVAL_REST_MS = Infinity;
+/** (G17.77) หน้าเกมบอกตอนเข้าห้องว่าเพิ่งรีเฟรชเพราะอัปเดต */
+export const wantsRest = (options: unknown): boolean => (options as { resting?: unknown } | null | undefined)?.resting === true;
 
 /** ข้อความที่เป็นการลงมือเล่น: จบช่วงกันโดนทันที · เดิน (C2S.input) ดูที่ arrivalStep */
 const PLAY: ReadonlySet<string> = new Set([
@@ -75,6 +82,11 @@ export class ArrivalGuard {
   /** (G7.161) จอโหลดยังไม่ปิด */
   loading(rt: object, now: number): boolean {
     return this.active(rt, now) && !this.here.has(rt);
+  }
+
+  /** (G17.77) ยืนพักหลังอัปเดต ผู้เล่นยังไม่กลับมา */
+  resting(rt: object): boolean {
+    return this.until.get(rt) === Infinity;
   }
 
   /** จอโหลดปิดหรือเริ่มเดิน: เหลือช่วงตั้งตัว ครั้งเดียวต่อการมาถึง · ไม่มีช่วงกันโดนอยู่ = ไม่ทำอะไร */

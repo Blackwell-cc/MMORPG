@@ -5650,7 +5650,10 @@ export class FieldScene extends Phaser.Scene {
   private frameUpdates(playing: boolean): void {
     const me = playing && this.self ? this.link.state?.players?.get(this.link.sessionId) : undefined;
     const free = !!me && me.hp > 0 && this.warpCalm.left(performance.now()) <= 0 && !this.naming?.open && !this.talk?.isOpen && !document.querySelector("dialog[open]");
-    this.updates.frame(playing, me?.name ? this.hud.unreadNews?.(me.level) : undefined, free);
+    const unread = me?.name ? this.hud.unreadNews?.(me.level) : undefined;
+    // (G17.77) เพิ่งรีเฟรชเพราะอัปเดต: ยืนพัก มอนตีไม่โดน จนกดอ่าน
+    if (this.updates.frameRest(this.link.resting === true, !!me?.name, this.town, () => { this.hud.readNews?.(); this.link.endRest?.(); })) return;
+    this.updates.frame(playing, unread, free);
   }
 
   /** แชท: บอกครั้งเดียวต่อแมพเมื่อตัวเราอยู่ในแมพนั้นแล้วจริง (เข้าห้องสำเร็จ) */

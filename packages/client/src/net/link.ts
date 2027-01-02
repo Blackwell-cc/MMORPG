@@ -321,6 +321,9 @@ export interface GameLink {
   rttSampleAt?(): number;
   /** (G9.77) จอโหลดปิดแล้ว (ย้ายแมพหรือเข้าเกม): จบช่วงกันโดนตอนมาถึงของห้องทุ่ง · เมืองไม่ส่ง */
   sendArrived?(): boolean;
+  /** (G17.77) รีเฟรชเพราะอัปเดตแต่ยังไม่กดอ่าน (ตัวละครยืนพัก) · endRest = กดแล้ว */
+  readonly resting?: boolean;
+  endRest?(): void;
   /** (G9.82 ต่อ) เวลา (performance.now) ที่ครั้งที่ได้ห้องปัจจุบันเริ่มขอ (ก่อนเซิร์ฟเวอร์รับเราเข้าห้องเสมอ) · ไม่มี = ไม่รู้ */
   readonly joinStartedAt?: number | undefined;
   /** (G18.69) ขอจุดเกิดมอนทั้งแมพครั้งเดียวต่อห้องทุ่ง · คำตอบมาทาง on("monsterSites") · เมืองไม่ส่ง */

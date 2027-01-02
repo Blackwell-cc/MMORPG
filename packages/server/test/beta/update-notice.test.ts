@@ -271,7 +271,8 @@ test("คำสั่ง announce: เขียนไฟล์ข้างเซ
 test("(G17.55) ประกาศพร้อมรายละเอียดของรุ่นใหม่: ลงแชตครั้งเดียวต่อคน ทั้งคนที่อยู่ก่อนและเข้าทีหลัง · รายการผิดกติกา = บอกแค่เวลา", async (t) => {
   const hub = updateNotice()!;
   const next = await tool.nextNews(root);
-  assert.deepEqual(next, { ...englishNews(UPDATE_NEWS[0]!), items: [...UPDATE_NEWS[0]!.items] });
+  const { image: _picture, ...latest } = englishNews(UPDATE_NEWS[0]!); // ประกาศในแชตไม่ใช้ภาพ
+  assert.deepEqual(next, { ...latest, items: [...latest.items] });
   assert.ok(next.en, "(G15.81) คำอังกฤษไปกับประกาศ");
   const told = [`อัปเดตรอบนี้ · ${next.title}`, ...next.items.map((i) => `• ${i}`)];
   const a = await enter(t, ROOM_FIELD, { pageBuild: "build222" });

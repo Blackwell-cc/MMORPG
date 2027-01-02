@@ -15,7 +15,7 @@ import { resetPresence } from "../../src/world/presence.ts";
 import { resetTransferDesk } from "../../src/world/transfer-desk.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
-import { ARRIVAL_GRACE_MS, ARRIVAL_HOLD_MS, ArrivalGuard, arrivalStep, guardArrivalMessages } from "../../src/rooms/arrival-guard.ts";
+import { ARRIVAL_GRACE_MS, ARRIVAL_HOLD_MS, ArrivalGuard, arrivalStep, guardArrivalMessages, wantsRest } from "../../src/rooms/arrival-guard.ts";
 import { join, makeRoom, newRequestId, sendAndWait, until, watch, type TestPlayer } from "./helpers.ts";
 
 // บันทึกจริงในไฟล์ชั่วคราว (บริการในหน่วยความจำไม่มีระบบของ ใช้ยาไม่ได้)
@@ -179,6 +179,51 @@ test("G1.31 a reconnect to the same seat gets the same 5 s; a new page taking ov
   await sendAndWait(room, page, C2S.arrived, {});
   steps(room, ARRIVAL_GRACE_MS);
   assert.ok(room.targetablePlayer(page.sessionId));
+});
+
+test("G17.77 a page refreshed by an update: the character rests untouched for hours until the player presses read, then gets the usual 5 s", async () => {
+  const { room, slime } = await aggroRoom();
+  const a = await join(colyseus, room, "key-rest-a", "A", { pageBuild: "new", resting: true });
+  steps(room, ARRIVAL_HOLD_MS + 60_000);
+  room.advance(8 * 3_600_000); // one long night
+  steps(room, 2000);
+  assert.equal(room.targetablePlayer(a.sessionId), undefined);
+  assert.equal(slime.targetSession, null);
+  assert.deepEqual(hitsOn(a, a.sessionId), []);
+  assert.equal(hpOf(room, a), 100);
+  await sendAndWait(room, a, C2S.arrived, {});
+  steps(room, ARRIVAL_GRACE_MS - 500);
+  assert.equal(room.targetablePlayer(a.sessionId), undefined, "มีเวลาตั้งตัวหลังกดอ่าน");
+  steps(room, 500);
+  assert.ok(room.targetablePlayer(a.sessionId), "แล้วเล่นตามปกติ");
+  steps(room, 2000);
+  assert.equal(slime.targetSession, a.sessionId);
+});
+
+test("G17.77 resting survives a dropped line and a page opened again, and ends when the player really plays", async () => {
+  const { room } = await aggroRoom();
+  const a = await join(colyseus, room, "key-rest-b", "A", { resting: true });
+  steps(room, ARRIVAL_HOLD_MS + 5000);
+  const token = a.sdk.reconnectionToken;
+  (a.sdk as any).reconnection.enabled = false;
+  await a.sdk.leave(false);
+  await until(() => room.state.players.get(a.sessionId)?.disconnected === true, "หลุด");
+  const back = watch(await colyseus.sdk.reconnect(token));
+  await until(() => room.state.players.get(back.sessionId)?.disconnected === false, "กลับมา");
+  steps(room, ARRIVAL_HOLD_MS + 5000);
+  assert.equal(room.targetablePlayer(back.sessionId), undefined, "ต่อสายกลับมา ยังพักอยู่");
+  const page = await join(colyseus, room, "key-rest-b", "A", { resting: true });
+  await until(() => room.state.players.has(page.sessionId), "หน้าใหม่รับช่วง");
+  steps(room, ARRIVAL_HOLD_MS + 5000);
+  assert.equal(room.targetablePlayer(page.sessionId), undefined);
+  await sendAndWait(room, page, C2S.attack, { requestId: newRequestId(), kind: "basic", aimX: 0, aimY: 800 });
+  assert.ok(room.targetablePlayer(page.sessionId), "ตีเอง = เล่นแล้ว");
+  // หน้าใหม่ที่ไม่ได้มาจากอัปเดต ไม่พักต่อจากที่นั่งเดิม
+  const plain = await join(colyseus, room, "key-rest-b", "A");
+  await until(() => room.state.players.has(plain.sessionId), "หน้าใหม่รับช่วง");
+  steps(room, ARRIVAL_GUARD_MS);
+  assert.ok(room.targetablePlayer(plain.sessionId), "ครบเพดานปกติ");
+  assert.deepEqual([{ resting: true }, { resting: 1 }, { resting: "yes" }, {}, null, undefined].map(wantsRest), [true, false, false, false, false, false]);
 });
 
 test("G9.77 a monster next to the arrival point behaves normally once it ends: chases and hits", async () => {

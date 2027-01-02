@@ -100,8 +100,8 @@ export function watch(sdk: SdkRoom): TestPlayer {
  * เข้าห้องแล้วฟังข้อความทันที (ก่อนรอสถานะแรก) เพราะห้องส่งกระเป๋าตอนเข้าห้อง
  * เครื่องผู้เล่นจริงก็ต้องตั้ง onMessage ทันทีหลัง join สำเร็จ ไม่อย่างนั้นข้อความแรกหาย
  */
-export async function join(colyseus: ColyseusTestServer, room: FieldRoom, playerKey: string, name: string): Promise<TestPlayer> {
-  const sdk = (await colyseus.sdk.joinById(room.roomId, { playerKey, name })) as SdkRoom;
+export async function join(colyseus: ColyseusTestServer, room: FieldRoom, playerKey: string, name: string, extra: Record<string, unknown> = {}): Promise<TestPlayer> {
+  const sdk = (await colyseus.sdk.joinById(room.roomId, { playerKey, name, ...extra })) as SdkRoom;
   const player = watch(sdk);
   await (sdk as any).waitForInitialState();
   return player;

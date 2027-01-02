@@ -445,6 +445,11 @@ export class ArtHud implements HudView {
     if (this.newsRead.begin(level)) this.refreshNotices();
     return this.newsRead.unread;
   }
+  readNews(): void {
+    if (this.newsRead.unread !== 1) return;
+    this.newsRead.readAll();
+    this.refreshNotices();
+  }
   private openNews(): void {
     this.patchNotes.open();
     this.newsRead.readAll();

@@ -59,6 +59,13 @@ export function judgeBuild(page: string, server: string | undefined, store: Stor
   return write(store, REFRESH_STORAGE, `${server} asked`) ? "stale" : "still-old";
 }
 
+/** (G17.77) แท็บนี้ถูกขอให้รีเฟรชเพราะอัปเดต และได้รุ่นใหม่แล้ว แต่ผู้เล่นยังไม่กดอ่าน */
+export const updateUnread = (page: string = pageBuild(), store: Store | undefined = browserStore("sessionStorage")): boolean =>
+  !!page && read(store, REFRESH_STORAGE) === `${page} asked`;
+export function updateRead(page: string = pageBuild(), store: Store | undefined = browserStore("sessionStorage")): void {
+  write(store, REFRESH_STORAGE, `${page} read`);
+}
+
 /** จำต่อเครื่อง (localStorage): รายการที่บอกในแชตแล้ว ล่าสุดท้ายสุด (ถอยรุ่นแล้วกลับมาก็ไม่บอกซ้ำ) */
 export const NEWS_STORAGE = "upclass.update.news";
 const TOLD_MAX = 10;

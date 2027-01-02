@@ -1,4 +1,6 @@
 // (G17.42 แชมป์ 27 ธ.ค. 2026 · เจ้าของสั่ง รอบ 9) แผงประกาศอัปเดตในเกม
+// - (G17.77 เจ้าของสั่ง 2 ม.ค. 2027) เพิ่งรีเฟรชเพราะอัปเดต: ตัวละครยืนพัก มอนตีไม่โดน จนผู้เล่นกลับมากดอ่าน (RestPanel)
+//   รายการอัปเดตอยู่ในแผงนี้แผงเดียว จึงเอาออกจากแผงขอรีเฟรช ไม่ให้เห็นซ้ำสองครั้ง
 // - หน้าเก่าที่เปิดค้าง: แผงกลางจอ "มีอัปเดตใหม่" บังการเล่น มีปุ่มรีเฟรชปุ่มเดียว (หน้าเกม หน้าเข้าสู่ระบบ หน้าเลือกตัวละคร)
 // - หน้าใหม่: แชตระบบบรรทัดเดียวครั้งเดียวต่อรุ่น ไม่มีหน้าต่างเด้ง (G17.69) รายการเต็มอยู่ที่ปุ่มบันทึกอัปเดต
 // - ก่อนปิดอัปเดต: ป้ายนับถอยหลังขอบบน และแชต
@@ -9,13 +11,17 @@ import type { GrandNotice } from "./grand-notice.ts";
 
 export const UPDATE_TEXT = {
   staleTitle: "มีอัปเดตใหม่",
-  staleLead: "หน้านี้ยังเป็นเวอร์ชันเก่า รีเฟรชแล้วกลับมาเล่นตัวเดิมต่อได้เลย",
+  staleLead: "ตัวละครของคุณพักอยู่อย่างปลอดภัย รีเฟรชแล้วกลับมาเล่นตัวเดิมต่อได้เลย",
   refresh: "รีเฟรชเพื่อเล่นเวอร์ชันใหม่",
   refreshing: "กำลังรีเฟรช…",
   stillOldTitle: "ยังเป็นเวอร์ชันเก่าอยู่",
   stillOldLead: "รีเฟรชแล้วเบราว์เซอร์ยังเปิดหน้าเดิม เล่นต่อได้ ถ้ามีอะไรแปลก ปิดแท็บนี้แล้วเปิดลิงก์เกมใหม่",
   unread: (n: number) => `มีบันทึกอัปเดตใหม่ ${n} เรื่อง กดปุ่มบันทึกอัปเดตเพื่ออ่าน`,
   close: "เล่นต่อ",
+  restTitle: "อัปเดตเรียบร้อยแล้ว",
+  restLead: "ตัวละครของคุณยืนพักอยู่ มอนสเตอร์ตีไม่โดนจนกว่าคุณจะกดปุ่มด้านล่าง",
+  restTown: "กลับมาเล่นต่อได้เลย",
+  restRead: "อ่านแล้ว เล่นต่อ",
   version: (v: string) => `รุ่น ${v}`,
 } as const;
 
@@ -47,22 +53,45 @@ function panel(root: HTMLElement, title: string, version: string, lead: string, 
 }
 
 /** แผงบังการเล่น: ปุ่มรีเฟรชปุ่มเดียว · ปุ่มคีย์บอร์ดไม่ถึงเกม */
-export function showStalePanel(e: Pick<UpdateNoticeEvent, "version" | "news">, refresh: () => void = () => location.reload(), host: HTMLElement = document.body): HTMLElement {
-  ensureStyle();
-  const root = node("div", "un-root");
-  root.setAttribute("aria-modal", "true");
-  const btn = panel(root, UPDATE_TEXT.staleTitle, e.version, UPDATE_TEXT.staleLead, e.news, UPDATE_TEXT.refresh);
-  btn.onclick = () => {
+export function showStalePanel(e: Pick<UpdateNoticeEvent, "version">, refresh: () => void = () => location.reload(), host: HTMLElement = document.body): HTMLElement {
+  const { root } = cover(UPDATE_TEXT.staleTitle, e.version, UPDATE_TEXT.staleLead, undefined, UPDATE_TEXT.refresh, host, (btn) => {
     btn.disabled = true;
     btn.textContent = UPDATE_TEXT.refreshing;
     refresh();
-  };
+  });
+  return root;
+}
+
+/** แผงเต็มจอ ปุ่มเดียว · ปุ่มคีย์บอร์ดและการคลิกไม่ถึงเกมจน close */
+function cover(title: string, version: string, lead: string, news: UpdateNews | undefined, action: string, host: HTMLElement, press: (btn: HTMLButtonElement) => void): { root: HTMLElement; close: () => void } {
+  ensureStyle();
+  const root = node("div", "un-root");
+  root.setAttribute("aria-modal", "true");
+  const btn = panel(root, title, version, lead, news, action);
+  btn.onclick = () => press(btn);
   const keep = (ev: Event) => ev.stopImmediatePropagation();
   // (G2.23) ปล่อยปุ่มต้องไปถึงเกมเสมอ ไม่อย่างนั้นปุ่มเดินค้าง
-  for (const type of ["keydown", "keypress"]) window.addEventListener(type, keep, true);
+  const types = ["keydown", "keypress"];
+  for (const type of types) window.addEventListener(type, keep, { capture: true });
   host.append(root);
   btn.focus();
-  return root;
+  return {
+    root,
+    close: () => {
+      for (const type of types) window.removeEventListener(type, keep, { capture: true });
+      root.remove();
+    },
+  };
+}
+
+/** (G17.77) แผง "อัปเดตเรียบร้อยแล้ว": ตัวละครยืนพักอยู่ กดแล้วจึงเริ่มเล่น · คืนตัวปิดแผง */
+export function showRestPanel(version: string, news: UpdateNews | undefined, town: boolean, read: () => void, host: HTMLElement = document.body): () => void {
+  const { root, close } = cover(UPDATE_TEXT.restTitle, version, town ? UPDATE_TEXT.restTown : UPDATE_TEXT.restLead, news, UPDATE_TEXT.restRead, host, () => {
+    close();
+    read();
+  });
+  root.dataset.rest = town ? "town" : "field";
+  return close;
 }
 
 /** หน้าต่างที่ปิดได้ ไม่บังทั้งจอ */
@@ -90,16 +119,12 @@ let judged: string | undefined;
 export const pageIsOld = (): boolean => oldPage;
 
 /** เทียบรุ่นหนึ่งครั้งต่อรุ่นของเซิร์ฟเวอร์ · คืน true = ขึ้นแผงบังการเล่นแล้ว */
-export function checkPageBuild(e: Pick<UpdateNoticeEvent, "version" | "build" | "news">, page = pageBuild()): boolean {
+export function checkPageBuild(e: Pick<UpdateNoticeEvent, "version" | "build">, page = pageBuild()): boolean {
   if (!e.build || judged === e.build) return false;
   judged = e.build;
   oldPage = !!page && page !== e.build;
   const verdict = judgeBuild(page, e.build);
-  if (verdict === "stale") {
-    // รุ่นใหม่ที่ไม่มีเรื่องใหม่: ขอรีเฟรชอย่างเดียว ไม่ขึ้นรายการเดิมซ้ำ
-    const news = readNews(e.news);
-    showStalePanel({ version: e.version, news: news && newsTold(news.id) ? undefined : news });
-  }
+  if (verdict === "stale") showStalePanel({ version: e.version });
   else if (verdict === "still-old") showWindow(UPDATE_TEXT.stillOldTitle, e.version, UPDATE_TEXT.stillOldLead, undefined, document.body);
   return verdict === "stale";
 }
@@ -154,6 +179,9 @@ export class UpdateControl {
   private opening = false;
   private shown = false;
   private gone = false;
+  /** (G17.77) รายการของรุ่นนี้สำหรับแผงอัปเดตเรียบร้อย */
+  private latest: { version: string; news?: UpdateNews } | undefined;
+  private rest: (() => void) | undefined;
 
   constructor(
     private readonly chat: (text: string) => void,
@@ -166,6 +194,7 @@ export class UpdateControl {
     this.tag.set(e.closing);
     // ไม่รู้รุ่นของหน้านี้หรือยังเป็นหน้าเก่า = ไม่ใช่ "ของใหม่" ที่ผู้เล่นกำลังเล่น
     const news = readNews(e.news);
+    if (e.news !== undefined || !this.latest) this.latest = { version: e.version, ...(news ? { news } : {}) };
     if (news && !pageIsOld() && pageBuild()) this.news = news.id;
     if (!pageIsOld() && pageBuild()) this.site = readSite(e.site);
   }
@@ -191,6 +220,25 @@ export class UpdateControl {
     }, () => undefined).finally(() => (this.opening = false));
   }
 
+  /**
+   * (G17.77) รีเฟรชเพราะอัปเดต: แผงขึ้นเมื่อเห็นแมพแล้ว · กด = read แล้วเริ่มเล่น · คืน true = ยังพักอยู่
+   * รุ่นที่ไม่มีเรื่องใหม่ (บอกไปแล้ว) ขึ้นแผงเหมือนกันแต่ไม่มีรายการซ้ำ
+   */
+  frameRest(resting: boolean, playing: boolean, town: boolean, read: () => void): boolean {
+    if (!resting) return false;
+    if (playing && !this.rest && this.latest) {
+      const { version, news } = this.latest;
+      const fresh = news && !newsTold(news.id) ? news : undefined;
+      this.rest = showRestPanel(version, fresh, town, () => {
+        this.rest = undefined;
+        if (fresh) tellNewsOnce(fresh.id);
+        this.news = undefined;
+        read();
+      });
+    }
+    return true;
+  }
+
   private closeGrand(): void {
     this.sign?.destroy();
     this.sign = undefined;
@@ -208,6 +256,7 @@ export class UpdateControl {
 
   destroy(): void {
     this.gone = true;
+    this.rest?.();
     this.closeGrand();
     this.tag.destroy();
   }
@@ -252,6 +301,7 @@ function ensureStyle(): void {
   // สีและกรอบเดียวกับ ui/beta-gate.ts (หน้าตั้งชื่อแบบ A ของ Codex)
   s.textContent = `
 .un-root{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:#061c20d9}
+.un-root[data-rest]{background:#061c2094}
 .un-window{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:48}
 .un-window[hidden]{display:none}
 .un-panel{box-sizing:border-box;display:flex;flex-direction:column;width:min(480px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 32px));max-height:min(620px,calc(100dvh - 32px));background:#fff8e6;border:3px solid #80542b;border-radius:14px;box-shadow:inset 0 0 0 3px #ebc377,0 6px 0 #130e0b59,0 15px 27px #0d151990;font:500 16px/1.55 Prompt,Tahoma,sans-serif;color:#37291e;text-align:left}

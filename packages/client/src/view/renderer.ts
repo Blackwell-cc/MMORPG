@@ -666,6 +666,8 @@ export interface HudView {
   /** (ลูกทีม ค เพิ่ม รอบ 11 ร้าน D2) ฉากบอกช่องทางส่งคำขอร้านและล็อก ครั้งเดียวตอนสร้างฉาก */
   /** (G15.73) บันทึกอัปเดตที่ยังไม่อ่าน · เรียกได้ทุกเฟรม · undefined = ยังไม่รู้ */
   unreadNews?(level: number): number | undefined;
+  /** (G17.77) อ่านรายการล่าสุดในแผงหลังอัปเดตแล้ว: ค้างเรื่องเดียว = อ่านครบ */
+  readNews?(): void;
   setMailbox?(state: import("@upclass/shared/mailbox.ts").MailboxState, send: (action: import("@upclass/shared/mailbox.ts").MailboxAction) => boolean): void;
   openMarket?(access?: import("../logic/market-access.ts").MarketAccess): void;
   closeMarket?(): void;

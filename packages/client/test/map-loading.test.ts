@@ -560,7 +560,7 @@ test("G9.77 scene: the transfer stays open (no input sent, journey waits) until 
   assert.ok(body.indexOf("this.link.sendArrived?.()") > body.indexOf("this.transferTo = undefined"), "จอเปิดแล้วบอกห้อง (จบช่วงกันโดน)");
   assert.match(scene, /this\.arrival = undefined;\s*\/\/[^\n]*\n\s*this\.link\.sendArrived\?\.\(\);/, "จอแรกปิดแล้วบอกห้องด้วย");
   const conn = src("net/connection.ts");
-  assert.match(conn, /sendArrived\(\): boolean \{\s*if \(this\.roomName === ROOM_TOWN\) return false;\s*return this\.send\(C2S\.arrived, \{\}\);/, "เมืองไม่มีตัวรับ arrived (Colyseus ตัดการเชื่อมต่อ) จึงไม่ส่ง");
+  assert.match(conn, /sendArrived\(\): boolean \{\s*if \(this\.roomName === ROOM_TOWN \|\| this\.resting\) return false;\s*return this\.send\(C2S\.arrived, \{\}\);/, "เมืองไม่มีตัวรับ arrived (Colyseus ตัดการเชื่อมต่อ) จึงไม่ส่ง");
   // (G9.96) the gate wait (timeout or walk again) is decided only while no transfer screen is up
   assert.match(scene, /if \(!this\.transferScreen\?\.isShown && this\.journey\) \{\s*const room = this\.roomSelf\(\);\s*const gateStep = this\.journey\.gateStep\(/, "จอโหลดขึ้นอยู่ไม่ยกเลิกนำทาง");
   // เดิมใช้อยู่แล้ว: ระหว่างย้ายแมพไม่ส่งคำสั่งเดิน/ตี (transferTo ยังอยู่จนจอเปิด)

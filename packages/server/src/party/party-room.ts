@@ -53,6 +53,8 @@ export interface PartyRoomOptions {
   mpOf?(playerId: string): { mp: number; maxMp: number } | undefined;
   /** (G11.57) เพิ่งตีหรือโดนมอนตีใน 5 วินาที: เริ่มประลองไม่ได้ · ไม่ส่ง = ห้องไม่มีมอน */
   fightingOf?(playerId: string): boolean;
+  /** (G17.77) ยืนพักหลังอัปเดต ผู้เล่นยังไม่กลับมา: ไม่ได้ส่วนแบ่งจากมอนที่ปาร์ตี้ล้ม · ไม่ส่ง = ไม่มีใครพัก */
+  restingOf?(playerId: string): boolean;
   service?: PartyService;
   /** (G11.17) บริการเพื่อน · ไม่ส่ง = ตัวเดียวของเซิร์ฟเวอร์ */
   social?: SocialService;
@@ -150,6 +152,7 @@ export function attachPartyRoom(room: PartyHostRoom, options: PartyRoomOptions =
       const live = new Map<string, number>();
       room.state.players.forEach((p) => {
         if (p.disconnected || !p.id) return;
+        if (at && options.restingOf?.(p.id)) return;
         if (at && !at.hitBy.has(p.id) && Math.hypot(p.x - at.x, p.y - at.y) > PARTY_SHARE.reach) return;
         live.set(p.id, p.level);
       });

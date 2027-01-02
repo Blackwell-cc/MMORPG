@@ -77,11 +77,11 @@ async function waitCount(playerId: string, questId: string, want: number, label:
 type NearPeek = { near?: { viewOf(sessionId: string): { has(o: object): boolean } | undefined } };
 
 /** A กับ B เป็นปาร์ตี้ อยู่ในบทสอนทั้งคู่ · A ไปตีสไลม์จนตาย B ยืนที่จุดเกิดไกล · คืน EXP และยอดล่าที่แต่ละคนได้ */
-async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: number; monster: number; exp: number }, bAt?: { x: number; y: number }) {
+async function farKill(extra: Partial<FieldRoomConfig>, set?: { a: number; b: number; monster: number; exp: number }, bAt?: { x: number; y: number }, bJoins: Record<string, unknown> = {}) {
   const { room } = await makeRoom(colyseus, { slimes: [SLIME], spawn: FAR, arrivalGuardMs: 0, hourlyBoss: false, ...extra });
   const n = ++keySeq;
   const a = await join(colyseus, room, `key-farkill-a-${n}`, `Mali${n}`);
-  const b = await join(colyseus, room, `key-farkill-b-${n}`, `Rin${n}`);
+  const b = await join(colyseus, room, `key-farkill-b-${n}`, `Rin${n}`, bJoins);
   const wa = watchParty(a);
   const wb = watchParty(b);
   const idA = room.state.players.get(a.sessionId)!.id;
@@ -169,6 +169,13 @@ test("G11.117 พาเก็บเลเวลไม่ได้: Lv 1 ยื�
   const close = await farKill({}, { a: 42, b: 40, monster: 42, exp: 1000 }, BESIDE);
   assert.deepEqual([close.expA, close.expB], [412, 412], "550 × 75%");
   assert.equal(close.rewardA.expPct, undefined, "เลเวลพอดี ไม่มีหมายเหตุ");
+});
+
+test("G17.77 เพื่อนที่ยืนพักหลังอัปเดต (ยังไม่กดอ่าน) ไม่ได้ส่วนแบ่ง และคนที่ล่าได้เต็มเหมือนล่าคนเดียว", async () => {
+  const set = { a: 42, b: 40, monster: 42, exp: 1000 };
+  const rest = await farKill({}, set, BESIDE, { resting: true });
+  assert.deepEqual([rest.expA, rest.expB], [750, 0]);
+  assert.equal(rest.killsB, 0);
 });
 
 test("G4.44 เลเวลสูงฆ่ามอนต่ำกว่า 15 ขึ้นไป: ไม่ได้ EXP แต่ยอดล่าของเควสยังนับ", async () => {

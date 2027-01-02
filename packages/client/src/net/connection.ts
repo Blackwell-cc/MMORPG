@@ -77,7 +77,7 @@ import { readInviteReject, readServerFull, type BetaJoinOptions } from "@upclass
 import { serverText } from "../logic/server-words.ts";
 import { INVITE_REFRESH_HINT, forgetInviteCode } from "../logic/invite-code.ts";
 import type { UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
-import { pageBuild } from "../logic/update-notice.ts";
+import { pageBuild, updateRead, updateUnread } from "../logic/update-notice.ts";
 import { reconnectPlan } from "../logic/world-rules.ts";
 import { pickerHref } from "../logic/class-pick.ts";
 import { MAX_JOIN_REDIRECTS, classifyJoinError, isRenameRequired, leaveAction } from "../logic/join.ts";
@@ -333,6 +333,7 @@ export class ColyseusLink implements GameLink {
     this.joinOptions = opts.inviteCode ? { playerKey: opts.playerKey, name: opts.name, inviteCode: opts.inviteCode } : { playerKey: opts.playerKey, name: opts.name };
     // (G17.42) บอกรุ่นของหน้านี้ = รับ S2C.updateNotice ได้ (ไม่มีหน้าเว็บ เช่นเทสต์ = ไม่บอก)
     if (typeof document !== "undefined") this.joinOptions.pageBuild = pageBuild();
+    if (updateUnread()) this.joinOptions.resting = true; // (G17.77) ยืนพักจนผู้เล่นกดอ่าน
     if (typeof location !== "undefined" && new URLSearchParams(location.search).get("mage") === "1") {
       this.joinOptions.mageTrial = true;
     } else if (typeof location !== "undefined" && new URLSearchParams(location.search).get("archer") === "1") {
@@ -648,8 +649,21 @@ export class ColyseusLink implements GameLink {
    * (G9.77) จอโหลดปิดแล้ว: จบช่วงกันโดนตอนมาถึงในห้องทุ่ง · เมืองไม่มีตัวรับข้อความนี้ (Colyseus ตัดการเชื่อมต่อ) จึงไม่ส่ง
    */
   sendArrived(): boolean {
-    if (this.roomName === ROOM_TOWN) return false;
+    if (this.roomName === ROOM_TOWN || this.resting) return false;
     return this.send(C2S.arrived, {});
+  }
+
+  /** (G17.77) หน้านี้รีเฟรชเพราะอัปเดต ผู้เล่นยังไม่กดอ่าน: ห้องทุ่งให้ยืนพัก มอนตีไม่โดน */
+  get resting(): boolean {
+    return this.joinOptions.resting === true;
+  }
+
+  /** (G17.77) กดอ่านแล้ว: จำต่อแท็บ และเริ่มเล่นเหมือนจอโหลดเพิ่งปิด */
+  endRest(): void {
+    if (!this.resting) return;
+    delete this.joinOptions.resting;
+    updateRead();
+    this.sendArrived();
   }
 
   /**

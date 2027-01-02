@@ -48,7 +48,7 @@ import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts
 import { ErrorCode, Room, ServerError, type Client, type Deferred } from "colyseus";
 import { closePage } from "./page-close.ts";
 import { logRoomError, roomUncaught, saveFailed, saveWorked } from "./room-safety.ts";
-import { ArrivalGuard, guardArrivalMessages } from "./arrival-guard.ts";
+import { ARRIVAL_REST_MS, ArrivalGuard, guardArrivalMessages, wantsRest } from "./arrival-guard.ts";
 import {
   C2S,
   CLOSE_CODE_MOVED,
@@ -671,7 +671,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
-    this.party = attachPartyRoom(this, { mpOf: (id) => this.mpOf(id), fightingOf: (id) => warpCalmLeft(this.runtimeByPlayerId(id)?.monsterAt ?? -Infinity, this.readClock()) > 0 });
+    this.party = attachPartyRoom(this, { mpOf: (id) => this.mpOf(id), fightingOf: (id) => warpCalmLeft(this.runtimeByPlayerId(id)?.monsterAt ?? -Infinity, this.readClock()) > 0,
+      restingOf: (id) => this.isResting(id) });
   }
 
   /** (G6.106) ห้องนี้ใช้กติกาฝูงกลับมาพร้อมกัน */
@@ -702,7 +703,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return { ...progress, clericTrial: noviceModeOn() ? job==="cleric" : !!clericTrial, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial: noviceModeOn() ? (job==="mage"||job==="cleric") : mageTrial, archerTrial: noviceModeOn() ? job==="archer" : archerTrial, transferTicket, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, this.fieldLayout.id), vitals: await loadLastVitals(progress.playerId) };
   }
 
-  override async onJoin(client: Client) {
+  override async onJoin(client: Client, options?: unknown) {
     const progress = client.auth as FieldAuth;
     this.now = this.readClock();
     // ตรวจซ้ำว่าตัวละครไม่ได้อยู่ห้องอื่น · จากบรรทัดนี้ถึง takeSeat ห้ามมี await
@@ -730,7 +731,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G18.73) ช่องส่วนตัวของตัวเองอยู่ในมุมมองก่อนสถานะแรก (ใช้มุมมองมอนใกล้ตัวถ้ามี)
     this.own.show(client, rt.state);
     // (G9.77) ที่นั่งใหม่ทุกแบบ (ตั๋ว ส่งต่อ เข้าเกม เปิดหน้าใหม่) ไม่ถูกมอนเลือกจนกว่าจะเริ่มเล่น · ต่อใหม่ที่นั่งเดิม (onReconnect) ไม่เริ่มใหม่
-    this.arrival.start(rt, this.now, this.cfg.arrivalGuardMs);
+    // (G17.77) รีเฟรชเพราะอัปเดตแต่ผู้เล่นยังไม่กลับมา: ไม่มีเวลาหมดจนกดอ่าน
+    this.arrival.start(rt, this.now, wantsRest(options) ? ARRIVAL_REST_MS : this.cfg.arrivalGuardMs);
     this.takeSeat(rt.playerId);
     if (!existing) this.exits.arm(rt.playerId, rt.state);
     sendGrowth(client, rt.growth, rt.state.level);
@@ -3065,7 +3067,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         const here = [...this.state.players.values()].filter((p) => !p.disconnected).map((p) => p.id);
         return guildmateBeside(killerId, here, (id) => party.partyIdOf(id));
       },
-      sharers: () => this.party ? partySharers(killerId, [...this.state.players.values()].filter((p) => !p.disconnected), (id) => this.party!.partyIdOf(id)) : [],
+      sharers: () => this.party ? partySharers(killerId, [...this.state.players.values()].filter((p) => !p.disconnected && !this.isResting(p.id)), (id) => this.party!.partyIdOf(id)) : [],
     });
   }
 
@@ -3983,6 +3985,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     const rt = this.runtimes.get(attack.targetSession);
     if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage, m.state, m.def.codexKey, m);
+  }
+
+  /** (G17.77) ยืนพักหลังอัปเดต: ไม่โดนตี และไม่ได้ส่วนแบ่งปาร์ตี้ */
+  private isResting(playerId: string): boolean {
+    const rt = this.runtimeByPlayerId(playerId);
+    return !!rt && this.arrival.resting(rt);
   }
 
   private isHittablePlayer(rt: PlayerRuntime): boolean {

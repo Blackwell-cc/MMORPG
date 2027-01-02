@@ -4,7 +4,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { closingText, GRAND_NEWS, PAGE_BUILD_META, UPDATE_NEWS, type UpdateNews } from "@upclass/shared/update-news.ts";
-import { ClosingClock, judgeBuild, NEWS_STORAGE, newsTold, pageBuild, readNews, REFRESH_STORAGE, tellNewsOnce } from "../src/logic/update-notice.ts";
+import { ClosingClock, judgeBuild, NEWS_STORAGE, newsTold, pageBuild, readNews, REFRESH_STORAGE, tellNewsOnce, updateRead, updateUnread } from "../src/logic/update-notice.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
 
 class El {
@@ -63,18 +63,19 @@ test("รุ่นตรงหรือไม่รู้รุ่น = ไม�
   assert.equal(judgeBuild("a", undefined), "ok");
   for (const [page, server] of [["b1", "b1"], ["", "b1"], ["b1", undefined]] as const) {
     const ui = await openPage(page);
-    assert.equal(ui.checkPageBuild({ version: "v", ...(server ? { build: server } : {}), news }), false);
+    assert.equal(ui.checkPageBuild({ version: "v", ...(server ? { build: server } : {}) }), false);
     assert.equal(body.children.length, 0);
     assert.equal(ui.pageIsOld(), false);
   }
   assert.equal(session.map.size, 0);
 });
 
-test("หน้าเก่า: แผงบังพร้อมรายการจากเซิร์ฟเวอร์ ปุ่มคีย์บอร์ดไม่ถึงเกม · รีเฟรชแล้วยังเก่า = บอกครั้งเดียว เล่นต่อได้ ไม่วน", async () => {
+test("หน้าเก่า: แผงบังขอรีเฟรชอย่างเดียว ปุ่มคีย์บอร์ดไม่ถึงเกม · รีเฟรชแล้วยังเก่า = บอกครั้งเดียว เล่นต่อได้ ไม่วน", async () => {
   let ui = await openPage("old1");
-  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2", news }), true);
+  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2" }), true);
   assert.ok(texts().includes("มีอัปเดตใหม่"));
-  assert.ok(texts().includes("<b>ข้อหนึ่ง</b>"), "ข้อความดิบ ไม่ใช่ HTML");
+  assert.ok(texts().includes("ตัวละครของคุณพักอยู่อย่างปลอดภัย รีเฟรชแล้วกลับมาเล่นตัวเดิมต่อได้เลย"));
+  assert.ok(!texts().includes("หัวข้อใหม่"), "(G17.77) รายการอยู่ในแผงหลังรีเฟรช ไม่ให้อ่านซ้ำ");
   assert.ok(texts().includes("รุ่น ver2"));
   assert.ok(texts().includes("รีเฟรชเพื่อเล่นเวอร์ชันใหม่"));
   let reached = 0;
@@ -83,26 +84,26 @@ test("หน้าเก่า: แผงบังพร้อมรายกา
   win.dispatchEvent(new Event("keydown"));
   assert.equal(reached, 0);
   win.removeEventListener("keydown", game);
-  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2", news }), false, "ห้องถัดไปบอกซ้ำ ไม่ซ้อนแผง");
+  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2" }), false, "ห้องถัดไปบอกซ้ำ ไม่ซ้อนแผง");
   assert.equal(body.children.length, 1);
 
   ui = await openPage("old1");
-  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2", news }), false);
+  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2" }), false);
   assert.ok(texts().includes("ยังเป็นเวอร์ชันเก่าอยู่"));
   assert.equal(ui.pageIsOld(), true);
   body.querySelector(".un-go")!.click();
   assert.equal(body.children.length, 0);
 
   ui = await openPage("old1");
-  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2", news }), false);
+  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2" }), false);
   assert.equal(body.children.length, 0, "ครั้งที่สามเงียบ");
-  assert.equal(ui.checkPageBuild({ version: "ver3", build: "new3", news }), true, "มีรุ่นใหม่กว่าอีก = ขอรีเฟรชได้อีกครั้ง");
+  assert.equal(ui.checkPageBuild({ version: "ver3", build: "new3" }), true, "มีรุ่นใหม่กว่าอีก = ขอรีเฟรชได้อีกครั้ง");
 });
 
 test("ปุ่มรีเฟรชกดได้ครั้งเดียว · จำในเครื่องไม่ได้ = ไม่บังการเล่น", async () => {
   const ui = await openPage("old1");
   let reloads = 0;
-  const root = ui.showStalePanel({ version: "v", news }, () => reloads++) as unknown as El;
+  const root = ui.showStalePanel({ version: "v" }, () => reloads++) as unknown as El;
   root.querySelector(".un-go")!.click();
   root.querySelector(".un-go")!.click();
   assert.equal(reloads, 1);
@@ -164,12 +165,64 @@ test("(G17.69) ค่าที่จำรูปเดิมยังใช้�
   assert.equal(tellNewsOnce("n9", undefined), true, "ค่าเริ่มต้น = localStorage");
 });
 
-test("(G17.69) รุ่นใหม่ที่ไม่มีเรื่องใหม่: แผงขอรีเฟรชอย่างเดียว ไม่ขึ้นรายการที่เคยบอก", async () => {
+test("(G17.77) หน้าใหม่หลังรีเฟรชเพราะอัปเดต: พักจนกดอ่าน ครั้งเดียวต่อรุ่น · เปิดหน้าเองหรือไม่รู้รุ่น = ไม่พัก", async (t) => {
+  assert.equal(updateUnread("new2"), false, "เข้าเกมปกติ");
+  let ui = await openPage("old1");
+  ui.checkPageBuild({ version: "ver2", build: "new2" });
+  assert.equal(updateUnread(), false, "หน้าเก่ายังไม่ใช่รุ่นใหม่");
+  ui = await openPage("new2");
+  const fresh = new EventTarget(); // หน้าใหม่ไม่มีตัวกันปุ่มของแผงหน้าเก่า
+  Object.assign(globalThis, { window: fresh });
+  t.after(() => Object.assign(globalThis, { window: win }));
+  assert.equal(updateUnread(), true);
+  assert.equal(updateUnread("new2", { getItem: () => { throw new Error("ปิดไว้"); }, setItem() {} }), false, "จำในแท็บไม่ได้ = เล่นตามปกติ");
+
+  const said: string[] = [];
+  let read = 0;
+  const c = new ui.UpdateControl((line) => said.push(line));
+  const frame = (resting: boolean, playing = true) => c.frameRest(resting, playing, false, () => { read++; updateRead(); });
+  assert.equal(frame(true), true, "ยังไม่รู้รุ่นของเซิร์ฟเวอร์ = พักไว้ก่อน ยังไม่ขึ้นแผง");
+  assert.equal(body.children.length, 0);
+  c.on({ version: "ver2", build: "new2", news });
+  assert.equal(frame(true, false), true);
+  assert.equal(body.children.length, 0, "จอโหลดยังไม่ปิด");
+  for (let i = 0; i < 3; i++) assert.equal(frame(true), true);
+  assert.equal(body.children.length, 1, "แผงเดียว");
+  for (const t of ["อัปเดตเรียบร้อยแล้ว", "รุ่น ver2", "หัวข้อใหม่", "<b>ข้อหนึ่ง</b>", "อ่านแล้ว เล่นต่อ"]) assert.ok(texts().includes(t), t);
+  assert.ok(texts().some((t) => t.includes("มอนสเตอร์ตีไม่โดน")));
+  let reached = 0;
+  const game = () => reached++;
+  fresh.addEventListener("keydown", game);
+  fresh.dispatchEvent(new Event("keydown"));
+  assert.equal(reached, 0, "ปุ่มไม่ถึงเกมระหว่างพัก");
+  body.querySelector(".un-go")!.click();
+  assert.equal(body.children.length, 0);
+  fresh.dispatchEvent(new Event("keydown"));
+  assert.equal(reached, 1, "กดแล้วปุ่มกลับมาใช้ได้");
+  fresh.removeEventListener("keydown", game);
+  assert.equal(read, 1);
+  assert.equal(updateUnread(), false);
+  assert.equal(frame(false), false);
+  c.frame(true, 1);
+  assert.deepEqual(said, [], "อ่านในแผงแล้ว ไม่บอกซ้ำในแชต");
+
+  ui = await openPage("new2");
+  assert.equal(updateUnread(), false, "รีเฟรชเองอีกครั้งในรุ่นเดิม = ไม่พักอีก");
+  ui.checkPageBuild({ version: "ver3", build: "new3" });
+  await openPage("new3");
+  assert.equal(updateUnread(), true, "รุ่นถัดไป = พักอีกครั้ง");
+});
+
+test("(G17.77) อีกแท็บอ่านรายการนี้แล้ว หรืออยู่ในเมือง: ยังมีปุ่มเดียวให้กด แต่ไม่ขึ้นรายการซ้ำ และไม่พูดเรื่องมอน", async () => {
   tellNewsOnce(news.id);
-  const ui = await openPage("old1");
-  assert.equal(ui.checkPageBuild({ version: "ver2", build: "new2", news }), true);
-  assert.ok(texts().includes("มีอัปเดตใหม่"));
-  assert.ok(!texts().includes("หัวข้อใหม่"));
+  const ui = await openPage("new2");
+  const c = new ui.UpdateControl(() => {});
+  c.on({ version: "ver2", build: "new2", news });
+  c.frameRest(true, true, true, () => {});
+  assert.ok(texts().includes("อัปเดตเรียบร้อยแล้ว") && texts().includes("อ่านแล้ว เล่นต่อ"));
+  assert.ok(!texts().includes("หัวข้อใหม่") && !texts().some((t) => t.includes("มอนสเตอร์")));
+  c.destroy();
+  assert.equal(body.children.length, 0, "ออกจากฉากแล้วแผงหาย");
 });
 
 test("หน้าเก่าหรือไม่รู้รุ่น ไม่บอกเรื่องใหม่", async () => {

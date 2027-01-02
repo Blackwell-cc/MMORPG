@@ -54,7 +54,6 @@
  "พร้อมแล้ว": "Ready",
  "นักล่า-{0}": "Hunter-{0}",
  "มีอัปเดตใหม่": "New update available",
- "หน้านี้ยังเป็นเวอร์ชันเก่า รีเฟรชแล้วกลับมาเล่นตัวเดิมต่อได้เลย": "This page is an old version. Refresh and carry on with the same character.",
  "รีเฟรชเพื่อเล่นเวอร์ชันใหม่": "Refresh to play the new version",
  "กำลังรีเฟรช…": "Refreshing…",
  "ยังเป็นเวอร์ชันเก่าอยู่": "Still the old version",
@@ -1922,5 +1921,10 @@
  "พักในเมือง": "Resting in town",
  "ฟื้นเลือด +{0}% ต่อวินาที (+{1})": "HP +{0}% per second (+{1})",
  "ฟื้นมานา +{0}% ต่อวินาที (+{1})": "MP +{0}% per second (+{1})",
- "มีผลเฉพาะตอนอยู่ในเมือง": "Only while you are in town"
+ "มีผลเฉพาะตอนอยู่ในเมือง": "Only while you are in town",
+ "ตัวละครของคุณพักอยู่อย่างปลอดภัย รีเฟรชแล้วกลับมาเล่นตัวเดิมต่อได้เลย": "Your character is resting safely. Refresh to keep playing where you left off.",
+ "อัปเดตเรียบร้อยแล้ว": "Update complete",
+ "ตัวละครของคุณยืนพักอยู่ มอนสเตอร์ตีไม่โดนจนกว่าคุณจะกดปุ่มด้านล่าง": "Your character is resting. Monsters can't hit it until you press the button below.",
+ "กลับมาเล่นต่อได้เลย": "You can keep playing now.",
+ "อ่านแล้ว เล่นต่อ": "Got it, play on"
 }

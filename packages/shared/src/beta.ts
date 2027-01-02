@@ -19,8 +19,9 @@ export const SERVER_FULL_TEXT = "เซิร์ฟเวอร์เต็ม�
 /**
  * ตัวเลือกเข้าห้องตอนเปิดเบต้า: เพิ่มรหัสเชิญ (ห้องอ่านเฉพาะช่องที่รู้จัก ช่องนี้จึงไม่กระทบห้อง)
  * (G17.42) pageBuild = รุ่นของหน้าเกม ("" = ไม่รู้) · มีช่องนี้ = หน้านี้รับ S2C.updateNotice ได้
+ * (G17.77) resting = หน้านี้เพิ่งรีเฟรชเพราะอัปเดต ผู้เล่นยังไม่กดอ่าน: ห้องทุ่งให้ยืนพักโดยมอนตีไม่โดน จนกว่าจะกด
  */
-export type BetaJoinOptions = JoinOptions & { inviteCode?: string; pageBuild?: string };
+export type BetaJoinOptions = JoinOptions & { inviteCode?: string; pageBuild?: string; resting?: boolean };
 
 /** รหัสเชิญยาวสุดที่รับ (ยาวกว่านี้ตัดทิ้งก่อนเทียบ ไม่ต้องอ่านทั้งก้อน) */
 export const INVITE_CODE_MAX = 64;
