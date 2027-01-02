@@ -204,6 +204,10 @@
 [data-loading-scene="thunder-plateau"] {
   --logo-x: 68%; --logo-y: 4%; --logo-w: 27vw; --caption-x: 65%; --focus: 30%; --portrait-focus: 18%;
 }
+/* G9.131: portrait files are separately composed; use the existing canonical logo and progress UI. */
+[data-loading-scene^="class1-"] {
+  --logo-x: 3%; --logo-y: 3%; --logo-w: 27vw; --caption-x: 50%; --focus: center; --portrait-focus: center;
+}
 [data-loading-scene]:not([data-loading-scene=""]) .arrival-logo {
   left: var(--logo-x);
   top: var(--logo-y);
