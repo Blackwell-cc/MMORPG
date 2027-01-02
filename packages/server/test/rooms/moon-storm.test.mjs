@@ -306,3 +306,48 @@ test('Embercliff • player slow and push only on damage, shared five-second coo
  const bloom=simulate('ec-bloom');assert.equal(bloom.slow.factor,.8);assert.equal(bloom.slow.until,bloom.hits[0].time+800);
  const imp=simulate('ec-imp');assert.equal(imp.rt.state.x,988);assert.ok(imp.host.emberPushReady.get(imp.rt)>imp.hits[0].time);
 });
+
+test('Whitecrown · six passives use locked server geometry and exact contact times',()=>{
+ const fork=simulate('wc-shard');
+ fork.m.attack=null;fork.m.attackCount=2;fork.m.startAttack(fork.host,fork.m.def.attackCycle[0],'s');
+ const attack=fork.m.attack;
+ assert.equal(attack.move.beats[0].atMs,740);
+ assert.equal(attack.move.beats[0].damage,fork.m.def.attackCycle[0].move.beats[0].damage);
+ assert.equal(attack.area.shape,'rect');
+ assert.ok(Math.abs(attack.area.secondAngle-attack.area.angle-50*Math.PI/180)<1e-9);
+ const origin=fork.m.state,facing=fork.m.state.facing;
+ fork.rt.state.x=origin.x+20*Math.cos(facing);fork.rt.state.y=origin.y+20*Math.sin(facing);
+ fork.hits.length=0;fork.host.resolveMonsterAttack(fork.m,attack);assert.equal(fork.hits.length,1,'overlap only hits once');
+
+ const moon=simulate('wc-crescent');moon.m.attack=null;moon.m.attackCount=1;moon.m.startAttack(moon.host,moon.m.def.attackCycle[0],'s');
+ assert.equal(moon.m.attack.area.innerRadius,82);assert.equal(moon.m.attack.area.radius,172);
+ moon.rt.state.x=moon.m.state.x+30;moon.rt.state.y=moon.m.state.y;
+ moon.hits.length=0;moon.host.resolveMonsterAttack(moon.m,moon.m.attack);assert.equal(moon.hits.length,0);
+
+ const echo=simulate('wc-cascade');
+ assert.deepEqual(echo.hits.map(h=>h.hitIndex),[0,1]);
+ assert.equal(echo.actions[0].followup.resolvesAt-echo.actions[0].resolvesAt,540);
+ const e=echo.actions[0];assert.equal(e.followup.area.radius,72);
+ echo.m.attack=null;echo.m.startAttack(echo.host,echo.m.def.attackCycle[0],'s');
+ const a=echo.m.attack;
+ const target={...a.lanes[1]};echo.rt.state.x=target.x;echo.rt.state.y=target.y+40;echo.hits.length=0;
+ echo.host.resolveMonsterAttack(echo.m,a);assert.equal(echo.hits.length,0,'missed first line');
+ a.ringPass=1;a.area=a.lanes[1];echo.host.resolveMonsterAttack(echo.m,a);assert.equal(echo.hits.length,1,'locked echo still lands');
+
+ const guard=simulate('wc-bastion').m;
+ guard.state.shield=guard.state.shieldMax;guard.attack={angle:0,startedAt:5000};
+ assert.equal(guard.shieldFactor(5739,{x:guard.state.x-70,y:guard.state.y}),.8);
+ assert.equal(guard.shieldFactor(5739,{x:guard.state.x+70,y:guard.state.y}),1);
+ assert.equal(guard.shieldFactor(5740,{x:guard.state.x-70,y:guard.state.y}),1);
+ guard.state.shield=0;assert.equal(guard.shieldFactor(5100,{x:guard.state.x-70,y:guard.state.y}),1);
+
+ const crown=simulate('wc-crown');crown.m.attack=null;crown.m.state.hp=Math.floor(crown.m.state.maxHp/2);
+ crown.m.startAttack(crown.host,crown.m.def.attackCycle[0],'s');
+ const phase=crown.m.attack;
+ assert.deepEqual(phase.move.beats.map(b=>b.atMs),[1060,1670]);
+ assert.equal(phase.move.beats.reduce((n,b)=>n+b.damage,0),crown.m.def.attackCycle[0].move.beats[0].damage);
+ assert.equal(phase.move.cooldownMs,5100);
+ assert.ok(Math.abs(phase.lanes[1].angle-phase.lanes[0].angle-76*Math.PI/180)<1e-9);
+ assert.equal(crown.actions.at(-1).followup.resolvesAt-crown.actions.at(-1).resolvesAt,610);
+ crown.m.shieldBroke(crown.host.now);assert.equal(crown.m.attack,null);
+});

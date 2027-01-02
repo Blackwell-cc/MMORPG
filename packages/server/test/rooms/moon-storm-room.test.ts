@@ -4,10 +4,10 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 
-for (const k of ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS", "WIND_RISE", "MOON_MIRROR", "THUNDER_PLATEAU","IRONWHORL_QUARRY","SPIRIT_WRECK","FROSTGLASS_BASIN","SHADOWVEIL_PAVILION","EMBERCLIFF_FLATS"]) process.env[`UPCLASS_${k}`] = "1";
+for (const k of ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS", "WIND_RISE", "MOON_MIRROR", "THUNDER_PLATEAU","IRONWHORL_QUARRY","SPIRIT_WRECK","FROSTGLASS_BASIN","SHADOWVEIL_PAVILION","EMBERCLIFF_FLATS","WINTERSTORM_PASS","WHITECROWN_GLACIER"]) process.env[`UPCLASS_${k}`] = "1";
 // ค่าคงที่ของแมพอ่านสวิตช์ตอนโหลด จึง import หลังตั้งค่า
-const { C2S } = await import("@upclass/shared");
-const { ROOM_MOON, ROOM_THUNDER, ROOM_IRON, ROOM_SPIRIT, ROOM_FROST, ROOM_SHADOW, ROOM_EMBER } = await import("@upclass/shared/data/world.ts");
+const { C2S, S2C } = await import("@upclass/shared");
+const { ROOM_MOON, ROOM_THUNDER, ROOM_IRON, ROOM_SPIRIT, ROOM_FROST, ROOM_SHADOW, ROOM_EMBER, ROOM_WHITE_CROWN, ROOM_WINTERSTORM } = await import("@upclass/shared/data/world.ts");
 const { FIELD_TOTAL } = await import("@upclass/shared/data/farm-packs.ts");
 const { PACK_DEFAULT } = await import("@upclass/shared/data/monster-pack.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
@@ -17,9 +17,9 @@ const { createServer } = await import("../../src/app.ts");
 const { createDurableServices } = await import("../../src/persistence/index.ts");
 const { configureFieldRoom, resetFieldRoomConfig } = await import("../../src/rooms/config.ts");
 const { bootFreePort } = await import("./boot-free-port.ts");
-const { join, sendAndWait, newRequestId } = await import("./helpers.ts");
+const { join, sendAndWait, newRequestId, until } = await import("./helpers.ts");
 
-const MAPS = [["moon-mirror-01", ROOM_MOON], ["thunder-plateau-01", ROOM_THUNDER], ["ironwhorl-quarry-01",ROOM_IRON],["spirit-wreck-01",ROOM_SPIRIT],["frostglass-basin-01",ROOM_FROST],["shadowveil-pavilion-01",ROOM_SHADOW],["embercliff-flats-01",ROOM_EMBER]] as const;
+const MAPS = [["moon-mirror-01", ROOM_MOON], ["thunder-plateau-01", ROOM_THUNDER], ["ironwhorl-quarry-01",ROOM_IRON],["spirit-wreck-01",ROOM_SPIRIT],["frostglass-basin-01",ROOM_FROST],["shadowveil-pavilion-01",ROOM_SHADOW],["embercliff-flats-01",ROOM_EMBER],["whitecrown-glacier-01",ROOM_WHITE_CROWN]] as const;
 const services = createDurableServices(":memory:");
 let colyseus: ColyseusTestServer;
 before(async () => { colyseus = await bootFreePort(createServer(services)); });
@@ -174,4 +174,58 @@ test("เหมือง · รอกสองตัวใช้เวลาป�
   for(let i=0;i<25;i++){t.heal();t.room.advance(50);}
   assert.ok(next.attackCount>=1);
   assert.ok(Math.abs(first-t.me.x-48)<.1);
+});
+
+test("N-03 · ทางจริงสองทางและกระเป๋าไอเทมคงอยู่ข้ามห้อง · ผู้เล่นสองราย", async()=>{
+  const clock={t:2_000_000};
+  configureFieldRoom({manualClock:clock,arrivalGuardMs:0});
+  const winter=await colyseus.createRoom(ROOM_WINTERSTORM,{}) as any;
+  const crown=await colyseus.createRoom(ROOM_WHITE_CROWN,{}) as any;
+  winter.autoDispose=false;crown.autoDispose=false;
+  const key="whitecrown-trip";
+  const save=await services.save.loadOrCreatePlayer(key,"Trav");
+  await services.world.setLastMap(save.playerId,winter.fieldLayout.id);
+  let traveler=await join(colyseus,winter,key,"Trav");
+  const enterGate=winter.fieldLayout.links.find((g:any)=>g.to===crown.fieldLayout.id);
+  const exitGate=crown.fieldLayout.links.find((g:any)=>g.to===winter.fieldLayout.id);
+  const walk=async(room:any,player:any,gate:any)=>{
+    const state=room.state.players.get(player.sessionId);
+    Object.assign(state,{x:gate.arrive.x,y:gate.arrive.y});
+    const tickets:any[]=[];player.sdk.onMessage(S2C.transfer,(e:any)=>tickets.push(e));
+    const len=Math.max(1,Math.hypot(gate.x-state.x,gate.y-state.y));
+    const handled=room.waitForMessage(C2S.input);
+    player.sdk.send(C2S.input,{seq:1,moveX:(gate.x-state.x)/len,moveY:(gate.y-state.y)/len});
+    await handled;
+    for(let i=0;i<80&&!tickets.length;i++)room.advance(100);
+    await until(()=>tickets.length>0,"get transfer ticket");
+    return tickets[0];
+  };
+  const inTicket=await walk(winter,traveler,enterGate);
+  assert.equal(inTicket.toMapId,crown.fieldLayout.id);
+  await traveler.sdk.leave();await until(()=>!winter.state.players.has(traveler.sessionId));
+  traveler=await join(colyseus,crown,key,"Trav",{transferTicket:inTicket.ticket});
+  let player=crown.state.players.get(traveler.sessionId);
+  assert.deepEqual({x:player.x,y:player.y},exitGate.arrive);
+  const otherKey="whitecrown-friend";
+  const friendSave=await services.save.loadOrCreatePlayer(otherKey,"Friend");
+  await services.world.setLastMap(friendSave.playerId,crown.fieldLayout.id);
+  const friend=await join(colyseus,crown,otherKey,"Friend");
+  assert.equal(crown.state.players.size,2);assert.equal(crown.state.monsters.size,336);
+  const {rollDropQuality}=await import("@upclass/shared/data/meadow-quality.ts");
+  for(const id of ["wc-lion-head","wc-drake-right-hand","acc-whitecrown"]){
+    const quality=rollDropQuality(id,"test:"+id,()=>.96);
+    const [drop]=services.loot.spawnDrops({monsterId:"test:"+id,x:0,y:0,topDamagePlayerId:save.playerId,now:0,drops:[{itemTypeId:id,qty:1,...(quality?{quality}:{})}]});
+    const got=await services.loot.pickup({requestId:newRequestId(),playerId:save.playerId,playerX:0,playerY:0,dropId:drop!.dropId,now:1});
+    assert.ok(got.ok&&got.stack,id);
+  }
+  const before=(await services.save.getInventory(save.playerId)).filter(s=>s.itemTypeId.startsWith("wc-")||s.itemTypeId==="acc-whitecrown");
+  assert.equal(before.length,3);
+  const outTicket=await walk(crown,traveler,exitGate);
+  assert.equal(outTicket.toMapId,winter.fieldLayout.id);
+  await traveler.sdk.leave();await until(()=>!crown.state.players.has(traveler.sessionId));
+  traveler=await join(colyseus,winter,key,"Trav",{transferTicket:outTicket.ticket});
+  player=winter.state.players.get(traveler.sessionId);
+  assert.deepEqual({x:player.x,y:player.y},enterGate.arrive);
+  assert.deepEqual((await services.save.getInventory(save.playerId)).filter(s=>s.itemTypeId.startsWith("wc-")||s.itemTypeId==="acc-whitecrown"),before);
+  await traveler.sdk.leave();await friend.sdk.leave();
 });
