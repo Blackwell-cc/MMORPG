@@ -1984,7 +1984,10 @@ function fieldPopulation(sites: readonly CrowdSite[], pines:boolean, region?:str
   const size = Math.ceil(sites.length/flocks.length);
   const remaining = new Set(sites);
   const roster = new Map<CrowdSite,MonsterTypeDef>();
-  const capacity = flocks.map(()=>size);
+  // E-03: 3 hunt targets meet the guild minimum of 60, the rest share the inner grounds.
+  const limits = flocks.map((_,i)=>region==="sv-" && sites.length>=183
+    ? i<3 ? 60 : Math.ceil((sites.length-180)/(flocks.length-3)) : size);
+  const capacity = [...limits];
   while(remaining.size){
     let chosen: CrowdSite|undefined, priority=-1, flock=0;
     for(const site of remaining){
@@ -1997,8 +2000,8 @@ function fieldPopulation(sites: readonly CrowdSite[], pines:boolean, region?:str
     }
     if(!chosen) throw Error("Invalid wind site");
     remaining.delete(chosen);
-    const ordinal=size-capacity[flock]!;
-    capacity[flock]=size-1-ordinal;
+    const ordinal=limits[flock]!-capacity[flock]!;
+    capacity[flock]=capacity[flock]!-1;
     const types=flocks[flock]!.types;
     roster.set(chosen,types[ordinal%types.length]!);
   }

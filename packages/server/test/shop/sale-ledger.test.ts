@@ -41,7 +41,7 @@ async function give(s: DurableServices, playerId: string, itemTypeId: string, qt
 }
 
 /** (G7.193) เครื่องประดับ Lv. 50 ขึ้นไปของแมพที่ยังไม่มีมอน ยังไม่มีราคา จึงขายไม่ได้ */
-const unpriced = (id: string) => (accessoryOf(id)?.level ?? 0) >= 50;
+const unpriced = (id: string) => id !== "acc-shadow-veil" && (accessoryOf(id)?.level ?? 0) >= 50;
 
 const sell = (s: DurableServices, playerId: string, requestId: string, itemTypeId: unknown, qty: unknown) =>
   s.shop.sell({ requestId, playerId, npcId: BUYER, itemTypeId, qty });

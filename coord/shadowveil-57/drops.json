@@ -88,7 +88,7 @@
       "source": 5,
       "slot": "left-hand",
       "stats": {
-        "agi": 2,
+        "vit": 2,
         "luk": 4,
         "def": 19
       },
@@ -490,7 +490,7 @@
                   "crit": 80
                 }
               },
-              "stage": "future-map",
+              "stage": "new",
               "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
               "pool": "mapRare",
               "bp": 1,
@@ -647,7 +647,7 @@
                   "crit": 80
                 }
               },
-              "stage": "future-map",
+              "stage": "new",
               "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
               "pool": "mapRare",
               "bp": 1,
@@ -802,7 +802,7 @@
                   "crit": 80
                 }
               },
-              "stage": "future-map",
+              "stage": "new",
               "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
               "pool": "mapRare",
               "bp": 1,
@@ -944,7 +944,7 @@
               "source": 5,
               "slot": "left-hand",
               "stats": {
-                "agi": 2,
+                "vit": 2,
                 "luk": 4,
                 "def": 19
               },
@@ -978,7 +978,7 @@
                   "crit": 80
                 }
               },
-              "stage": "future-map",
+              "stage": "new",
               "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
               "pool": "mapRare",
               "bp": 1,

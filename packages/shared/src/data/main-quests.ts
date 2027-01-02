@@ -9987,7 +9987,7 @@ export const MAIN_QUEST_DATA = [
     "mapName": "ศาลาม่านเงา",
     "recommendedLevel": [
       49,
-      49
+      51
     ],
     "minPlayerLevel": 48,
     "prerequisites": [
@@ -15942,22 +15942,22 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-shadowveil-pavilion-01-1": {
     "id": "regional-inspect-shadowveil-pavilion-01-1",
     "mapId": "shadowveil-pavilion-01",
-    "x": 5740,
-    "y": 3400,
+    "x": 5580,
+    "y": 2600,
     "label": "แนวล่าโคมกลืนแสง"
   },
   "regional-inspect-shadowveil-pavilion-01-2": {
     "id": "regional-inspect-shadowveil-pavilion-01-2",
     "mapId": "shadowveil-pavilion-01",
-    "x": 1060,
-    "y": 1900,
+    "x": 860,
+    "y": 860,
     "label": "แนวล่าซุ้มศิลาเขมือบ"
   },
   "regional-inspect-shadowveil-pavilion-01-3": {
     "id": "regional-inspect-shadowveil-pavilion-01-3",
     "mapId": "shadowveil-pavilion-01",
-    "x": 5560,
-    "y": 2700,
+    "x": 7020,
+    "y": 2620,
     "label": "แนวล่าแพรคมธาร"
   },
   "regional-inspect-jadecrag-valley-01-1": {
@@ -16567,22 +16567,22 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-shadowveil-pavilion-01-01": {
     "id": "hunt-regional-shadowveil-pavilion-01-01",
     "mapId": "shadowveil-pavilion-01",
-    "x": 5740,
-    "y": 3400,
+    "x": 5580,
+    "y": 2600,
     "label": "โคมกลืนแสง Lv45–47"
   },
   "regional-shadowveil-pavilion-01-02": {
     "id": "hunt-regional-shadowveil-pavilion-01-02",
     "mapId": "shadowveil-pavilion-01",
-    "x": 1060,
-    "y": 1900,
+    "x": 860,
+    "y": 860,
     "label": "ซุ้มศิลาเขมือบ Lv47–49"
   },
   "regional-shadowveil-pavilion-01-03": {
     "id": "hunt-regional-shadowveil-pavilion-01-03",
     "mapId": "shadowveil-pavilion-01",
-    "x": 5560,
-    "y": 2700,
+    "x": 7020,
+    "y": 2620,
     "label": "แพรคมธาร Lv49–51"
   },
   "regional-jadecrag-valley-01-01": {

@@ -345,7 +345,7 @@ const priceOf = (type: string) => buyPriceOf(BUYER.id, type)!;
 const buyCart = (c: Client, requestId: string, lines: unknown, npcId: unknown = BUYER.id) =>
   ask<BuyCartResult>(c, C2S.buyCart, { requestId, npcId, lines });
 /** (G7.193) เครื่องประดับ Lv. 50 ขึ้นไปของแมพที่ยังไม่มีมอน ยังไม่มีราคา จึงขายไม่ได้ */
-const unpriced = (id: string) => (accessoryOf(id)?.level ?? 0) >= 50;
+const unpriced = (id: string) => id !== "acc-shadow-veil" && (accessoryOf(id)?.level ?? 0) >= 50;
 const CART = [
   { itemTypeId: POTION, qty: 2 },
   { itemTypeId: MID, qty: 1 },
