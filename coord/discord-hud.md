@@ -2,7 +2,7 @@
 
 เจ้าของขอปุ่มติดต่อชุมชนในเกม · 2 ม.ค. 2027
 
-- ภาพไอคอน ImageGen `packages/client/public/art/v71/ui/discord.webp` ป้ายคำพูดเขียวทองและสัญลักษณ์ Discord สีม่วงนุ่ม ขนาด 256 px โปร่งใส
+- เจ้าของขอใช้สัญลักษณ์ Discord โดยตรง ใช้ [Symbol Blurple ทางการ](https://discord.com/branding) `packages/client/public/art/v71/ui/discord.svg` ขนาด 65×48 โปร่งใส วาดตามสัดส่วน 36×26.6 ในกรอบปุ่มเดิม
 - เพิ่มปุ่มขวาสุดของแถบบนบนคอม (ข้างบันทึกอัปเดต) และเมนูย่อบนมือถือ เปิดแท็บใหม่จากการกดของผู้เล่น
 - ตรวจ Discord invite จากชุดมาร์เก็ตติ้งรอบ Closed Beta ล่าสุดกับ Discord API: เซิร์ฟเวอร์ชื่อ UPCLASS Online และลิงก์ไม่มีวันหมดอายุขณะตรวจ ลิงก์เก็บในค่าตั้ง `UPCLASS_DISCORD_INVITE` ส่วนตัวบนเครื่องเซิร์ฟเวอร์สำหรับรุ่นถัดไป ไม่ใส่ใน Git · `/community/discord` ยอมรับปลายทาง Discord ที่ตั้งไว้เท่านั้น · โหมด dev ใช้ `VITE_UPCLASS_DISCORD_INVITE`
 - แถบบน 8 ปุ่ม ใช้ pitch 65 หน่วย ปรับป้าย Discord ให้พอดี และคงกรอบเดิม; มือถือใช้เมนูเดิม

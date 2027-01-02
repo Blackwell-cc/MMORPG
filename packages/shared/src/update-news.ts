@@ -25,7 +25,7 @@ export const GRAND_NEWS = "2027-01-01-web-name";
 
 /** ล่าสุดก่อน */
 export const UPDATE_NEWS: readonly UpdateNews[] = [
-  { id: "2027-01-02-discord-community", date: "2027-01-02", title: "ปุ่ม Discord ของ UPCLASS Online", image: "art/v71/ui/discord.webp", items: [
+  { id: "2027-01-02-discord-community", date: "2027-01-02", title: "ปุ่ม Discord ของ UPCLASS Online", image: "art/v71/ui/discord.svg", items: [
     "กดปุ่ม Discord ที่แถบบนเพื่อเข้าสู่ชุมชน พูดคุยกับเพื่อนและติดตามข่าวสาร",
     "บนมือถือ เปิดเมนูแล้วเลือก Discord · ลิงก์เปิดในแท็บใหม่",
   ] },

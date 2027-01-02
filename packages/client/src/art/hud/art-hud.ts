@@ -2028,7 +2028,7 @@ export class ArtHud implements HudView {
         P.shell(x - sc.box.w / 2, sc.box.top, sc.box.w, sc.box.h, P.grad(sc.box.top, sc.box.h, "#fff1c6", "#e4c48a"), 16);
         const id = SHORTCUT_ICONS[i];
         if (id !== undefined) P.icon(id, x, sc.box.top + 25, 37);
-        else if (i === DISCORD_SHORTCUT && this.images.discord) c.drawImage(this.images.discord, x - 21, sc.box.top + 4, 42, 42);
+        else if (i === DISCORD_SHORTCUT && this.images.discord) c.drawImage(this.images.discord, x - 18, sc.box.top + (sc.box.h - 36 * 48 / 65) / 2, 36, 36 * 48 / 65);
         else if (i === SHORTCUT_ICONS.length && this.images.patchNote) c.drawImage(this.images.patchNote, x - 21, sc.box.top + 4, 42, 42);
         else P.icon(ICON.huntBook, x, sc.box.top + 25, 37);
         P.txt(name, x, sc.labelY, i === SHORTCUT_ICONS.length ? 11 : i === DISCORD_SHORTCUT ? 13 : 15, WHITE, "center", 4);
