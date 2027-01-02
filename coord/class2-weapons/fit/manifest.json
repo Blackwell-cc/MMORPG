@@ -1,0 +1,149 @@
+{
+  "mapId": "cloudwing-ridge-01",
+  "stage": "fitted-review",
+  "dataSource": "../drops/plan.json",
+  "placement": "class2-exclusive",
+  "requirements": "Use plan level and tier, exact class ID. Server owns final permission. Do not allocate production IDs before G5.11/G7.196.",
+  "rigSources": {
+    "gale": "66d6dfd8c:packages/client/src/art/world/codex/assassin-ii/gale.mjs",
+    "thunderstone": "6db8b930e664d99adae8f37e3913a2778df10910:previews/mage-ii-motion/rig.mjs"
+  },
+  "painter": "layers.mjs",
+  "items": [
+    {
+      "draftId": "draft-cw-gale-crest",
+      "roleId": "gale-dancer",
+      "tier": 2,
+      "level": 50,
+      "minimumDropMonsterLevel": 50,
+      "slot": "head",
+      "kind": null,
+      "icon": "icons/1.png",
+      "binding": "head"
+    },
+    {
+      "draftId": "draft-cw-gale-body",
+      "roleId": "gale-dancer",
+      "tier": 2,
+      "level": 50,
+      "minimumDropMonsterLevel": 50,
+      "slot": "body",
+      "kind": null,
+      "icon": "icons/2.png",
+      "binding": "body"
+    },
+    {
+      "draftId": "draft-cw-gale-legs",
+      "roleId": "gale-dancer",
+      "tier": 2,
+      "level": 50,
+      "minimumDropMonsterLevel": 50,
+      "slot": "legs",
+      "kind": null,
+      "icon": "icons/3.png",
+      "binding": "legs"
+    },
+    {
+      "draftId": "draft-cw-gale-dagger-right",
+      "roleId": "gale-dancer",
+      "tier": 2,
+      "level": 50,
+      "minimumDropMonsterLevel": 50,
+      "slot": "right-hand",
+      "kind": "dagger",
+      "icon": "icons/4.png",
+      "binding": "main"
+    },
+    {
+      "draftId": "draft-cw-gale-dagger-left",
+      "roleId": "gale-dancer",
+      "tier": 2,
+      "level": 50,
+      "minimumDropMonsterLevel": 50,
+      "slot": "left-hand",
+      "kind": "offDagger",
+      "icon": "icons/4.png",
+      "binding": "off"
+    },
+    {
+      "draftId": "draft-cw-thunder-circlet",
+      "roleId": "thunderstone",
+      "tier": 2,
+      "level": 60,
+      "minimumDropMonsterLevel": 60,
+      "slot": "head",
+      "kind": null,
+      "icon": "icons/5.png",
+      "binding": "head"
+    },
+    {
+      "draftId": "draft-cw-thunder-body",
+      "roleId": "thunderstone",
+      "tier": 2,
+      "level": 60,
+      "minimumDropMonsterLevel": 62,
+      "slot": "body",
+      "kind": null,
+      "icon": "icons/6.png",
+      "binding": "body"
+    },
+    {
+      "draftId": "draft-cw-thunder-legs",
+      "roleId": "thunderstone",
+      "tier": 2,
+      "level": 60,
+      "minimumDropMonsterLevel": 60,
+      "slot": "legs",
+      "kind": null,
+      "icon": "icons/7.png",
+      "binding": "legs"
+    },
+    {
+      "draftId": "draft-cw-thunder-gauntlet",
+      "roleId": "thunderstone",
+      "tier": 2,
+      "level": 60,
+      "minimumDropMonsterLevel": 62,
+      "slot": "right-hand",
+      "kind": "magic-glove",
+      "icon": "icons/8.png",
+      "binding": "main"
+    },
+    {
+      "draftId": "draft-cw-thunder-rune",
+      "roleId": "thunderstone",
+      "tier": 2,
+      "level": 60,
+      "minimumDropMonsterLevel": 60,
+      "slot": "left-hand",
+      "kind": "rune-focus",
+      "icon": "icons/9.png",
+      "binding": "off"
+    }
+  ],
+  "accessory": {
+    "id": "acc-cloudwing",
+    "level": 60,
+    "allowedClasses": "all",
+    "slots": [
+      "accessory-1",
+      "accessory-2"
+    ],
+    "icon": "../../../art/final/accessories-v1/icons/acc-cloudwing.png",
+    "mode": "panel-only",
+    "registeredLevel": 75
+  },
+  "test": "checks.json",
+  "integration": {
+    "state": "waiting-for-class2-registration-and-owner-visual-review",
+    "followUps": [
+      "G6.192",
+      "G7.196",
+      "G7.193",
+      "G7.205",
+      "G5.11",
+      "G4.58",
+      "G17.3"
+    ]
+  }
+}
