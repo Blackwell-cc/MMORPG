@@ -1,0 +1,161 @@
+[
+  {
+    "branch": "Lion Knight",
+    "level": 50,
+    "slot": "head",
+    "id": "draft-sr-50-head",
+    "name": "หมวกแผงคอตะวัน",
+    "parts": [
+      "0-rear",
+      "0-brim"
+    ],
+    "procedural": [],
+    "alias": "fg-warrior-0",
+    "anchor": "neck"
+  },
+  {
+    "branch": "Lion Knight",
+    "level": 50,
+    "slot": "body",
+    "id": "draft-sr-50-body",
+    "name": "เกราะราชสีห์ทอแสง",
+    "parts": [
+      "0-coat",
+      "0-hem",
+      "0-arm00",
+      "0-arm01",
+      "0-arm10",
+      "0-arm11",
+      "0-pad0",
+      "0-pad1"
+    ],
+    "procedural": [
+      "solarCape",
+      "fittedNeck"
+    ],
+    "alias": "fg-warrior-1",
+    "anchor": "chest / shoulder / elbow / hand"
+  },
+  {
+    "branch": "Lion Knight",
+    "level": 50,
+    "slot": "legs",
+    "id": "draft-sr-50-legs",
+    "name": "สนับเขี้ยวทวิ",
+    "parts": [
+      "0-boot0",
+      "0-boot1"
+    ],
+    "procedural": [
+      "thigh",
+      "shin"
+    ],
+    "alias": "fg-warrior-2",
+    "anchor": "hip / knee / ankle"
+  },
+  {
+    "branch": "Lion Knight",
+    "level": 50,
+    "slot": "right-hand",
+    "id": "draft-sr-50-right-hand",
+    "name": "ดาบใหญ่คมอรุณ",
+    "parts": [
+      "sword"
+    ],
+    "procedural": [],
+    "alias": "fg-warrior-3",
+    "anchor": "right.hand"
+  },
+  {
+    "branch": "Lion Knight",
+    "level": 50,
+    "slot": "left-hand",
+    "id": "draft-sr-50-left-hand",
+    "name": "โล่สุริยราช",
+    "parts": [
+      "shield"
+    ],
+    "procedural": [],
+    "alias": "fg-warrior-4",
+    "anchor": "left.hand"
+  },
+  {
+    "branch": "Mage",
+    "level": 45,
+    "slot": "head",
+    "id": "draft-sr-45-head",
+    "name": "หมวกเนตรผู้จารึก",
+    "parts": [
+      "1-rear",
+      "1-brim"
+    ],
+    "procedural": [],
+    "alias": "sw-mage-0",
+    "anchor": "neck"
+  },
+  {
+    "branch": "Mage",
+    "level": 45,
+    "slot": "body",
+    "id": "draft-sr-45-body",
+    "name": "เสื้อคลุมม้วนสุริย์",
+    "parts": [
+      "1-coat",
+      "1-hem",
+      "1-arm00",
+      "1-arm01",
+      "1-arm10",
+      "1-arm11",
+      "1-pad0",
+      "1-pad1"
+    ],
+    "procedural": [
+      "fittedNeck"
+    ],
+    "alias": "sw-mage-1",
+    "anchor": "chest / shoulder / elbow / hand"
+  },
+  {
+    "branch": "Mage",
+    "level": 45,
+    "slot": "legs",
+    "id": "draft-sr-45-legs",
+    "name": "กางเกงผนึกชาด",
+    "parts": [
+      "1-boot0",
+      "1-boot1"
+    ],
+    "procedural": [
+      "thigh",
+      "shin"
+    ],
+    "alias": "sw-mage-2",
+    "anchor": "hip / knee / ankle"
+  },
+  {
+    "branch": "Mage",
+    "level": 45,
+    "slot": "right-hand",
+    "id": "draft-sr-45-right-hand",
+    "name": "คทาวงโคจร",
+    "parts": [
+      "rod"
+    ],
+    "procedural": [],
+    "alias": "sw-mage-3",
+    "anchor": "right.hand"
+  },
+  {
+    "branch": "Mage",
+    "level": 45,
+    "slot": "left-hand",
+    "id": "draft-sr-45-left-hand",
+    "name": "ตำราเนตรสุริย์",
+    "parts": [
+      "book"
+    ],
+    "procedural": [],
+    "alias": "sw-mage-4",
+    "anchor": "left.cover (Mage) / left.hand (Cleric)"
+  }
+]

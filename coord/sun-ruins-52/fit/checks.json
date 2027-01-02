@@ -1,0 +1,331 @@
+{
+  "material": {
+    "staffHole": 0,
+    "staffEye": 255,
+    "shaft": 255,
+    "book": 255
+  },
+  "checks": [
+    {
+      "floor": [
+        498,
+        499,
+        495
+      ],
+      "branch": "Lion Knight",
+      "style": "M01:3:0",
+      "base": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "neck": 363,
+      "mixed": 363,
+      "oldThroat": 308,
+      "oldMixed": 308,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "floor": [
+        498,
+        499,
+        495
+      ],
+      "branch": "Lion Knight",
+      "style": "F01:3:0",
+      "base": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "neck": 351,
+      "mixed": 351,
+      "oldThroat": 296,
+      "oldMixed": 296,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "floor": [
+        498,
+        499,
+        495
+      ],
+      "branch": "Lion Knight",
+      "style": "M07:2:2",
+      "base": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "neck": 363,
+      "mixed": 363,
+      "oldThroat": 308,
+      "oldMixed": 308,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "floor": [
+        498,
+        499,
+        495
+      ],
+      "branch": "Lion Knight",
+      "style": "F03:1:1",
+      "base": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          228
+        ],
+        [
+          "front",
+          1,
+          228
+        ]
+      ],
+      "neck": 361,
+      "mixed": 361,
+      "oldThroat": 306,
+      "oldMixed": 306,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "floor": [
+        508,
+        508,
+        504
+      ],
+      "branch": "Mage",
+      "style": "M01:3:0",
+      "base": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "neck": 361,
+      "mixed": 361,
+      "oldThroat": 361,
+      "oldMixed": 361,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "floor": [
+        508,
+        508,
+        504
+      ],
+      "branch": "Mage",
+      "style": "F01:3:0",
+      "base": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "neck": 359,
+      "mixed": 359,
+      "oldThroat": 359,
+      "oldMixed": 359,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "floor": [
+        508,
+        508,
+        504
+      ],
+      "branch": "Mage",
+      "style": "M07:2:2",
+      "base": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "neck": 361,
+      "mixed": 361,
+      "oldThroat": 361,
+      "oldMixed": 361,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    },
+    {
+      "floor": [
+        508,
+        508,
+        504
+      ],
+      "branch": "Mage",
+      "style": "F03:1:1",
+      "base": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "full": [
+        [
+          "back",
+          1,
+          237
+        ],
+        [
+          "front",
+          1,
+          237
+        ]
+      ],
+      "neck": 359,
+      "mixed": 359,
+      "oldThroat": 359,
+      "oldMixed": 359,
+      "eyes": 0,
+      "newMasks": 32,
+      "mixedMasks": 32
+    }
+  ],
+  "issues": []
+}
