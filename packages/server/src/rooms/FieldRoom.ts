@@ -1,3 +1,4 @@
+import {LOTUS_ID,LOTUS_OPEN,LOTUS_LOOT,LOTUS_HANDS} from "@upclass/shared/data/pollen-lotus.ts";
 import {GEODE_ID,GEODE_OPEN,GEODE_LOOT,GEODE_HANDS} from "@upclass/shared/data/crystal-geode.ts";
 import {COBRA_ID,COBRA_OPEN,COBRA_LOOT,COBRA_HANDS,leafFan,rootBand} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_LOOT,MARSHAL_HANDS} from "@upclass/shared/data/mill-marshal.ts";
@@ -10,7 +11,7 @@ import {BOAR_ID,BOAR_COMBAT} from "@upclass/shared/data/furnace-boar.ts";
 import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, bellFor, marshalFor, cobraFor, geodeFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, bellFor, marshalFor, cobraFor, geodeFor, lotusFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA, hitFromMonster } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
@@ -572,6 +573,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
     this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom", (err) => saveFailed(this, "spot", err));
     this.state.mapId = this.fieldLayout.id;
+    if(this.state.mapId===POLLEN.id && LOTUS_OPEN){
+      if(this.cfg.pollenMiniCalendar?.lotus)this.mini=this.cfg.pollenMiniCalendar;
+      else if(this.cfg.hourlyBoss!==false)this.mini=lotusFor(getServices());
+    }
     if(this.state.mapId===CRYSTAL_CAVERN.id && GEODE_OPEN){
       if(this.cfg.crystalMiniCalendar?.geode)this.mini=this.cfg.crystalMiniCalendar;
       else if(this.cfg.hourlyBoss!==false)this.mini=geodeFor(getServices());
@@ -3031,13 +3036,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     for(const {rt} of winners.values()){
       const pid=rt.playerId;
-      const rewardId=(m.calendar.geode?"geode:":m.calendar.cobra?"cobra:":m.calendar.marshal?"marshal:":m.calendar.bell?"bell:":m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
+      const rewardId=(m.calendar.lotus?"lotus:":m.calendar.geode?"geode:":m.calendar.cobra?"cobra:":m.calendar.marshal?"marshal:":m.calendar.bell?"bell:":m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level,{species:speciesOf(m.def.typeId),monsterLevel:level,eventId:rewardId.slice(0,-pid.length)});
-      const won=m.calendar.geode?rollMiniLoot(GEODE_LOOT,this.rng,dropPct,GEODE_HANDS.length):m.calendar.cobra?rollMiniLoot(COBRA_LOOT,this.rng,dropPct,COBRA_HANDS.length):m.calendar.marshal?rollMiniLoot(MARSHAL_LOOT,this.rng,dropPct,MARSHAL_HANDS.length):m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
+      const won=m.calendar.lotus?rollMiniLoot(LOTUS_LOOT,this.rng,dropPct,LOTUS_HANDS.length):m.calendar.geode?rollMiniLoot(GEODE_LOOT,this.rng,dropPct,GEODE_HANDS.length):m.calendar.cobra?rollMiniLoot(COBRA_LOOT,this.rng,dropPct,COBRA_HANDS.length):m.calendar.marshal?rollMiniLoot(MARSHAL_LOOT,this.rng,dropPct,MARSHAL_HANDS.length):m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
       });
@@ -3934,7 +3939,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const other=attack.move.moveId==="glasswing.cross" && area.shape==="rect"?crossOther(area):undefined;
       for (const [sid, rt] of this.runtimes) {
         // Only active fighters can be hit in field encounters.
-        if(m.def.typeId===GEODE_ID || m.def.typeId===COBRA_ID || m.def.typeId===MARSHAL_ID || m.def.typeId===BELL_ID || m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
+        if(m.def.typeId===LOTUS_ID || m.def.typeId===GEODE_ID || m.def.typeId===COBRA_ID || m.def.typeId===MARSHAL_ID || m.def.typeId===BELL_ID || m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
           // (G6.152) คนที่รักษาเพื่อนที่สู้อยู่ก็เป็นผู้ร่วมสู้
           if(!(m instanceof OakBrain ? m.isFighter(rt.playerId) : m.damageBy.has(rt.playerId)) || !this.isHittablePlayer(rt))continue;
           const sweep=attack.bossSweep;

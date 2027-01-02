@@ -155,7 +155,7 @@ for (const boss of open) {
     }
   });
 
-  for (const site of (id==="amber-cobra"||id==="crystal-geode"?boss.homes.map((_,i)=>i):[undefined]))
+  for (const site of (id==="amber-cobra"||id==="crystal-geode"||id==="pollen-lotus"?boss.homes.map((_,i)=>i):[undefined]))
   for (const job of ["warrior", "archer"] as const)
   test(`${id}: กระเป๋าเต็มระหว่างสู้ AUTO ของ ${job} พาเดินออกจากลานก่อนแล้วหยุด${site===undefined?"":" (ลาน "+(site+1)+")"}`, async () => {
     const a = await bossArena(boss,site===undefined?{}:{site});

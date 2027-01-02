@@ -1,3 +1,4 @@
+import {LOTUS_ID,LOTUS_OPEN,LOTUS_MOVES,LOTUS_COMBAT} from "./pollen-lotus.ts";
 import {GEODE_ID,GEODE_OPEN,GEODE_MOVES,GEODE_COMBAT} from "./crystal-geode.ts";
 import {COBRA_ID,COBRA_OPEN,COBRA_MOVES,COBRA_COMBAT} from "./amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_MOVES,MARSHAL_COMBAT} from "./mill-marshal.ts";
@@ -264,6 +265,16 @@ export const PINE_ATTACKS=PINE_MOVES.map((m):MoveDef=>({
   durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:70,lunge:0}],
 }));
+export const LOTUS_BOSS:MonsterTypeDef={
+  ...DEW_BOSS,typeId:LOTUS_ID,codexKey:LOTUS_ID,name:"คางคกเขี้ยวบัวหลวง",element:"water",level:LOTUS_COMBAT.level,
+  maxHp:LOTUS_COMBAT.maxHp,bodyRadius:56,exp:940,chaseSpeed:LOTUS_COMBAT.chaseSpeed,leashRadius:LOTUS_COMBAT.leash,
+  shield:{max:LOTUS_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const LOTUS_ATTACKS=LOTUS_MOVES.map((m):MoveDef=>({
+  moveId:"lotus."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs+(m.id==="jets"?m.travelMs:0),cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:75,lunge:0}],
+}));
 export const GEODE_BOSS:MonsterTypeDef={
   ...DEW_BOSS,typeId:GEODE_ID,codexKey:GEODE_ID,name:"ปูยักษ์ก้ามจีโอด",element:"earth",level:GEODE_COMBAT.level,
   maxHp:GEODE_COMBAT.maxHp,bodyRadius:56,exp:1360,chaseSpeed:GEODE_COMBAT.chaseSpeed,leashRadius:GEODE_COMBAT.leash,
@@ -327,6 +338,7 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
 const authoredTypes: Readonly<Record<string, MonsterTypeDef>> = {
+  ...(LOTUS_OPEN ? { [LOTUS_ID]: LOTUS_BOSS } : {}),
   ...(GEODE_OPEN ? { [GEODE_ID]: GEODE_BOSS } : {}),
   ...(COBRA_OPEN ? { [COBRA_ID]: COBRA_BOSS } : {}),
   ...(MARSHAL_OPEN ? { [MARSHAL_ID]: MARSHAL_BOSS } : {}),

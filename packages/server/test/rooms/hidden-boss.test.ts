@@ -1,3 +1,4 @@
+import {LOTUS_OPEN} from "@upclass/shared/data/pollen-lotus.ts";
 import {GEODE_OPEN} from "@upclass/shared/data/crystal-geode.ts";
 import {COBRA_OPEN} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_OPEN} from "@upclass/shared/data/mill-marshal.ts";
@@ -17,9 +18,9 @@ import {FARM_BASE_RULES} from "@upclass/shared/data/farm-crowd.ts";
 import {distance} from "@upclass/shared/rules/geometry.ts";
 import {FieldRoom} from "../../src/rooms/FieldRoom.ts";
 import {createDurableServices} from "../../src/persistence/index.ts";
-import {calendarFor,geodeFor,cobraFor,marshalFor,bellFor,glasswingFor,dewdropFor,twinpineFor,bastionFor} from "../../src/rooms/oakheart.ts";
+import {calendarFor,lotusFor,geodeFor,cobraFor,marshalFor,bellFor,glasswingFor,dewdropFor,twinpineFor,bastionFor} from "../../src/rooms/oakheart.ts";
 
-for(const factory of [dewdropFor,glasswingFor,twinpineFor,bastionFor,...(BELL_OPEN?[bellFor]:[]),...(MARSHAL_OPEN?[marshalFor]:[]),...(COBRA_OPEN?[cobraFor]:[]),...(GEODE_OPEN?[geodeFor]:[])]){
+for(const factory of [dewdropFor,glasswingFor,twinpineFor,bastionFor,...(BELL_OPEN?[bellFor]:[]),...(MARSHAL_OPEN?[marshalFor]:[]),...(COBRA_OPEN?[cobraFor]:[]),...(GEODE_OPEN?[geodeFor]:[]),...(LOTUS_OPEN?[lotusFor]:[])]){
   const calendar=factory({save:{}});
   test(calendar.boss.type.name+" • reachable hidden sites, no gate camping, no consecutive repeats",{skip:!MAP_LAYOUTS[calendar.boss.mapId]},()=>{ // แมพเปิดด้วยสวิตช์
     const map=MAP_LAYOUTS[calendar.boss.mapId]!;
@@ -62,7 +63,7 @@ test("Independent hourly clocks survive SQLite restart, even while the Queen is 
     const queen=calendarFor(services,false,true);
     assert.ok(queen.defeat(now,"stairs",()=>0));
     const id=queen.data.visit!.id;
-    const factories=[dewdropFor,glasswingFor,twinpineFor,bastionFor,...(BELL_OPEN?[bellFor]:[]),...(MARSHAL_OPEN?[marshalFor]:[]),...(COBRA_OPEN?[cobraFor]:[]),...(GEODE_OPEN?[geodeFor]:[])];
+    const factories=[dewdropFor,glasswingFor,twinpineFor,bastionFor,...(BELL_OPEN?[bellFor]:[]),...(MARSHAL_OPEN?[marshalFor]:[]),...(COBRA_OPEN?[cobraFor]:[]),...(GEODE_OPEN?[geodeFor]:[]),...(LOTUS_OPEN?[lotusFor]:[])];
     for(const [i,f] of factories.entries()){
       const c=f(services);
       c.tickHourly(now,()=>.99);
@@ -86,7 +87,7 @@ test("Independent hourly clocks survive SQLite restart, even while the Queen is 
     services=open();
     // (G6.200) รุ่นก่อนหน้าอ่าน site ตรง ๆ และมีจุดเดียว: เซฟต้องเป็น 0 เสมอ จุดจริงอยู่ใน spot
     for(const [i,f] of factories.entries()){
-      const pick=[dewdropFor,glasswingFor,twinpineFor,bastionFor,bellFor,marshalFor,cobraFor,geodeFor].map(fn=>fn===f);
+      const pick=[dewdropFor,glasswingFor,twinpineFor,bastionFor,bellFor,marshalFor,cobraFor,geodeFor,lotusFor].map(fn=>fn===f);
       const raw=services.oak!.read(false,false,false,...pick)!.visit!;
       assert.equal(raw.site,0);
       assert.equal(raw.spot,f({save:{}}).homes.length-2);
@@ -102,7 +103,7 @@ test("Independent hourly clocks survive SQLite restart, even while the Queen is 
 // (G6.198 เจ้าของเลือก 1 ม.ค. 2027) บอสรองรายชั่วโมง ×1.5 · บอสใหญ่และมอนทั่วไปเท่าเลขในท่า
 test("Hourly mini bosses hit harder once before defense, big bosses and normal mobs unchanged",()=>{
   const stop=new Error("reached defense");
-  assert.deepEqual(FIELD_BOSSES.filter(b=>b.everyMs).map(b=>[b.type.typeId,b.hitPct]),[["meadow-dewdrop",150],["hollow-glasswing",150],["stairs-twinpine",150],["tower-bastion",150],["camp-bell",125],["mill-marshal",150],["amber-cobra",125],["crystal-geode",125]]);
+  assert.deepEqual(FIELD_BOSSES.filter(b=>b.everyMs).map(b=>[b.type.typeId,b.hitPct]),[["meadow-dewdrop",150],["hollow-glasswing",150],["stairs-twinpine",150],["tower-bastion",150],["camp-bell",125],["mill-marshal",150],["amber-cobra",125],["crystal-geode",125],["pollen-lotus",150]]);
   for(const [def,want] of [[SLIME_LEAF,31],...FIELD_BOSSES.map(b=>[b.type,b.everyMs?31*b.hitPct!/100:31])] as [typeof SLIME_LEAF,number][]){
     let raw=0;
     const room={evades:()=>false,defend:(_:unknown,n:number)=>{raw=n;throw stop;}};

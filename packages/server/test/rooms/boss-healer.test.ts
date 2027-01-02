@@ -1,3 +1,4 @@
+import { LOTUS_ID,LOTUS_OPEN,lotusBudget } from "@upclass/shared/data/pollen-lotus.ts";
 import { GEODE_ID,GEODE_OPEN,geodeBudget } from "@upclass/shared/data/crystal-geode.ts";
 import { COBRA_ID,COBRA_OPEN,cobraBudget } from "@upclass/shared/data/amber-cobra.ts";
 import { MARSHAL_ID,MARSHAL_OPEN,marshalBudget } from "@upclass/shared/data/mill-marshal.ts";
@@ -11,11 +12,11 @@ import { LIGHT_EVENT } from "@upclass/shared/data/cleric.ts";
 import { GUARDIAN_ID, guardianBudget } from "@upclass/shared/data/guardian.ts";
 import { BOAR_FIELD } from "@upclass/shared/data/field-bosses.ts";
 import { boarBudget } from "@upclass/shared/data/furnace-boar.ts";
-import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, WATCHTOWER } from "@upclass/shared/data/maps.ts";
+import { FOREST_STAIRS, HOLLOWWOOD_01, MEADOW_01, POLLEN, CRYSTAL_CAVERN, AMBER_ROOT, WINDMILL_BLUFF, CARAVAN_CAMP, WATCHTOWER } from "@upclass/shared/data/maps.ts";
 import { OAK_ID, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { QUEEN_ID } from "@upclass/shared/data/queen.ts";
 import { HOLLOWWOOD_OPEN, QUEEN_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_WATCHTOWER, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
+import { ROOM_HOLLOWWOOD, ROOM_STAIRS, ROOM_POLLEN, ROOM_CRYSTAL, ROOM_AMBER, ROOM_MILL, ROOM_CAMP, ROOM_WATCHTOWER, TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ROOM_FIELD } from "@upclass/shared";
 import { distance } from "@upclass/shared/rules/geometry.ts";
 import { createServer } from "../../src/app.ts";
@@ -29,7 +30,7 @@ import { PINE_ID,PINE_OPEN,pineBudget } from "@upclass/shared/data/twinpine.ts";
 import { WASP_ID, WASP_OPEN, waspBudget } from "@upclass/shared/data/glasswing.ts";
 import { DEW_ID, DEW_OPEN, dewBudget } from "@upclass/shared/data/dewdrop.ts";
 import { getPartyService } from "../../src/party/party-service.ts";
-import { geodeFor, cobraFor, marshalFor, bellFor, bastionFor, twinpineFor, glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
+import { lotusFor, geodeFor, cobraFor, marshalFor, bellFor, bastionFor, twinpineFor, glasswingFor, dewdropFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, sendAndWait, standUp, until, watch } from "./helpers.ts";
 
@@ -40,6 +41,7 @@ afterEach(() => {
   resetFieldRoomConfig();
 });
 const BOSS = {
+  lotus: { id: LOTUS_ID, room: ROOM_POLLEN, map: POLLEN.id, open: LOTUS_OPEN, budget: lotusBudget },
   geode: { id: GEODE_ID, room: ROOM_CRYSTAL, map: CRYSTAL_CAVERN.id, open: GEODE_OPEN, budget: geodeBudget },
   cobra: { id: COBRA_ID, room: ROOM_AMBER, map: AMBER_ROOT.id, open: COBRA_OPEN, budget: cobraBudget },
   marshal: { id: MARSHAL_ID, room: ROOM_MILL, map: WINDMILL_BLUFF.id, open: MARSHAL_OPEN, budget: marshalBudget },
@@ -93,7 +95,7 @@ async function build(kind: Kind, services: ReturnType<typeof createDurableServic
   await sendAndWait(room, healer, C2S.learnSkills, { requestId: newRequestId(), ranks: ranksOfPlan(readyPlan) });
   assert.ok((await learned).ok);
 
-  const calendar = kind==="geode"?geodeFor(services):kind==="cobra"?cobraFor(services):kind==="marshal"?marshalFor(services):kind==="bell"?bellFor(services):kind==="bastion"? bastionFor(services) : kind==="pine"? twinpineFor(services) : kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
+  const calendar = kind==="lotus"?lotusFor(services):kind==="geode"?geodeFor(services):kind==="cobra"?cobraFor(services):kind==="marshal"?marshalFor(services):kind==="bell"?bellFor(services):kind==="bastion"? bastionFor(services) : kind==="pine"? twinpineFor(services) : kind==="hornet"? glasswingFor(services) : kind==="dew"? dewdropFor(services) : calendarFor(services, kind === "guardian", kind === "queen", kind === "boar");
   if(!calendar.hourly)assert.ok(calendar.defeat(clock.t, room.roomId, () => 0));
   room.advance(60_010);
   const boss = room.monster(b.id) as OakBrain;
