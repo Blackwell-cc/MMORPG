@@ -1,4 +1,4 @@
-import { FASHION_ITEMS, NEW_YEAR_ANTLERS } from "../fashion.ts";
+import { FASHION_ITEMS, NEW_YEAR_ANTLERS, SOUL_CROWN } from "../fashion.ts";
 import { BOOST_ITEMS } from "../boosts.ts";
 import { FOREST_ITEMS } from "./field-catalog.ts";
 // ชนิดของที่ดรอปได้ในวง 1 · เจ้าของไฟล์: ลูกทีม ก
@@ -202,7 +202,7 @@ export const ITEM_TYPES: Readonly<Record<string, ItemTypeDef>> = {
 };
 
 /** (G1.41) ของผูกตัวละคร: ขาย แลก และฝากคลังไม่ได้ (คลังใช้ร่วมกันได้ในอนาคต) */
-const CHARACTER_BOUND: ReadonlySet<string> = new Set([ITEM.renameCard, ITEM.skillResetTicketBound, ITEM.statResetCardBound, NEW_YEAR_ANTLERS, ITEM.townScroll, ITEM.storageExpansion, ITEM.bagExpansion, ITEM.giftChest]);
+const CHARACTER_BOUND: ReadonlySet<string> = new Set([ITEM.renameCard, ITEM.skillResetTicketBound, ITEM.statResetCardBound, NEW_YEAR_ANTLERS, SOUL_CROWN, ITEM.townScroll, ITEM.storageExpansion, ITEM.bagExpansion, ITEM.giftChest]);
 /** (G7.158) ทุกชนิดที่ติดตัวละคร · เทสต์ character-bound.test.ts ไล่จากรายการนี้ ชนิดใหม่ถูกตรวจเอง */
 export const CHARACTER_BOUND_IDS: readonly string[] = [...CHARACTER_BOUND];
 export const isCharacterBound = (itemTypeId: string): boolean => CHARACTER_BOUND.has(itemTypeId);

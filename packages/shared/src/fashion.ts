@@ -11,6 +11,7 @@ export const FASHION_ACTION = "fashionAction";
 /** Class 2 and 3 are reserved until their actual class outfits are released. */
 export const isFashionPresetUnlocked = (preset: number): preset is 0 | 1 => preset === 0 || preset === 1;
 export const NEW_YEAR_ANTLERS = "fashion.new-year-antlers";
+export const SOUL_CROWN = "fashion.soul-crown";
 function parseFashion(raw: unknown): FashionSettings | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const {enabled,preset,hidden} = raw as Record<string,unknown>;
@@ -44,6 +45,7 @@ export interface FashionItem {
 /** These are separate cosmetic pieces reusing approved wearable artwork. No drop or shop rules are added. */
 export const FASHION_ITEMS: readonly FashionItem[] = [
   {id:NEW_YEAR_ANTLERS,name:"เขากวางแห่งปีใหม่",slot:"fashion-head",icon:NEW_YEAR_ANTLERS,visual:{head:NEW_YEAR_ANTLERS}},
+  {id:SOUL_CROWN,name:"มงกุฎราชันวิญญาณ",slot:"fashion-head",icon:SOUL_CROWN,visual:{head:SOUL_CROWN}},
   {id:"fashion.traveler-cap",name:"หมวกแฟชั่นนักเดินทาง",slot:"fashion-head",icon:"hat.training-cap",visual:{head:"hat.training-cap"}},
   {id:"fashion.traveler-outfit",name:"ชุดแฟชั่นนักเดินทาง",slot:"fashion-body",icon:"top.traveler-outfit",visual:{body:"top.traveler-outfit",legs:"bottom.traveler-pants"},stats:{agi:1}},
   // A full outer robe uses an already rigged coat layer. It covers torso clothing while shown.
