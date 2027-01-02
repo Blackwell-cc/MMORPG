@@ -982,6 +982,9 @@
  "เห็นเลข +1 บนของแล้วใช่ไหม ค่านี้ติดกับอุปกรณ์ ถอดหรือเข้าเกมใหม่ก็ยังอยู่ ปิดร้านแล้วคุยกับฉันเพื่อส่งเควสได้เลย": "See the +1 on your gear? It belongs to the item, so it stays even if you take it off or sign in again. Close the shop and talk to me to turn in the quest.",
  "เก่งมาก ครั้งต่อไปดูโอกาสสำเร็จกับผลเมื่อพลาดทุกครั้งนะ ของไม่แตก แต่บางขั้นอาจลดระดับได้ ไม่ต้องรีบตีต่อถ้ายังไม่พร้อม": "Well done. From now on, check the success chance and what happens on a failure every time. Gear never breaks, but at some steps it can lose a level. No rush to keep forging if you're not ready.",
  "เข้าใจแล้วครับ ผมจะเช็กของที่ใช้กับค่าตีก่อนทุกครั้ง": "Got it. I'll check the materials and the fee every time before I start.",
+ "@client/src/logic/quest-key.ts": {
+  "ไปต่อ": "Go"
+ },
  "@client/src/ui/quest-offer.ts": {
   "เป้าหมาย": "Objectives"
  },

@@ -1610,10 +1610,6 @@ export class FieldScene extends Phaser.Scene {
     // (G5.91) Novice Lv 10 ขึ้นไปหรือเควสเลือกอาชีพเปิด: โหลดภาพอาชีพแรกไว้เงียบ ๆ หลังจอโหลดปิดและภาพของแมพเข้าครบ (ไม่แย่งการเข้าแมพ)
     if (!this.jobArtAsked && !coverUp && picturesFree && this.wantsJobArt()) { this.jobArtAsked = true; this.world.preloadJobArt?.(classKitGears()); }
     this.frameUpdates(!coverUp && connected);
-    // (G15.88) NPC นักผจญภัยในเมือง: สร้างหลังจอโหลดปิดและภาพของแมพเข้าครบ · ออกจากเมืองหรือหลุด = เอาออก
-    if (!this.town || coverUp || !connected) this.strollers = undefined;
-    else if (picturesFree) this.strollers ??= adventurerCount(this.link.onlineCount?.(), touchMode());
-    this.world.setAdventurers?.(this.strollers === undefined ? undefined : { serverNow, count: this.strollers, touch: touchMode() });
     this.classTitle?.frame(performance.now() / 1000);
     // (G9.80 ต่อ 5 · หัวหน้าสั่ง) ภาพที่ปล่อยแล้วทยอยทีละ 2 ไฟล์ ไฟล์ในจอของแมพมาก่อน
     setLineBusy(this.world.mapViewLoading?.() ?? false);
@@ -1622,6 +1618,10 @@ export class FieldScene extends Phaser.Scene {
     // (G9.100) ของที่จอโหลดไม่รอ (แผ่นหมวกเมื่อไม่มีใครในแมพสวม) เริ่มเมื่อจอปิดและภาพที่ปล่อยแล้วไหลได้
     setCoverUp(coverUp);
     this.warmClassArt(!coverUp && picturesFree && !this.lineCalm.fighting(now), this.standStill.still(this.predictor.x, this.predictor.y, now));
+    // (G15.88) NPC นักผจญภัยในเมือง: สร้างหลังจอโหลดปิดและภาพของแมพเข้าครบ · ออกจากเมืองหรือหลุด = เอาออก
+    if (!this.town || coverUp || !connected) this.strollers = undefined;
+    else if (picturesFree) this.strollers ??= adventurerCount(this.link.onlineCount?.(), touchMode());
+    this.world.setAdventurers?.(this.strollers === undefined ? undefined : { serverNow, count: this.strollers, touch: touchMode() });
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
     if (picturesFree && !this.soundsStarted) {
       this.soundsStarted = true;
