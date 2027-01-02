@@ -96,6 +96,15 @@
 ## เตรียมเชื่อมแมพจริง · 2 ม.ค. 2027
 
 เจ้าของให้เน้นมอนสเตอร์ ไอเทม/เรทดรอป ภาพสวม และการลงแมพจริง ตาม [งานส่งต่อ runtime](runtime-handoff.md) · [สาขา codex/jadecrag-runtime](https://github.com/Blackwell-cc/MMORPG/tree/codex/jadecrag-runtime) · 216 จุดบนแมพจริงตรวจพื้นที่เดินถึงและ collision, 19 โปรไฟล์, 24 ไอคอน, 6 sprite และตรวจสวมด้วยรหัสจริงในเดโม 144 คู่ · รอหัวหน้าจัดคิวไฟล์กลางที่ Frostglass กำลังทำและทดสอบห้องจริงก่อนเปิด ไม่มีการแก้ระบบคลาส 2 หรืองาน FX ใหม่
+## ปรับผังมอนเป็นฝูง เดี่ยว และคู่ · 2 ม.ค. 2027 · เจ้าของรับแล้ว
+
+[ภาพผังเกิดมอนใหม่ตามถนนและถิ่น](https://github.com/Blackwell-cc/MMORPG/blob/codex/jadecrag-runtime/coord/jadecrag-monsters/runtime-spawn-map.jpg)
+
+เจ้าของให้ปรับแพทเทิร์นให้กระจายเป็นกลุ่มและเดี่ยวตามแมพอื่น ใช้ตัววางฝูงและตัวเดี่ยว/คู่ที่เกมมีอยู่แล้ว 25 ฝูง (95 ตัว) + เดี่ยว 73 + คู่ 24 (48 ตัว) รวม 216 คงชนิดละ 36 และค่าสู้/เรทเดิม · เจ้าของรับผังและภาพสวมแล้ว ให้ทีม A G6.223 นำไปทดสอบในสาขาเชื่อมเกมก่อนเปิดจริง
+
+[จำลองชุดผู้พิทักษ์ผนึกหยก Lv.45 ด้วยรหัสจริง](https://github.com/Blackwell-cc/MMORPG/blob/codex/jadecrag-runtime/coord/jadecrag-monsters/runtime-equip-review.png)
+
+[แยกสวมทีละชิ้น](https://github.com/Blackwell-cc/MMORPG/blob/codex/jadecrag-runtime/coord/jadecrag-monsters/runtime-equip-slots.png) · [รายละเอียดส่งต่อ](runtime-handoff.md) · ใช้สกิล UPCLASS Equipment Fit และโครงที่ผ่านแล้ว ตรวจตัววาดเกมกับรหัสจริงทั้ง 144 รูปแบบ · ชุด Lv.50 ยังอยู่ขั้นทดลองรอคลาส 2
 ## แนวคิดภาพร่าง V1 · เจ้าของไม่รับแบบ
 
 อ้างผังจริง [overview](../../previews/jadecrag-valley/overview.jpg) และมอนสเตอร์ที่ผ่านจากหุบสนระฆังเก่ากับเหมืองเกลียวเหล็ก มุมสามส่วนสี่ เส้นสีน้ำตาลเข้ม เงาไล่โทนคม ขนาดรูปทรงต่างกันและสีตัดฉากหญ้าหม่น หยกใช้เป็นวัสดุหรือส่วนหนึ่งของกายวิภาคตามชนิด

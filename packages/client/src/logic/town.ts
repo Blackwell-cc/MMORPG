@@ -1,3 +1,4 @@
+import { marketDistance, WORLD_MARKET_NPC, WORLD_MARKET_ANCHOR, WORLD_MARKET_HEIGHT, WORLD_MARKET_WIDTH } from "@upclass/shared/data/world-market-site.ts";
 // ตรรกะเมืองฝั่งผู้เล่น (ไม่มีภาพ ทดสอบได้) · เจ้าของไฟล์: ลูกทีม ค (12 ธันวาคม 2026 ฉากลานกิลด์ v68)
 // - เลือก NPC ที่กด E แล้วจะคุย (ใกล้ที่สุดในระยะคุย) และ NPC ที่ถูกคลิก
 // - แปลงความคืบหน้าภารกิจจากเซิร์ฟเวอร์เป็นบรรทัดในตัวติดตาม
@@ -39,7 +40,7 @@ export function nearestInteractable(npcs: readonly NpcDef[], me: Point | undefin
   let bestD = Infinity;
   for (const n of npcs) {
     if (!interactive(n)) continue;
-    const d = Math.hypot(n.x - me.x, n.y - me.y);
+    const d = n.id===WORLD_MARKET_NPC ? marketDistance(me) : Math.hypot(n.x - me.x, n.y - me.y);
     if (d <= range && d < bestD) {
       best = n;
       bestD = d;
@@ -49,7 +50,7 @@ export function nearestInteractable(npcs: readonly NpcDef[], me: Point | undefin
 }
 
 export function withinTalkRange(n: Point, me: Point | undefined, range = TALK_RANGE_CLIENT): boolean {
-  return me !== undefined && Math.hypot(n.x - me.x, n.y - me.y) <= range;
+  return me !== undefined && ("id" in n && n.id===WORLD_MARKET_NPC ? marketDistance(me) : Math.hypot(n.x - me.x, n.y - me.y)) <= range;
 }
 
 export interface ClickBox {
@@ -70,6 +71,7 @@ const NPC_CLICK_HALF_WIDTH = 42;
  *   และป้ายชื่อเหนือภาพ (เผื่อ 50) · ไม่มีผังใช้กล่องเหนือโคน
  */
 export function clickBox(n: NpcDef, layout: MapLayout | undefined): ClickBox {
+  if(n.id===WORLD_MARKET_NPC)return {x0:WORLD_MARKET_ANCHOR.x-WORLD_MARKET_WIDTH/2,y0:WORLD_MARKET_ANCHOR.y-WORLD_MARKET_HEIGHT-25,x1:WORLD_MARKET_ANCHOR.x+WORLD_MARKET_WIDTH/2,y1:WORLD_MARKET_ANCHOR.y+8};
   if (n.role === "board") {
     const placed = layout?.props.find((p) => (p.id === "board" || p.id === `town.${n.id}`) && Math.hypot(p.x - n.x, p.y - n.y) < 200);
     const rect = placed && layout ? propDefsOf(layout)[placed.id]?.colliders.find((c) => c.shape === "rect") : undefined;
