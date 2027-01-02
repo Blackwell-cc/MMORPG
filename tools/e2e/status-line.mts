@@ -64,6 +64,15 @@ try {
   await field.screenshot({ path: join(out, "field.png"), clip: { x: 966, y: 468, width: 400, height: 300 } });
   const fits = await field.evaluate("(()=>{const r=document.querySelector('.ahud-perf').getBoundingClientRect();return r.left>0&&r.right<=innerWidth&&r.height<24})()");
   check("one line inside the screen", fits);
+  // Long numbers at a small window: the line must stay clear of the skill bar.
+  for (const width of [1280, 1024]) {
+    await field.setViewportSize({ width, height: 720 });
+    await field.waitForTimeout(700);
+    const hit = await field.evaluate(`(()=>{const e=document.querySelector('.ahud-perf');if(e.hidden)return 'hidden';e.textContent='ผู้เล่นออนไลน์ 100 · เล่นใน 24 ชม. 1250 · เฟรมเรต 166 · หน่วง 120 ms';const r=e.getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),h:Math.round(r.height)}})()`);
+    console.log("window", width, JSON.stringify(hit));
+    await field.screenshot({ path: join(out, `window-${width}.png`) });
+  }
+  await field.setViewportSize({ width: 1366, height: 768 });
   for (const [w, h] of [[393, 676], [844, 390]] as const) {
     const phone = await open(`Line${w}`, FIRST_MAP.id, w, h, true);
     await phone.waitForTimeout(800);
