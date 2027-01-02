@@ -30,6 +30,8 @@ test("ฐานข้อมูลรุ่นล่าสุด (13 · 5 ระ�
       "account_storage_stacks",
       "applied_rewards",
       "bag_layouts",
+      "battle_pass_kills",
+      "battle_pass_progress",
       "buy_cart_requests",
       "buy_requests",
       "buyback_entries",
