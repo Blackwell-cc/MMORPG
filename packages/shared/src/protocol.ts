@@ -516,8 +516,8 @@ export const S2C = {
 /** พื้นที่ของท่า ใช้วาดวงเตือนและตรวจการโดนฝั่งเซิร์ฟเวอร์ angle เป็นเรเดียน */
 export type AreaShape =
   | { shape: "circle"; x: number; y: number; radius: number; innerRadius?: number; second?: {x:number;y:number}; queen?: {index:number; angle:number; length:number; marks:{x:number;y:number}[]} }
-  | { shape: "cone"; x: number; y: number; radius: number; angle: number; spread: number }
-  | { shape: "rect"; x: number; y: number; angle: number; length: number; width: number }
+  | { shape: "cone"; x: number; y: number; radius: number; angle: number; spread: number; innerRadius?: number }
+  | { shape: "rect"; x: number; y: number; angle: number; length: number; width: number; secondAngle?: number }
   /** (G5.15 แชมป์) วงรีรอบ (x, y): แนวนอน radius แนวตั้ง radius × yScale (ผ่าหนัก คำรามท้ารบ) */
   | { shape: "ellipse"; x: number; y: number; radius: number; yScale: number };
 
@@ -569,6 +569,8 @@ export interface ActionEvent {
   resolvesAt: number;
   /** พื้นที่เตือน มีเฉพาะท่าที่ต้องเตือนก่อนโดน */
   area?: AreaShape;
+  /** A second locked warning belonging to the same action, with its own contact time. */
+  followup?: {area:AreaShape;resolvesAt:number};
   targetId?: string;
   /** คำขอของผู้เล่นที่ทำให้เกิดท่านี้ ใช้จับคู่กับท่าที่เครื่องผู้เล่นเล่นไปก่อน */
   requestId?: string;

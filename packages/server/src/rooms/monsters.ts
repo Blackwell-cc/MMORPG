@@ -1,3 +1,4 @@
+import {whitecrownMove,whitecrownAreas,whitecrownRearFactor} from "@upclass/shared/rules/whitecrown.ts";
 import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
 // สมองของมอน: เดินเล่น ไล่ผู้เล่น โจมตีตามวงท่า (ชน หรือทุบมีวงเตือน) ตาย และเกิดใหม่ · เจ้าของไฟล์: ลูกทีม ก
 // เซิร์ฟเวอร์เป็นผู้ตัดสินทั้งหมด ตัวเลขอยู่ใน @upclass/shared/data/slime.ts (ค่าทดลอง)
@@ -166,6 +167,7 @@ export class MonsterBrain {
   private recoverUntil = 0;
   private flareCount = 0;
   private emberEnraged = false;
+  private whitecrownEnraged = false;
   private offBalanceUntil = 0;
   private shellUsed=false;
   // Counter only on damage. Keep the attacker's coordinates even if aggro changes.
@@ -184,6 +186,7 @@ export class MonsterBrain {
     const attack=this.attack;
     if(attack && this.state.shield>0 && now>=attack.startedAt){
       const elapsed=now-attack.startedAt;
+      if(this.def.codexKey==="wc-bastion" && source)return whitecrownRearFactor(elapsed,this.state.shield,attack.angle??this.state.facing,this.state,source);
       if((this.def.codexKey==="sw-anchor"||this.def.codexKey==="fg-rift") && elapsed<550 && source &&
         Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .8;
       if(this.def.codexKey==="ec-carapace" && elapsed<600 && source &&
@@ -477,6 +480,7 @@ export class MonsterBrain {
     this.charge = null;
     this.attackCount = 0;
     this.emberEnraged = false;
+    this.whitecrownEnraged = false;
     this.flareCount = 0;
     this.wanderTo = null;
     this.returning = false;
@@ -508,6 +512,7 @@ export class MonsterBrain {
     // ตัวเลือก ข: ระหว่างเดินกลับไม่รับดาเมจจากอีกฝั่งน้ำ ไม่จำคนตี ไม่หันไปไล่ ไม่ถอยตามแรงดัน · (G6.91) ฝั่งเดียวกันตีเข้าและหันมาสู้ตามปกติ
     if (this.shieldedFrom(from)) return;
     this.damageBy.set(playerId, (this.damageBy.get(playerId) ?? 0) + dealt);
+    if(this.def.codexKey==="wc-crown" && this.state.hp*2<=this.state.maxHp)this.whitecrownEnraged=true;
     if (this.targetSession === null) this.engage(sessionId);
     this.returning = false;
     this.passiveUntilHit = false;
@@ -730,7 +735,7 @@ export class MonsterBrain {
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
@@ -994,6 +999,8 @@ export class MonsterBrain {
       this.emberEnraged ||= this.state.hp*2<=this.state.maxHp;
       if(this.emberEnraged)move={...move,cooldownMs:4300};
     }
+    if(key==="wc-crown")this.whitecrownEnraged ||= this.state.hp*2<=this.state.maxHp;
+    move=whitecrownMove(key,move,this.attackCount+1,this.whitecrownEnraged);
     const beat = move.beats[0];
     if (!beat) return;
     const now = host.now;
@@ -1002,6 +1009,13 @@ export class MonsterBrain {
     if (area) attack.area = area;
     const species=this.def.codexKey;
     const target=counter??host.targetablePlayer(targetSession);
+    if(species?.startsWith("wc-")){
+      attack.angle=this.state.facing;
+      attack.origin={x:this.state.x,y:this.state.y};
+      const shapes=whitecrownAreas(species,area,move,this.attackCount+1,this.whitecrownEnraged,target);
+      if(shapes.first)attack.area=shapes.first;
+      if(shapes.first && shapes.second)attack.lanes=[shapes.first,shapes.second];
+    }
     if(target && species?.startsWith("sv-")){
       const a=attack.angle=angleTo(this.state,target);
       this.veilCycle++;
@@ -1097,6 +1111,7 @@ export class MonsterBrain {
       targetId: targetSession,
     };
     if (attack.area) event.area = attack.area;
+    if(species?.startsWith("wc-") && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
     if (area && (area.shape === "cone" || area.shape === "rect")) event.angle = area.angle;
     host.broadcastAction(event);
   }

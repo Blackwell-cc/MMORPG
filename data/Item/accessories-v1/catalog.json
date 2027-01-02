@@ -1914,14 +1914,35 @@
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.wc-crescent.65",
+          "hollow.wc-cascade.65",
+          "hollow.wc-cascade.66",
+          "hollow.wc-cascade.67",
+          "hollow.wc-bastion.66",
+          "hollow.wc-bastion.67",
+          "hollow.wc-bastion.68",
+          "hollow.wc-bastion.69",
+          "hollow.wc-reaper.69",
+          "hollow.wc-reaper.70",
+          "hollow.wc-reaper.71",
+          "hollow.wc-reaper.72",
+          "hollow.wc-crown.72",
+          "hollow.wc-crown.73",
+          "hollow.wc-crown.74",
+          "hollow.wc-crown.75"
+        ],
+        "monsterNames": [
+          "อสูรวงจันทร์เยือก",
+          "ภูตธารเยือก",
+          "ป้อมเกล็ดธารน้ำแข็ง",
+          "เพชฌฆาตหอกเหมันต์",
+          "อสูรมงกุฎสลายธาร"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
-      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
-      "futureSetDecision": true
+      "stage": "new"
     },
     {
       "id": "acc-jade-sky",
@@ -7171,6 +7192,270 @@
       "add": [
         {
           "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-shard.60",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 98400,
+      "rawNoDropAfterPpm": 98400
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-shard.61",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 98400,
+      "rawNoDropAfterPpm": 98400
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-shard.62",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 98400,
+      "rawNoDropAfterPpm": 98400
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crescent.62",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crescent.63",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crescent.64",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crescent.65",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-cascade.64",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99500
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-cascade.65",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98700,
+      "rawNoDropAfterPpm": 98600
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-cascade.66",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98700,
+      "rawNoDropAfterPpm": 98600
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-cascade.67",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98700,
+      "rawNoDropAfterPpm": 98600
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-bastion.66",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98600,
+      "rawNoDropAfterPpm": 98500
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-bastion.67",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98600,
+      "rawNoDropAfterPpm": 98500
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-bastion.68",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98600,
+      "rawNoDropAfterPpm": 98500
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-bastion.69",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98600,
+      "rawNoDropAfterPpm": 98500
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-reaper.69",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98900,
+      "rawNoDropAfterPpm": 98800
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-reaper.70",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98900,
+      "rawNoDropAfterPpm": 98800
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-reaper.71",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98900,
+      "rawNoDropAfterPpm": 98800
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-reaper.72",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98900,
+      "rawNoDropAfterPpm": 98800
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crown.72",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crown.73",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crown.74",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "whitecrown-glacier-01",
+      "typeId": "hollow.wc-crown.75",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-whitecrown",
           "ppm": 100
         }
       ],
