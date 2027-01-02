@@ -135,7 +135,7 @@ export class ItemTip {
   }
 
   /** Compact requirement tooltip, using the same placement and hover lifecycle as item cards. */
-  showRequirement(anchor:HTMLElement,itemId:string,text:string):void {
+  showRequirement(anchor:HTMLElement,itemId:string|undefined,text:string):void {
     if (!anchor.isConnected) return;
     ensureStyle();
     const root=this.root ??= document.createElement("div");
@@ -143,8 +143,7 @@ export class ItemTip {
     root.setAttribute("role","tooltip");
     (anchor.closest("dialog") ?? document.body).append(root);
     root.replaceChildren();
-    const icon=add(root,"span");
-    itemIcon(itemId,icon,14,"",48);
+    if (itemId) itemIcon(itemId,add(root,"span"),14,"",48);
     add(root,"span","",text);
     this.anchor=anchor;
     this.where={above:anchor.getBoundingClientRect().top};

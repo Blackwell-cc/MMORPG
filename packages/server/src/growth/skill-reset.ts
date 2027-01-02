@@ -3,6 +3,7 @@
 //
 // - คืนทุกแต้มที่ลงไว้ในผังปัจจุบัน ระดับเริ่มต้นคงไว้ (ฟันฉับระดับ 1 · ดาบกวาดระดับ 2 ฯลฯ ไม่ได้ใช้แต้ม)
 // - เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี · สูงกว่า หักตั๋วคืนวิชา 1 ใบในรายการเดียวกับการคืนแต้ม (ledger.resetSkills)
+// - (G4.66 เจ้าของสั่ง 2 ม.ค. 2027) คืนแต้มสเตตัส (stats หรือ statStackId): เลเวลไม่เกินเกณฑ์เดียวกันฟรี กดที่หน้าตัวละครได้ทุกที่ ไม่หักการ์ด · สูงกว่าหักการ์ดรีสเตตัส 1 ใบ
 // - requestId ที่สำเร็จแล้ว (ส่งซ้ำ หลุดแล้วต่อใหม่ ห้องอื่น) = ผลเดิม repeated ไม่หักตั๋วซ้ำ
 // - (G4.41 เจ้าของสั่ง 30 ธ.ค. 2026) รีเซ็ตได้ที่ครูนาเดียเท่านั้น ไม่ได้ยืนใกล้ = not-at-trainer
 // - ล้มอยู่ = dead · กำลังออกท่า = busy · ถือตั๋วย้ายแมพ = transferring · ไม่มีแต้มให้คืน = nothing-to-reset
@@ -61,7 +62,7 @@ export async function resetSkillPoints(
     client.send(S2C.rejected, { reason: "bad-request", requestId });
     return;
   }
-  const statReset = statStackId !== undefined;
+  const statReset = statStackId !== undefined || (raw as { stats?: unknown }).stats === true;
   const answer = (r: { ok: true; refunded: number; ticketUsed: boolean; repeated?: boolean } | { ok: false; reason: ResetSkillsFailReason }) => {
     const growth = seat.snapshot(state.level);
     const payload: ResetSkillsResult = r.ok
@@ -76,7 +77,8 @@ export async function resetSkillPoints(
   };
   if (ctx.frozen) return answer({ ok: false, reason: REJECT_TRANSFERRING as "transferring" });
   if (state.hp <= 0) return answer({ ok: false, reason: "dead" });
-  if (ctx.busy) return answer({ ok: false, reason: "busy" });
+  // ลงแต้มสเตตัสทำระหว่างออกท่าได้อยู่แล้ว คืนแต้มสเตตัสจึงไม่ต้องรอ (เปิด AUTO อยู่ก็กดได้)
+  if (ctx.busy && !statReset) return answer({ ok: false, reason: "busy" });
   try {
     // คำขอลงแต้มที่ค้างอยู่ตัดสินก่อน แต้มที่คืนจึงรวมแต้มที่เพิ่งลง
     await seat.settleAllocations();
@@ -86,11 +88,14 @@ export async function resetSkillPoints(
     const out = await ledger.resetSkills({
       playerId: ctx.playerId,
       requestId,
-      ...(typeof statStackId === "string" ? { statStackId } : {}),
+      ...(statReset ? { stats: true as const } : {}),
+      // ยังฟรีอยู่ = ไม่แตะการ์ด แม้กดมาจากการ์ดในกระเป๋า
+      ...(typeof statStackId === "string" && ticket ? { statStackId } : {}),
       decide: (cur) => {
         if (statReset) {
+          if (ticket && statStackId === undefined) return { ok: false, reason: "no-ticket" };
           const refunded = seat.noviceProfile ? novicePlanCost(cur.statsAdded) : sumStats(cur.statsAdded);
-          return refunded > 0 ? { ok: true, refunded, tickets: STAT_RESET_CARDS } : { ok: false, reason: "nothing-to-reset" };
+          return refunded > 0 ? { ok: true, refunded, ...(ticket ? { tickets: STAT_RESET_CARDS } : {}) } : { ok: false, reason: "nothing-to-reset" };
         }
         // คำขอเดิมที่สำเร็จแล้วตอบผลเดิมก่อนถึงตรงนี้ แม้เดินออกมาแล้ว
         if (!ctx.atTrainer) return { ok: false, reason: "not-at-trainer" };

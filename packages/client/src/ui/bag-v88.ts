@@ -70,6 +70,9 @@ import { plusView, type PlusView } from "../logic/stat-cost-view.ts";
 import { fromGearText, PREVIEW_ROW, previewShort, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
 import { equipmentOf, fitsSlot, isAccessorySlot } from "@upclass/shared/data/equipment.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
+import { novicePlanCost } from "@upclass/shared/rules/novice.ts";
+import { SKILL_RESET } from "@upclass/shared/data/novice-skills.ts";
+import { skillResetNeedsTicket } from "@upclass/shared/rules/novice-skills.ts";
 import { bagLoad, loadText, loadTone } from "../logic/bag-room.ts";
 import { TH } from "../logic/text-th.ts";
 import type { BagLine, EquippedLine, GrowthOutcome, GrowthView, NoticeTone, PlayerStats, ShopActions, ShopOutcome } from "../view/renderer.ts";
@@ -82,6 +85,13 @@ import { boxOf, ensureStyle as ensureD2Style, hudIcon, infoDot, keepInside, plac
 import { el, img } from "./town-panels.ts";
 
 const STYLE_ID = "upclass-v88-style";
+/** (G4.66) ปุ่มรีเซ็ตสเตตัสในหน้าตัวละครช่วงที่ยังฟรี */
+const FREE_STATS = {
+  rule: (level: number) => `คืนแต้มสเตตัสฟรีถึงเลเวล ${level} หลังจากนั้นใช้การ์ดรีเซ็ตสเตตัส 1 ใบ`,
+  ask: (n: number) => [`ได้คืน ${n} แต้ม ฟรี · กดอีกครั้งเพื่อยืนยัน`, `คืน ${n} แต้ม ฟรี`],
+  yes: "กดอีกครั้ง",
+  card: (level: number) => `ฟรีถึงเลเวล ${level} ไม่เสียการ์ด · กดอีกครั้ง`,
+};
 type PanelKey = "character" | "bag";
 const PANEL_KEYS: readonly PanelKey[] = ["character", "bag"];
 
@@ -203,6 +213,9 @@ export class V88Windows {
   private plan: StatPlan = emptyPlan();
   /** (G4.4) ส่งยืนยันแล้ว รอผล (ปุ่มทั้งหมดในครึ่งขวากดไม่ได้) */
   private statPending = false;
+  /** (G4.66) กดรีเซ็ตฟรีไปแล้ว 1 ครั้ง รอกดยืนยัน (ตัวจับเวลาเลิกถาม) */
+  private statsArmed: number | undefined;
+  private cardResetBtn: HTMLButtonElement | undefined;
   /** (G4.22) ปุ่ม + ที่เมาส์ชี้หรือโฟกัสอยู่ (ยังไม่กด) · กดแล้วล้าง จนชี้ใหม่ */
   private hoverStat: StatId | undefined;
   /** (G4.29) ปุ่ม + ที่ชี้หรือโฟกัสอยู่ (รวมปุ่มที่กดไม่ได้) สำหรับบรรทัดคำแนะนำ · กดแล้วยังอยู่ ออกจากปุ่มจึงล้าง */
@@ -535,6 +548,38 @@ export class V88Windows {
     return { level: s.level, jobId: g.jobId, stats: g.stats, skillRanks: g.skillRanks ?? {}, combat: g.combat, gear: gearCombat(gear) };
   }
 
+  /** (G4.66) ยังอยู่ในช่วงเลเวลที่คืนแต้มสเตตัสฟรี (เซิร์ฟเวอร์ตัดสินอีกครั้ง) */
+  private get statResetFree(): boolean {
+    return !!this.stats && !skillResetNeedsTicket(this.stats.level) && !!this.actions?.resetStatsFree;
+  }
+
+  /** แต้มสเตตัสที่ลงไว้เอง = ที่จะได้คืน */
+  private statsSpent(): number {
+    const added = this.growth?.statsAdded;
+    return !added ? 0 : this.growth?.combat?.profile === "novice" ? novicePlanCost(added) : Object.values(added).reduce((n, v) => n + v, 0);
+  }
+
+  private askFreeStats(): void {
+    if (this.statsSpent() <= 0) {
+      this.disarmStats();
+      this.deps.notice(TH.skills.resetPoints.nothing, "warn");
+      return;
+    }
+    if (this.statsArmed === undefined) {
+      this.statsArmed = window.setTimeout(() => this.disarmStats(), 6000);
+      this.renderStats();
+      return;
+    }
+    this.disarmStats();
+    this.actions?.resetStatsFree?.();
+  }
+
+  private disarmStats(): void {
+    window.clearTimeout(this.statsArmed);
+    this.statsArmed = undefined;
+    if (this.opened) this.renderStats();
+  }
+
   private statSource(): StatSource | undefined {
     const g = this.growth;
     if (!g?.stats || typeof g.statPoints !== "number") return;
@@ -826,17 +871,21 @@ export class V88Windows {
     cardReset.type="button";
     cardReset.textContent="รีเซ็ต";
     place(cardReset,S.cardReset[0],S.cardReset[1],S.cardReset[2],40);
-    const tip=()=>itemTip().showRequirement(cardReset,ITEM.statResetCard,"ต้องใช้การ์ดรีเซ็ตสเตตัส 1 ใบ");
+    // (G4.66 เจ้าของสั่ง 2 ม.ค. 2027) ถึงเลเวล 30 กดคืนแต้มสเตตัสได้ฟรีที่นี่ ไม่ใช้การ์ด · กดครั้งแรกถาม กดซ้ำยืนยัน
+    const tip=()=>this.statResetFree ? itemTip().showRequirement(cardReset,undefined,FREE_STATS.rule(SKILL_RESET.freeUntilLevel))
+      : itemTip().showRequirement(cardReset,ITEM.statResetCard,"ต้องใช้การ์ดรีเซ็ตสเตตัส 1 ใบ");
     bindHover(cardReset,tip,()=>itemTip().hide(cardReset));
     cardReset.addEventListener("focus",tip);
     cardReset.addEventListener("blur",()=>itemTip().hide(cardReset));
     cardReset.onclick=()=>{
       itemTip().hide(cardReset);
+      if(this.statResetFree){this.askFreeStats();return;}
       const card=STAT_RESET_CARDS.flatMap(id=>this.bag.filter(l=>l.itemTypeId===id && !l.locked && l.qty>0))[0];
       if(!card){this.deps.notice("ต้องใช้การ์ดรีเซ็ตสเตตัส 1 ใบ","warn");return;}
       this.placeDetail(cardReset,p,{stackId:card.stackId});
       if(this.detail){this.detail.confirmStatReset=true;this.render();this.fitDetail();}
     };
+    this.cardResetBtn=cardReset;
     // คืนแต้ม = ล้างที่จัดไว้ (ยังไม่ส่ง)
     const reset = el("button", "d2-abs v88-stat-reset", p);
     reset.type = "button";
@@ -1228,7 +1277,7 @@ export class V88Windows {
       pu.equipBtn.textContent = statReset && d.confirmStatReset ? "ยืนยันคืนแต้มทั้งหมด" : "ใช้การ์ด";
       pu.equipBtn.disabled = !!line.locked || !(statReset ? this.actions?.useStatResetCard : this.actions?.openSkillResetCard);
       pu.equipBtn.title = "";
-      pu.equipNote.textContent = statReset ? (d.confirmStatReset ? "ใช้ 1 ใบ · กดอีกครั้งเพื่อยืนยัน" : "คืนแต้มสเตตัสทั้งหมด · ใช้ 1 ใบ") : "คืนแต้มสกิลที่ครูนาเดีย";
+      pu.equipNote.textContent = statReset ? (d.confirmStatReset ? this.statResetFree ? FREE_STATS.card(SKILL_RESET.freeUntilLevel) : "ใช้ 1 ใบ · กดอีกครั้งเพื่อยืนยัน" : "คืนแต้มสเตตัสทั้งหมด · ใช้ 1 ใบ") : "คืนแต้มสกิลที่ครูนาเดีย";
       if (line.itemTypeId && isCharacterBound(line.itemTypeId) && !d.confirmStatReset) pu.equipNote.textContent = "ติดตัวละคร · ขาย แลก หรือฝากไม่ได้"; // (G7.158)
     } else if (boost) {
       pu.equipBtn.textContent = "ใช้งาน";
@@ -1613,7 +1662,9 @@ export class V88Windows {
       r.cost.dataset.tone = v.tone;
     }
     // (G4.29) บรรทัดเดียวไม่ล้น: ข้อความเต็มยาวเกิน = ใช้แบบสั้นลง (ข้อความเต็มอยู่ในคำแนะนำของปุ่ม) · หน้าต่างย่อด้วย scale จึงพอดีทุกขนาด
-    const listed = !rising ? [] : this.hintStat ? views[this.hintStat].hints : [TH.v88.statCostRule];
+    const asking = this.statsArmed !== undefined && this.statResetFree;
+    if (this.cardResetBtn) this.cardResetBtn.textContent = asking ? FREE_STATS.yes : "รีเซ็ต";
+    const listed = asking ? FREE_STATS.ask(this.statsSpent()) : !rising ? [] : this.hintStat ? views[this.hintStat].hints : [TH.v88.statCostRule];
     const hints = listed.length ? listed : [""];
     for (const [i, text] of hints.entries()) {
       st.hint.textContent = text;

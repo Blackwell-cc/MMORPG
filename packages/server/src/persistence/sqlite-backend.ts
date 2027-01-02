@@ -2013,7 +2013,8 @@ class SqliteSaveBackend implements SaveBackend {
   async resetSkills(input: SkillResetCommit): Promise<SkillResetOutcome> {
     this.#assertOpen();
     const { playerId, requestId, statStackId } = input;
-    const table = statStackId === undefined ? "skill_reset_requests" : "stat_reset_requests";
+    const stats = input.stats === true || statStackId !== undefined;
+    const table = stats ? "stat_reset_requests" : "skill_reset_requests";
     assertText(playerId, "playerId");
     assertText(requestId, "requestId");
     return this.#transaction("resetSkills", (): SkillResetOutcome => {
@@ -2047,7 +2048,7 @@ class SqliteSaveBackend implements SaveBackend {
         else this.#q.takeQty.run(1, stackId);
         ticketUsed = true;
       }
-      if (statStackId !== undefined) this.#q.setStatsAdded.run(0, 0, 0, 0, 0, 0, Date.now(), playerId);
+      if (stats) this.#q.setStatsAdded.run(0, 0, 0, 0, 0, 0, Date.now(), playerId);
       else this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(playerId);
       this.#db.prepare(`INSERT INTO ${table} (player_id,request_id,applied_json) VALUES (?,?,?)`)
         .run(playerId, requestId, JSON.stringify({ reset: { refunded: decision.refunded, ticketUsed } }));
