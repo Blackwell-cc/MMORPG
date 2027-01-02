@@ -70,6 +70,35 @@ export const ROOM_MONSTERS: Readonly<Record<string, readonly string[]>> = {
   [ROOM_FIELD]: FIELD_MONSTER_TYPE_IDS.filter((id) => id !== SLIME_LEAF.typeId || FIELD_SLIME_COUNT > 0),
 };
 
+/** (G7.214) Home map of a forest monster, read from the start of its id. A new map adds one row; the map card uses it too. */
+const HOME_MAPS: readonly (readonly [prefix: string, mapId: string])[] = [
+  ["sr-", "sun-ruins-01"],
+  ["wc-", "whitecrown-glacier-01"],
+  ["ec-", "embercliff-flats-01"],
+  ["sv-", "shadowveil-pavilion-01"],
+  ["fg-", "frostglass-basin-01"],
+  ["jc-", "jadecrag-valley-01"],
+  ["sw-", "spirit-wreck-01"],
+  ["iq-", "ironwhorl-quarry-01"],
+  ["mm-", "moon-mirror-01"],
+  ["tp-", "thunder-plateau-01"],
+  ["bp-", "bell-pines-01"],
+  ["pr-", "plum-ridge-01"],
+  ["wr-", "wind-rise-01"],
+  ["pb-", "pollen-bells-01"],
+  ["cave-", "crystal-cavern-01"],
+  ["grove-", "amber-root-01"],
+  ["mill-", "windmill-bluff-01"],
+  ["camp-", "caravan-camp-01"],
+  ["tower-", "watchtower-01"],
+  ["stairs-", "forest-stairs-01"],
+];
+export function homeMapOf(typeId: string): string | undefined {
+  if (!typeId.startsWith("hollow.")) return undefined;
+  const name = typeId.slice("hollow.".length);
+  return HOME_MAPS.find(([prefix]) => name.startsWith(prefix))?.[1] ?? "hollowwood-01";
+}
+
 export interface ItemSource {
   monsterTypeId: string;
   monsterName: string;
@@ -88,7 +117,8 @@ export function itemSources(itemTypeId: string): ItemSource[] {
     if(row)out.push({monsterTypeId:type.typeId,monsterName:type.name,mapIds:[mapId],chance:row.chancePct/100,min:row.qty,max:row.qty});
   }
   for (const m of Object.values(MONSTER_TYPES)) {
-    const mapIds = m.typeId.startsWith("hollow.") ? [m.typeId.startsWith("hollow.sr-")?"sun-ruins-01":m.typeId.startsWith("hollow.wc-")?"whitecrown-glacier-01":m.typeId.startsWith("hollow.ec-")?"embercliff-flats-01":m.typeId.startsWith("hollow.sv-")?"shadowveil-pavilion-01":m.typeId.startsWith("hollow.fg-")?"frostglass-basin-01":m.typeId.startsWith("hollow.jc-")?"jadecrag-valley-01":m.typeId.startsWith("hollow.sw-")?"spirit-wreck-01":m.typeId.startsWith("hollow.iq-")?"ironwhorl-quarry-01":m.typeId.startsWith("hollow.mm-")?"moon-mirror-01":m.typeId.startsWith("hollow.tp-")?"thunder-plateau-01":m.typeId.startsWith("hollow.bp-")?"bell-pines-01":m.typeId.startsWith("hollow.pr-")?"plum-ridge-01":m.typeId.startsWith("hollow.wr-")?"wind-rise-01":m.typeId.startsWith("hollow.pb-")?"pollen-bells-01":m.typeId.startsWith("hollow.cave-")?"crystal-cavern-01":m.typeId.startsWith("hollow.grove-")?"amber-root-01":m.typeId.startsWith("hollow.mill-")?"windmill-bluff-01":m.typeId.startsWith("hollow.camp-")?"caravan-camp-01":m.typeId.startsWith("hollow.tower-")?"watchtower-01":m.typeId.startsWith("hollow.stairs-")?"forest-stairs-01":"hollowwood-01"] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
+    const home = homeMapOf(m.typeId);
+    const mapIds = home ? [home] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
     const wind=itemTypeId==="wind-compass-dagger"||itemTypeId==="wind-compass-dagger-off";
     const map=wind?"wind-rise-01":mapIds[0]??"meadow-01";
     const drops=fieldDrops(map,m);
