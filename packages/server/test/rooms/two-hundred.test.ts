@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CHAIN_LIGHTNING, EARTH_SPIKE, FIRE_BALL, FLAME_PILLAR, FROST_NOVA, ICE_LANCE, THUNDER_SPEAR, trialMageAttack, trialMageTargets } from "@upclass/shared/data/mage-541.ts";
 import { farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
-import { HOLLOWWOOD_01 } from "@upclass/shared/data/maps.ts";
+import * as MAPS from "@upclass/shared/data/maps.ts";
+import { HOLLOWWOOD_01, type MapLayout } from "@upclass/shared/data/maps.ts";
+import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { compileCollision, nearestFree } from "@upclass/shared/rules/collision.ts";
 import { distance } from "@upclass/shared/rules/geometry.ts";
@@ -19,15 +21,15 @@ import { NEAR, NearMonsters, type NearPlayer } from "../../src/rooms/near-monste
 import { FieldStateNear, PlayerState } from "../../src/rooms/state.ts";
 
 const MAP = HOLLOWWOOD_01;
-const WORLD = compileCollision(MAP);
 const DT = 50;
 
 /** แมพจริงหนึ่งห้อง: มอนทุกตัวของแมพ กติกาฝูงของแมพ และผู้เล่นที่เดินตามเส้นเดียวกัน · plain = ปิดทางลัดทุกทาง */
-function field(plain: boolean, walkers = 4) {
+function field(plain: boolean, walkers = 4, map: MapLayout = MAP) {
+  const world = compileCollision(map);
   const players = new Map<string, PlayerState>();
   const path = createRng(5);
   const legs = Array.from({ length: walkers }, () => ({ at: { x: 0, y: 0 }, to: { x: 0, y: 0 } }));
-  const spot = () => nearestFree(WORLD, 300 + path() * (MAP.width - 600), 300 + path() * (MAP.height - 600), 16);
+  const spot = () => nearestFree(world, 300 + path() * (map.width - 600), 300 + path() * (map.height - 600), 16);
   legs.forEach((leg, i) => {
     leg.at = spot();
     leg.to = spot();
@@ -38,18 +40,19 @@ function field(plain: boolean, walkers = 4) {
   const host: MonsterHost & { now: number } = {
     now: 1000,
     rng: createRng(77),
-    collision: WORLD,
+    collision: world,
     targetablePlayer: (sid) => players.get(sid),
     targetablePlayers: () => players.entries(),
     sessionOfPlayer: (id) => `s${id.slice(1)}`,
     newActionId: () => "a",
     broadcastAction: () => {},
-    resolveMonsterAttack: () => {},
+    // โดนครั้งเว้นครั้ง: ท่าต่อเนื่องและการพักหลังพลาดได้เดินทั้งสองทาง
+    resolveMonsterAttack: (m, attack) => { if (m.attackCount % 2 === 0) attack.landed = true; },
   };
   if (!plain)
     host.playersNear = (at, reach) => [...players].filter(([, p]) => distance(at, p) <= reach + 1);
-  const brains = farmCrowdPlans(MAP.id).map((p) => new MonsterBrain(p.id, p.def, nearestFree(WORLD, p.home.x, p.home.y, p.def.bodyRadius), host, null));
-  const pack = packSenseFor(packRuleFor(MAP.id)!, MAP, WORLD, () => brains);
+  const brains = [...farmCrowdPlans(map.id), ...wildCrowdPlans(map.id)].map((p) => new MonsterBrain(p.id, p.def, nearestFree(world, p.home.x, p.home.y, p.def.bodyRadius), host, null));
+  const pack = packSenseFor(packRuleFor(map.id)!, map, world, () => brains);
   for (const m of brains) {
     m.pack = pack;
     if (plain) Object.defineProperty(m, "calm", { value: () => false });
@@ -71,10 +74,11 @@ function field(plain: boolean, walkers = 4) {
 }
 const face = (m: MonsterBrain) => `${m.id} ${m.state.x} ${m.state.y} ${m.state.facing} ${m.state.mode} ${m.state.hp} ${m.targetSession} ${m.attackCount}`;
 
-test("G18.171 มอนที่มีคนเห็น: 90 วินาทีในแมพจริง ทุกตัวตรงกับแบบไม่มีทางลัดทุกรอบ (รวมไล่ ตี เลิกไล่ ตาย เกิดใหม่)", () => {
-  const fast = field(false), plain = field(true);
+/** เดินสองห้องเหมือนกัน ห้องหนึ่งมีทางลัด อีกห้องไม่มี แล้วเทียบมอนทุกตัวทุกรอบ */
+function sameEveryTick(map: MapLayout, ms: number) {
+  const fast = field(false, 6, map), plain = field(true, 6, map);
   let chased = 0, struck = 0;
-  for (let t = 0; t < 90_000; t += DT) {
+  for (let t = 0; t < ms; t += DT) {
     for (const f of [fast, plain]) {
       // ตีตัวแรกที่ไล่อยู่เป็นระยะ และฆ่าเป็นบางครั้ง
       if (t % 1500 === 0) {
@@ -87,11 +91,25 @@ test("G18.171 มอนที่มีคนเห็น: 90 วินาที�
       }
       f.tick();
     }
-    for (let i = 0; i < fast.brains.length; i++) assert.equal(face(fast.brains[i]!), face(plain.brains[i]!), `เวลา ${t}`);
+    for (let i = 0; i < fast.brains.length; i++) assert.equal(face(fast.brains[i]!), face(plain.brains[i]!), `${map.id} เวลา ${t}`);
     chased += fast.brains.filter((m) => m.targetSession !== null).length;
     struck += fast.brains.filter((m) => m.attack !== null).length;
   }
-  assert.ok(chased > 1000 && struck > 50, `ต้องมีการไล่และตีจริง (${chased} ${struck})`);
+  return { mobs: fast.brains.length, chased, struck };
+}
+
+test("G18.171 มอนที่มีคนเห็น: ทุกแมพที่มีมอน ทุกตัวตรงกับแบบไม่มีทางลัดทุกรอบ (รวมไล่ ตี เลิกไล่ ตาย เกิดใหม่)", (t) => {
+  // สวิตช์เปิดแมพปิดอยู่ในเทสต์: อ่านผังทุกแมพจาก maps.ts ตรง ๆ
+  const layouts = Object.values(MAPS).filter((m): m is MapLayout => typeof m === "object" && m !== null && "props" in m && "spawn" in m);
+  const maps = [...new Map(layouts.map((m) => [m.id, m])).values()].filter((m) => packRuleFor(m.id) && farmCrowdPlans(m.id).length + wildCrowdPlans(m.id).length > 0);
+  assert.ok(maps.length >= 15 && maps.some((m) => m.id === "sun-ruins-01"), `แมพที่เทียบ ${maps.length}`);
+  let fought = 0;
+  for (const map of maps) {
+    const r = sameEveryTick(map, map.id === MAP.id ? 60_000 : 15_000);
+    if (r.chased > 100 && r.struck > 10) fought++;
+    t.diagnostic(`${map.id}: มอน ${r.mobs} ไล่ ${r.chased} ตี ${r.struck}`);
+  }
+  assert.ok(fought >= maps.length * 0.8, `แมพที่มีการไล่และตีจริง ${fought}/${maps.length}`);
 });
 
 test("G18.171 มอนที่ไม่มีใครเห็น: เดินเล่นในเขตบ้านต่อ เขียนตำแหน่งน้อยลงเกิน 8 เท่า · มีคนเห็นเมื่อไรคิดทุกรอบทันที · เกิดใหม่ตรงเวลาเดิม", () => {

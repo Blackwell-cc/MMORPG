@@ -482,7 +482,7 @@ export class MonsterBrain {
   private calm(): boolean {
     const s = this.state;
     return this.targetSession === null && this.attack === null && this.charge === null && this.knock === null &&
-      this.damageBy.size === 0 && !this.returning && this.push.x === 0 && this.push.y === 0 &&
+      this.damageBy.size === 0 && !this.solarEngaged && !this.returning && this.push.x === 0 && this.push.y === 0 &&
       this.shieldUntil === 0 && this.shieldRefillAt === 0 && this.chaseWindow.ms === 0 &&
       s.rootUntil === 0 && s.stunUntil === 0 && s.tauntUntil === 0 && (s.mode === "idle" || s.mode === "wander");
   }

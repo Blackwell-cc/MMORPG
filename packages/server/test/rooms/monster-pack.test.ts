@@ -304,8 +304,11 @@ test("ป่าโพรงไม้จริง: มอนทุกตัวใ
   Object.assign(room, {
     targetablePlayer: (sid: string) => (seen.on && sid === "s" ? me : undefined),
     targetablePlayers: () => (seen.on ? [["s", me]] : []),
+    playersNear: undefined, // (G18.171) ถามจาก targetablePlayers ข้างบน
     resolveMonsterAttack: () => {},
   });
+  // (G18.171) ตัวละครนี้ไม่มีที่นั่ง ห้องจึงไม่รู้ว่ามีจอเห็นมอน: บอกแทน
+  for (const b of brains) b.watchers = 1;
   const calm: P[] = [HOLLOWWOOD_01.spawn, ...HOLLOWWOOD_01.links!.flatMap((l) => [{ x: l.x, y: l.y }, l.arrive])];
   for (const spot of calm) {
     Object.assign(me, { x: spot.x, y: spot.y });
