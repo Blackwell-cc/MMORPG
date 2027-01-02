@@ -169,7 +169,7 @@ test("G7.193 เซ็ตเปิดที่ 3/4/5 หรือ 3/4 ประ�
   assert.equal(on([...body, worn("acc-crystal-prism")]).counts.maple, 4);
 });
 
-test("G7.212 Jade Seal: ring completes five groups, duplicate ring does not double count", () => {
+test("G7.225 Jade Seal: ring completes five groups, duplicate ring does not double count", () => {
   const body = outfit("jadeseal", "cleric")!;
   assert.ok(body);
   const on = (rows: WornGear[]) => gearSets(rows, "jadeseal", "cleric");

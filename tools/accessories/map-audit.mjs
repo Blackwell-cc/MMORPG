@@ -1,9 +1,12 @@
-// G7.212: read-only inventory of real map rosters and the accessory register.
+// G7.225: read-only inventory of real map rosters and the accessory register.
 // Run at the repository root: node --import tsx tools/accessories/map-audit.mjs
 // Optional: --live-maps path/to/health.json (the public /health JSON, maps only is sufficient).
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const root = new URL('../../', import.meta.url);
+const rootArg = process.argv.indexOf('--root');
+const root = rootArg < 0 ? new URL('../../', import.meta.url) : pathToFileURL(resolve(process.argv[rootArg + 1]) + '/');
 const read = path => JSON.parse(readFileSync(new URL(path, root), 'utf8'));
 const load = path => import(new URL(`packages/shared/src/${path}`, root));
 const catalogue = read('data/Item/accessories-v1/catalog.json');

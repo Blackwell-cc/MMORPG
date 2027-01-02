@@ -1,6 +1,6 @@
 {
   "version": 6,
-  "basis": "V5 + Jade Seal set G7.212",
+  "basis": "V5 + Jade Seal set G7.225",
   "unit": "drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points",
   "maps": {
     "meadow-01": "ทุ่งใบอ่อน",
