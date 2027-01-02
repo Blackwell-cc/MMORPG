@@ -14,6 +14,8 @@ import { recordArrival, worldStore } from "./world-services.ts";
 
 /** จดคนที่ขยับทุกเท่านี้ (เซิร์ฟเวอร์ดับกะทันหัน = ย้อนไม่เกินเท่านี้) */
 export const SPOT_SAVE_MS = 20_000;
+/** (G4.67 เจ้าของสั่ง 2 ม.ค. 2027) จดแทน "เต็ม": ห้องที่เข้าตัดลงเหลือค่าสูงสุดจริงของตอนนั้นเอง จึงเต็ม 100% เสมอ */
+export const FULL = 1_000_000;
 /** ขยับน้อยกว่านี้ (พิกเซล) จากที่จดไว้ = ไม่จดซ้ำ */
 export const SPOT_MOVED_PX = 4;
 
@@ -43,10 +45,10 @@ export class SpotKeeper {
     return recordArrival(p.id, this.mapId, toSave(p));
   }
 
-  /** (G4.62) ล้มลง: แมพล่าสุดเป็นเมือง และจำว่าเหลือเลือด 1 · กลับเมืองแล้วค่อย ๆ ฟื้น ไม่เต็มทันที */
+  /** ล้มลง: แมพล่าสุดเป็นเมือง · (G4.67) เกิดใหม่ในเมืองด้วยเลือดและมานาเต็ม ไม่ต้องรอฟื้น */
   async fall(p: SpotPlayer, townMapId: string): Promise<void> {
     // เขียนเรียงกันในจังหวะเดียว: เลือดก่อน แล้วแมพล่าสุด (ซึ่งลบจุดยืน)
-    const saved = this.#write([{ id: p.id, x: p.x, y: p.y, hp: 1, ...(p.mp !== undefined && { mp: p.mp }) }]);
+    const saved = this.#write([{ id: p.id, x: p.x, y: p.y, hp: FULL, mp: FULL }]);
     await Promise.all([saved, recordArrival(p.id, townMapId)]);
   }
 
