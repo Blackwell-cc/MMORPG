@@ -1,5 +1,12 @@
 {
   "material": {
+    "shaftWidths": [
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
     "staffHole": 0,
     "staffEye": 255,
     "shaft": 255,
@@ -198,8 +205,8 @@
           237
         ]
       ],
-      "neck": 361,
-      "mixed": 361,
+      "neck": 235,
+      "mixed": 235,
       "oldThroat": 361,
       "oldMixed": 361,
       "eyes": 0,
@@ -209,7 +216,7 @@
         "holes": 0,
         "fullDye": [
           340,
-          401
+          423
         ],
         "mixDye": [
           381,
@@ -249,8 +256,8 @@
           237
         ]
       ],
-      "neck": 359,
-      "mixed": 359,
+      "neck": 233,
+      "mixed": 233,
       "oldThroat": 359,
       "oldMixed": 359,
       "eyes": 0,
@@ -260,7 +267,7 @@
         "holes": 0,
         "fullDye": [
           340,
-          401
+          423
         ],
         "mixDye": [
           381,
@@ -300,8 +307,8 @@
           237
         ]
       ],
-      "neck": 361,
-      "mixed": 361,
+      "neck": 235,
+      "mixed": 235,
       "oldThroat": 361,
       "oldMixed": 361,
       "eyes": 0,
@@ -311,7 +318,7 @@
         "holes": 0,
         "fullDye": [
           340,
-          401
+          423
         ],
         "mixDye": [
           381,
@@ -351,8 +358,8 @@
           237
         ]
       ],
-      "neck": 359,
-      "mixed": 359,
+      "neck": 233,
+      "mixed": 233,
       "oldThroat": 359,
       "oldMixed": 359,
       "eyes": 0,
@@ -362,7 +369,7 @@
         "holes": 0,
         "fullDye": [
           340,
-          401
+          423
         ],
         "mixDye": [
           381,

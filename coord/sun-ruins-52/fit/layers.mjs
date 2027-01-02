@@ -25,6 +25,7 @@ import {staffMount,fittedNeck} from '/anchors.mjs';
 const shape=(c,p,v,w=0)=>{const d=new Path2D(p);c.fillStyle=v;c.fill(d);if(w){c.strokeStyle='#231929';c.lineWidth=w;c.stroke(d)}};
 const joint=(c,j,f,a=0)=>{c.save();c.translate(j.x,j.y);c.rotate((j.a-a)*Math.PI/180);f();c.restore()};
 export async function init(atlas){
+ const silk=new Image();silk.src='/robe.png';await silk.decode();
  const cuts={};
  for(const [i,d] of designs.entries()){
    const add=(k,path)=>cuts[i+'-'+k]=path;
@@ -34,7 +35,9 @@ export async function init(atlas){
     d.arms[j].forEach((a,k)=>add('arm'+j+k,a[4]));
    }
  }
- Object.assign(cuts,gear);
+ Object.assign(cuts,gear,{
+  moonSleeve:'M0 0H864V518H0Z',sunSleeve:'M0 518H864V1024H0Z',doublet:'M895 0H1536V1024H895Z'
+ });
  const parts={},boxes={};
  for(const [name,p] of Object.entries(cuts)){
   const temp=document.createElement('canvas');temp.width=atlas.width;temp.height=atlas.height;
@@ -45,7 +48,7 @@ export async function init(atlas){
    if(name.startsWith('1')){
     g.clip(new Path2D('M756 217L870 217L856 269L835 319L750 323Z M1101 168L1150 151L1212 149L1211 275L1150 256L1135 223Z'));g.drawImage(atlas,0,0)
    }
-  }else g.drawImage(atlas,0,0);
+  }else g.drawImage(['moonSleeve','sunSleeve','doublet'].includes(name)?silk:atlas,0,0);
   const rgba=g.getImageData(0,0,temp.width,temp.height),pixels=rgba.data;
   // Only key the connected mint regions. Protect the isolated polished jewel highlights.
   const seen=new Uint8Array(temp.width*temp.height),stack=[];
@@ -53,7 +56,7 @@ export async function init(atlas){
     const i=k*4;
     return pixels[i+3]>0&&pixels[i+1]-pixels[i]>41&&pixels[i+1]>163&&pixels[i+2]>137&&pixels[i]>94&&pixels[i+1]>pixels[i+2]+8;
   }
-  for(let p=0;p<seen.length;p++){
+  if(!['moonSleeve','sunSleeve','doublet'].includes(name))for(let p=0;p<seen.length;p++){
    if(seen[p]||!mint(p))continue;
    stack.length=0;stack.push(p);seen[p]=1;
    for(let j=0;j<stack.length;j++){
@@ -75,12 +78,40 @@ export async function init(atlas){
  function draw(c,key,x,y,sx=1,sy=sx){
   const [u,v]=boxes[key];c.save();c.scale(sx,sy);c.drawImage(parts[key],u-x,v-y);c.restore();
  }
+ // The opening stays on the gripping hand. The short end tucks under the scroll or mantle.
+ function sleeve(c,{hand:h,shoulder:s},sun){
+  const lift=Math.max(0,Math.min(1,(s.x-h.x-42)/44));
+  const dx=s.x+(sun?15:10)*lift-h.x,dy=s.y+(sun?36:16)*lift-h.y;
+  c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(dy,dx));
+  draw(c,sun?'sunSleeve':'moonSleeve',73,sun?755:280,Math.hypot(dx,dy)/724,sun?.163:.154);
+  c.restore();
+ }
+ function collar(c,r,tone){
+  // Continue the painted lapels down the chest and tuck the doublet behind the original sash.
+  c.save();c.clip(new Path2D('M-80 -155 H80 V-40 L35 -20 L34 -9 H-45 L-80 -39Z'));
+  draw(c,'doublet',1212,774,.201,.188);c.restore();
+  c.save();c.beginPath();c.rect(-53,-12,106,34);c.clip();
+  draw(c,'1-coat',1024,490,.607,.64);c.restore();
+  const dy=r.neck.y-r.chest.y+119;
+  window.mark(insetNeck)(c,tone,`M-23 ${-135+dy} L20 ${-135+dy} L18 -111 Q12 -104 4 -103 Q-9 -105 -22 -114Z`,-22,18,-118,2.2);
+ }
  const [rx,ry]=boxes.rod;
  const staff=staffMount(parts.rod,{angle:0,origin:[1352-rx,386-ry],scale:.335,split:8,top:-22,bottom:124,colors:['#632908','#ffbb45','#ce650c','#6d3114'],jewel:[1352-rx,122-ry]},at);
+ // Extend the actual painted cylinder with a single axial stretch. No synthetic bands.
+ staff.staff=c=>{
+  const [x,y]=boxes.rod,k=.335,cx=1352-x;
+  const stamp=(start,end,lo,hi)=>c.drawImage(parts.rod,0,start-y,parts.rod.width,end-start,-cx*k,lo,parts.rod.width*k,hi-lo);
+  const top=(368-386)*k-22,base=(451-386)*k+124;
+  stamp(367,452,top-.5,base+.5);
+  stamp(y,368,(y-386)*k-22,top);
+  stamp(451,y+parts.rod.height,base,(y+parts.rod.height-386)*k+124);
+ };
+ window.solarStaff=staff.staff;
  const book=makeBook({book:parts.book},c=>{c.rotate(-.12);c.drawImage(parts.book,-40,-48,84,100)});
  window.sunLayers=(l,tone,bookPainter,skin)=>{
   const n=window.setIndex,d=designs[n],mask=window.mask,cut=(c,k,...args)=>draw(c,n+'-'+k,...args);
 
+  window.eclipseSilk=n&&!window.shared&&!(mask&2)&&(window.legacy&2)?(c,b)=>sleeve(c,b,false):null;
   if(n&&!window.shared){
    if(mask&2)l.robeDye=['#071d27','#09414a','#2a9994','#115e68','#082732'];
    else if(window.legacy&2)l.robeDye=['#210f31','#412359','#9961c7','#623780','#2a143f'];
@@ -116,26 +147,18 @@ export async function init(atlas){
       shape(c,'M-42 -85 Q-29 -106 -20 -111 H20 Q34 -103 43 -85 L34 -30 L39 15 H-39 L-34 -30Z',d.fabric,2.7);
       shape(c,'M-37 8 H38 L45 52 L35 60 L0 50 L-35 60 L-45 52Z',d.fabric,2);
       c.save();c.translate(0,n?9:12);cut(c,'hem',d.origin[0],d.hem,n?.578:.546,n?.315:.307);c.restore();
-      cut(c,'coat',...d.origin,.607,.64);
-      fittedNeck(c,r,window.mark(insetNeck),tone,{fabric:d.fabric,trim:d.trim});
+      if(n)collar(c,r,tone);
+      else{
+       cut(c,'coat',...d.origin,.607,.64);
+       fittedNeck(c,r,window.mark(insetNeck),tone,{fabric:d.fabric,trim:d.trim});
+      }
     });
     pad(c,r,1);
    };
    l.arm=(c,r,side)=>{
     const j=side==='left'?1:0,b=r[side],{shoulder:s,elbow:e,hand:h}=b;
-    if(n&&!j&&l.robeDye){
-     // Fold into the armhole behind the scroll. Shorten it when the arm hangs down.
-     const span=Math.max(0,Math.min(1,(s.x-e.x)/36));
-     joint(c,{...s,a:r.chest.a},()=>{
-      c.scale(1,.64+.36*span);
-      const lining=c.createLinearGradient(-17,22,13,60);
-      ['#177f77','#075563','#082d3a','#0e1f28'].forEach((v,i)=>lining.addColorStop(i/3,v));
-      shape(c,'M-32 22 Q-6 8 21 17 L26 41 Q24 52 13 59 Q3 63 -11 63 Q-24 63 -32 54Z',lining,2.4);
-      shape(c,'M-7 55 Q11 42 16 31 L8 51 L15 49 Q9 57 -7 59Z','#06283a');
-      shape(c,'M-12 59 Q0 56 11 54 L4 57Z','#24a298');
-     });
-    }
-    if(n&&j&&b.cover){
+    if(n&&!j){sleeve(c,b,true);pad(c,r,0);return}
+    if(n&&b.cover){
       c.save();c.lineWidth=32;c.lineCap="round";c.strokeStyle=d.fabric;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(e.x,e.y);c.stroke();c.restore();return;
     }
     c.save();c.lineCap=c.lineJoin='round';const p=new Path2D();p.moveTo(s.x,s.y);p.lineTo(e.x,e.y);p.lineTo(h.x,h.y);
@@ -144,12 +167,6 @@ export async function init(atlas){
      const a=k?e:s,z=k?h:e;
      c.save();c.translate(a.x,a.y);c.rotate(Math.atan2(z.y-a.y,z.x-a.x));c.scale(Math.hypot(z.y-a.y,z.x-a.x)/Math.hypot(u-x,v-y),.54);c.rotate(-Math.atan2(v-y,u-x));
      cut(c,'arm'+j+k,x,y);c.restore();
-    }
-    if(n&&!j&&l.robeDye){
-     c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x));
-     shape(c,'M0 -15 Q15 -22 26 -15 Q34 -7 28 9 L20 18 L3 16Z',l.robeDye[1],2);
-     shape(c,'M15 -17 L20 -17 Q29 -2 21 16 L16 17 Q22 0 15 -17Z','#ffce67',1.6);
-     c.restore();
     }
     if(!j)pad(c,r,0);
    };

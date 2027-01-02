@@ -23,7 +23,7 @@ module.exports=async({quick,gear})=>{
   const job=shared?'cleric':n?'mage':'warrior',items={};
   for(let i=0;i<5;i++)if(mask&(1<<i))items[slots[i]]=(n?'sw-mage-':'fg-warrior-')+i;
   else if(old&(1<<i))items[slots[i]]='mm-eclipse-'+job+'-'+i;
-  window.shared=shared;window.legacy=old;window.setIndex=n;window.mask=mask;window.probes=[];window.anchors={};
+  window.eclipseSilk=null;window.shared=shared;window.legacy=old;window.setIndex=n;window.mask=mask;window.probes=[];window.anchors={};
   const c=mk(388,524);await paintCharacter(c,{job,appearance:style,gear:items});c.probe=window.probes;c.joints=window.anchors;return c;
  }
  const group=async(mask=31,old=0,ss=styles)=>{const out=[];for(const n of [0,1])for(const style of ss.slice(0,2))out.push(await draw(n,mask,style,old));return out};
@@ -56,14 +56,35 @@ module.exports=async({quick,gear})=>{
   });await save(name+'.png',el.toDataURL());
  }
  const mixA=await group(27,7),mixB=await group(29,7),alt=await group(31,0,styles.slice(2));
- await board('mage','ผู้จารึกเนตรสุริย์   /   เทียบสีถุงมือและรอยต่อแขน',[['ชุดเต็ม',[...full.slice(2),...mixB.slice(2)]]],388,534);
- const focus=mk(1320,682),fc=focus.getContext('2d');
+ await board('mage','ผู้จารึกเนตรสุริย์   /   ด้ามคทา ปกเสื้อ และปลายแขน',[['ชุดเต็ม',[...full.slice(2),...mixB.slice(2)]]],388,534);
+ window.loupe=true;
+ const closeups=[];
+ for(const m of [31,29])for(const s of styles.slice(0,2))closeups.push(await draw(1,m,s,2));
+ window.loupe=false;
+ const portrait=mk(1280,1744),pc=portrait.getContext('2d');
+ pc.fillStyle='#0a1c2a';pc.fillRect(0,0,1280,1744);
+ pc.fillStyle='#ffdda0';pc.font='bold 30px Tahoma';pc.fillText('UPCLASS   /   MAGE    •    Lv.45',28,50);
+ pc.textAlign='right';pc.font='bold 22px Tahoma';pc.fillStyle='#b1d6d8';pc.fillText('ซากนครสุริยศิลา    /    W-02',1250,48);
+ pc.textAlign='center';pc.font='bold 24px Tahoma';pc.imageSmoothingQuality='high';
+ for(const [i,im] of closeups.entries()){
+  const x=20+626*(i%2),y=76+828*Math.floor(i/2);
+  pc.save();pc.beginPath();pc.roundRect(x,y,614,812,18);pc.clip();
+  const glow=pc.createRadialGradient(x+320,y+356,20,x+300,y+390,524);
+  glow.addColorStop(0,i<2?'#607d77':'#687496');glow.addColorStop(1,i<2?'#102f39':'#152842');
+  pc.fillStyle=glow;pc.fillRect(x,y,614,812);
+  pc.fillStyle='#0a152965';pc.beginPath();pc.ellipse(x+309,y+744,181,15,0,0,2*Math.PI);pc.fill();
+  pc.drawImage(im,x+16,y-17,582,786);
+  pc.fillStyle='#091928c4';pc.fillRect(x,y+763,614,49);
+  pc.fillStyle='#fff0d1';pc.fillText((i<2?'ผู้จารึกเนตรสุริย์':'สลับเสื้อผู้พิทักษ์คราส')+(i%2?'   /   หญิง':'   /   ชาย'),x+307,y+796);pc.restore();
+ }
+ await save('mage-review.png',portrait.toDataURL());
+ const focus=mk(1320,826),fc=focus.getContext('2d');
  fc.fillStyle='#0a1c2a';fc.fillRect(0,0,1320,682);fc.font='bold 21px Tahoma';
- for(const [j,im] of [...full.slice(2),...mixB.slice(2)].entries()){
-   const x=12+656*(j%2),y=12+338*Math.floor(j/2);
+ for(const [j,im] of closeups.entries()){
+   const x=12+656*(j%2),y=12+408*Math.floor(j/2);
    fc.fillStyle='#ffe2a9';fc.fillText((j<2?'เนตรสุริย์':'เสื้อคราส')+(j%2?'   /   หญิง':'   /   ชาย'),x,y+19);
-   fc.fillStyle=j<2?'#395560':'#44516a';fc.fillRect(x,y+33,640,280);
-   fc.drawImage(im,6,241,320,140,x,y+33,640,280);
+   fc.fillStyle=j<2?'#395560':'#44516a';fc.fillRect(x,y+33,640,350);
+   fc.drawImage(im,12,398,640,350,x,y+33,640,350);
  }
  await save('arms.png',focus.toDataURL());
  await board('party','ราชสีห์จักรตะวัน Lv.50   /   ผู้จารึกเนตรสุริย์ Lv.45',[['สวมครบ 5 ชิ้น',full]],388,534);
@@ -89,13 +110,25 @@ module.exports=async({quick,gear})=>{
   const [u,v]=window.pieceBoxes[key];
   return window.pieceArt[key].getContext('2d').getImageData(x-u,y-v,1,1).data[3];
  };
- const material={staffHole:alpha('rod',1352,75),staffEye:alpha('rod',1352,123),shaft:alpha('rod',1352,380),book:alpha('book',1375,704)};
+ const stick=mk(260,1440),sc=stick.getContext('2d');
+ sc.translate(130,640);sc.scale(4,4);window.solarStaff(sc);
+ // Measure the shaft perpendicular to its axis in hand space, ignoring the ribbon.
+ const shaftWidths=[-53,-28,36,90,130].map(offset=>{
+  const line=sc.getImageData(105,640+offset*4,50,1).data;
+  let w=0;
+  for(let i=3;i<line.length;i+=4)if(line[i]>=128)w++;
+  return w/4;
+ });
+ console.log('shaft widths',JSON.stringify(shaftWidths));
+ if(Math.max(...shaftWidths)-Math.min(...shaftWidths)>.5||Math.min(...shaftWidths)<7)throw Error('shaft diameter');
+ const material={shaftWidths,staffHole:alpha('rod',1352,75),staffEye:alpha('rod',1352,123),shaft:alpha('rod',1352,380),book:alpha('book',1375,704)};
  if(material.staffHole||Math.min(material.staffEye,material.shaft,material.book)<245)throw Error(JSON.stringify(material));
  await window.saveParts();
  await save('bindings.json',JSON.stringify(gear.map(({branch,level,slot,id,name},i)=>{
   const prefix=i<5?'0-':'1-',layers=[['rear','brim'],['coat','hem','arm00','arm01','arm10','arm11','pad0','pad1'],['boot0','boot1'],[],[]][i%5].map(v=>prefix+v);
+  if(i===6)layers.splice(0,layers.length,'doublet','1-coat','1-hem','sunSleeve','1-arm10','1-arm11','1-pad0','1-pad1');
   if(!layers.length)layers.push(({3:'sword',4:'shield',8:'rod',9:'book'})[i]);
-  return {branch,level,slot,id,name,parts:layers,procedural:i===1?['solarCape','fittedNeck']:i===6?['fittedNeck']:i%5===2?['thigh','shin']:[],alias:(i<5?'fg-warrior-':'sw-mage-')+i%5,anchor:['neck','chest / shoulder / elbow / hand','hip / knee / ankle','right.hand',i<5?'left.hand':'left.cover (Mage) / left.hand (Cleric)'][i%5]};
+  return {branch,level,slot,id,name,parts:layers,procedural:i===1?['solarCape','fittedNeck']:i===6?['collar','insetNeck']:i%5===2?['thigh','shin']:[],alias:(i<5?'fg-warrior-':'sw-mage-')+i%5,anchor:['neck','chest / shoulder / elbow / hand','hip / knee / ankle','right.hand',i<5?'left.hand':'left.cover (Mage) / left.hand (Cleric)'][i%5]};
  }),null,2)+'\n');
  const checks=[],issues=[];
  for(const n of [0,1])for(const s of styles){
