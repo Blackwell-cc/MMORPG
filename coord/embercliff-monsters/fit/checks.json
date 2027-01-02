@@ -1,0 +1,865 @@
+{
+  "tested": 72,
+  "errors": [],
+  "baseline": {
+    "left": 80,
+    "right": 688,
+    "top": 59,
+    "bottom": 481,
+    "count": 119745,
+    "edge": 0,
+    "hash": 409977552
+  },
+  "full": {
+    "left": 96,
+    "right": 673,
+    "top": 63,
+    "bottom": 482,
+    "count": 109913,
+    "edge": 0,
+    "hash": 941610268
+  },
+  "worldScale": 0.28044,
+  "gripError": 0.5801084041754866,
+  "facePixels": [
+    {
+      "source": [
+        270,
+        289
+      ],
+      "render": [
+        418,
+        198
+      ],
+      "deviation": 1.01
+    },
+    {
+      "source": [
+        350,
+        301
+      ],
+      "render": [
+        463,
+        206
+      ],
+      "deviation": 0.72
+    },
+    {
+      "source": [
+        232,
+        333
+      ],
+      "render": [
+        395,
+        219
+      ],
+      "deviation": 0.62
+    },
+    {
+      "source": [
+        292,
+        354
+      ],
+      "render": [
+        428,
+        231
+      ],
+      "deviation": 0.72
+    }
+  ],
+  "poseUnchanged": true,
+  "qa": [
+    {
+      "side": 1,
+      "mask": 0,
+      "left": 80,
+      "right": 688,
+      "top": 59,
+      "bottom": 481,
+      "count": 119745,
+      "edge": 0,
+      "hash": 409977552
+    },
+    {
+      "side": 1,
+      "mask": 1,
+      "left": 80,
+      "right": 688,
+      "top": 63,
+      "bottom": 481,
+      "count": 120206,
+      "edge": 0,
+      "hash": 3082624277
+    },
+    {
+      "side": 1,
+      "mask": 2,
+      "left": 80,
+      "right": 688,
+      "top": 59,
+      "bottom": 481,
+      "count": 112421,
+      "edge": 0,
+      "hash": 2246107295
+    },
+    {
+      "side": 1,
+      "mask": 3,
+      "left": 80,
+      "right": 688,
+      "top": 63,
+      "bottom": 481,
+      "count": 112811,
+      "edge": 0,
+      "hash": 2997194268
+    },
+    {
+      "side": 1,
+      "mask": 4,
+      "left": 80,
+      "right": 688,
+      "top": 59,
+      "bottom": 482,
+      "count": 119897,
+      "edge": 0,
+      "hash": 12181106
+    },
+    {
+      "side": 1,
+      "mask": 5,
+      "left": 80,
+      "right": 688,
+      "top": 63,
+      "bottom": 482,
+      "count": 120358,
+      "edge": 0,
+      "hash": 550484491
+    },
+    {
+      "side": 1,
+      "mask": 6,
+      "left": 80,
+      "right": 688,
+      "top": 59,
+      "bottom": 482,
+      "count": 112658,
+      "edge": 0,
+      "hash": 3930649657
+    },
+    {
+      "side": 1,
+      "mask": 7,
+      "left": 80,
+      "right": 688,
+      "top": 63,
+      "bottom": 482,
+      "count": 113048,
+      "edge": 0,
+      "hash": 2667001510
+    },
+    {
+      "side": 1,
+      "mask": 8,
+      "left": 96,
+      "right": 688,
+      "top": 59,
+      "bottom": 481,
+      "count": 118133,
+      "edge": 0,
+      "hash": 680498201
+    },
+    {
+      "side": 1,
+      "mask": 9,
+      "left": 96,
+      "right": 688,
+      "top": 63,
+      "bottom": 481,
+      "count": 118594,
+      "edge": 0,
+      "hash": 3356758352
+    },
+    {
+      "side": 1,
+      "mask": 10,
+      "left": 96,
+      "right": 688,
+      "top": 59,
+      "bottom": 481,
+      "count": 110794,
+      "edge": 0,
+      "hash": 4243367175
+    },
+    {
+      "side": 1,
+      "mask": 11,
+      "left": 96,
+      "right": 688,
+      "top": 63,
+      "bottom": 481,
+      "count": 111184,
+      "edge": 0,
+      "hash": 2588215512
+    },
+    {
+      "side": 1,
+      "mask": 12,
+      "left": 96,
+      "right": 688,
+      "top": 59,
+      "bottom": 482,
+      "count": 118278,
+      "edge": 0,
+      "hash": 287618637
+    },
+    {
+      "side": 1,
+      "mask": 13,
+      "left": 96,
+      "right": 688,
+      "top": 63,
+      "bottom": 482,
+      "count": 118739,
+      "edge": 0,
+      "hash": 4273886044
+    },
+    {
+      "side": 1,
+      "mask": 14,
+      "left": 96,
+      "right": 688,
+      "top": 59,
+      "bottom": 482,
+      "count": 111019,
+      "edge": 0,
+      "hash": 1332140066
+    },
+    {
+      "side": 1,
+      "mask": 15,
+      "left": 96,
+      "right": 688,
+      "top": 63,
+      "bottom": 482,
+      "count": 111409,
+      "edge": 0,
+      "hash": 3084385129
+    },
+    {
+      "side": 1,
+      "mask": 16,
+      "left": 80,
+      "right": 673,
+      "top": 59,
+      "bottom": 481,
+      "count": 118284,
+      "edge": 0,
+      "hash": 1865919499
+    },
+    {
+      "side": 1,
+      "mask": 17,
+      "left": 80,
+      "right": 673,
+      "top": 63,
+      "bottom": 481,
+      "count": 118745,
+      "edge": 0,
+      "hash": 3869992726
+    },
+    {
+      "side": 1,
+      "mask": 18,
+      "left": 80,
+      "right": 673,
+      "top": 59,
+      "bottom": 481,
+      "count": 110982,
+      "edge": 0,
+      "hash": 2737266493
+    },
+    {
+      "side": 1,
+      "mask": 19,
+      "left": 80,
+      "right": 673,
+      "top": 63,
+      "bottom": 481,
+      "count": 111372,
+      "edge": 0,
+      "hash": 2918205610
+    },
+    {
+      "side": 1,
+      "mask": 20,
+      "left": 80,
+      "right": 673,
+      "top": 59,
+      "bottom": 482,
+      "count": 118383,
+      "edge": 0,
+      "hash": 2000012257
+    },
+    {
+      "side": 1,
+      "mask": 21,
+      "left": 80,
+      "right": 673,
+      "top": 63,
+      "bottom": 482,
+      "count": 118844,
+      "edge": 0,
+      "hash": 649871552
+    },
+    {
+      "side": 1,
+      "mask": 22,
+      "left": 80,
+      "right": 673,
+      "top": 59,
+      "bottom": 482,
+      "count": 111162,
+      "edge": 0,
+      "hash": 2164157168
+    },
+    {
+      "side": 1,
+      "mask": 23,
+      "left": 80,
+      "right": 673,
+      "top": 63,
+      "bottom": 482,
+      "count": 111552,
+      "edge": 0,
+      "hash": 1878051555
+    },
+    {
+      "side": 1,
+      "mask": 24,
+      "left": 96,
+      "right": 673,
+      "top": 59,
+      "bottom": 481,
+      "count": 116672,
+      "edge": 0,
+      "hash": 4215979138
+    },
+    {
+      "side": 1,
+      "mask": 25,
+      "left": 96,
+      "right": 673,
+      "top": 63,
+      "bottom": 481,
+      "count": 117133,
+      "edge": 0,
+      "hash": 2227772347
+    },
+    {
+      "side": 1,
+      "mask": 26,
+      "left": 96,
+      "right": 673,
+      "top": 59,
+      "bottom": 481,
+      "count": 109355,
+      "edge": 0,
+      "hash": 2737369805
+    },
+    {
+      "side": 1,
+      "mask": 27,
+      "left": 96,
+      "right": 673,
+      "top": 63,
+      "bottom": 481,
+      "count": 109745,
+      "edge": 0,
+      "hash": 13058614
+    },
+    {
+      "side": 1,
+      "mask": 28,
+      "left": 96,
+      "right": 673,
+      "top": 59,
+      "bottom": 482,
+      "count": 116764,
+      "edge": 0,
+      "hash": 184729550
+    },
+    {
+      "side": 1,
+      "mask": 29,
+      "left": 96,
+      "right": 673,
+      "top": 63,
+      "bottom": 482,
+      "count": 117225,
+      "edge": 0,
+      "hash": 308514543
+    },
+    {
+      "side": 1,
+      "mask": 30,
+      "left": 96,
+      "right": 673,
+      "top": 59,
+      "bottom": 482,
+      "count": 109523,
+      "edge": 0,
+      "hash": 908118571
+    },
+    {
+      "side": 1,
+      "mask": 31,
+      "left": 96,
+      "right": 673,
+      "top": 63,
+      "bottom": 482,
+      "count": 109913,
+      "edge": 0,
+      "hash": 941610268
+    },
+    {
+      "side": 1,
+      "hands": 0,
+      "left": 218,
+      "right": 545,
+      "top": 63,
+      "bottom": 482,
+      "count": 77497,
+      "edge": 0,
+      "hash": 4268650925
+    },
+    {
+      "side": 1,
+      "hands": 1,
+      "left": 96,
+      "right": 545,
+      "top": 63,
+      "bottom": 482,
+      "count": 93688,
+      "edge": 0,
+      "hash": 2348007316
+    },
+    {
+      "side": 1,
+      "hands": 2,
+      "left": 218,
+      "right": 673,
+      "top": 63,
+      "bottom": 482,
+      "count": 93722,
+      "edge": 0,
+      "hash": 3386569661
+    },
+    {
+      "side": 1,
+      "hands": 3,
+      "left": 96,
+      "right": 673,
+      "top": 63,
+      "bottom": 482,
+      "count": 109913,
+      "edge": 0,
+      "hash": 941610268
+    },
+    {
+      "side": -1,
+      "mask": 0,
+      "left": 71,
+      "right": 679,
+      "top": 59,
+      "bottom": 481,
+      "count": 119743,
+      "edge": 0,
+      "hash": 2186957263
+    },
+    {
+      "side": -1,
+      "mask": 1,
+      "left": 71,
+      "right": 679,
+      "top": 63,
+      "bottom": 481,
+      "count": 120204,
+      "edge": 0,
+      "hash": 3119062023
+    },
+    {
+      "side": -1,
+      "mask": 2,
+      "left": 71,
+      "right": 679,
+      "top": 59,
+      "bottom": 481,
+      "count": 112421,
+      "edge": 0,
+      "hash": 1878642486
+    },
+    {
+      "side": -1,
+      "mask": 3,
+      "left": 71,
+      "right": 679,
+      "top": 63,
+      "bottom": 481,
+      "count": 112811,
+      "edge": 0,
+      "hash": 450000681
+    },
+    {
+      "side": -1,
+      "mask": 4,
+      "left": 71,
+      "right": 679,
+      "top": 59,
+      "bottom": 482,
+      "count": 119895,
+      "edge": 0,
+      "hash": 200575254
+    },
+    {
+      "side": -1,
+      "mask": 5,
+      "left": 71,
+      "right": 679,
+      "top": 63,
+      "bottom": 482,
+      "count": 120356,
+      "edge": 0,
+      "hash": 3480103438
+    },
+    {
+      "side": -1,
+      "mask": 6,
+      "left": 71,
+      "right": 679,
+      "top": 59,
+      "bottom": 482,
+      "count": 112658,
+      "edge": 0,
+      "hash": 2635729185
+    },
+    {
+      "side": -1,
+      "mask": 7,
+      "left": 71,
+      "right": 679,
+      "top": 63,
+      "bottom": 482,
+      "count": 113048,
+      "edge": 0,
+      "hash": 1951913666
+    },
+    {
+      "side": -1,
+      "mask": 8,
+      "left": 71,
+      "right": 663,
+      "top": 59,
+      "bottom": 481,
+      "count": 118131,
+      "edge": 0,
+      "hash": 1312531241
+    },
+    {
+      "side": -1,
+      "mask": 9,
+      "left": 71,
+      "right": 663,
+      "top": 63,
+      "bottom": 481,
+      "count": 118592,
+      "edge": 0,
+      "hash": 284824529
+    },
+    {
+      "side": -1,
+      "mask": 10,
+      "left": 71,
+      "right": 663,
+      "top": 59,
+      "bottom": 481,
+      "count": 110794,
+      "edge": 0,
+      "hash": 652289368
+    },
+    {
+      "side": -1,
+      "mask": 11,
+      "left": 71,
+      "right": 663,
+      "top": 63,
+      "bottom": 481,
+      "count": 111184,
+      "edge": 0,
+      "hash": 2674748547
+    },
+    {
+      "side": -1,
+      "mask": 12,
+      "left": 71,
+      "right": 663,
+      "top": 59,
+      "bottom": 482,
+      "count": 118276,
+      "edge": 0,
+      "hash": 583312375
+    },
+    {
+      "side": -1,
+      "mask": 13,
+      "left": 71,
+      "right": 663,
+      "top": 63,
+      "bottom": 482,
+      "count": 118737,
+      "edge": 0,
+      "hash": 2108609983
+    },
+    {
+      "side": -1,
+      "mask": 14,
+      "left": 71,
+      "right": 663,
+      "top": 59,
+      "bottom": 482,
+      "count": 111019,
+      "edge": 0,
+      "hash": 2751591217
+    },
+    {
+      "side": -1,
+      "mask": 15,
+      "left": 71,
+      "right": 663,
+      "top": 63,
+      "bottom": 482,
+      "count": 111409,
+      "edge": 0,
+      "hash": 370501754
+    },
+    {
+      "side": -1,
+      "mask": 16,
+      "left": 86,
+      "right": 679,
+      "top": 59,
+      "bottom": 481,
+      "count": 118282,
+      "edge": 0,
+      "hash": 498404006
+    },
+    {
+      "side": -1,
+      "mask": 17,
+      "left": 86,
+      "right": 679,
+      "top": 63,
+      "bottom": 481,
+      "count": 118743,
+      "edge": 0,
+      "hash": 4015788974
+    },
+    {
+      "side": -1,
+      "mask": 18,
+      "left": 86,
+      "right": 679,
+      "top": 59,
+      "bottom": 481,
+      "count": 110982,
+      "edge": 0,
+      "hash": 289285082
+    },
+    {
+      "side": -1,
+      "mask": 19,
+      "left": 86,
+      "right": 679,
+      "top": 63,
+      "bottom": 481,
+      "count": 111372,
+      "edge": 0,
+      "hash": 2852599197
+    },
+    {
+      "side": -1,
+      "mask": 20,
+      "left": 86,
+      "right": 679,
+      "top": 59,
+      "bottom": 482,
+      "count": 118381,
+      "edge": 0,
+      "hash": 3825943726
+    },
+    {
+      "side": -1,
+      "mask": 21,
+      "left": 86,
+      "right": 679,
+      "top": 63,
+      "bottom": 482,
+      "count": 118842,
+      "edge": 0,
+      "hash": 442597030
+    },
+    {
+      "side": -1,
+      "mask": 22,
+      "left": 86,
+      "right": 679,
+      "top": 59,
+      "bottom": 482,
+      "count": 111162,
+      "edge": 0,
+      "hash": 567195181
+    },
+    {
+      "side": -1,
+      "mask": 23,
+      "left": 86,
+      "right": 679,
+      "top": 63,
+      "bottom": 482,
+      "count": 111552,
+      "edge": 0,
+      "hash": 3989095894
+    },
+    {
+      "side": -1,
+      "mask": 24,
+      "left": 86,
+      "right": 663,
+      "top": 59,
+      "bottom": 481,
+      "count": 116670,
+      "edge": 0,
+      "hash": 419606908
+    },
+    {
+      "side": -1,
+      "mask": 25,
+      "left": 86,
+      "right": 663,
+      "top": 63,
+      "bottom": 481,
+      "count": 117131,
+      "edge": 0,
+      "hash": 1487071668
+    },
+    {
+      "side": -1,
+      "mask": 26,
+      "left": 86,
+      "right": 663,
+      "top": 59,
+      "bottom": 481,
+      "count": 109355,
+      "edge": 0,
+      "hash": 4150487080
+    },
+    {
+      "side": -1,
+      "mask": 27,
+      "left": 86,
+      "right": 663,
+      "top": 63,
+      "bottom": 481,
+      "count": 109745,
+      "edge": 0,
+      "hash": 3579106523
+    },
+    {
+      "side": -1,
+      "mask": 28,
+      "left": 86,
+      "right": 663,
+      "top": 59,
+      "bottom": 482,
+      "count": 116762,
+      "edge": 0,
+      "hash": 2076758711
+    },
+    {
+      "side": -1,
+      "mask": 29,
+      "left": 86,
+      "right": 663,
+      "top": 63,
+      "bottom": 482,
+      "count": 117223,
+      "edge": 0,
+      "hash": 2684341215
+    },
+    {
+      "side": -1,
+      "mask": 30,
+      "left": 86,
+      "right": 663,
+      "top": 59,
+      "bottom": 482,
+      "count": 109523,
+      "edge": 0,
+      "hash": 3958534553
+    },
+    {
+      "side": -1,
+      "mask": 31,
+      "left": 86,
+      "right": 663,
+      "top": 63,
+      "bottom": 482,
+      "count": 109913,
+      "edge": 0,
+      "hash": 4021119234
+    },
+    {
+      "side": -1,
+      "hands": 0,
+      "left": 214,
+      "right": 541,
+      "top": 63,
+      "bottom": 482,
+      "count": 77497,
+      "edge": 0,
+      "hash": 172028220
+    },
+    {
+      "side": -1,
+      "hands": 1,
+      "left": 214,
+      "right": 663,
+      "top": 63,
+      "bottom": 482,
+      "count": 93688,
+      "edge": 0,
+      "hash": 1907413964
+    },
+    {
+      "side": -1,
+      "hands": 2,
+      "left": 86,
+      "right": 541,
+      "top": 63,
+      "bottom": 482,
+      "count": 93722,
+      "edge": 0,
+      "hash": 4192875470
+    },
+    {
+      "side": -1,
+      "hands": 3,
+      "left": 86,
+      "right": 663,
+      "top": 63,
+      "bottom": 482,
+      "count": 109913,
+      "edge": 0,
+      "hash": 4021119234
+    }
+  ]
+}
