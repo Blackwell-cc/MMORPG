@@ -1,1 +1,225 @@
-<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UPCLASS · W-01 ตรวจสวม</title><style>*{box-sizing:border-box}body{margin:0;background:#101c16;color:#f5f2df;font:16px/1.5 Tahoma,sans-serif}main{max-width:1480px;margin:auto;padding:24px}h1{margin:0;font-size:clamp(25px,3vw,38px)}header p{margin-top:5px;color:#b8cba9}nav{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}a{color:#efdb87;text-decoration:none}a:hover{text-decoration:underline}.row{border:1px solid #446143;background:#1a3022;border-radius:14px;margin-bottom:18px;padding:14px}h2{font-size:21px;margin:0 0 10px;color:#efe2a1}.actors{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}.actor{min-width:0;text-align:center;flex:1;max-width:460px}.actor canvas{width:100%;max-width:460px;height:auto;background:radial-gradient(ellipse at 50% 53%,#5a7454,#203c2e 72%);border-radius:10px;border:1px solid #60734b;display:block}.actor p{margin:6px 0;color:#e3d9ab;font-size:15px}.control{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:10px}.control label{display:flex;gap:4px;align-items:center;font-size:14px}button,select{font:inherit;background:#14271b;border:1px solid #708450;border-radius:6px;color:inherit;padding:6px 10px}.note{color:#bbc9a9;margin-bottom:18px}#checks{display:none}@media(max-width:650px){main{padding:12px}.row{padding:9px}.actor{flex:1 1 140px;max-width:100%}.control{gap:8px}.control label{font-size:12px}.actor p{font-size:12px}}</style></head><body><main><header><h1>ป่าพฤกษาบรรพกาล · ทดลองสวมชุด V1</h1><p>W-01 · Dawn Bishop Lv.55 / Apostate Lv.60 · โครง Cleric II และชุดเดิมของเกม</p></header><nav><a href="?view=party">เทียบและสลับชุด</a><a href="?view=showcase">ชุดเต็ม</a><a href="?view=slots">แยกชิ้น</a><a href="?view=mix">สลับช่องและมือเปล่า</a><a href="?view=detail">เทียบรายละเอียด</a></nav><p class="note">เลือกสวมทีละช่องหรือกลับด้านเพื่อดูสัดส่วนบนโครงจริง</p><div id="grid"></div><pre id="checks"></pre></main><script type="module">%%SCRIPT%%</script></body></html>
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>UPCLASS · W-01 ตรวจสวม</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #101c16;
+        color: #f5f2df;
+        font:
+          16px/1.5 Tahoma,
+          sans-serif;
+      }
+      main {
+        max-width: 1480px;
+        margin: auto;
+        padding: 24px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(25px, 3vw, 38px);
+      }
+      header p {
+        margin-top: 5px;
+        color: #b8cba9;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 16px 0;
+      }
+      a {
+        color: #efdb87;
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .row {
+        border: 1px solid #446143;
+        background: #1a3022;
+        border-radius: 14px;
+        margin-bottom: 18px;
+        padding: 14px;
+      }
+      h2 {
+        font-size: 21px;
+        margin: 0 0 10px;
+        color: #efe2a1;
+      }
+      .actors {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+      .actor {
+        min-width: 0;
+        text-align: center;
+        flex: 1;
+        max-width: 460px;
+      }
+      .actor canvas {
+        width: 100%;
+        max-width: 460px;
+        height: auto;
+        background: radial-gradient(ellipse at 50% 53%, #5a7454, #203c2e 72%);
+        border-radius: 10px;
+        border: 1px solid #60734b;
+        display: block;
+      }
+      .actor p {
+        margin: 6px 0;
+        color: #e3d9ab;
+        font-size: 15px;
+      }
+      .control {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 10px;
+      }
+      .control label {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        font-size: 14px;
+      }
+      button,
+      select {
+        font: inherit;
+        background: #14271b;
+        border: 1px solid #708450;
+        border-radius: 6px;
+        color: inherit;
+        padding: 6px 10px;
+      }
+      .note {
+        color: #bbc9a9;
+        margin-bottom: 18px;
+      }
+      #checks {
+        display: none;
+      }
+      @media (max-width: 650px) {
+        main {
+          padding: 12px;
+        }
+        .row {
+          padding: 9px;
+        }
+        .actor {
+          flex: 1 1 140px;
+          max-width: 100%;
+        }
+        .control {
+          gap: 8px;
+        }
+        .control label {
+          font-size: 12px;
+        }
+        .actor p {
+          font-size: 12px;
+        }
+      }
+      body.showcase header,
+      body.showcase nav,
+      body.showcase .note {
+        display: none;
+      }
+      .showcase main {
+        padding: 0;
+      }
+      .showcase .row {
+        padding: 28px 24px 12px;
+        margin: 0;
+        background: #11241f;
+        border: 0;
+        border-radius: 0;
+      }
+      .showcase .actor,
+      .showcase canvas {
+        max-width: 680px;
+      }
+      .showcase .actor canvas {
+        background: radial-gradient(ellipse at 50% 52%, #58674c 0%, #283f34 59%, #1a302a 85%);
+        border: 1px solid #617354;
+      }
+      .showcase .actor:nth-child(2) canvas {
+        background: radial-gradient(ellipse at 50% 52%, #816052 0%, #4a3436 59%, #2e222b 85%);
+        border-color: #815b50;
+      }
+      .showcase .actor p {
+        font-size: 22px;
+        margin: 16px 0;
+        color: #f6e2ac;
+      }
+      .showcase .actors {
+        gap: 24px;
+      }
+      .detail .actors {
+        align-items: center;
+      }
+      .showcase canvas {
+        object-fit: contain;
+      }
+      .showcase .actor {
+        overflow: hidden;
+      }
+      .showcase .actor canvas {
+        padding-top: 0;
+      }
+      @media (max-width: 650px) {
+        .showcase .actors,
+        .detail .actors,
+        .cross .actors,
+        .slots .actors,
+        .mix .actors {
+          flex-wrap: wrap;
+        }
+        .showcase .actor,
+        .detail .actor,
+        .cross .actor {
+          flex: 1 1 100%;
+        }
+        .showcase .actor p {
+          font-size: 16px;
+        }
+        .actor canvas {
+          margin: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      document.body.className = new URLSearchParams(location.search).get('view') || 'party';
+    </script>
+    <main>
+      <header>
+        <h1>ป่าพฤกษาบรรพกาล · ทดลองสวมชุด V2</h1>
+        <p>W-01 · Dawn Bishop Lv.55 / Apostate Lv.60 · ภาพนิ่งเทียบกับชุดเดิมของเกม</p>
+      </header>
+      <nav>
+        <a href="?view=party">เทียบและสลับชุด</a><a href="?view=showcase">ชุดเต็ม</a
+        ><a href="?view=slots">แยกชิ้น</a><a href="?view=cross">เทียบชุดผสม</a
+        ><a href="?view=mix">สลับช่องและมือเปล่า</a><a href="?view=detail">เทียบรายละเอียด</a>
+      </nav>
+      <p class="note">เลือกใส่หรือคืนไอเทมเดิมทีละช่อง แล้วลองถอดคทาและคัมภีร์</p>
+      <div id="grid"></div>
+      <pre id="checks"></pre>
+    </main>
+    <script type="module">
+      %%SCRIPT%%
+    </script>
+  </body>
+</html>
