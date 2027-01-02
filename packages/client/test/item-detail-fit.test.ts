@@ -76,7 +76,7 @@ test("G7.126 เซต: ข้อความโบนัสมาจาก SETS
     const mine = Object.keys(catalog).filter((i) => catalog[i] === family && allowsEquipment(equipmentOf(i)!, role));
     // (G6.105) ชุดผู้พิทักษ์เตาเกลียวมีของ Warrior กับ Cleric (Mage ใช้คทาและตำราร่วมได้)
     // ชุดผู้นำทางวิญญาณมีของ Mage (Cleric ใช้คทาและตำราร่วมได้)
-    const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"], jadeseal: ["mage"], whitecrownlion: [], whitecrowndrake: [] };
+    const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"], jadeseal: ["mage"], whitecrownlion: [], whitecrowndrake: [], solarscribe: ["mage"], solarlion: [] }; // (G6.104) ชุดจารึกของ Mage · ชุดราชสีห์รออาชีพขั้น 3
     // ชุดผู้พิทักษ์ผนึกหยกมีของ Cleric (Mage ใช้คทาและคัมภีร์ร่วมได้) และไม่มีเครื่องประดับในเซต (G6.223)
     // (G7.193) สายที่ไม่มีของเซ็ตนี้เหลือแค่เครื่องประดับที่สวมได้ทุกอาชีพ
     const shared: Record<string, string> = { coilguard: "acc-iron-spiral", spiritguide: "acc-spirit-anchor" };

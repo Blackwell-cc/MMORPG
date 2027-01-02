@@ -1,6 +1,6 @@
-import { createSoulBoard } from "./board.mjs";
-import { byId, manaCost, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
-import { soulCastNow, soulReady } from "../../logic/soul-cast.ts";
+import { createSoulBoard, saved } from "./board.mjs";
+import { byId, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
+import { soulCastNow, soulOpen, soulReady } from "../../logic/soul-cast.ts";
 import atlas from "./atlas.png?url";
 import { portal, soldier } from "./paint.mjs";
 import { rendGround, rendFront } from "./rend-fx.mjs";
@@ -19,16 +19,19 @@ export function bindBuff(...nodes) {
 }
 // (G12.48 G15.89) The shared skill bar and AUTO cast through FieldScene; these answer what the room last said.
 export const ready = (id, now) => soulReady(id, byId[id.slice(5)]?.cost ?? 0, latest ?? undefined, now);
+// Souls are a second purse: AUTO saves them for the skill whose turn it is (skill-turns.ts purseHolds).
+export const purse = (now) => latest ? { have: latest.souls, cost: (id) => byId[id.slice(5)]?.cost ?? 0, cooled: (id) => soulOpen(id, latest, now) } : undefined;
 export const readyAt = (id) => latest?.ready[id.slice(5)] ?? 0;
 const drag = (begin) => (el, id) => el.addEventListener("pointerdown", (e) => begin?.("soul." + id, e));
-export function show(stage, close, growth, learn, begin) {
-  board?.frame.remove();
-  const r = Object.fromEntries(Object.keys(byId).map((k) => [k, growth.skillRanks["soul." + k] ?? 0]));
-  board = createSoulBoard(stage, close, { r, points: growth.skillPoints, jobLevel: growth.jobLevel, drag: drag(begin), apply: (plan) => {
-    const ranks = Object.fromEntries(Object.entries(plan).filter(([id, v]) => v > r[id]).map(([id, v]) => ["soul." + id, v]));
-    if (Object.keys(ranks).length && learn(ranks)) close();
-  } });
+// (G15.90) One board per skill window: it stays open after confirming and gets the room's answers through the returned board.
+export function show(stage, close, growth, learn, begin, reset) {
+  if (board?.stage !== stage) {
+    board?.frame.remove();
+    board = createSoulBoard(stage, close, { ...saved(growth), reset, drag: drag(begin), apply: (up) => learn(Object.fromEntries(Object.entries(up).map(([id, v]) => ["soul." + id, v]))) });
+  }
+  board.sync(growth, true);
   board.frame.hidden = false;
+  return board;
 }
 export function hide() {
   if (board) board.frame.hidden = true;

@@ -1,6 +1,8 @@
 import { SKILL_LINES, SKILL_NODES } from "../../logic/skill-tree.ts";
 import { place } from "../../ui/shop-d2.ts";
 import { createSkillFrame, createSkillNode, drawSkillLink } from "../../ui/skill-frame.ts";
+import { SkillResetButton } from "../../ui/skill-reset.ts";
+import { TH } from "../../logic/text-th.ts";
 import { startPicture } from "../../art/ui/board-picture.ts";
 import "../../ui/archer-skill-board.css";
 import "./style.css";
@@ -16,13 +18,24 @@ const marks = {
   fire: '<path fill="currentColor" fill-rule="evenodd" d="M12 1C10 5 4 11 4 15a8 8 0 1 0 16 0C20 11 14 5 12 1ZM7 15q1 5 5 5v-2q-3 0-3-3Z"/>',
   shared: '<path fill="currentColor" fill-rule="evenodd" d="m12 0 4 8 7 4-7 4-4 8-4-8-7-4 7-4Zm0 7-4 5 4 5 4-5Z"/>'
 };
+/** What the room has saved for this character. */
+export const saved = (g) => ({
+  r: Object.fromEntries(skills.map((s) => [s.id, g?.skillRanks?.["soul." + s.id] ?? 0])),
+  points: g?.skillPoints ?? 0,
+  jobLevel: g?.jobLevel ?? 1,
+  needsTicket: g?.skillResetNeedsTicket === true
+});
 export function createSoulBoard(stage, close, field) {
   let plan = { ...field?.r ?? field.r }, budget = field.points + sum(field.r), current = "grasp", feedback = "";
+  // (G15.72) pending = waiting for the room's answer · why = the reason the last confirm failed
+  let pending = false, why = "";
+  const picked = () => skills.filter((s) => plan[s.id] > field.r[s.id]);
   function block(delta) {
+    if (pending) return TH.skills.sending;
     if (delta > 0) {
-      if (plan[current] >= byId[current].max) return "เรียนเต็มแล้ว";
+      if (plan[current] >= byId[current].max) return TH.skills.block.max;
       if (!allowed(current, plan)) return "ยังไม่ครบเงื่อนไข";
-      if (sum(plan) >= budget) return "แต้มสกิลหมด";
+      if (sum(plan) >= budget) return TH.skills.noPoints;
     } else {
       if (!plan[current]) return "ยังไม่ได้เรียน";
       if (plan[current] <= field.r[current]) return "คืนได้เฉพาะแต้มที่ยังไม่ยืนยัน";
@@ -61,6 +74,15 @@ export function createSoulBoard(stage, close, field) {
   const focus = make("span", "cl-focus", ui.dt.cast.parentElement);
   focus.style.backgroundImage = 'url("' + atlas + '")';
   lantern(ui, atlas, () => plan);
+  // (G4.48) The same "reset points" button as every class, in place of the plan summary
+  const resetPoints = new SkillResetButton(ui.summary, ui.frame, {
+    state: () => {
+      const info = field.reset.info();
+      return { ...info, refund: sum(field.r), needsTicket: field.needsTicket, pending: info.pending || pending };
+    },
+    send: () => field.reset.send(),
+    go: () => field.reset.go()
+  });
   const selector = make("select", "cl-select d2-abs", ui.head);
   selector.setAttribute("aria-label", "เลือกเลเวลอาชีพสำหรับลองแต้ม");
   place(ui.sub, 302, 14, 142, 36);
@@ -138,13 +160,20 @@ export function createSoulBoard(stage, close, field) {
     }
   };
   ui.reset.onclick = () => {
+    if (pending) return;
     plan = { ...field.r };
     select(current);
   };
   ui.confirm.onclick = () => {
-    if (!valid(plan, budget)) return;
+    if (pending || !valid(plan, budget)) return;
     if (field) {
-      field.apply({ ...plan });
+      const up = picked();
+      if (!up.length) return;
+      // (G15.72) The page stays on this skill and waits for the answer in outcome()
+      pending = field.apply(Object.fromEntries(up.map((s) => [s.id, plan[s.id]])));
+      why = pending ? "" : TH.skills.unsent;
+      feedback = why || TH.skills.sending;
+      render();
       return;
     }
     feedback = "เงื่อนไขครบ · ใช้ " + sum(plan) + " จาก " + budget + " แต้ม";
@@ -155,7 +184,7 @@ export function createSoulBoard(stage, close, field) {
     const s = byId[current], rank = plan[current], { dt } = ui;
     const sources = new Set(gates(current, plan).flatMap((g) => g.ids));
     ui.points.textContent = `แต้มคงเหลือ ${budget - sum(plan)}`;
-    ui.summary.textContent = `ดูแผน · ${skills.filter((s2) => plan[s2.id]).length} สกิล · ${sum(plan)} แต้ม ▾`;
+    resetPoints.render();
     [...paths.map((p) => p.ids), shared].forEach(
       (ids, i) => counts[i].textContent = `${ids.filter((k) => plan[k]).length}/${ids.length}`
     );
@@ -294,18 +323,50 @@ export function createSoulBoard(stage, close, field) {
       }
       make("i", "", row, g.met ? "✓" : "");
     }
-    dt.status.textContent = feedback || block(1) || (plan[current] && block(-1) ? "สกิลที่ต่อจากท่านี้ยังต้องใช้ระดับนี้" : "ใช้ 1 แต้มต่อระดับ");
+    dt.status.classList.toggle("failed", !!why && feedback === why);
+    dt.status.textContent = feedback || block(1) || (plan[current] > field.r[current] && block(-1) ? "สกิลที่ต่อจากท่านี้ยังต้องใช้ระดับนี้" : "ใช้ 1 แต้มต่อระดับ");
     ui.minus.title = block(-1) || "คืน 1 แต้ม";
     dt.btn.title = block(1);
     dt.btn.disabled = !!block(1);
     ui.minus.disabled = !!block(-1);
-    dt.btnMain.textContent = rank < s.max ? `＋ วางแต้ม Lv. ${rank + 1}` : "เรียนเต็มแล้ว";
-    dt.btnCost.textContent = rank < s.max ? "ใช้ 1 แต้ม" : "";
-    ui.confirm.disabled = !valid(plan, budget) || !sum(plan);
-    ui.confirm.textContent = field ? "ยืนยันเรียนสกิล" : "ตรวจแผนทดลอง";
-    ui.reset.disabled = !sum(plan);
+    // (G15.72) The button itself says when the rank is full or the points are gone
+    const open = rank < s.max && !(allowed(current, plan) && sum(plan) >= budget);
+    dt.btnMain.textContent = rank >= s.max ? TH.skills.block.max : open ? `＋ วางแต้ม Lv. ${rank + 1}` : TH.skills.noPoints;
+    dt.btnCost.textContent = open ? "ใช้ 1 แต้ม" : "";
+    const up = picked(), used = sum(plan) - sum(field.r);
+    ui.confirm.disabled = pending || !valid(plan, budget) || !up.length;
+    ui.confirm.textContent = pending ? TH.skills.sending : used ? `ยืนยันอัปสกิล · ${up.length} สกิล · ${used} แต้ม` : "ยืนยันอัปสกิล";
+    ui.reset.disabled = pending || !up.length;
   }
   ui.frame.querySelectorAll("img").forEach(startPicture);
   render();
-  return ui;
+  return {
+    frame: ui.frame,
+    stage,
+    /** New growth from the room · opening = the window was just opened, a plan left behind is dropped */
+    sync(g, opening = false) {
+      const next = saved(g), total = next.points + sum(next.r);
+      const changed = skills.some((s) => next.r[s.id] !== field.r[s.id]);
+      if (!opening && !changed && total === budget && next.jobLevel === field.jobLevel && next.needsTicket === field.needsTicket) return;
+      if (changed || opening && !pending) {
+        plan = { ...next.r };
+        feedback = "";
+        ui.planPanel.hidden = true;
+      }
+      Object.assign(field, next);
+      budget = total;
+      selector.value = String(field.jobLevel);
+      render();
+    },
+    outcome(ok, text = TH.skills.fail) {
+      if (!pending) return;
+      pending = false;
+      why = ok ? "" : text;
+      feedback = why || "บันทึกการอัปสกิลแล้ว";
+      render();
+    },
+    resetOutcome: render,
+    askReset: () => resetPoints.askNow(),
+    dismissPanel: () => resetPoints.dismiss()
+  };
 }

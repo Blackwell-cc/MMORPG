@@ -1,4 +1,4 @@
-// (G7.214) Small picture files of the 60 Soul Binder pieces, for the ground and the world map.
+// (G7.214) Small picture files of the Soul Binder pieces, for the ground and the world map.
 // Same source sheets, same boxes and same cut-out as extract() in
 // packages/client/src/art/soul/rig/soul-binder-field/wear.mjs. Nothing is painted here.
 // The bag picture needs the whole rig (34 MB of sheets); these files are about 20 KB each.
@@ -118,6 +118,73 @@ function shrink(pic) {
   return { w: SIZE, h: SIZE, data };
 }
 
+/** A 112 × 112 drawing like a canvas: every call lays one box of a sheet through the current transform */
+function drawing(paint) {
+  const data = new Float64Array(SIZE * SIZE * 4), STEPS = 8, one = SIZE / 112;
+  let m = [one, 0, 0, one, 0, 0];
+  const kept = [], add = ([a, b, c, d, e, f]) => { const [A, B, C, D, E, F] = m; m = [A * a + C * b, B * a + D * b, A * c + C * d, B * c + D * d, A * e + C * f + E, B * e + D * f + F]; };
+  paint({
+    save: () => kept.push(m), restore: () => { m = kept.pop(); },
+    translate: (x, y) => add([1, 0, 0, 1, x, y]), scale: (x, y) => add([x, 0, 0, y, 0, 0]),
+    rotate: (r) => add([Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0]),
+    drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh) {
+      const [a, b, c, d, e, f] = m, det = a * d - b * c;
+      for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+        const sum = [0, 0, 0, 0];
+        for (let j = 0; j < STEPS; j++) for (let i = 0; i < STEPS; i++) {
+          const px = x + (i + 0.5) / STEPS - e, py = y + (j + 0.5) / STEPS - f;
+          const u = ((d * px - c * py) / det - dx) / dw, v = ((a * py - b * px) / det - dy) / dh;
+          if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
+          const X = Math.floor(sx + u * sw), Y = Math.floor(sy + v * sh);
+          if (X >= src.w || Y >= src.h) continue;
+          const at = (Y * src.w + X) * 4, alpha = src.data[at + 3] / 255;
+          for (let k = 0; k < 3; k++) sum[k] += src.data[at + k] * alpha;
+          sum[3] += alpha;
+        }
+        const at = (y * SIZE + x) * 4, n = STEPS * STEPS, over = 1 - sum[3] / n; // premultiplied, new picture on top
+        for (let k = 0; k < 4; k++) data[at + k] = sum[k] / n + data[at + k] * over;
+      }
+    },
+  });
+  const out = new Uint8ClampedArray(SIZE * SIZE * 4);
+  for (let i = 0; i < out.length; i += 4) {
+    const a = data[i + 3];
+    if (a * 255 < 0.5) continue;
+    for (let k = 0; k < 3; k++) out[i + k] = data[i + k] / a;
+    out[i + 3] = a * 255;
+  }
+  return { w: SIZE, h: SIZE, data: out };
+}
+
+// The starter set of starterIcons() in wear.mjs, same boxes and same places
+const STARTER = {
+  scythe: (g, gear) => {
+    g.translate(46, 52); g.rotate(0.8); g.scale(0.074, 0.074); g.translate(-540, -675);
+    g.drawImage(gear, 26, 12, 968, 398, 26, 12, 968, 398);
+    g.drawImage(gear, 745, 410, 134, 1126, 745, 410, 134, 1126);
+  },
+  lantern: (g, gear) => g.drawImage(gear, 230, 985, 255, 486, 27, 1, 58, 110),
+  head: (g, gear) => g.drawImage(gear, 39, 410, 643, 524, 2, 12, 108, 88),
+  body: (g, gear, souls) => {
+    g.drawImage(souls, 843, 49, 402, 361, 1, 13, 110, 96);
+    for (const side of [-1, 1]) {
+      g.save(); g.translate(56 + side * 29, 29); g.rotate(-side * 0.35);
+      g.drawImage(souls, 530, 474, 214, 306, -14, -6, 28, 45); g.restore();
+    }
+    g.drawImage(souls, 490, 24, 292, 396, 21, 12, 70, 96);
+    g.drawImage(souls, 20, 520, 405, 237, 16, 3, 80, 39);
+  },
+  legs: (g, gear, souls) => {
+    for (const side of [-1, 1]) {
+      g.save(); g.translate(56, 0); g.scale(side, 1);
+      g.drawImage(souls, 480, 848, 275, 372, -4, 2, 52, 74);
+      g.drawImage(souls, 894, 985, 307, 198, 3, 69, 53, 37);
+      g.restore();
+    }
+  },
+};
+const starterId = (part) => "sb-gear-requiem-" + part;
+
 // Boxes of wear.mjs: scythe, lantern, hood (from clips.png), robe, trousers
 const SCYTHES = {
   a: [[0, 0, 305, 256], [0, 254, 307, 242], [0, 495, 307, 252], [0, 746, 304, 278]],
@@ -126,12 +193,13 @@ const SCYTHES = {
 };
 const PLUM = [[35, 0, 529, 447], [530, 0, 427, 450], null, [0, 475, 481, 545], [497, 479, 480, 545]];
 
-export const SOUL_RIG_PIECES = sets.flatMap((set) => set.pieces.map((piece) => piece.id));
+export const SOUL_RIG_PIECES = [...Object.keys(STARTER).map(starterId), ...sets.flatMap((set) => set.pieces.map((piece) => piece.id))];
 
 /** id → PNG bytes */
 export function soulGearIcons() {
   const sheets = new Map(), sheet = (name) => { if (!sheets.has(name)) sheets.set(name, readPng(path.join(SHEETS, name + ".png"))); return sheets.get(name); };
   const out = new Map();
+  for (const [part, paint] of Object.entries(STARTER)) out.set(starterId(part), writePng(drawing((g) => paint(g, sheet("gear"), sheet("souls")))));
   for (const set of sets) {
     const plum = set.id === "plum", key = set.art[0], row = Number(set.art[1]) - 1, y = 256 * row;
     const boxes = plum ? PLUM : [SCYTHES[key][row], [309, y, 289, 256], null, [885, y, 334, 256], [1227, y, 303, 256]];

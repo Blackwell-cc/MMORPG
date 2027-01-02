@@ -1,5 +1,10 @@
 // G5.243 · Approved class I items only. No lab grants or level 50 specializations.
 export const SOUL_GEAR = [
+  {"id":"sb-gear-requiem-scythe","name":"เคียวกระดูกพิพากษา","level":10,"slot":"right-hand","kind":"scythe","stats":{"str":0,"agi":0,"vit":0,"int":2,"dex":0,"luk":1},"bonus":{"matk":7},"sell":75,"grade":"common","pool":"equipment","maxStack":1,"description":"ชุดเริ่มต้น Soul Binder · ผู้ผูกวิญญาณ"},
+  {"id":"sb-gear-requiem-lantern","name":"ตะเกียงวิญญาณม่วง","level":10,"slot":"left-hand","kind":"lantern","stats":{"str":0,"agi":1,"vit":0,"int":1,"dex":0,"luk":0},"bonus":{"mp":15},"sell":60,"grade":"common","pool":"equipment","maxStack":1,"description":"ชุดเริ่มต้น Soul Binder · ผู้ผูกวิญญาณ"},
+  {"id":"sb-gear-requiem-head","name":"ฮู้ดผู้ผูกวิญญาณ","level":10,"slot":"head","kind":null,"stats":{"str":0,"agi":0,"vit":0,"int":1,"dex":0,"luk":1},"bonus":{"mp":8},"sell":45,"grade":"common","pool":"equipment","maxStack":1,"description":"ชุดเริ่มต้น Soul Binder · ผู้ผูกวิญญาณ"},
+  {"id":"sb-gear-requiem-body","name":"เสื้อคลุมผู้ผูกวิญญาณ","level":10,"slot":"body","kind":null,"stats":{"str":0,"agi":1,"vit":1,"int":0,"dex":0,"luk":0},"bonus":{"def":3,"hp":5},"sell":65,"grade":"common","pool":"equipment","maxStack":1,"description":"ชุดเริ่มต้น Soul Binder · ผู้ผูกวิญญาณ"},
+  {"id":"sb-gear-requiem-legs","name":"กางเกงผู้ผูกวิญญาณ","level":10,"slot":"legs","kind":null,"stats":{"str":0,"agi":1,"vit":0,"int":0,"dex":1,"luk":0},"bonus":{"def":2},"sell":55,"grade":"common","pool":"equipment","maxStack":1,"description":"ชุดเริ่มต้น Soul Binder · ผู้ผูกวิญญาณ"},
   {"id":"sb-gear-bud-scythe","name":"เคียวกิ่งแรก","level":10,"slot":"right-hand","kind":"scythe","stats":{"str":0,"agi":0,"vit":0,"int":2,"dex":0,"luk":1},"bonus":{"matk":7},"sell":75,"grade":"common","pool":"equipment","maxStack":1,"description":"Soul Binder"},
   {"id":"sb-gear-bud-lantern","name":"ตะเกียงลูกโอ๊ก","level":10,"slot":"left-hand","kind":"lantern","stats":{"str":0,"agi":1,"vit":0,"int":1,"dex":0,"luk":0},"bonus":{"mp":15},"sell":60,"grade":"common","pool":"equipment","maxStack":1,"description":"Soul Binder"},
   {"id":"sb-gear-bud-head","name":"กิ๊บกระดูกผลิวิญญาณ","level":10,"slot":"head","kind":null,"stats":{"str":0,"agi":0,"vit":0,"int":1,"dex":0,"luk":1},"bonus":{"mp":8},"sell":45,"grade":"common","pool":"equipment","maxStack":1,"description":"Soul Binder"},
@@ -62,6 +67,11 @@ export const SOUL_GEAR = [
   {"id":"sb-gear-plum-legs","name":"กางเกงเดินหิมะ","level":45,"slot":"legs","kind":null,"stats":{"str":0,"agi":4,"vit":2,"int":1,"dex":4,"luk":0},"bonus":{"def":8},"sell":890,"grade":"common","pool":"equipment","maxStack":1,"description":"Soul Binder"}
 ] as const;
 export const SOUL_FAMILIES = {
+  "sb-gear-requiem-scythe": "pollen",
+  "sb-gear-requiem-lantern": "pollen",
+  "sb-gear-requiem-head": "pollen",
+  "sb-gear-requiem-body": "pollen",
+  "sb-gear-requiem-legs": "pollen",
   "sb-gear-bud-scythe": "pollen",
   "sb-gear-bud-lantern": "pollen",
   "sb-gear-bud-head": "pollen",

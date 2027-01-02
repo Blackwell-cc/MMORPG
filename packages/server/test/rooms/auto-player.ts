@@ -215,6 +215,8 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
     if (order.kind !== "attack") return true;
     const t = order.target;
     if (!free()) return true;
+    // ทางเดียวกับ FieldScene.castSoul: สกิล Soul Binder ไม่ต่อคิวในห้อง ต้องรอท่าเดิมจบจริง
+    if (isSoulSkill(order.skill) && r.actionEndsAt > clock()) return true;
     if (rangedTrial(me)) {
       if (order.skill && classOfSkill(order.skill) === "cleric" && castCleric(order.skill, t)) return true;
       const skill = order.skill && classOfSkill(order.skill) !== "cleric" && rangedReady(order.skill) ? order.skill : undefined;

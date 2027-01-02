@@ -52,8 +52,8 @@ const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifes
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
 const soulGear = soulGearIcons();
-test("(อุปกรณ์ ขั้น B) ไอคอน 510 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 510); // G5.243 +60 Soul Binder · G6.104 +10 ซากนครสุริยศิลา
+test("(อุปกรณ์ ขั้น B) ไอคอน 515 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 515); // G5.243 +65 Soul Binder (ชุดเริ่มต้น 5) · G6.104 +10 ซากนครสุริยศิลา
 
   for (const type of EQUIPMENT_ITEM_IDS) {
     if(type==="ring.amber"){ // G7.14 ใช้ภาพเดิมของทุ่งใบอ่อน

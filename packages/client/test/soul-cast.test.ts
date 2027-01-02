@@ -4,19 +4,18 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { SOUL_SKILLS } from "@upclass/shared/data/soul-skills.ts";
 import { castableSkills } from "@upclass/shared/data/class-books.ts";
-import { isSoulSkill, SOUL_BUSY, SOUL_REACH, soulBusyMs, soulCastNow, soulReach, soulReady, type SoulState } from "../src/logic/soul-cast.ts";
+import { purseHolds, SkillTurns, type Purse } from "../src/logic/skill-turns.ts";
+import { isSoulSkill, soulBusyMs, soulCastNow, soulReach, soulReady, type SoulState } from "../src/logic/soul-cast.ts";
 
 const read = (url: string) => readFileSync(new URL(url, import.meta.url), "utf8");
-const table = (src: string): Record<string, number> => Object.fromEntries(src.split(",").map((p) => p.split(":")).map(([k, v]) => ["soul." + k!.trim(), Number(v)]));
 
-test("reach and swing times match the server's tables", () => {
+test("reach and swing times are the server's own tables", () => {
   const server = read("../../server/src/rooms/soul/combat.mjs");
-  const { ["soul.break"]: _bone, ...ranges } = table(server.match(/const ranges=\{([^}]+)\}/)![1]!);
-  assert.deepEqual(SOUL_REACH, ranges);
-  const lock = server.match(/actionEndsAt=t\+\(\{([^}]+)\}\[id\]\?\?(\d+)\)/)!;
-  const channel = table(server.match(/castMs=\{([^}]+)\}/)![1]!);
-  assert.deepEqual(SOUL_BUSY, { ...table(lock[1]!), ...channel });
-  assert.equal(soulBusyMs("soul.grasp"), Number(lock[2]));
+  assert.match(server, /import \{castMs,ranges,recoveryMs\} from "@upclass\/shared\/data\/soul-timing\.mjs"/);
+  assert.match(server, /rt\.actionEndsAt=t\+recoveryMs\(id\)/);
+  assert.equal(soulReach("soul.grasp"), 520);
+  assert.equal(soulReach("soul.keeper"), 132, "ไม่ต้องมีเป้า: ใช้เมื่อสู้อยู่ใกล้ตัว");
+  assert.deepEqual(["soul.rend", "soul.ward", "soul.grasp"].map(soulBusyMs), [1195, 1200, 370]);
   for (const s of castableSkills("soul-binder")) assert.ok(soulReach(s.id) > 0 && soulBusyMs(s.id) >= 300, s.id);
 });
 
@@ -30,6 +29,42 @@ test("a skill is ready only when learned, off cooldown, paid for with souls and 
   assert.ok(!soulReady("soul.hook", 1, state({ souls: 0 }), 1000), "วิญญาณไม่พอ");
   assert.ok(!soulReady("soul.hook", 1, state({ events: [{ channel: 1200 }] }), 1000), "กำลังร่ายบัฟ");
   assert.ok(soulReady("soul.hook", 1, state({ events: [{ channel: 1200, finished: 900 }, { channel: 1200, cancel: true }] }), 1000));
+});
+
+test("a living soldier or a running buff is not paid for twice", () => {
+  const all = { r: { keeper: 1, ward: 1, edge: 1 }, souls: 9 };
+  for (const [id, now] of [["soul.keeper", { units: [{ hp: 1, until: 1500 }] }], ["soul.ward", { ward: { until: 1500 } }], ["soul.edge", { edge: { until: 1500 } }]] as const) {
+    assert.ok(soulReady(id, 1, state({ ...all, units: [], ward: null, edge: null }), 1000), id);
+    assert.ok(!soulReady(id, 1, state({ ...all, ...now }), 1000), id);
+    assert.ok(soulReady(id, 1, state({ ...all, ...now }), 1500), id + " หมดแล้วใช้ใหม่ได้");
+  }
+  assert.ok(!soulReady("soul.keeper", 1, state({ ...all, units: [{ hp: 0, until: 1500 }, { hp: 5, until: 1200 }] }), 1100));
+  assert.ok(soulReady("soul.keeper", 1, state({ ...all, units: [{ hp: 0, until: 1500 }] }), 1100), "ทหารล้มแล้ว");
+});
+
+test("(G15.89) souls are saved for the skill whose turn it is, so 2 and 3 soul skills also come out", () => {
+  const price: Record<string, number> = { "soul.grasp": 0, "soul.hook": 1, "soul.ward": 2, "soul.recall": 3 }, ids = Object.keys(price);
+  const purse = (have: number, cooled = (_: string) => true): Purse => ({ have, cooled, cost: (id) => price[id]! });
+  const turns = new SkillTurns(), s = { turns, now: 0, basic: true };
+  const held = (have: number, more: Partial<typeof s> = {}, cooled?: (id: string) => boolean) => [...purseHolds(ids, purse(have, cooled), { ...s, ...more })].sort();
+  assert.deepEqual(held(1), ["soul.recall", "soul.ward"], "ยังไม่เคยใช้: ท่าแรกของแถบก่อน");
+  turns.acted("soul.hook");
+  assert.deepEqual(held(1), ["soul.hook", "soul.recall"], "เก็บไว้ให้โล่");
+  assert.deepEqual(held(3), ["soul.recall"], "เหลือพอทั้งโล่และท่า 1 ดวง");
+  turns.acted("soul.ward");
+  assert.deepEqual(held(3), ["soul.hook", "soul.ward"], "ถึงคิวท่า 3 ดวง");
+  assert.deepEqual(held(3, {}, (id) => id !== "soul.recall"), ["soul.recall"], "ติดคูลดาวน์ = ไม่ต้องเก็บให้");
+  assert.deepEqual(held(1, { basic: false }), [], "ปิดตีธรรมดา = ไม่ยืนรอ");
+  assert.equal(purseHolds(ids, undefined, s).size, 0, "อาชีพอื่นไม่มีถุงวิญญาณ");
+  // เล่นจริง 200 จังหวะ ได้ 1 ดวงทุก 2 จังหวะ: ทุกท่าต้องออก
+  const used = new Map<string, number>(), run = new SkillTurns(); let have = 0;
+  for (let i = 0; i < 200; i++) {
+    if (i % 2) have = Math.min(10, have + 1);
+    const wait = purseHolds(ids, purse(have), { turns: run, now: i, basic: true });
+    const next = run.order(ids.map((id) => ({ id })), i).find(({ id }) => price[id]! <= have && !wait.has(id));
+    if (next) { have -= price[next.id]!; run.acted(next.id); used.set(next.id, (used.get(next.id) ?? 0) + 1); }
+  }
+  for (const id of ids) assert.ok((used.get(id) ?? 0) >= 10, id + " " + used.get(id));
 });
 
 test("a new cooldown in the room's state means the skill was cast", () => {
