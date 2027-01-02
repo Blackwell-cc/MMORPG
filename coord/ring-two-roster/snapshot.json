@@ -1,7 +1,7 @@
 {
   "date": "2 ม.ค. 2570",
-  "release": "de3031257",
-  "branch": "main",
+  "release": "c1dd015ec",
+  "branch": "codex/embercliff-runtime",
   "maps": [
     {
       "id": "frostglass-basin-01",
@@ -59,7 +59,7 @@
       "exits": [
         "ที่ราบอัสนีบาต"
       ],
-      "state": "fit",
+      "state": "live",
       "species": [
         [
           "เมล็ดถ่านอัคนี",
@@ -92,7 +92,7 @@
           58
         ]
       ],
-      "sites": 0
+      "sites": 252
     },
     {
       "id": "shadowveil-pavilion-01",
@@ -151,7 +151,7 @@
         "ศาลาม่านเงา",
         "ธารน้ำแข็งมงกุฎขาว"
       ],
-      "state": "drops",
+      "state": "fit",
       "species": [
         [
           "เหมยเคียวคู่",
