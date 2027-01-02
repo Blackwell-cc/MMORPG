@@ -399,7 +399,7 @@
  "ใช้ {0} แต้ม": "Costs {0} {0#point|points}",
  "ขาดอีก {0} แต้ม": "{0} more {0#point|points} needed",
  "{0} สูงสุดแล้ว ({1})": "{0} is at max ({1})",
- "นับแต้มที่ลงเอง": "Counts points you added",
+ "นับแต้มที่ลงเอง": "Points added",
  "ถึง {0} ใช้ {1}": "{0}+ costs {1}",
  "ปรับสมดุลสเตตัสใหม่ · คืนแต้มทั้งหมดให้ลงใหม่ที่หน้าตัวละคร": "Stats rebalanced · All points returned. Set them again in the Character window.",
  "Assassin ใช้ AGI เพิ่มพลังโจมตี · คืนแต้มสเตตัสทั้งหมดให้ลงใหม่ที่หน้าตัวละคร": "Assassin ATK now comes from AGI · All stat points returned. Set them again in the Character window.",

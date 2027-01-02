@@ -142,7 +142,7 @@ function configOf(root, extra = {}) {
     console.log(JSON.stringify({ port: c.port, host: c.host ?? null, saveFile: c.saveFile, clientDist: c.clientDist, backupDir: c.backup.dir,
       logDir: c.logDir ?? null, invites: c.inviteCodes.size, maxPlayers: c.maxPlayers, version: c.version, schema: SCHEMA_VERSION }));`;
   const r = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", code], { cwd: root, env: childEnv(extra), encoding: "utf8", windowsHide: true });
-  need(r.status === 0, `อ่านค่าตั้งด้วยโค้ดใน ${root} ไม่ได้: ${(r.stderr || r.stdout).trim().split("\n").slice(-3).join(" ")}`);
+  need(r.status === 0, `อ่านค่าตั้งด้วยโค้ดใน ${root} ไม่ได้ (${r.error?.message ?? r.signal ?? `รหัส ${r.status}`}): ${(r.stderr || r.stdout || "").trim().split("\n").slice(-3).join(" ")}`);
   return JSON.parse(r.stdout.trim().split("\n").at(-1));
 }
 

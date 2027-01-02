@@ -2,7 +2,7 @@
 // ไม่มีภาพที่อนุมัติสำหรับเรื่องนี้: ใช้สี ตัวอักษร และกรอบแบบหน้าตั้งชื่อ (สไตล์ HUD เดิม) ไม่เพิ่มภาพใหม่
 // ขอภาพจริงจาก Codex ภายหลัง (ดูรายการใน docs/beta-deploy.md หัวข้อ "ภาพที่ขอ")
 // หน้าใส่รหัสขึ้นเฉพาะเมื่อเซิร์ฟเวอร์บอกว่าต้องใช้รหัส · ป้ายมุมจอแสดงในไฟล์ build จริง (หรือ ?beta=1 ตอนพัฒนา)
-import { normalizeInviteCode } from "@upclass/shared/beta.ts";
+import { INVITE_TEXT, normalizeInviteCode } from "@upclass/shared/beta.ts";
 import { BETA_TEXT, checkInviteCode, fetchBetaInfo, forgetInviteCode, loadInviteCode, saveInviteCode } from "../logic/invite-code.ts";
 
 /**
@@ -73,7 +73,7 @@ function askForCode(base: string, host: HTMLElement, firstError: string): Promis
           done(code);
           return;
         }
-        error.textContent = r ? r.message : BETA_TEXT.offline;
+        error.textContent = r ? INVITE_TEXT[r.reason] ?? r.message : BETA_TEXT.offline; // (G15.81) คำของหน้านี้เอง ได้ภาษาที่เลือก
         input.focus();
         input.select();
       });

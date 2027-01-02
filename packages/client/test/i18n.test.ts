@@ -146,9 +146,10 @@ test("the English page loads its own layout styles; the Thai page never does", (
 });
 
 test("without the build switch there is no second language: no cookie, no reload, no account language", () => {
-  assert.equal(TWO_LANGUAGES, false);
-  assert.equal(startLanguage(), false);
+  // ตัวทดสอบอาจตั้ง UPCLASS_ENGLISH=1 มาด้วย (สวิตช์ชุดเดียวกับเกมจริง)
+  assert.equal(TWO_LANGUAGES, process.env.UPCLASS_ENGLISH === "1");
+  if (!TWO_LANGUAGES) assert.equal(startLanguage(), false);
   const wrote: string[] = [];
-  followLanguage({ getItem: () => '"en"', setItem: (k) => void wrote.push(k) }, { language: "en", picked: true });
+  followLanguage({ getItem: () => '"en"', setItem: (k) => void wrote.push(k) }, { language: "en", picked: true }, false);
   assert.deepEqual(wrote, []);
 });

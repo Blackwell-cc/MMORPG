@@ -991,5 +991,18 @@
  },
  "@client/src/logic/quest-dialogue.ts": {
   "กับ": "and "
- }
+ },
+ "มีนา · หุบเขาศิลาหยก · ล่าเศษศิลาเขี้ยวทมิฬ Lv43–44 แล้วตรวจแนวล่า": "Mina · Jadecrag Valley · Hunt Darkfang Shards (Lv 43–44), then check the hunting trail",
+ "ไค · หุบเขาศิลาหยก · ล่าเนตรผนึกบรรพกาล Lv45–47 แล้วตรวจแนวล่า": "Kai · Jadecrag Valley · Hunt Ancient Seal Eyes (Lv 45–47), then check the hunting trail",
+ "ลูน่า · หุบเขาศิลาหยก · ล่าอสูรวังวนหยก Lv46–48 แล้วตรวจแนวล่า": "Luna · Jadecrag Valley · Hunt Jade Whirl Fiends (Lv 46–48), then check the hunting trail",
+ "ช่วยล่าเศษศิลาเขี้ยวทมิฬ 20 ตัวที่หุบเขาศิลาหยก แล้วตรวจแนวล่าด้วยนะ": "Please hunt 20 Darkfang Shards in Jadecrag Valley, and check the hunting trail too.",
+ "ช่วยล่าเนตรผนึกบรรพกาล 25 ตัวที่หุบเขาศิลาหยก แล้วตรวจแนวล่าด้วยนะ": "Please hunt 25 Ancient Seal Eyes in Jadecrag Valley, and check the hunting trail too.",
+ "ช่วยล่าอสูรวังวนหยก 30 ตัวที่หุบเขาศิลาหยก แล้วตรวจแนวล่าด้วยนะ": "Please hunt 30 Jade Whirl Fiends in Jadecrag Valley, and check the hunting trail too.",
+ "แค่ไปดูทางแล้วกลับมารายงานก็พอ ระวังมอนระหว่างทางด้วยนะ": "Just look at the path and report back. Watch out for monsters on the way.",
+ "แนวล่าเศษศิลาเขี้ยวทมิฬ": "Darkfang Shard trail",
+ "แนวล่าเนตรผนึกบรรพกาล": "Ancient Seal Eye trail",
+ "แนวล่าอสูรวังวนหยก": "Jade Whirl Fiend trail",
+ "เศษศิลาเขี้ยวทมิฬ Lv43–44": "Darkfang Shard Lv 43–44",
+ "เนตรผนึกบรรพกาล Lv45–47": "Ancient Seal Eye Lv 45–47",
+ "อสูรวังวนหยก Lv46–48": "Jade Whirl Fiend Lv 46–48"
 }

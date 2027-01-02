@@ -86,7 +86,7 @@ test("Geode • stats, map items and scaled loot",()=>{
   assert.deepEqual(geodeBudget(6),{maxHp:41472,shieldMax:5760});
   assert.equal(GEODE_MOVES[1].reach,300*1.3);
   assert.equal(RIDGES.reach,420*1.3);
-  assert.deepEqual(GEODE_MOVES.map(m=>hitFromMonster(m.damage,GEODE_FIELD.type.typeId)),[48,177,207]);
+  assert.deepEqual(GEODE_MOVES.map(m=>hitFromMonster(m.damage,GEODE_FIELD.type.typeId)),[40,147.5,172.5]);
   for(const row of GEODE_LOOT)assert.ok(FOREST_ITEMS.some(item=>item.id===row.id),row.id);
   for(let i=0;i<100;i++){
     const won=rollMiniLoot(GEODE_LOOT,()=>i/100,100,GEODE_HANDS.length);

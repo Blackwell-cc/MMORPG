@@ -30,5 +30,17 @@
   "ตีบวกเพิ่ม{0} +{1}": "Upgrade adds {0} +{1}",
   "ด่านสำรอง": "Spare gate",
   "ดาบผลึกคราม": "Azure Crystal Sword",
-  "คลิก 1/2": "Click 1/2"
+  "คลิก 1/2": "Click 1/2",
+  "แรงผลึกสะสม · เริ่มไล่เร็วขึ้น 35% ไม่เกิน 0.75 วิเมื่อพบเป้าครั้งแรก ยุติเมื่อเริ่มง้างหรือ BREAK": "Crystal Surge · Chases 35% faster for up to 0.75 s when it first spots a target. Ends when it winds up or on BREAK",
+  "เศษหินล้อมกรามก่อนล็อกเส้นพุ่ง 150 หน่วย โดนครั้งเดียว ไม่ติดตามเป้าระหว่างพุ่ง": "Stone shards circle its jaws, then it locks a 150-unit dash line. Hits once and does not follow the target",
+  "ยางรากคำสาป · เดินช้าลง 30% 0.7 วิเมื่อฮิตโดน ไม่สะสม": "Cursed Sap · Hits slow you by 30% for 0.7 s. Does not stack",
+  "ยกรากคมขึ้นก่อนกวาดรูปกรวย 130 หน่วย ถ้าโดนเดินช้าลง 30% เป็นเวลา 0.7 วิ ไม่ซ้อนกับตัวเดียวกัน": "Raises its sharp roots, then sweeps a 130-unit cone. A hit slows you by 30% for 0.7 s. Does not stack",
+  "วงผนึกตั้งระยะ · เมื่อเป้าอยู่ชิด ถอยไม่เกิน 60 หน่วยก่อนเริ่มรอบโจมตี หยุดที่ขอบชน": "Keep Distance · When a target is close, backs off up to 60 units before attacking. Stops at obstacles",
+  "แผ่นผนึกหมุนเข้าหาดวงตาแล้วฉายลำแสงเส้นตรง 250 หน่วย ล็อกแนวตั้งแต่เริ่มง้าง โดนครั้งเดียว": "Seal plates turn toward the eye, then it fires a straight 250-unit beam. The line locks as it winds up. Hits once",
+  "ร่างน้ำไหล · หลังคลื่นย้อนจบ ลอยเฉียงไม่เกิน 45 หน่วยในช่วงพัก หยุดเมื่อชนวัตถุ และยังถูกตีได้": "Flowing Body · After the wave returns, drifts sideways up to 45 units while resting. Stops at obstacles and can still be hit",
+  "คลื่นพุ่งออกแล้วไหลย้อนตามเส้นเดิม แยกฮิต 45% และ 55% ของดาเมจรวม ฮิตย้อนช้ากว่าฮิตแรก 0.65 วิ": "A wave shoots out and flows back along the same line, dealing 45% then 55% of its damage. The return hit comes 0.65 s later",
+  "เกราะคมหยก · ลดดาเมจด้านหน้า 20% นาน 0.6 วิขณะชูแขนและมีโล่": "Jade Edge Guard · Takes 20% less damage from the front for 0.6 s while its arms are up and it has a shield",
+  "ยกแขนคมหยกกันด้านหน้า 120° ลดดาเมจเข้า 20% ขณะมีโล่ 0.6 วิ แล้วฟันกรวยกว้าง ฮิตเดียว โล่แตกยกเลิกการ์ดและท่าที่ค้างทันที": "Guards the front 120° with jade blades, taking 20% less damage for 0.6 s while shielded, then slashes a wide cone once. Breaking the shield cancels both",
+  "แรงดันรอยแยก · ขณะมีโล่เคลื่อนที่เข้าประชิดแล้วล็อกแขนโจมตีสองแนว เมื่อโล่แตกยกเลิกกรงเล็บที่ยังไม่โดน": "Rift Pressure · While shielded, closes in and locks two claw lines. Breaking the shield cancels claws that have not hit yet",
+  "ลิ่มศิลาด้านข้างกางออกแล้วแทงลงสองแนวที่ล็อกตั้งแต่เริ่มง้าง ฮิตแรก 40% ฮิตสอง 60% ตามหลัง 0.7 วิ ไม่มีดาเมจต่อเนื่องหรืออมตะ": "Side wedges spread, then stab down two lines locked at wind-up: 40%, then 60% of the damage 0.7 s later. No damage over time, never invincible"
 }

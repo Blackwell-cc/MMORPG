@@ -41,7 +41,7 @@ window.__drawn=new Set();for(const k of ['fillText','strokeText']){const o=Canva
 const LOOK = `(() => { const th=/[\\u0E01-\\u0E5B]/, seen=new Set(), cut=new Set();
   const shown=(e)=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  while(w.nextNode()){const n=w.currentNode,e=n.parentElement,t=n.nodeValue.trim();if(!t||!e||/^(SCRIPT|STYLE)$/.test(e.tagName)||e.closest('.lang-switch,.stage-langs,.set-language'))continue;if(th.test(t)&&shown(e))seen.add(t.slice(0,120));
+  while(w.nextNode()){const n=w.currentNode,e=n.parentElement,t=n.nodeValue.trim();if(!t||!e||/^(SCRIPT|STYLE)$/.test(e.tagName)||e.closest('.lang-switch,.stage-langs,.nm-langs,.set-language'))continue;if(th.test(t)&&shown(e))seen.add(t.slice(0,120));
     if(/[a-z]{2}/i.test(t)&&shown(e)){const s=getComputedStyle(e);if((s.overflowX!=='visible'||s.textOverflow==='ellipsis')&&e.scrollWidth>e.clientWidth+1&&e.clientWidth>0)cut.add((e.className||e.tagName)+' | '+t.slice(0,80));}}
   for(const e of document.querySelectorAll('[aria-label],[title],[placeholder]'))for(const a of ['aria-label','title','placeholder']){const t=e.getAttribute(a);if(t&&th.test(t)&&shown(e)&&!e.closest('.lang-switch,.stage-langs'))seen.add('@'+a+' '+t.slice(0,120));}
   const drawn=[...window.__drawn];window.__drawn.clear();

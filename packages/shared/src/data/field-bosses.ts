@@ -40,12 +40,12 @@ export interface FieldBossDef {
 export const BOSS_ARENA = 800;
 /** (G6.198) บอสรองรายชั่วโมงตีแรงขึ้นครึ่งหนึ่ง · บอสใหญ่คงเดิม เพราะท่าแรงสุดล้มคนเลเวลใกล้กันในครั้งเดียวอยู่แล้ว */
 const MINI_HIT_PCT = 150;
-/** (G6.204 G6.218) กระทิงและงูเห่ามีเลขในท่าสูงกว่าตัวอื่น ×1.5 ล้มคนเลเวลเท่ากันในทีเดียว · ×1.25 ให้ท่าแรงสุดราว 4 ใน 5 ของเลือดเท่าบอสรองตัวอื่น */
+/** (G6.204 G6.218 G6.224) กระทิง งูเห่า และปูมีเลขในท่าสูงกว่าตัวอื่น ×1.5 ล้มคนเลเวลเท่ากันในทีเดียว · ×1.25 ให้ท่าแรงสุดราว 4 ใน 5 ของเลือดเท่าบอสรองตัวอื่น */
 const STRONG_MINI_HIT_PCT = 125;
 
 export const GEODE_FIELD:FieldBossDef={
   type:GEODE_BOSS,mapId:"crystal-cavern-01",homes:[GEODE_HOME,{x:3750,y:1050},{x:4700,y:1650},{x:2500,y:800},{x:1700,y:2450}],
-  defense:GEODE_COMBAT.defense,loot:GEODE_LOOT,body:{rx:145,ry:123,up:110},fallMs:1200,open:GEODE_OPEN,everyMs:GEODE_COMBAT.respawnMs,hitPct:MINI_HIT_PCT
+  defense:GEODE_COMBAT.defense,loot:GEODE_LOOT,body:{rx:145,ry:123,up:110},fallMs:1200,open:GEODE_OPEN,everyMs:GEODE_COMBAT.respawnMs,hitPct:STRONG_MINI_HIT_PCT
 };
 export const COBRA_FIELD:FieldBossDef={
   type:COBRA_BOSS,mapId:"amber-root-01",homes:[COBRA_HOME,{x:2250,y:3650},{x:1050,y:1200},{x:7650,y:1350},{x:3750,y:1850}],
