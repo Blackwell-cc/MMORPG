@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 for(const key of ['HOLLOWWOOD','WEST_FIELDS','CARAVAN_CAMP','WINDMILL','AMBER_BRIDGE','CRYSTAL_CAVERN','BELL_PINES','THUNDER_PLATEAU','IRONWHORL_QUARRY','SPIRIT_WRECK','FROSTGLASS_BASIN','SHADOWVEIL_PAVILION','WINTERSTORM_PASS','WHITECROWN_GLACIER','CLOUDWING_RIDGE'])process.env['UPCLASS_'+key]='1';
 const {C2S,S2C}=await import('@upclass/shared');
-const {ROOM_CLOUDWING,ROOM_PINES}=await import('@upclass/shared/data/world.ts');
+const {ROOM_CLOUDWING,ROOM_PINES,ROOM_WHITE_CROWN}=await import('@upclass/shared/data/world.ts');
 const {CLOUDWING_RIDGE,MEADOW_01}=await import('@upclass/shared/data/maps.ts');
 const {CLOUDWING_TYPES,CLOUDWING_SPECIES}=await import('@upclass/shared/data/cloudwing-monsters.ts');
 const {CLOUDWING_ITEMS,CLOUDWING_GEAR,CLOUDWING_ROLES}=await import('@upclass/shared/data/cloudwing-gear.ts');
@@ -77,6 +77,10 @@ test('G6.192 SQLite isolated bag: all 27 items, server rejection for first class
   if(Object.hasOwn(CLOUDWING_ROLES,id)){
    const wrong=await svc.equipment.answer({requestId:'deny:'+id,playerId,kind:'equip',level:99,role:'warrior',stackId:got.stack.stackId,dead:false});assert.equal(wrong.ok,false,id);
    const low=await svc.equipment.answer({requestId:'low:'+id,playerId,kind:'equip',level:equipmentOf(id).minLevel-1,role:CLOUDWING_ROLES[id],stackId:got.stack.stackId,dead:false});assert.equal(low.ok,false,id);
+   const role=CLOUDWING_ROLES[id],level=equipmentOf(id).minLevel,slot=equipmentOf(id).slot;
+   assert.ok((await svc.equipment.answer({requestId:'wear:'+id,playerId,kind:'equip',level,role,stackId:got.stack.stackId,dead:false})).ok,id);
+   assert.deepEqual((await svc.equipment.getEquipped(playerId)).find(w=>w.slot===slot)?.quality,quality);
+   assert.ok((await svc.equipment.answer({requestId:'takeoff:'+id,playerId,kind:'unequip',level,role,slot,dead:false})).ok,id);
   }
  }
  const before=(await svc.save.getInventory(playerId)).filter(s=>ids.includes(s.itemTypeId));assert.equal(before.length,27);
@@ -117,10 +121,10 @@ const services=createDurableServices(':memory:');let colyseus;
 before(async()=>{colyseus=await bootFreePort(createServer(services));});
 afterEach(async()=>{resetFieldRoomConfig();await colyseus.cleanup();});
 after(()=>colyseus.shutdown());
-test('N-02 real Colyseus room: two players, 336 monsters, gate round trip, pickup persists',async()=>{
+test('N-02 real Colyseus room: two players, 336 monsters, both gate round trips and all 27 drops persist',async()=>{
  const clock={t:2_000_000};configureFieldRoom({manualClock:clock,arrivalGuardMs:0});
- const pines=await colyseus.createRoom(ROOM_PINES,{}),cloud=await colyseus.createRoom(ROOM_CLOUDWING,{});
- pines.autoDispose=false;cloud.autoDispose=false;
+ const pines=await colyseus.createRoom(ROOM_PINES,{}),cloud=await colyseus.createRoom(ROOM_CLOUDWING,{}),white=await colyseus.createRoom(ROOM_WHITE_CROWN,{});
+ pines.autoDispose=false;cloud.autoDispose=false;white.autoDispose=false;
  const key='cloudwing-trip',save=await services.save.loadOrCreatePlayer(key,'Traveler');await services.world.setLastMap(save.playerId,pines.fieldLayout.id);
  let traveler=await join(colyseus,pines,key,'Traveler');
  const into=pines.fieldLayout.links.find(g=>g.to===cloud.fieldLayout.id),out=cloud.fieldLayout.links.find(g=>g.to===pines.fieldLayout.id);
@@ -137,7 +141,31 @@ test('N-02 real Colyseus room: two players, 336 monsters, gate round trip, picku
  const friend=await join(colyseus,cloud,friendKey,'Friend');
  assert.equal(cloud.state.players.size,2);assert.equal(cloud.state.monsters.size,336);
  const monster=[...cloud.state.monsters.keys()].map(id=>cloud.monster(id)).find(m=>m.def.loose);monster.die(cloud.now);const died=cloud.now;while(cloud.now<died+19900)cloud.advance(100);assert.equal(monster.alive,false);for(let i=0;i<20&&!monster.alive;i++)cloud.advance(50);assert.ok(monster.alive);
- const ids=['cw-gale-dagger-right','cw-thunder-gauntlet','acc-cloudwing'];for(const id of ids){const quality=rollDropQuality(id,'probe:'+id,()=>.96),[drop]=services.loot.spawnDrops({monsterId:'probe:'+id,x:0,y:0,topDamagePlayerId:save.playerId,now:0,drops:[{itemTypeId:id,qty:1,quality}]});const got=await services.loot.pickup({requestId:newRequestId(),playerId:save.playerId,playerX:0,playerY:0,dropId:drop.dropId,now:1});assert.ok(got.ok&&got.stack);}
- const inventory=await services.save.getInventory(save.playerId);const exit=await walk(cloud,traveler,out);assert.equal(exit.toMapId,pines.fieldLayout.id);await traveler.sdk.leave();await until(()=>!cloud.state.players.has(traveler.sessionId));traveler=await join(colyseus,pines,key,'Traveler',{transferTicket:exit.ticket});
+ const ids=[...CLOUDWING_ITEMS.map(item=>item.id),'acc-cloudwing'];
+ const playerState=cloud.state.players.get(traveler.sessionId);
+ for(const id of ids){
+  const def=CLOUDWING_TYPES.find(d=>fieldDrops(map,d).some(r=>r.itemTypeId===id));assert.ok(def,id);
+  const table=fieldDrops(map,def),index=table.findIndex(d=>d.itemTypeId===id);
+  const luck=table.slice(0,index).reduce((n,d)=>n+d.chance,0)+table[index].chance/2;
+  const brain=[...cloud.state.monsters.keys()].map(key=>cloud.monster(key)).find(m=>m.def.typeId===def.typeId);
+  brain.reset(cloud);brain.damageBy.set(save.playerId,1);playerState.level=def.level;
+  const before=new Set(cloud.state.drops.keys()),rng=cloud.rng,rolls=[luck,0,.999];
+  try{cloud.rng=()=>rolls.shift()??.999;cloud.onMonsterKilled(brain,save.playerId);}finally{cloud.rng=rng;}
+  await until(()=>[...cloud.state.drops.keys()].some(key=>!before.has(key)),'drop '+id);
+  const dropped=[...cloud.state.drops.values()].filter(d=>!before.has(d.id));assert.deepEqual(dropped.map(d=>d.itemTypeId),[id]);
+  Object.assign(playerState,{x:dropped[0].x,y:dropped[0].y});
+  await sendAndWait(cloud,traveler,C2S.pickup,{requestId:newRequestId(),dropId:dropped[0].id});
+  assert.ok((await services.save.getInventory(save.playerId)).some(s=>s.itemTypeId===id),id);
+ }
+ playerState.level=1;
+ const inventory=await services.save.getInventory(save.playerId);
+ const toWhite=cloud.fieldLayout.links.find(g=>g.to===white.fieldLayout.id),fromWhite=white.fieldLayout.links.find(g=>g.to===map);
+ assert.ok(toWhite&&fromWhite);
+ const whiteTicket=await walk(cloud,traveler,toWhite);assert.equal(whiteTicket.toMapId,white.fieldLayout.id);await traveler.sdk.leave();await until(()=>!cloud.state.players.has(traveler.sessionId));
+ traveler=await join(colyseus,white,key,'Traveler',{transferTicket:whiteTicket.ticket});
+ const back=await walk(white,traveler,fromWhite);assert.equal(back.toMapId,map);await traveler.sdk.leave();await until(()=>!white.state.players.has(traveler.sessionId));
+ traveler=await join(colyseus,cloud,key,'Traveler',{transferTicket:back.ticket});
+ assert.deepEqual(await services.save.getInventory(save.playerId),inventory);
+ const exit=await walk(cloud,traveler,out);assert.equal(exit.toMapId,pines.fieldLayout.id);await traveler.sdk.leave();await until(()=>!cloud.state.players.has(traveler.sessionId));traveler=await join(colyseus,pines,key,'Traveler',{transferTicket:exit.ticket});
  assert.deepEqual(await services.save.getInventory(save.playerId),inventory);await traveler.sdk.leave();await friend.sdk.leave();
 });
