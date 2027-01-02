@@ -1,3 +1,4 @@
+import {slow as soulSlow} from "./soul/index.mjs";
 import {whitecrownMove,whitecrownAreas,whitecrownRearFactor} from "@upclass/shared/rules/whitecrown.ts";
 import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
 // สมองของมอน: เดินเล่น ไล่ผู้เล่น โจมตีตามวงท่า (ชน หรือทุบมีวงเตือน) ตาย และเกิดใหม่ · เจ้าของไฟล์: ลูกทีม ก
@@ -451,7 +452,7 @@ export class MonsterBrain {
   private vinePct=0;
   vineSlow(until:number,pct:number){this.vineUntil=until;this.vinePct=pct}
   private frostSpeed(now:number) {
-    return Math.min(now<this.vineUntil ? 1-this.vinePct/100 : 1,now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1);
+    return Math.min(soulSlow(this,now)?.75:1,now<this.vineUntil ? 1-this.vinePct/100 : 1,now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1);
   }
   mageChill(until:number) { this.mageChillUntil = Math.max(this.mageChillUntil,until); }
 

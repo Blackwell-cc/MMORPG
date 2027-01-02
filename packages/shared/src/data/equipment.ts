@@ -18,10 +18,12 @@ import { FASHION_ITEMS } from "../fashion.ts";
 export { EQUIP_SLOTS, type EquipSlot } from "../protocol.ts";
 
 // G7.91 · Shared clothing, explicit class hats, and primary/secondary equipment slots.
-export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer" | "assassin" | "cleric";
-export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow" | "quiver" | "dagger" | "offDagger" | "axe" | "offAxe";
+export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer" | "assassin" | "cleric" | "soul-binder";
+export type HandKind = "scythe" | "lantern" | "sword" | "shield" | "staff" | "spellbook" | "bow" | "quiver" | "dagger" | "offDagger" | "axe" | "offAxe";
 
 export const HAND_RULES = {
+  scythe: { slot:"right-hand", roles:["soul-binder"] },
+  lantern: { slot:"left-hand", roles:["soul-binder"] },
   axe: { slot:"right-hand", roles:["berserker"] },
   offAxe: { slot:"left-hand", roles:["berserker"] },
   sword: { slot: "right-hand", roles: ["hunter-trainee", "novice", "warrior"] },
@@ -36,8 +38,8 @@ export const HAND_RULES = {
 
 // G18.29: the current playable roles are Warrior by default, Mage and Archer.
 // All three share a provisional growth jobId. G5.1 must supply the actual role once enabled.
-export function equipmentClassOf(player: { novice?: boolean; clericTrial?: boolean; assassinTrial?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
-  return player.novice ? "novice" : player.assassinTrial ? "assassin" : player.clericTrial ? "cleric" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
+export function equipmentClassOf(player: { soulBinder?: boolean; novice?: boolean; clericTrial?: boolean; assassinTrial?: boolean; mageTrial?: boolean; archerTrial?: boolean }): EquipmentClass {
+  return player.novice ? "novice" : player.soulBinder ? "soul-binder" : player.assassinTrial ? "assassin" : player.clericTrial ? "cleric" : player.mageTrial ? "mage" : player.archerTrial ? "archer" : "warrior";
 }
 
 const MEADOW_HATS = {
@@ -61,6 +63,7 @@ export function classHatRole(id?: string) {
 
 export type GearRole = EquipmentClass | "shadow-fang" | "gale-dancer" | "venom-sovereign" | "berserker" | "lion-knight" | "drake-ranger";
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: GearRole): boolean {
+  if(def.itemTypeId?.startsWith("sb-gear-") && role!=="soul-binder")return false;
   if(def.itemTypeId && Object.hasOwn(WHITECROWN_ROLES,def.itemTypeId))return WHITECROWN_ROLES[def.itemTypeId as keyof typeof WHITECROWN_ROLES]===role;
   if(def.itemTypeId?.startsWith("sr-50-"))return role==="lion-knight";
   if(role==="lion-knight")role="warrior";

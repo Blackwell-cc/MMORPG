@@ -14,6 +14,7 @@ export interface PlayerView {
   archerTrial?: boolean;
   assassinTrial?: boolean;
   /** (G1.40) อาชีพ Cleric (mageTrial เป็นจริงด้วย) · appearance = หน้าที่ผู้เล่นเลือกเหมือนทุกอาชีพ */
+  soulBinder?: boolean;
   clericTrial?: boolean;
   /** รหัสถาวรของผู้เล่น (playerId) ไม่ใช่ playerKey · คีย์ใน players คือ sessionId */
   id: string;

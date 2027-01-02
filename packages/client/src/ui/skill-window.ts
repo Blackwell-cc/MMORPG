@@ -1,3 +1,4 @@
+import * as soulPlayer from "../art/soul/player.mjs";
 import { AssassinCareer } from "./assassin-career.ts";
 import { createAssassinBoard } from "./assassin-skill-board.ts";
 import { smoothPanels } from "./panel-surface.ts";
@@ -282,6 +283,7 @@ export class SkillWindow {
   open(archer = false): void {
     if (this.opened) return;
     needWindowPictures();
+    soulPlayer.hide();
     const assassin = this.growth?.skillTree === "assassin";
     this.frame.hidden = archer || assassin;
     if (this.assassin) this.assassin.frame.hidden = !assassin;
@@ -308,6 +310,10 @@ export class SkillWindow {
       this.archer.sync(this.growth);
       this.archer.show();
     } else if (this.archer) this.archer.frame.hidden = true;
+    if(this.growth?.jobId==="soul-binder"){
+      this.frame.hidden=true;
+      soulPlayer.show(this.stage,()=>this.close(),this.growth,r=>this.actions?.learnSkills?.(r)??false);
+    }
     this.opened = true;
     this.root.hidden = false;
     document.addEventListener("keydown", this.onKey);

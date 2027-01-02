@@ -12,8 +12,8 @@ import { clericOakCrown, clericSporeHat, clericOakCoat, forestCrown, forestHatBa
 import { FOREST_GEAR } from "@upclass/shared/data/field-catalog.ts";
 import { forestIcons } from "../ui/forest-icons.ts";
 import { equipment } from "./meadow-hands.mjs";
-import { NEW_YEAR_ANTLERS } from "@upclass/shared/fashion.ts";
-import { stockOn, antlersOn, trainingOn, meadowHatOn, quiverOn, trainingCapOn, TRAINING_CAP, fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
+import { NEW_YEAR_ANTLERS, SOUL_CROWN } from "@upclass/shared/fashion.ts";
+import { stockOn, antlersOn, soulCrownOn, trainingOn, meadowHatOn, quiverOn, trainingCapOn, TRAINING_CAP, fieldCodes, MEADOW_HANDS, OUTFIT_03, TRACKER } from "../../logic/warrior-look.ts";
 import { cutOutfit, oak, skinPalette } from "./outfit03.mjs";
 import { hasNovicePiece } from "./novice-equipment-flags.mjs";
 import type { WorldImages } from "./assets.ts";
@@ -26,12 +26,38 @@ type Ctx = CanvasRenderingContext2D;
 // size they are drawn at (the 388 x 524 portrait, 1 px per art unit); see coord/outfit03-size.md.
 const LAYER_DIR = `${import.meta.env?.BASE_URL ?? "/"}art/outfit03/`;
 const HAND_DIR = `${import.meta.env?.BASE_URL ?? "/"}art/v93-extra/`;
-const LAYER_FILES = { antlers:"new-year-antlers.webp", trainingBody:"training-shirt.png", trainingLegs:"training-pants.png", "hat.oak-guard":"oak-guard.png", "hat.spore-sage":"spore-sage.png", "hat.ranger-leaf":"ranger-leaf.png", quiver:"oakwing-quiver.png", bow: "acorn-bow.png", staff: "leaf-staff.png", book: "puffcap-book.png", trackerSword: "tracker-sword.png", trackerShield: "tracker-shield.png", oakBand: "oakBand.png", travelBody: "travelBody.png", travelLegs: "travelLegs.png", travelAtlas: "travelAtlas.png" } as const;
+const LAYER_FILES = { antlers:"new-year-antlers.webp", soulCrown:"soul-crown.webp", trainingBody:"training-shirt.png", trainingLegs:"training-pants.png", "hat.oak-guard":"oak-guard.png", "hat.spore-sage":"spore-sage.png", "hat.ranger-leaf":"ranger-leaf.png", quiver:"oakwing-quiver.png", bow: "acorn-bow.png", staff: "leaf-staff.png", book: "puffcap-book.png", trackerSword: "tracker-sword.png", trackerShield: "tracker-shield.png", oakBand: "oakBand.png", travelBody: "travelBody.png", travelLegs: "travelLegs.png", travelAtlas: "travelAtlas.png" } as const;
 type Layer = keyof typeof LAYER_FILES;
 const loaded: Partial<Record<Layer, HTMLImageElement>> = {};
 const loading = new Map<Layer, HTMLImageElement>();
 const failedAt = new Map<Layer, number>();
 const RETRY_MS = 5000;
+
+/** The diadem stays on the shared head anchor; only its light moves. */
+function paintSoulCrown(c:Ctx, image:HTMLImageElement):void {
+  const phase = performance.now() / 1000;
+  const width = 222, height = width * image.height / image.width;
+  const top = -78 - height;
+  c.save();
+  c.globalAlpha *= 0.42;
+  c.strokeStyle = "#c3acf9";
+  c.lineWidth = 2;
+  c.beginPath();
+  c.ellipse(-18, -184, 116, 32, -0.2, phase * 0.65, phase * 0.65 + 1.65);
+  c.stroke();
+  c.restore();
+  c.drawImage(image,-128,top,width,height);
+  c.save();
+  for (let i=0;i<3;i++) {
+    const angle=phase*1.05+i*2.1;
+    const x=-18+108*Math.cos(angle), y=-184+30*Math.sin(angle);
+    const radius=2.4+1.2*Math.sin(angle*1.3);
+    c.fillStyle=i%2?"#e2c7ff":"#b7ffe6";
+    c.globalAlpha=0.5+0.3*Math.sin(angle);
+    c.beginPath();c.moveTo(x,y-radius*1.6);c.lineTo(x+radius,y);c.lineTo(x,y+radius*1.6);c.lineTo(x-radius,y);c.closePath();c.fill();
+  }
+  c.restore();
+}
 
 function layer(name: Layer): HTMLImageElement | undefined {
   const done = loaded[name];
@@ -45,9 +71,16 @@ function layer(name: Layer): HTMLImageElement | undefined {
   image.onerror = () => { loading.delete(name); failedAt.set(name, performance.now()); };
   loading.set(name, image);
   const held = name === "bow" || name === "staff" || name === "book";
-  image.src = name==="antlers" ? (import.meta.env?.BASE_URL??"/")+"art/fashion/"+LAYER_FILES[name] : name.startsWith("training") ? (import.meta.env?.BASE_URL ?? "/")+"art/bron/"+LAYER_FILES[name] : name.startsWith("hat.") || name === "quiver" ? (import.meta.env?.BASE_URL ?? "/") + "art/meadow-kit/" + LAYER_FILES[name] : held ? (import.meta.env?.BASE_URL ?? "/") + "art/meadow-hands/held/" + LAYER_FILES[name]
+  image.src = name==="antlers" || name==="soulCrown" ? (import.meta.env?.BASE_URL??"/")+"art/fashion/"+LAYER_FILES[name] : name.startsWith("training") ? (import.meta.env?.BASE_URL ?? "/")+"art/bron/"+LAYER_FILES[name] : name.startsWith("hat.") || name === "quiver" ? (import.meta.env?.BASE_URL ?? "/") + "art/meadow-kit/" + LAYER_FILES[name] : held ? (import.meta.env?.BASE_URL ?? "/") + "art/meadow-hands/held/" + LAYER_FILES[name]
     : (name === "trackerSword" || name === "trackerShield" ? HAND_DIR : LAYER_DIR) + LAYER_FILES[name];
   return undefined;
+}
+/** For a class-specific rig using the shared neck/head coordinate system. */
+export function drawSoulCrown(c:Ctx):boolean {
+  const image=layer("soulCrown");
+  if (!image) return false;
+  paintSoulCrown(c,image);
+  return true;
 }
 const sheetsFor = () => {
   const body = layer("travelBody"), legs = layer("travelLegs"), atlas = layer("travelAtlas");
@@ -105,7 +138,7 @@ function forestParts(bits:number){
 }
 export function outfitReady(bits: number): boolean {
   const forest=forestParts(bits);
-  const head = antlersOn(bits) ? !!layer("antlers") : !(bits & OUTFIT_03.head) || trainingCapOn(bits) || !!forest.worn.head || !!layer("oakBand");
+  const head = soulCrownOn(bits) ? !!layer("soulCrown") : antlersOn(bits) ? !!layer("antlers") : !(bits & OUTFIT_03.head) || trainingCapOn(bits) || !!forest.worn.head || !!layer("oakBand");
   const cloth = !(bits & (OUTFIT_03.body | OUTFIT_03.legs)) || !!sheetsFor();
   const sword = forest.selected.has("sword") || !(bits & TRACKER.sword) || !!layer("trackerSword");
   const shield = forest.selected.has("shield") || !(bits & TRACKER.shield) || !!layer("trackerShield");
@@ -215,7 +248,8 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   // Draw each piece once its image is ready; until then that slot keeps the base look.
   const training = trainingCapOn(bits);
   const antlers = antlersOn(bits) ? layer("antlers") : undefined;
-  const oakBand = head && !training && !antlersOn(bits) && ready && !worn.head ? layer("oakBand") : undefined;
+  const crown = soulCrownOn(bits) ? layer("soulCrown") : undefined;
+  const oakBand = head && !training && !antlersOn(bits) && !soulCrownOn(bits) && ready && !worn.head ? layer("oakBand") : undefined;
   const sheets = top || pants ? sheetsFor() : undefined;
   const bow = !selected.has("bow") && bits & MEADOW_HANDS.bow ? layer("bow") : undefined;
   const staff = !selected.has("staff") && bits & MEADOW_HANDS.staff ? layer("staff") : undefined;
@@ -223,7 +257,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const hat = meadowHatOn(bits);
   const hatArt = hat && layer(hat);
   const quiver = worn.quiver?.image ?? (quiverOn(bits) ? layer("quiver") : undefined);
-  if ((!appearance || (bits&1)) && !hasNovicePiece(bits,"body") && !hatArt && !antlersOn(bits) && !quiver && !training && !selected.size && !oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
+  if ((!appearance || (bits&1)) && !hasNovicePiece(bits,"body") && !hatArt && !antlersOn(bits) && !soulCrownOn(bits) && !quiver && !training && !selected.size && !oakBand && !worn.head && !sheets && !shield && !sword && !bow && !staff && !book) return;
   if (sheets) cutParts ??= cutOutfit(sheets);
   const parts = sheets ? cutParts : undefined;
   const { lower, pelvis, arm, chest } = parts ?? {};
@@ -275,14 +309,14 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     book: shirtCoversWaist && !stockOn(bits,"body") && bookPainter ? (c:Ctx,b:Parameters<typeof bookPainter>[1])=>bookPainter(c,b,false,bookSleeve,skinPalette[tone],queenCoat || worn.body?.id==="guardian-cuirass"?worn.body?.image:undefined) : bookPainter,
     dagger: worn.dagger?.image, offDagger: worn.offDagger?.image,
     sword, gripAngle, shield,
-    headId: antlersOn(bits) ? NEW_YEAR_ANTLERS : hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
+    headId: soulCrownOn(bits) ? SOUL_CROWN : antlersOn(bits) ? NEW_YEAR_ANTLERS : hatArt ? hat : training ? TRAINING_CAP : worn.head?.id,
     quiver,
     windQuiver:worn.quiver?.id==="mm-eclipse-archer-4"?eclipse.windQuiver:worn.quiver?.id==="tp-stormseal-archer-4"?storm.windQuiver:worn.quiver?.id==="pr-archer-4"?(c:Ctx)=>plumQuiver(c,worn.quiver!.image):worn.quiver?.id==="bp-archer-4"?(c:Ctx)=>pineQuiver(c,worn.quiver!.image):worn.quiver?.id==="wr-oat-quiver"?windQuiver:undefined,
     windOffhand:!!ringFiles(worn.offDagger?.id??"")||worn.offDagger?.id==="pr-assassin-4"||worn.offDagger?.id==="bp-assassin-4"||worn.offDagger?.id==="wind-compass-dagger-off",
     wardenQuiver: worn.quiver?.id === "cv-warden-quiver",
     stairsQuiver: worn.quiver?.id==="wtfb-quiver" || worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver",
     headBack: clericHat ? (c:Ctx)=>clericHat(c,true) : !hatArt && worn.head && !worn.head.id.startsWith("sr-") ? forestHatBack(worn.head) : undefined,
-    head: antlers ? (c:Ctx)=>c.drawImage(antlers,-128,-263,256,256) : clericHat ?? (hatArt ? (c:Ctx) => {
+    head: crown ? (c:Ctx)=>paintSoulCrown(c,crown) : antlers ? (c:Ctx)=>c.drawImage(antlers,-128,-263,256,256) : clericHat ?? (hatArt ? (c:Ctx) => {
       if (hat === "hat.oak-guard") c.drawImage(hatArt,-127,-194,269,215);
       else if (hat === "hat.ranger-leaf") c.drawImage(hatArt,-142,-242,301,212);
       else c.drawImage(hatArt,-154,-242,326,202);

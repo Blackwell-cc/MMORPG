@@ -1,3 +1,5 @@
+import * as soulPlayer from "../soul/player.mjs";
+import * as soul from "../soul/body.ts";
 import { DODGE_SIZE, dodgeWordUrl } from "./dodge-word.ts";
 import { GeodeView } from "./geode-view.ts";
 import { CobraView } from "./cobra-view.ts";
@@ -813,7 +815,7 @@ export class ArtWorld implements WorldRenderer {
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
     // (G9.80 ต่อ 2) หมวกฝึกมาจากแผ่นหมวกที่โหลดทีหลังหัว: แผ่นมาแล้ววาดใหม่ (ไม่สวมหมวกฝึก = ไม่แตะแผ่น)
     const hat = trainingCapOn(p.rigBits) && !!p.look.head?.hatSheet?.();
-    const key = [this.mage.isCleric(p.id),assassin.has(p),p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
+    const key = [p.soulBinder,p.soulKey,this.mage.isCleric(p.id),assassin.has(p),p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
 
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
@@ -822,7 +824,7 @@ export class ArtWorld implements WorldRenderer {
     canvas.width = 388;
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
-    if (this.mage.isCleric(p.id)) {
+    if(p.soulBinder){if(!soul.portrait(c,p.soulGear))return;}else if (this.mage.isCleric(p.id)) {
       if (!cleric.drawPortrait(c,p.rigBits,p.look.head)) return;
     } else if (assassin.has(p)) {
       if (!assassin.portrait(c,p.rigBits,p.starterOutfit,p.look.head)) return;
@@ -962,6 +964,7 @@ export class ArtWorld implements WorldRenderer {
       apply();
     };
     return {
+      setSoulBinder: (enabled,gear)=>{view.soulBinder=enabled;if(!enabled)return;const key=JSON.stringify(gear??{});if(view.soulKey!==key){view.soulKey=key;view.soulGear={...gear};soul.warm();}},
       setAssassinTrial: (enabled,step) => assassin.set(view,enabled,step),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
@@ -1807,7 +1810,7 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
-    this.flights.paint(ctx,now,true,rigCalm,this.monsters);
+    const soulMaster=this.selfView(); soulPlayer.ground(ctx,UNIT,rigCalm,this.monsters,soulMaster); this.flights.paint(ctx,now,true,rigCalm,this.monsters);
     this.scene.events.emit("cleric:paint",ctx,false,rigCalm,this.players,this.monsters);
     this.archer.stormGround(ctx,now,rigCalm);
     this.burst.ground(ctx,now,rigCalm);
@@ -1903,9 +1906,9 @@ export class ArtWorld implements WorldRenderer {
         },
       });
     }
-    actors.sort((a, b) => a.y - b.y);
+    soulPlayer.actors(ctx,UNIT,actors,rigCalm);actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
-    this.flights.paint(ctx,now,false,rigCalm,this.monsters);
+    soulPlayer.foreground(ctx,UNIT,rigCalm,soulMaster,this.monsters); this.flights.paint(ctx,now,false,rigCalm,this.monsters);
     this.scene.events.emit("cleric:paint",ctx,true,rigCalm,this.players,this.monsters);
     for(let i=this.shatters.length-1;i>=0;i--){
       const fx=this.shatters[i]!,age=now-fx.at;

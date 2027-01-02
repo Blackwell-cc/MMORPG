@@ -27,6 +27,7 @@ const CASTS: Readonly<Record<FirstClass, (id: string) => boolean>> = {
   assassin: isSkillMove,
   archer: (id) => ARCHER_SKILL_BOOK.has(id) && /this\.queueArcher\(id\)/.test(scene),
   mage: (id) => !!trialMageAttack(id, 1) && /this\.castMage541\(id\)/.test(scene),
+  "soul-binder": (id)=>classOfSkill(id)==="soul-binder",
   cleric: (id) => classOfSkill(id) === "cleric" && /classOfSkill\(id\) === "cleric" \? this\.castCleric\(id, ally\)/.test(scene),
 };
 /** สกิลที่ไม่มีคูลดาวน์ของตัวเองโดยตั้งใจ (ยิงซ้ำเมื่อจบท่า) */
@@ -36,6 +37,7 @@ const BY_HAND = ["warrior.rally"];
 const SHEETS: Readonly<Record<SkillSheet, string>> = {
   mage: "../src/art/world/mage-class1.webp",
   assassin: "../../../previews/assassin-skill-board/icons-v2.png",
+  "soul-binder":"../src/art/soul/atlas.png",
   cleric: "../../../previews/cleric-skill-board/icons.png",
 };
 

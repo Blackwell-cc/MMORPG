@@ -38,6 +38,7 @@ export async function changeFirstClass(client:{send(type:string,payload:unknown)
   seat.jobId=out.growth.jobId;seat.jobLevel=out.growth.jobLevel;seat.jobExp=out.growth.jobExp;seat.record=out.growth.record;
   state.jobLevel=seat.jobLevel;
   state.novice=false;
+  state.soulBinder=seat.jobId==="soul-binder";
   seat.clericTrial=seat.jobId==="cleric";
   state.mageTrial=seat.jobId==="mage"||seat.clericTrial;
   state.clericTrial=seat.clericTrial;state.archerTrial=seat.jobId==="archer";

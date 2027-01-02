@@ -1,0 +1,9 @@
+export function connect(room:unknown):void;
+export function show(stage:HTMLElement,close:()=>void,growth:unknown,learn:(r:Record<string,number>)=>boolean):void;
+export function hide():void;
+export function bindScene(s:unknown):void;
+export function bindBuff(...nodes:unknown[]):void;
+export function use(slot:string,target?:unknown):void;
+export function ground(...args:unknown[]):void;
+export function foreground(...args:unknown[]):void;
+export function actors(...args:unknown[]):void;
