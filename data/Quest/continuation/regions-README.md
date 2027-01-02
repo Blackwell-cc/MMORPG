@@ -39,9 +39,9 @@
 | ที่ราบอัสนีบาต | regional-thunder-plateau-01-01 | 38 | hollow.tp-pennant.39 ×20 | 9720/4860 | 230 |
 | ที่ราบอัสนีบาต | regional-thunder-plateau-01-02 | 40 | hollow.tp-coil.41 ×25 | 13275/6637 | 255 |
 | ที่ราบอัสนีบาต | regional-thunder-plateau-01-03 | 45 | hollow.tp-arch.46 ×30 | 19440/9720 | 295 |
-| ลานผาอัคนี | regional-embercliff-flats-01-01 | 29 | hollow.camp-red-bluff-bison.30 ×20 | 5880/2940 | 185 |
-| ลานผาอัคนี | regional-embercliff-flats-01-02 | 31 | hollow.mill-shale-gecko.32 ×25 | 8250/4125 | 210 |
-| ลานผาอัคนี | regional-embercliff-flats-01-03 | 34 | hollow.mill-dew-lynx.35 ×30 | 11970/5985 | 240 |
+| ลานผาอัคนี | regional-embercliff-flats-01-01 | 46 | hollow.ec-seed.47 ×20 | 13380/6690 | 270 |
+| ลานผาอัคนี | regional-embercliff-flats-01-02 | 47 | hollow.ec-bloom.48 ×25 | 17250/8625 | 290 |
+| ลานผาอัคนี | regional-embercliff-flats-01-03 | 49 | hollow.ec-steam.50 ×30 | 21330/10665 | 315 |
 | เหมืองเกลียวเหล็ก | regional-ironwhorl-quarry-01-01 | 35 | hollow.iq-turn.36 ×20 | 8460/4230 | 215 |
 | เหมืองเกลียวเหล็ก | regional-ironwhorl-quarry-01-02 | 37 | hollow.iq-hook.38 ×25 | 11625/5812 | 240 |
 | เหมืองเกลียวเหล็ก | regional-ironwhorl-quarry-01-03 | 41 | hollow.iq-spiral.42 ×30 | 16650/8325 | 275 |

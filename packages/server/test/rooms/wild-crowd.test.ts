@@ -42,7 +42,6 @@ const MAPS: { layout: MapLayout; room: WildRoomClass }[] = [
   { layout: SUN_RUINS, room: SunRuinsRoom },
   { layout: WILDWOOD, room: WildwoodRoom },
   { layout: THUNDER_PLATEAU, room: ThunderPlateauRoom },
-  { layout: EMBERCLIFF_FLATS, room: EmbercliffFlatsRoom },
   { layout: IRONWHORL_QUARRY, room: IronwhorlQuarryRoom },
   { layout: SPIRIT_WRECK, room: SpiritWreckRoom },
   { layout: FROSTGLASS_BASIN, room: FrostglassBasinRoom },

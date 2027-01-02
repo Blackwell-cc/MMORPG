@@ -54,8 +54,8 @@ test("ตำแหน่งตามแบบ V34: ช่องลัด 10 ช�
   assert.equal(menuCell(4).y - menuCell(0).y, 89);
   assert.equal(menuCell(1).x - menuCell(0).x, 90);
   assert.equal(menuCell(3).x + menuCell(3).w, 1896);
-  assert.equal(shortcutCenter(1) - shortcutCenter(0), 73);
-  assert.ok(Math.abs(RAIL_LEFT - (shortcutCenter(6) + V34.shortcuts.box.w / 2) - 39) < 1e-9);
+  assert.ok(Math.abs(shortcutCenter(1) - shortcutCenter(0) - V34.shortcuts.pitch) < 1e-9);
+  assert.ok(Math.abs(RAIL_LEFT - (shortcutCenter(7) + V34.shortcuts.box.w / 2) - 39) < 1e-9);
 });
 
 test("G11.38: Friends fits between Party and Guild without enlarging the menu", () => {
@@ -126,7 +126,7 @@ test("แชท: (G11.67) เฉพาะแท็บระบบเห็นบ
 test("ข้อความ r8: ปุ่มที่ยังไม่มีระบบบอกสั้น ๆ · เหตุขายไม่สำเร็จครบทุกแบบของลูกทีม ข", () => {
   assert.equal(TH.r8.locked("รางวัล"), "รางวัล ยังไม่เปิด");
   for (const r of ["too-far", "not-shop", "not-sellable", "not-enough", "bad-qty"]) assert.ok(TH.r8.sellReasons[r], r);
-  assert.equal(TH.r8.shortcuts.length, 7);
+  assert.equal(TH.r8.shortcuts.length, 8);
   assert.equal(TH.r8.menu.length, 9);
 });
 

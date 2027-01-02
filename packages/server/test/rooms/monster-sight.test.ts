@@ -9,7 +9,7 @@ import { FARM_PACKS } from "@upclass/shared/data/farm-packs-data.ts";
 import type { Pack } from "@upclass/shared/data/field-packs.ts";
 import { MEADOW_PACKS, meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
 import { PACK_DEFAULT, SIGHT_LEVELS, chaseExtraOf, packRuleFor, sightOf } from "@upclass/shared/data/monster-pack.ts";
-import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { WILD_CROWD, NATIVE_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { WILD_PACKS } from "@upclass/shared/data/wild-packs-data.ts";
 import { createServer } from "../../src/app.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
@@ -23,7 +23,7 @@ before(async () => { colyseus = await bootFreePort(createServer(createMemoryServ
 afterEach(async () => { resetFieldRoomConfig(); await colyseus.cleanup(); });
 after(() => colyseus.shutdown());
 
-const MAPS = [...Object.keys(FARM_CROWD), ...Object.keys(WILD_CROWD)];
+const MAPS = [...Object.keys(FARM_CROWD), ...Object.keys(WILD_CROWD), ...Object.keys(NATIVE_CROWD)];
 const plansOf = (id: string) => (FARM_CROWD[id] ? farmCrowdPlans(id) : wildCrowdPlans(id));
 
 test("ระยะเห็นและระยะไล่เพิ่มตามเลเวลมอน ไม่เกิน Lv 50", () => {
