@@ -421,5 +421,12 @@
  "ยืนดูการประลองเห็นเลือดของทั้งสองฝ่ายลดลงแบบสด พร้อมตัวเลข": "Watching a duel now shows both fighters' HP going down live, with numbers",
  "เลเวลขึ้นแล้วเลือดและมานาเต็มทั้งคู่": "Levelling up fills both HP and MP",
  "เปลี่ยนแผนที่แล้วเลือดและมานาเท่าเดิม": "HP and MP stay the same when you change maps",
- "พักในเมือง เลือดและมานาฟื้น 5% ต่อวินาที ดูได้จากไอคอนหัวใจในแถบบัฟ": "Resting in town restores 5% HP and MP per second. Look for the heart icon in the buff bar"
+ "พักในเมือง เลือดและมานาฟื้น 5% ต่อวินาที ดูได้จากไอคอนหัวใจในแถบบัฟ": "Resting in town restores 5% HP and MP per second. Look for the heart icon in the buff bar",
+ "ใส่เครื่องประดับได้ 2 ชิ้น และดูอุปกรณ์ของผู้เล่นอื่นได้": "Wear two accessories, and see what other players are wearing",
+ "ใส่เครื่องประดับได้ 2 ชิ้นพร้อมกันแล้ว ชนิดเดียวกันทั้งสองช่องก็ได้": "You can now wear two accessories at once, even two of the same kind",
+ "กดสวมชิ้นใหม่จะลงช่องว่างก่อน ถ้าเต็มทั้งสองช่องจะแทนชิ้นที่อ่อนกว่า": "A new accessory goes to the empty slot first. If both are taken, it replaces the weaker one",
+ "บนคอมลากเครื่องประดับไปวางช่องที่ต้องการ หรือลากสลับสองช่องได้": "On a computer, drag an accessory to the slot you want, or drag to swap the two",
+ "เครื่องประดับเซตเดียวกัน 2 ชิ้น นับเป็นชิ้นเซต 1 ชิ้น": "Two accessories of the same set count as one set piece",
+ "เปิดโปรไฟล์ผู้เล่นอื่นเห็นอุปกรณ์ที่สวมครบทุกช่อง พร้อมระดับ เลเวล และเซตที่ใช้": "Another player's profile now shows all the gear they wear, with grade, level and sets",
+ "ชี้หรือแตะอุปกรณ์ในโปรไฟล์เพื่อดูรายละเอียดของชิ้นนั้น": "Point at or tap a piece in the profile to see its details"
 }
