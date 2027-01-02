@@ -64,6 +64,10 @@ export const FRIENDS_TH = {
   noParty: "ยังไม่มีปาร์ตี้",
   inParty: (n: number, max: number) => `ในปาร์ตี้ ${n} / ${max} คน`,
   area: "อยู่ที่",
+  // (G11.129) อุปกรณ์ที่สวม
+  gear: "อุปกรณ์ที่สวม",
+  gearSet: (name: string, n: number, need: number) => `เซต: ${name} ${n}/${need} ชิ้น`,
+  gearNoSet: "ยังไม่ได้ใส่ไอเทมเซต",
   loading: "กำลังโหลด…",
   friendAlready: "เป็นเพื่อนแล้ว",
   requested: "ส่งคำขอแล้ว",

@@ -17,6 +17,7 @@ import { itemCompareSummary } from "./item-compare-view.ts";
 import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
 import { whenIdle } from "../logic/idle.ts";
 import { itemCardBody } from "./item-card-view.ts";
+import { paintEquipSlot } from "./equip-slot.ts";
 import { bindHover, itemTip, setGearComparer, setItemCardContext } from "./item-hover.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
@@ -40,7 +41,7 @@ import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage } from "../art/ui/v86-art.ts";
 import { afterWindowPictures, laterPicture, needWindowPictures, onPicturesPaused, picturesFree, whenPicturesFree, windowPicture } from "../art/ui/board-picture.ts";
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, pauseV97Art, v97Art, v97EmptySlotUrls } from "../art/ui/v97-art.ts";
-import { WORN_ICON, wornIconUrls } from "../art/ui/item-art.ts";
+import { wornIconUrls } from "../art/ui/item-art.ts";
 import {
   barFraction,
   placePopup,
@@ -1602,26 +1603,9 @@ export class V88Windows {
       const key = item ? `${item.stackId}|${item.itemTypeId}|${item.forgeLevel ?? 0}|${open ? 1 : 0}` : "";
       if (slot.dataset.key === key) continue;
       slot.dataset.key = key;
-      slot.replaceChildren();
-      paintQuality(slot, item);
-      slot.removeAttribute("title"); // (G7.113) กล่องขึ้นตอนชี้แทนป้ายของเบราว์เซอร์
-      slot.style.setProperty("--d2-skin", d2BorderImage(item ? (open ? "slot-selected" : "slot-item") : "slot-empty"));
-      slot.classList.toggle("filled", item !== undefined);
-      // V97: ช่องว่างใช้ภาพ empty-<ช่อง> (ไม่มีกรอบ D2) · สวมของแล้วเอาภาพช่องว่างออก ใช้กรอบ D2 slot-item / slot-selected
-      const empty = Object.hasOwn(V97_EMPTY_SLOT, id) ? V97_EMPTY_SLOT[id as keyof typeof V97_EMPTY_SLOT] : undefined;
-      slot.style.backgroundImage = item || !empty ? "" : `url("${v97Art(empty.id)}")`;
-      slot.classList.toggle("d2-skin", item !== undefined);
-      if (!item) {
-        delete slot.dataset.stack;
-        delete slot.dataset.item;
-        slot.setAttribute("aria-label", `${TH.v88.equip[id] ?? id} ${TH.v88.emptySlot}`);
-        continue;
-      }
-      slot.dataset.stack = item.stackId;
-      slot.dataset.item = item.itemTypeId;
-      itemIcon(item.itemTypeId, slot, WORN_ICON.size, "v88-ico", WORN_ICON.prefer);
-      if (item.forgeLevel) el("span", "v88-qty", slot).textContent = "+" + item.forgeLevel;
-      slot.setAttribute("aria-label", `${TH.v88.equip[id] ?? id} ${item.name}`);
+      paintEquipSlot(slot, id, item, open);
+      if (item) slot.dataset.stack = item.stackId;
+      else delete slot.dataset.stack;
     }
   }
 

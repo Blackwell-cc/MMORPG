@@ -241,7 +241,7 @@ test("G7.113 กระเป๋าและกล่องลอยใช้ ite
   assert.match(src("ui/quest-offer.ts"), /hoverItem\(badge\.parentElement,/, "รางวัลเควส");
   const tip = src("ui/item-hover.ts");
   assert.match(tip, /\.itip\{position:fixed;[^}]*pointer-events:none/);
-  assert.match(tip, /const card = itemCardData\(line, context\(\)\);/);
+  assert.match(tip, /const card = itemCardData\(line, of \?\? context\(\)\);/);
   assert.match(src("ui/storage-window.ts"), /slot\.removeAttribute\("title"\);/);
 });
 

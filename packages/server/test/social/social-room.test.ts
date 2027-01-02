@@ -90,5 +90,25 @@ test("ห้องจริง: ได้รายชื่อตอนเข้
   assert.equal(profile.party, null);
   assert.equal(profile.mapId, room.state.mapId);
 
+  // (G11.129) ของที่สวมตรงกับที่สวมอยู่ตอนถาม และไม่มีรหัสกองหรือรหัสชิ้น
+  const gearOf = async () => {
+    const requestId = newRequestId("profile");
+    await sendAndWait(room, a, C2S.profile, { requestId, targetId: idB });
+    await until(() => wa.profiles.some((r) => r.requestId === requestId), "ได้โปรไฟล์อีกครั้ง");
+    return wa.profiles.find((r) => r.requestId === requestId)!.profile!.gear;
+  };
+  assert.deepEqual(profile.gear, [], "ยังไม่ได้สวมอะไร");
+  const bought = await services.save.commitBuy({ requestId: newRequestId("buy"), playerId: idB, npcId: "smith", itemTypeId: "hat.leather-cap", qty: 1, unitPrice: 0, bagRules: { maxBagStacks: 50, maxStackQty: 1, stackable: true } });
+  assert.equal(typeof bought, "object");
+  const stackId = (await services.save.getInventory(idB)).find((s) => s.itemTypeId === "hat.leather-cap")!.stackId;
+  b.sdk.onMessage("*", () => {});
+  await sendAndWait(room, b, C2S.equip, { requestId: newRequestId("on"), stackId });
+  await until(() => room.state.players.get(b.sessionId)!.gear.get("head") === "hat.leather-cap", "B สวมหมวกแล้ว");
+  assert.deepEqual(await gearOf(), [{ slot: "head", itemTypeId: "hat.leather-cap" }], "ตรงกับที่สวมอยู่ตอนนี้");
+  assert.equal(JSON.stringify(wa.profiles).includes(stackId), false);
+  await sendAndWait(room, b, C2S.unequip, { requestId: newRequestId("off"), slot: "head" });
+  await until(() => !room.state.players.get(b.sessionId)!.gear.has("head"), "B ถอดแล้ว");
+  assert.deepEqual(await gearOf(), []);
+
   assert.deepEqual((await services.friends.friendGraph(idA)).friends.map((f) => f.friendId), [idB], "บันทึกในฐานข้อมูลจริง");
 });

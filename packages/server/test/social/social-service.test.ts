@@ -3,7 +3,7 @@
 import { avatarText } from "@upclass/shared/avatar.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { S2C, type FriendEvent, type FriendResult, type FriendsSnapshot, type ProfileResult } from "@upclass/shared";
+import { S2C, type EquippedItem, type FriendEvent, type FriendResult, type FriendsSnapshot, type ProfileResult } from "@upclass/shared";
 import { FRIENDS } from "@upclass/shared/data/friends.ts";
 import type { PartyRoomLink, SeatView } from "../../src/party/party-service.ts";
 import { REQUEST_NOTE_MS, SocialService } from "../../src/social/social-service.ts";
@@ -61,6 +61,7 @@ async function world(blocked: Array<[string, string]> = []) {
     autoPump: false,
     blocks: { isBlocked: (o, t) => block.has(`${o}>${t}`) },
     partyOf: (id) => (id === ids.Rin ? { size: 3, max: 5 } : null),
+    equippedOf: async () => undefined,
   });
   const ids: Record<string, string> = {};
   for (const name of ["Aster", "Rin", "Mali", "Ivy"]) ids[name] = (await services.save.loadOrCreatePlayer(`k-${name}`, name)).playerId;
@@ -305,6 +306,58 @@ test("โปรไฟล์: ข้อมูลสาธารณะ · พื�
   assert.equal((await profile({ requestId: "too", targetId: w.ids.Rin })).reason, "too-fast");
   w.clock.now += FRIENDS.profileWindowMs;
   assert.equal((await profile({ requestId: "later", targetId: w.ids.Rin })).ok, true, "รอแล้วถามได้อีก");
+});
+
+test("G11.129 โปรไฟล์: ของที่สวมทั้งคนออนไลน์และออฟไลน์ · ส่งเฉพาะช่อง ชนิด เกรด ออปชั่น ตีบวก · คนที่บล็อกเราไม่ส่ง · อ่านไม่ได้โปรไฟล์ยังเปิดได้", async () => {
+  const w = await world();
+  const worn: EquippedItem[] = [
+    { slot: "head", stackId: "secret-1", itemTypeId: "hat.oak-guard", locked: true },
+    { slot: "body", stackId: "secret-2", itemTypeId: "ag-coat", forgeLevel: 5, quality: { version: 1, instanceId: "secret-3", grade: "rare", options: [{ id: "crit", value: 38 }] } },
+    { slot: "fashion-head", stackId: "secret-4", itemTypeId: "fashion.traveler-cap" },
+  ];
+  const asked: string[] = [];
+  let broken = false;
+  const social = new SocialService({
+    ledger: () => w.services.friends,
+    now: () => w.clock.now,
+    autoPump: false,
+    blocks: { isBlocked: (o, t) => w.block.has(`${o}>${t}`) },
+    partyOf: () => null,
+    inParty: () => false,
+    equippedOf: async (id) => {
+      asked.push(id);
+      if (broken) throw new Error("อ่านไม่ได้ (ทดสอบ)");
+      return worn;
+    },
+  });
+  social.addRoom(w.meadow);
+  w.meadow.sit(w.ids.Aster!, "Aster");
+  w.meadow.sit(w.ids.Rin!, "Rin");
+  await social.pump();
+  let n = 0;
+  const profile = async (who: string) => {
+    await social.handleProfile(w.meadow, "s-Aster", { requestId: `g${++n}`, targetId: w.ids[who] });
+    return w.meadow.last<ProfileResult>("s-Aster", S2C.profileResult)!.profile!;
+  };
+  const shown = [
+    { slot: "head", itemTypeId: "hat.oak-guard" },
+    { slot: "body", itemTypeId: "ag-coat", quality: { grade: "rare", options: [{ id: "crit", value: 38 }] }, forgeLevel: 5 },
+  ];
+  assert.deepEqual((await profile("Rin")).gear, shown, "ออนไลน์");
+  const ivy = await profile("Ivy");
+  assert.equal(ivy.online, false);
+  assert.deepEqual(ivy.gear, shown, "ออฟไลน์");
+  assert.doesNotMatch(JSON.stringify(w.meadow.sent), /secret|locked/);
+
+  w.block.add(`${w.ids.Rin}>${w.ids.Aster}`);
+  asked.length = 0;
+  assert.equal("gear" in (await profile("Rin")), false, "คนที่บล็อกเรา");
+  assert.deepEqual(asked, [], "ไม่อ่านด้วย");
+
+  broken = true;
+  const still = await profile("Ivy");
+  assert.equal(still.name, "Ivy");
+  assert.equal("gear" in still, false);
 });
 
 test("G11.56 ขอแล้วยกเลิกวนซ้ำ: อีกฝ่ายได้แจ้งครั้งเดียวใน 5 นาที รายชื่อคำขอยังตรง · คนอื่นขอยังแจ้ง · ครบเวลาแจ้งใหม่", async () => {

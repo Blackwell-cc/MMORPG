@@ -5,7 +5,7 @@ import { guildProfileOf } from "../guild/guild-service.ts";
 // สิทธิ์เห็น (G11.18 G11.19): พื้นที่ของเพื่อนส่งเฉพาะเพื่อนที่ออนไลน์และไม่บล็อกกัน · เซิร์ฟเวอร์และช่องยังไม่มีระบบ ไม่ส่ง (เครื่องผู้เล่นซ่อน)
 //   โปรไฟล์ (G11.16): ทุกคนเห็นชื่อ เลเวล ความสัมพันธ์ · คนที่บล็อกเราไม่ส่งออนไลน์และปาร์ตี้ · พื้นที่เฉพาะเพื่อน
 // บล็อก (G11.5 ทีม ค): ถามผ่าน BlockLookup (setBlockLookup) · บริการกลาง (getSocialService) ถามแชต getChatService() (G11.39) · เทสต์ไม่ส่ง = ไม่มีใครบล็อกใคร
-import { S2C, type FriendAction, type FriendEvent, type FriendFailReason, type FriendRequestView, type FriendResult, type FriendsSnapshot, type FriendView, type ProfileFailReason, type ProfileResult, type ProfileView } from "@upclass/shared";
+import { S2C, type FriendAction, type FriendEvent, type FriendFailReason, type FriendRequestView, type FriendResult, type FriendsSnapshot, type FriendView, type EquippedItem, type ProfileFailReason, type ProfileGear, type ProfileResult, type ProfileView } from "@upclass/shared";
 import { FRIENDS } from "@upclass/shared/data/friends.ts";
 import { isFriendAction } from "@upclass/shared/rules/friends.ts";
 import { getPartyService, nameKey, type PartyRoomLink, type SeatView } from "../party/party-service.ts";
@@ -29,6 +29,8 @@ export interface SocialServiceOptions {
   partyOf?(playerId: string): { size: number; max: number } | null;
   /** (G11.62) มีปาร์ตี้หรือไม่ (รายชื่อเพื่อน) · ไม่ส่ง = ถามบริการปาร์ตี้กลาง */
   inParty?(playerId: string): boolean;
+  /** (G11.129) ของที่สวมที่บันทึกไว้ · ไม่ส่ง = ถามบริการสวมใส่กลาง (getServices().equipment) */
+  equippedOf?(playerId: string): Promise<readonly EquippedItem[] | undefined>;
 }
 
 interface Presence {
@@ -49,6 +51,17 @@ const MAX_TARGET_ID = 128;
 
 /** (G11.61) ส่งหน้าตาเฉพาะเมื่อรู้ */
 const lookOf = (p: { avatar?: string }): { avatar?: string } => (p.avatar ? { avatar: p.avatar } : {});
+/** (G11.129) ของที่สวมเท่าที่คนอื่นเห็นได้: คัดทีละช่องข้อมูล ของใหม่ใน EquippedItem จึงไม่หลุดออกไปเอง */
+export function profileGear(equipped: readonly EquippedItem[]): ProfileGear[] {
+  return equipped
+    .filter((e) => !e.slot.startsWith("fashion-"))
+    .map((e) => ({
+      slot: e.slot,
+      itemTypeId: e.itemTypeId,
+      ...(e.quality ? { quality: { grade: e.quality.grade, options: e.quality.options.map((o) => ({ id: o.id, value: o.value })) } } : {}),
+      ...(e.forgeLevel ? { forgeLevel: e.forgeLevel } : {}),
+    }));
+}
 const fieldOf = (raw: unknown, key: string): unknown => (typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>)[key] : undefined);
 const requestIdOf = (raw: unknown): string | undefined => {
   const id = fieldOf(raw, "requestId");
@@ -64,6 +77,7 @@ export class SocialService {
   readonly #autoPump: boolean;
   readonly #partyOf: (playerId: string) => { size: number; max: number } | null;
   readonly #inParty: (playerId: string) => boolean;
+  readonly #equippedOf: (playerId: string) => Promise<readonly EquippedItem[] | undefined>;
   #blocks: BlockLookup | undefined;
   #timer: ReturnType<typeof setInterval> | undefined;
 
@@ -101,6 +115,7 @@ export class SocialService {
       options.partyOf ??
       ((id) => getPartyService().sizeOf(id));
     this.#inParty = options.inParty ?? ((id) => getPartyService().partyIdOf(id) !== undefined);
+    this.#equippedOf = options.equippedOf ?? (async (id) => getServices().equipment?.getEquipped(id));
   }
 
   // ---------- ห้องลงทะเบียน ----------
@@ -505,6 +520,11 @@ export class SocialService {
       profile.party = on ? this.#partyOf(id) : null;
     }
     if (on && (relation === "friend" || relation === "self") && !anyBlock) profile.mapId = on.mapId;
+    if (!hidden) {
+      // สวมและถอดบันทึกทันที ของที่บันทึกจึงตรงกับที่สวมอยู่ทั้งคนออนไลน์และออฟไลน์ · อ่านไม่ได้ = โปรไฟล์ยังเปิดได้ ไม่มีช่องอุปกรณ์
+      const worn = await this.#equippedOf(id).catch((err) => void console.error("[friends] อ่านของที่สวมไม่สำเร็จ", err));
+      if (worn) profile.gear = profileGear(worn);
+    }
     return { requestId, ok: true, profile };
   }
 }

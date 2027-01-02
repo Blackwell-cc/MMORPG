@@ -766,7 +766,18 @@ html.touch-ui.win-open :is(.bg-tag,.pty-hud){display:none}
 .touch-ui .frd-ask{font-size:17px}
 .touch-ui .frd-dialog-foot,.touch-ui .frd-dialog[data-kind="invite"] .frd-dialog-foot{height:auto;flex:none;padding:8px;gap:8px}
 .touch-ui .frd-dialog-foot>button,.touch-ui .frd-dialog[data-kind="invite"] button:not(.frd-x),.touch-ui .frd-profile-foot .frd-btn{flex:1 1 0;width:auto!important;height:46px;min-width:0;white-space:nowrap}
-.touch-ui .frd-profile .frd-split{grid-template-columns:34% minmax(0,1fr);overflow-y:auto;min-height:0}
+.touch-ui .frd-profile-body{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.touch-ui .frd-profile .frd-split{grid-template-columns:34% minmax(0,1fr)}
+.touch-ui .frd-profile-foot .frd-btn{flex:1 1 auto;min-width:min-content;gap:5px;padding:0 6px!important;font-size:15px;line-height:1.2}
+.touch-ui .frd-profile-foot .frd-btn .frd-icon{width:22px;height:22px}
+.touch-ui .frd-profile-foot .frd-btn>span:last-child{white-space:normal}
+.touch-ui .frd-gear{padding:9px 8px 7px}
+.touch-ui .frd-gear-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;gap:6px 0}
+.touch-ui .frd-gear-cell{width:100%}
+/* (G11.129) แนวนอน: ช่องอุปกรณ์อยู่ขวา เห็นครบโดยไม่ต้องเลื่อน */
+.tp-landscape.touch-ui .frd-profile{width:min(820px,calc(100vw - 20px))!important}
+.tp-landscape .frd-profile-body:has(>.frd-gear){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px)}
+.tp-landscape .frd-profile-body>.frd-gear{margin:0;border-top:0;border-left:2px solid #bb8842;align-content:center;display:grid}
 .touch-ui .frd-painting{height:auto;min-height:170px}
 .touch-ui .frd-painting img{height:150px}
 .touch-ui .frd-crest{width:120px;height:120px;left:calc(50% - 60px)}
