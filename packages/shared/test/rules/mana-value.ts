@@ -13,6 +13,8 @@ import { traitValue, warriorGuardBuff, warriorTauntMs, WARRIOR_SKILL_TUNING } fr
 import { WARRIOR_BONUS_RULES as B } from "../../src/data/warrior-bonuses.ts";
 
 export type Views = Readonly<Record<string, number>>;
+/** (G5.243) Soul Binder: สูตรเดียวกับห้องจริง (pct ใน packages/server/src/rooms/soul/combat.mjs) */
+const soul = (r: number, a: number, b: number) => Math.round((a + ((r - 1) * (b - a)) / 9) * 10) / 10;
 const pct = (id: string, r: number) => WARRIOR_SKILL_TUNING[id]!.basePct + WARRIOR_SKILL_TUNING[id]!.stepPct * (r - 1);
 
 const SPECIAL: Readonly<Record<string, (r: number) => Views>> = {
@@ -42,6 +44,15 @@ const SPECIAL: Readonly<Record<string, (r: number) => Views>> = {
   "cleric.tide": (r) => ({ ฮีล: between(r, 35, 65, 5), ดาเมจ: 25 + 5 * r }),
   "cleric.rupture": (r) => ({ ดาเมจ: between(r, 115, 195) }),
   "cleric.shield": (r) => ({ โล่: between(r, 100, 220) }),
+  "soul.grasp": (r) => ({ ดาเมจ: soul(r, 105, 165) }),
+  "soul.keeper": (r) => ({ "ดาเมจ × เวลา": soul(r, 45, 75) * soul(r, 20, 35), "HP ทหาร": soul(r, 30, 45) }),
+  "soul.ward": (r) => ({ โล่: 6 + 2 * r, โล่แตก: 65 + 15 * r }),
+  "soul.crescent": (r) => ({ ดาเมจ: soul(r, 120, 185) }),
+  "soul.hook": (r) => ({ ดาเมจ: soul(r, 130, 210) }),
+  "soul.edge": (r) => ({ "ฟันที่ 3 × เวลา": (30 + 10 * r) * (7 + r) }),
+  "soul.seeker": (r) => ({ ดาเมจ: 3 * soul(r, 55, 85) }),
+  "soul.rend": (r) => ({ ดาเมจ: 3 * soul(r, 50, 75) }),
+  "soul.recall": (r) => ({ ดาเมจ: 77.5 + 12.5 * r + 85 + 15 * r }),
   "cleric.temple": (r) => ({ ลดดาเมจ: between(r, 10, 20, 5), ดาเมจ: 125 + 25 * r }),
 };
 
