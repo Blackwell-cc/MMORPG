@@ -5,6 +5,7 @@ import { BaseFieldRoom } from '../../src/rooms/FieldRoom.ts';
 import { RING_TYPES, RING_SPECIES } from '@upclass/shared/data/moon-storm.ts';
 import { RING_ITEMS, RING_GEAR, RING_SETS, RING_ROLES } from '@upclass/shared/data/moon-storm-gear.ts';
 import { SUN_GEAR } from '@upclass/shared/data/sun-gear.ts';
+import {PB40_GEAR} from '../../../shared/src/data/pb40-gear.ts';
 import { fieldDrops } from '@upclass/shared/rules/assassin-drops.ts';
 import { withAccessories } from '@upclass/shared/rules/accessory-drops.ts';
 import { PINE_GEAR } from '@upclass/shared/data/pine-gear.ts';
@@ -79,6 +80,17 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
         const worn=setRows.filter((_,j)=>k&(1<<j));
         assert.deepEqual(gearSets([...worn,...worn],key,role).bonus,expected[role==='warrior'?worn.length:0]);
       }
+      continue;
+    }
+    if(key==='mistbell'||key==='amberspear'){
+      // G6.168: one class each, both hands count once (2/3/4); Cleric may hold the staff and book, which is one piece
+      const own=key==='mistbell'?'mage':'archer',rows=PB40_GEAR.filter(i=>i.id.startsWith('pb40-'+own+'-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
+      assert.equal(rows.length,5);
+      assert.deepEqual(set.tiers.map(t=>t.count),[2,3,4]);
+      const full={},got=gearSets(rows,key,role);
+      for(const t of set.tiers)for(const [id,n] of Object.entries(t.bonus))full[id]=(full[id]??0)+n;
+      assert.equal(got.counts[key],role===own?4:key==='mistbell'&&role==='cleric'?1:0,role);
+      assert.deepEqual(got.bonus,role===own?full:{},role);
       continue;
     }
     if(key==='solarscribe'||key==='solarlion'){

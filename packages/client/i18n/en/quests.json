@@ -1037,5 +1037,18 @@
  "ภูตไอน้ำเดือด Lv50–52": "Boiling Steam Wraith Lv50–52",
  "ผนึกอัคนีตื่น Lv42–44": "Awakened Flame Seal Lv 42–44",
  "มีมิคคัมภีร์ต้องห้าม Lv46–48": "Forbidden Tome Mimic Lv 46–48",
- "จักรพิทักษ์สุริยะ Lv50–52": "Sunwheel Guardian Lv 50–52"
+ "จักรพิทักษ์สุริยะ Lv50–52": "Sunwheel Guardian Lv 50–52",
+ "ป่าโพรงไม้หรือถ้ำผลึก": "Hollowwood or Crystal Cavern",
+ "มีนา · ทุ่งกระดิ่งเกสร · ล่ากระดิ่งเขี้ยวทอง Lv35–36 แล้วตรวจแนวล่า": "Mina · Pollen Bells · Hunt Goldfang Bells (Lv 35–36), then check the hunting trail",
+ "ไค · ทุ่งกระดิ่งเกสร · ล่าเคียวหมอกม่วง Lv36–38 แล้วตรวจแนวล่า": "Kai · Pollen Bells · Hunt Violet Mist Scythes (Lv 36–38), then check the hunting trail",
+ "ลูน่า · ทุ่งกระดิ่งเกสร · ล่าบัวงับหยาดลวง Lv38–39 แล้วตรวจแนวล่า": "Luna · Pollen Bells · Hunt Dewlure Snapper Lotuses (Lv 38–39), then check the hunting trail",
+ "ช่วยล่ากระดิ่งเขี้ยวทอง 20 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ": "Please hunt 20 Goldfang Bells at Pollen Bells, then check the hunting trail.",
+ "ช่วยล่าเคียวหมอกม่วง 25 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ": "Please hunt 25 Violet Mist Scythes at Pollen Bells, then check the hunting trail.",
+ "ช่วยล่าบัวงับหยาดลวง 30 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ": "Please hunt 30 Dewlure Snapper Lotuses at Pollen Bells, then check the hunting trail.",
+ "แนวล่ากระดิ่งเขี้ยวทอง": "Goldfang Bell hunting trail",
+ "แนวล่าเคียวหมอกม่วง": "Violet Mist Scythe hunting trail",
+ "แนวล่าบัวงับหยาดลวง": "Dewlure Snapper Lotus hunting trail",
+ "กระดิ่งเขี้ยวทอง Lv35–36": "Goldfang Bell Lv 35–36",
+ "เคียวหมอกม่วง Lv36–38": "Violet Mist Scythe Lv 36–38",
+ "บัวงับหยาดลวง Lv38–39": "Dewlure Snapper Lotus Lv 38–39"
 }

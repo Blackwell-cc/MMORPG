@@ -86,7 +86,6 @@ const HOME_MAPS: readonly (readonly [prefix: string, mapId: string])[] = [
   ["pr-", "plum-ridge-01"],
   ["wr-", "wind-rise-01"],
   ["pb40-", "pollen-bells-01"],
-  ["pb-", "pollen-bells-01"],
   ["cave-", "crystal-cavern-01"],
   ["grove-", "amber-root-01"],
   ["mill-", "windmill-bluff-01"],
@@ -94,8 +93,11 @@ const HOME_MAPS: readonly (readonly [prefix: string, mapId: string])[] = [
   ["tower-", "watchtower-01"],
   ["stairs-", "forest-stairs-01"],
 ];
+/** (G6.168) Monsters no room places any more: Pollen Bells Lv 8–12, replaced by pb40-*. Their rows stay in the data for items players still own, so no page may name them as a source. */
+const RETIRED = ["hollow.pb-"] as const;
+export const retiredMonster = (typeId: string): boolean => RETIRED.some((prefix) => typeId.startsWith(prefix));
 export function homeMapOf(typeId: string): string | undefined {
-  if (!typeId.startsWith("hollow.")) return undefined;
+  if (!typeId.startsWith("hollow.") || retiredMonster(typeId)) return undefined;
   const name = typeId.slice("hollow.".length);
   return HOME_MAPS.find(([prefix]) => name.startsWith(prefix))?.[1] ?? "hollowwood-01";
 }
@@ -118,13 +120,14 @@ export function itemSources(itemTypeId: string): ItemSource[] {
     if(row)out.push({monsterTypeId:type.typeId,monsterName:type.name,mapIds:[mapId],chance:row.chancePct/100,min:row.qty,max:row.qty});
   }
   for (const m of Object.values(MONSTER_TYPES)) {
+    if (retiredMonster(m.typeId)) continue;
     const home = homeMapOf(m.typeId);
     const mapIds = home ? [home] : Object.keys(MAP_ROOMS).filter((mapId) => ROOM_MONSTERS[MAP_ROOMS[mapId]!]?.includes(m.typeId));
     const wind=itemTypeId==="wind-compass-dagger"||itemTypeId==="wind-compass-dagger-off";
     const map=wind?"wind-rise-01":mapIds[0]??"meadow-01";
     const drops=fieldDrops(map,m);
     if(!drops.some(d=>d.itemTypeId===itemTypeId))continue;
-    if(!/^hollow\.(wc|sv|fg|sw|iq|jc|mm|tp|bp|pr)-/.test(m.typeId) && !m.typeId.startsWith("hollow.wr-") && !m.typeId.startsWith("hollow.pb-") && m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
+    if(!/^hollow\.(wc|sv|fg|sw|iq|jc|mm|tp|bp|pr)-/.test(m.typeId) && !m.typeId.startsWith("hollow.wr-") && m.typeId.startsWith("hollow.") && out.some(x=>x.monsterName===m.name))continue;
     out.push({monsterTypeId:m.typeId,monsterName:m.name,mapIds:wind?[map]:mapIds,
       chance:dropOdds(drops,m.level).get(itemTypeId)??0,min:1,max:1});
   }
