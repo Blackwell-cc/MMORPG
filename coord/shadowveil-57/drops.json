@@ -161,27 +161,46 @@
               "id": "draft-shadowveil-trade-0",
               "name": "กระดาษโคมขาด",
               "pool": "trade",
-              "bp": 4400,
+              "bp": 2700,
               "price": 32,
               "icon": 4,
-              "rate": 0.1892
+              "rate": 0.11610000000000001
             },
             {
               "id": "draft-shadowveil-mat-0",
               "name": "ไส้ไฟในคนโท",
               "pool": "material",
-              "bp": 3900,
+              "bp": 2500,
               "price": 41,
               "icon": 10,
               "use": "เคลือบคมมีด",
-              "rate": 0.16770000000000002
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-shadowveil-trade-b-0",
+              "name": "โคมพู่รุ่ย",
+              "pool": "trade",
+              "bp": 2000,
+              "price": 25,
+              "icon": 16,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-shadowveil-mat-b-0",
+              "name": "ด้ายไส้โคมทอง",
+              "pool": "material",
+              "bp": 1800,
+              "price": 35,
+              "icon": 22,
+              "use": "ถักสายรัดข้อมือ",
+              "rate": 0.0774
             }
           ],
           "table": [
             {
               "itemTypeId": "draft-shadowveil-trade-0",
               "pool": "trade",
-              "chance": 0.44,
+              "chance": 0.27,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -189,7 +208,23 @@
             {
               "itemTypeId": "draft-shadowveil-mat-0",
               "pool": "material",
-              "chance": 0.39,
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-trade-b-0",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-b-0",
+              "pool": "material",
+              "chance": 0.18,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -212,27 +247,46 @@
               "id": "draft-shadowveil-trade-1",
               "name": "เศษศิลาตาเดียว",
               "pool": "trade",
-              "bp": 4400,
+              "bp": 2700,
               "price": 35,
               "icon": 5,
-              "rate": 0.1892
+              "rate": 0.11610000000000001
             },
             {
               "id": "draft-shadowveil-mat-1",
               "name": "หยกอักขระ",
               "pool": "material",
-              "bp": 3900,
+              "bp": 2500,
               "price": 44,
               "icon": 11,
               "use": "ฝังหัวเข็มขัด",
-              "rate": 0.16770000000000002
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-shadowveil-trade-b-1",
+              "name": "เขี้ยวศิลาตะไคร่",
+              "pool": "trade",
+              "bp": 2000,
+              "price": 28,
+              "icon": 17,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-shadowveil-mat-b-1",
+              "name": "แร่รากหยก",
+              "pool": "material",
+              "bp": 1800,
+              "price": 35,
+              "icon": 23,
+              "use": "หลอมแผ่นรองเกราะ",
+              "rate": 0.0774
             }
           ],
           "table": [
             {
               "itemTypeId": "draft-shadowveil-trade-1",
               "pool": "trade",
-              "chance": 0.44,
+              "chance": 0.27,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -240,7 +294,23 @@
             {
               "itemTypeId": "draft-shadowveil-mat-1",
               "pool": "material",
-              "chance": 0.39,
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-trade-b-1",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-b-1",
+              "pool": "material",
+              "chance": 0.18,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -263,27 +333,46 @@
               "id": "draft-shadowveil-trade-2",
               "name": "ชายแพรสนธยา",
               "pool": "trade",
-              "bp": 4400,
+              "bp": 2700,
               "price": 37,
               "icon": 6,
-              "rate": 0.1892
+              "rate": 0.11610000000000001
             },
             {
               "id": "draft-shadowveil-mat-2",
               "name": "หลอดไหมธารเงา",
               "pool": "material",
-              "bp": 3900,
+              "bp": 2500,
               "price": 46,
               "icon": 12,
               "use": "ทอผ้าปิดหน้า",
-              "rate": 0.16770000000000002
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-shadowveil-trade-b-2",
+              "name": "ซีกหน้ากากลายคราม",
+              "pool": "trade",
+              "bp": 2000,
+              "price": 30,
+              "icon": 18,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-shadowveil-mat-b-2",
+              "name": "มุกธารใส",
+              "pool": "material",
+              "bp": 1800,
+              "price": 39,
+              "icon": 24,
+              "use": "เคลือบด้ายไหม",
+              "rate": 0.0774
             }
           ],
           "table": [
             {
               "itemTypeId": "draft-shadowveil-trade-2",
               "pool": "trade",
-              "chance": 0.44,
+              "chance": 0.27,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -291,7 +380,23 @@
             {
               "itemTypeId": "draft-shadowveil-mat-2",
               "pool": "material",
-              "chance": 0.39,
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-trade-b-2",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-b-2",
+              "pool": "material",
+              "chance": 0.18,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -306,20 +411,39 @@
               "id": "draft-shadowveil-trade-2",
               "name": "ชายแพรสนธยา",
               "pool": "trade",
-              "bp": 4400,
+              "bp": 2700,
               "price": 37,
               "icon": 6,
-              "rate": 0.1892
+              "rate": 0.11610000000000001
             },
             {
               "id": "draft-shadowveil-mat-2",
               "name": "หลอดไหมธารเงา",
               "pool": "material",
-              "bp": 3900,
+              "bp": 2500,
               "price": 46,
               "icon": 12,
               "use": "ทอผ้าปิดหน้า",
-              "rate": 0.16770000000000002
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-shadowveil-trade-b-2",
+              "name": "ซีกหน้ากากลายคราม",
+              "pool": "trade",
+              "bp": 2000,
+              "price": 30,
+              "icon": 18,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-shadowveil-mat-b-2",
+              "name": "มุกธารใส",
+              "pool": "material",
+              "bp": 1800,
+              "price": 39,
+              "icon": 24,
+              "use": "เคลือบด้ายไหม",
+              "rate": 0.0774
             },
             {
               "id": "draft-shadowveil-head",
@@ -380,7 +504,7 @@
             {
               "itemTypeId": "draft-shadowveil-trade-2",
               "pool": "trade",
-              "chance": 0.44,
+              "chance": 0.27,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -388,7 +512,23 @@
             {
               "itemTypeId": "draft-shadowveil-mat-2",
               "pool": "material",
-              "chance": 0.39,
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-trade-b-2",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-b-2",
+              "pool": "material",
+              "chance": 0.18,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -427,20 +567,39 @@
               "id": "draft-shadowveil-trade-3",
               "name": "กิ่งหนามดอกเหมย",
               "pool": "trade",
-              "bp": 4400,
+              "bp": 2700,
               "price": 39,
               "icon": 7,
-              "rate": 0.1892
+              "rate": 0.11610000000000001
             },
             {
               "id": "draft-shadowveil-mat-3",
               "name": "ยางเหมยเลือด",
               "pool": "material",
-              "bp": 3900,
+              "bp": 2500,
               "price": 48,
               "icon": 13,
               "use": "ย้อมสายรัดเกราะ",
-              "rate": 0.16770000000000002
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-shadowveil-trade-b-3",
+              "name": "ตะขอหนามชาด",
+              "pool": "trade",
+              "bp": 2000,
+              "price": 32,
+              "icon": 19,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-shadowveil-mat-b-3",
+              "name": "เถาเหมยถัก",
+              "pool": "material",
+              "bp": 1800,
+              "price": 39,
+              "icon": 25,
+              "use": "ร้อยสนับขา",
+              "rate": 0.0774
             },
             {
               "id": "draft-shadowveil-legs",
@@ -502,7 +661,7 @@
             {
               "itemTypeId": "draft-shadowveil-trade-3",
               "pool": "trade",
-              "chance": 0.44,
+              "chance": 0.27,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -510,7 +669,23 @@
             {
               "itemTypeId": "draft-shadowveil-mat-3",
               "pool": "material",
-              "chance": 0.39,
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-trade-b-3",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-b-3",
+              "pool": "material",
+              "chance": 0.18,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -549,20 +724,39 @@
               "id": "draft-shadowveil-trade-4",
               "name": "เศษกระจกจ้องมอง",
               "pool": "trade",
-              "bp": 4400,
+              "bp": 2700,
               "price": 44,
               "icon": 8,
-              "rate": 0.1892
+              "rate": 0.11610000000000001
             },
             {
               "id": "draft-shadowveil-mat-4",
               "name": "แท่งผลึกเงาคู่",
               "pool": "material",
-              "bp": 3900,
+              "bp": 2500,
               "price": 53,
               "icon": 14,
               "use": "หลอมใบมีด",
-              "rate": 0.16770000000000002
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-shadowveil-trade-b-4",
+              "name": "กรอบกระจกบิ่น",
+              "pool": "trade",
+              "bp": 2000,
+              "price": 35,
+              "icon": 20,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-shadowveil-mat-b-4",
+              "name": "ผงเงาสะท้อน",
+              "pool": "material",
+              "bp": 1800,
+              "price": 41,
+              "icon": 26,
+              "use": "ขัดผิวใบมีด",
+              "rate": 0.0774
             },
             {
               "id": "draft-shadowveil-right-hand",
@@ -622,7 +816,7 @@
             {
               "itemTypeId": "draft-shadowveil-trade-4",
               "pool": "trade",
-              "chance": 0.44,
+              "chance": 0.27,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -630,7 +824,23 @@
             {
               "itemTypeId": "draft-shadowveil-mat-4",
               "pool": "material",
-              "chance": 0.39,
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-trade-b-4",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-b-4",
+              "pool": "material",
+              "chance": 0.18,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -669,20 +879,39 @@
               "id": "draft-shadowveil-trade-5",
               "name": "กระเบื้องชายคาทอง",
               "pool": "trade",
-              "bp": 4400,
+              "bp": 2700,
               "price": 48,
               "icon": 9,
-              "rate": 0.1892
+              "rate": 0.11610000000000001
             },
             {
               "id": "draft-shadowveil-mat-5",
               "name": "แก่นเตาชายคา",
               "pool": "material",
-              "bp": 3900,
+              "bp": 2500,
               "price": 60,
               "icon": 15,
               "use": "ชุบเกราะไหล่",
-              "rate": 0.16770000000000002
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-shadowveil-trade-b-5",
+              "name": "เสาแดงหัก",
+              "pool": "trade",
+              "bp": 2000,
+              "price": 39,
+              "icon": 21,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-shadowveil-mat-b-5",
+              "name": "โลหะเพลิงชาด",
+              "pool": "material",
+              "bp": 1800,
+              "price": 48,
+              "icon": 27,
+              "use": "ตีหัวเข็มขัด",
+              "rate": 0.0774
             },
             {
               "id": "draft-shadowveil-body",
@@ -763,7 +992,7 @@
             {
               "itemTypeId": "draft-shadowveil-trade-5",
               "pool": "trade",
-              "chance": 0.44,
+              "chance": 0.27,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -771,7 +1000,23 @@
             {
               "itemTypeId": "draft-shadowveil-mat-5",
               "pool": "material",
-              "chance": 0.39,
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-trade-b-5",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-b-5",
+              "pool": "material",
+              "chance": 0.18,
               "min": 1,
               "max": 1,
               "selection": "exclusive"
@@ -812,8 +1057,10 @@
       "hi": 47,
       "n": 1000000,
       "counts": {
-        "draft-shadowveil-trade-0": 189919,
-        "draft-shadowveil-mat-0": 167122
+        "draft-shadowveil-mat-0": 107492,
+        "draft-shadowveil-trade-b-0": 85930,
+        "draft-shadowveil-trade-0": 116514,
+        "draft-shadowveil-mat-b-0": 77135
       }
     },
     {
@@ -822,8 +1069,10 @@
       "hi": 49,
       "n": 1000000,
       "counts": {
-        "draft-shadowveil-mat-1": 167956,
-        "draft-shadowveil-trade-1": 189128
+        "draft-shadowveil-mat-1": 107582,
+        "draft-shadowveil-mat-b-1": 77575,
+        "draft-shadowveil-trade-1": 116113,
+        "draft-shadowveil-trade-b-1": 86094
       }
     },
     {
@@ -832,8 +1081,10 @@
       "hi": 49,
       "n": 1000000,
       "counts": {
-        "draft-shadowveil-trade-2": 189509,
-        "draft-shadowveil-mat-2": 167986
+        "draft-shadowveil-trade-2": 116348,
+        "draft-shadowveil-mat-2": 107356,
+        "draft-shadowveil-mat-b-2": 77457,
+        "draft-shadowveil-trade-b-2": 85912
       }
     },
     {
@@ -842,10 +1093,12 @@
       "hi": 51,
       "n": 1000000,
       "counts": {
-        "draft-shadowveil-mat-2": 167609,
-        "draft-shadowveil-trade-2": 189027,
-        "draft-shadowveil-head": 420,
-        "acc-shadow-veil": 105
+        "draft-shadowveil-trade-b-2": 85939,
+        "draft-shadowveil-mat-2": 107790,
+        "draft-shadowveil-trade-2": 115904,
+        "draft-shadowveil-mat-b-2": 77601,
+        "draft-shadowveil-head": 401,
+        "acc-shadow-veil": 83
       }
     },
     {
@@ -854,10 +1107,12 @@
       "hi": 53,
       "n": 1000000,
       "counts": {
-        "draft-shadowveil-trade-3": 190034,
-        "draft-shadowveil-mat-3": 168735,
-        "acc-shadow-veil": 94,
-        "draft-shadowveil-legs": 361
+        "draft-shadowveil-trade-3": 116473,
+        "draft-shadowveil-mat-3": 108144,
+        "draft-shadowveil-mat-b-3": 77210,
+        "draft-shadowveil-trade-b-3": 86715,
+        "draft-shadowveil-legs": 398,
+        "acc-shadow-veil": 113
       }
     },
     {
@@ -866,10 +1121,12 @@
       "hi": 55,
       "n": 1000000,
       "counts": {
-        "draft-shadowveil-trade-4": 188951,
-        "draft-shadowveil-mat-4": 167846,
-        "draft-shadowveil-right-hand": 239,
-        "acc-shadow-veil": 120
+        "draft-shadowveil-trade-4": 115990,
+        "draft-shadowveil-mat-b-4": 77139,
+        "draft-shadowveil-trade-b-4": 86027,
+        "draft-shadowveil-mat-4": 107684,
+        "draft-shadowveil-right-hand": 240,
+        "acc-shadow-veil": 90
       }
     },
     {
@@ -878,11 +1135,13 @@
       "hi": 57,
       "n": 1000000,
       "counts": {
-        "draft-shadowveil-trade-5": 188466,
-        "draft-shadowveil-mat-5": 167658,
-        "draft-shadowveil-body": 292,
-        "acc-shadow-veil": 116,
-        "draft-shadowveil-left-hand": 333
+        "draft-shadowveil-trade-5": 116080,
+        "draft-shadowveil-trade-b-5": 85909,
+        "draft-shadowveil-mat-5": 107062,
+        "draft-shadowveil-mat-b-5": 77336,
+        "draft-shadowveil-body": 267,
+        "draft-shadowveil-left-hand": 279,
+        "acc-shadow-veil": 97
       }
     }
   ]
