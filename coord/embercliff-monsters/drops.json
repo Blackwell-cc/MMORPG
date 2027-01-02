@@ -1,0 +1,1671 @@
+{
+  "status": "proposed-drops-and-equipment",
+  "source": "d43feb3bf",
+  "gear": [
+    {
+      "id": "draft-ember-helm",
+      "name": "หมวกเขี้ยวเพลิงคลั่ง",
+      "slot": "head",
+      "source": 1,
+      "bp": 8,
+      "price": 935,
+      "stats": {
+        "str": 4,
+        "vit": 4,
+        "dex": 2,
+        "def": 9
+      },
+      "icon": 0,
+      "level": 50,
+      "job": "Berserker",
+      "tier": 2,
+      "pool": "equipment",
+      "setId": "draft-molten-fury"
+    },
+    {
+      "id": "draft-ember-body",
+      "name": "เกราะบะซอลต์คลั่ง",
+      "slot": "body",
+      "source": 3,
+      "bp": 6,
+      "price": 1177,
+      "stats": {
+        "str": 4,
+        "vit": 6,
+        "agi": 2,
+        "def": 17
+      },
+      "icon": 1,
+      "level": 50,
+      "job": "Berserker",
+      "tier": 2,
+      "pool": "equipment",
+      "setId": "draft-molten-fury"
+    },
+    {
+      "id": "draft-ember-legs",
+      "name": "สนับขาเถ้าทมิฬ",
+      "slot": "legs",
+      "source": 2,
+      "bp": 8,
+      "price": 979,
+      "stats": {
+        "str": 3,
+        "agi": 4,
+        "vit": 3,
+        "dex": 2,
+        "def": 9
+      },
+      "icon": 2,
+      "level": 50,
+      "job": "Berserker",
+      "tier": 2,
+      "pool": "equipment",
+      "setId": "draft-molten-fury"
+    },
+    {
+      "id": "draft-ember-axe-main",
+      "name": "ขวานเขี้ยวลาวา · มือหลัก",
+      "slot": "right-hand",
+      "source": 4,
+      "bp": 5,
+      "price": 1430,
+      "stats": {
+        "str": 10,
+        "agi": 4,
+        "dex": 3,
+        "atk": 45
+      },
+      "icon": 3,
+      "kind": "axe",
+      "hand": "one-handed",
+      "level": 50,
+      "job": "Berserker",
+      "tier": 2,
+      "pool": "equipment",
+      "setId": "draft-molten-fury"
+    },
+    {
+      "id": "draft-ember-axe-off",
+      "name": "ขวานเขี้ยวลาวา · มือรอง",
+      "slot": "left-hand",
+      "source": 5,
+      "bp": 6,
+      "price": 1177,
+      "stats": {
+        "str": 4,
+        "agi": 4,
+        "vit": 3,
+        "atk": 6,
+        "def": 14
+      },
+      "icon": 3,
+      "kind": "axe",
+      "hand": "one-handed",
+      "level": 50,
+      "job": "Berserker",
+      "tier": 2,
+      "pool": "equipment",
+      "setId": "draft-molten-fury"
+    }
+  ],
+  "accessory": {
+    "id": "acc-ember-core",
+    "name": "กำไลแก่นอัคนี",
+    "level": 50,
+    "job": "all",
+    "slot": "accessory-1",
+    "bp": 1,
+    "pool": "mapRare",
+    "price": 1760,
+    "stats": {
+      "str": 5,
+      "int": 4,
+      "vit": 3,
+      "hp": 88,
+      "mp": 52
+    },
+    "orange": {
+      "name": "แก่นอัคนี",
+      "damage": 85
+    },
+    "gradeDropPpm": {
+      "common": 59,
+      "uncommon": 25,
+      "rare": 11,
+      "epic": 3,
+      "legendary": 2
+    },
+    "icon": "acc-ember-core.png",
+    "setId": "draft-molten-fury",
+    "source": "map",
+    "existing": true,
+    "stage": "future-map",
+    "priceStatus": "proposed using existing Shadowveil Lv50 bracelet price"
+  },
+  "tiers": [
+    {
+      "count": 3,
+      "bonus": {
+        "hp": 55,
+        "mp": 10
+      }
+    },
+    {
+      "count": 4,
+      "bonus": {
+        "damage": 85,
+        "break": 175
+      }
+    },
+    {
+      "count": 5,
+      "bonus": {
+        "damage": 45,
+        "crit": 95
+      }
+    }
+  ],
+  "grades": [
+    {
+      "id": "common",
+      "weight": 59,
+      "options": 0,
+      "unique": false
+    },
+    {
+      "id": "uncommon",
+      "weight": 25,
+      "options": 1,
+      "unique": false
+    },
+    {
+      "id": "rare",
+      "weight": 11,
+      "options": 2,
+      "unique": false
+    },
+    {
+      "id": "epic",
+      "weight": 3,
+      "options": 3,
+      "unique": false
+    },
+    {
+      "id": "legendary",
+      "weight": 2,
+      "options": 3,
+      "unique": true
+    }
+  ],
+  "groups": [
+    {
+      "name": "เมล็ดถ่านอัคนี",
+      "key": "ember-seed",
+      "lo": 47,
+      "hi": 48,
+      "common": [
+        {
+          "id": "draft-ember-loot-1",
+          "name": "เปลือกเมล็ดถ่านแตก",
+          "pool": "trade",
+          "bp": 2700,
+          "basePrice": 15,
+          "price": 35,
+          "icon": 0,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-7",
+          "name": "ใบถ่านแห้ง",
+          "pool": "trade",
+          "bp": 2000,
+          "basePrice": 12,
+          "price": 28,
+          "icon": 6,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-13",
+          "name": "แกนเมล็ดเพลิง",
+          "pool": "material",
+          "bp": 2500,
+          "basePrice": 19,
+          "price": 44,
+          "icon": 12,
+          "use": "ฝังแกนไฟในหัวขวาน"
+        },
+        {
+          "id": "draft-ember-loot-19",
+          "name": "เส้นใยรากทนไฟ",
+          "pool": "material",
+          "bp": 1800,
+          "basePrice": 15,
+          "price": 35,
+          "icon": 18,
+          "use": "ถักสายรัดทนความร้อน"
+        }
+      ],
+      "variants": [
+        {
+          "lo": 47,
+          "hi": 48,
+          "rows": [
+            {
+              "id": "draft-ember-loot-1",
+              "name": "เปลือกเมล็ดถ่านแตก",
+              "pool": "trade",
+              "bp": 2700,
+              "basePrice": 15,
+              "price": 35,
+              "icon": 0,
+              "use": null,
+              "rate": 0.11610000000000001
+            },
+            {
+              "id": "draft-ember-loot-7",
+              "name": "ใบถ่านแห้ง",
+              "pool": "trade",
+              "bp": 2000,
+              "basePrice": 12,
+              "price": 28,
+              "icon": 6,
+              "use": null,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-ember-loot-13",
+              "name": "แกนเมล็ดเพลิง",
+              "pool": "material",
+              "bp": 2500,
+              "basePrice": 19,
+              "price": 44,
+              "icon": 12,
+              "use": "ฝังแกนไฟในหัวขวาน",
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-ember-loot-19",
+              "name": "เส้นใยรากทนไฟ",
+              "pool": "material",
+              "bp": 1800,
+              "basePrice": 15,
+              "price": 35,
+              "icon": 18,
+              "use": "ถักสายรัดทนความร้อน",
+              "rate": 0.0774
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-ember-loot-1",
+              "pool": "trade",
+              "chance": 0.27,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-7",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-13",
+              "pool": "material",
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-19",
+              "pool": "material",
+              "chance": 0.18,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ],
+          "total": 0.387,
+          "expectedCommon": 13.910499999999999,
+          "expectedResale": 13.910499999999999
+        }
+      ]
+    },
+    {
+      "name": "บุปผาเถ้าร้อน",
+      "key": "ash-bloom",
+      "lo": 48,
+      "hi": 50,
+      "common": [
+        {
+          "id": "draft-ember-loot-2",
+          "name": "กลีบบุปผาเพลิง",
+          "pool": "trade",
+          "bp": 2700,
+          "basePrice": 16,
+          "price": 37,
+          "icon": 1,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-8",
+          "name": "ก้านเกสรไหม้",
+          "pool": "trade",
+          "bp": 2000,
+          "basePrice": 13,
+          "price": 30,
+          "icon": 7,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-14",
+          "name": "ยางบุปผาอัคนี",
+          "pool": "material",
+          "bp": 2500,
+          "basePrice": 20,
+          "price": 46,
+          "icon": 13,
+          "use": "เคลือบโลหะกันความร้อน"
+        },
+        {
+          "id": "draft-ember-loot-20",
+          "name": "ถุงเกสรทอง",
+          "pool": "material",
+          "bp": 1800,
+          "basePrice": 16,
+          "price": 37,
+          "icon": 19,
+          "use": "แต้มและย้อมแผงหมวกเพลิง"
+        }
+      ],
+      "variants": [
+        {
+          "lo": 48,
+          "hi": 49,
+          "rows": [
+            {
+              "id": "draft-ember-loot-2",
+              "name": "กลีบบุปผาเพลิง",
+              "pool": "trade",
+              "bp": 2700,
+              "basePrice": 16,
+              "price": 37,
+              "icon": 1,
+              "use": null,
+              "rate": 0.11610000000000001
+            },
+            {
+              "id": "draft-ember-loot-8",
+              "name": "ก้านเกสรไหม้",
+              "pool": "trade",
+              "bp": 2000,
+              "basePrice": 13,
+              "price": 30,
+              "icon": 7,
+              "use": null,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-ember-loot-14",
+              "name": "ยางบุปผาอัคนี",
+              "pool": "material",
+              "bp": 2500,
+              "basePrice": 20,
+              "price": 46,
+              "icon": 13,
+              "use": "เคลือบโลหะกันความร้อน",
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-ember-loot-20",
+              "name": "ถุงเกสรทอง",
+              "pool": "material",
+              "bp": 1800,
+              "basePrice": 16,
+              "price": 37,
+              "icon": 19,
+              "use": "แต้มและย้อมแผงหมวกเพลิง",
+              "rate": 0.0774
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-ember-loot-2",
+              "pool": "trade",
+              "chance": 0.27,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-8",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-14",
+              "pool": "material",
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-20",
+              "pool": "material",
+              "chance": 0.18,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ],
+          "total": 0.387,
+          "expectedCommon": 14.6845,
+          "expectedResale": 14.6845
+        },
+        {
+          "lo": 50,
+          "hi": 50,
+          "rows": [
+            {
+              "id": "draft-ember-loot-2",
+              "name": "กลีบบุปผาเพลิง",
+              "pool": "trade",
+              "bp": 2700,
+              "basePrice": 16,
+              "price": 37,
+              "icon": 1,
+              "use": null,
+              "rate": 0.11610000000000001
+            },
+            {
+              "id": "draft-ember-loot-8",
+              "name": "ก้านเกสรไหม้",
+              "pool": "trade",
+              "bp": 2000,
+              "basePrice": 13,
+              "price": 30,
+              "icon": 7,
+              "use": null,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-ember-loot-14",
+              "name": "ยางบุปผาอัคนี",
+              "pool": "material",
+              "bp": 2500,
+              "basePrice": 20,
+              "price": 46,
+              "icon": 13,
+              "use": "เคลือบโลหะกันความร้อน",
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-ember-loot-20",
+              "name": "ถุงเกสรทอง",
+              "pool": "material",
+              "bp": 1800,
+              "basePrice": 16,
+              "price": 37,
+              "icon": 19,
+              "use": "แต้มและย้อมแผงหมวกเพลิง",
+              "rate": 0.0774
+            },
+            {
+              "id": "draft-ember-helm",
+              "name": "หมวกเขี้ยวเพลิงคลั่ง",
+              "slot": "head",
+              "source": 1,
+              "bp": 8,
+              "price": 935,
+              "stats": {
+                "str": 4,
+                "vit": 4,
+                "dex": 2,
+                "def": 9
+              },
+              "icon": 0,
+              "level": 50,
+              "job": "Berserker",
+              "tier": 2,
+              "pool": "equipment",
+              "setId": "draft-molten-fury",
+              "rate": 0.0004
+            },
+            {
+              "id": "acc-ember-core",
+              "name": "กำไลแก่นอัคนี",
+              "level": 50,
+              "job": "all",
+              "slot": "accessory-1",
+              "bp": 1,
+              "pool": "mapRare",
+              "price": 1760,
+              "stats": {
+                "str": 5,
+                "int": 4,
+                "vit": 3,
+                "hp": 88,
+                "mp": 52
+              },
+              "orange": {
+                "name": "แก่นอัคนี",
+                "damage": 85
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "icon": "acc-ember-core.png",
+              "setId": "draft-molten-fury",
+              "source": "map",
+              "existing": true,
+              "stage": "future-map",
+              "priceStatus": "proposed using existing Shadowveil Lv50 bracelet price",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-ember-loot-2",
+              "pool": "trade",
+              "chance": 0.27,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-8",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-14",
+              "pool": "material",
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-20",
+              "pool": "material",
+              "chance": 0.18,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-helm",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-ember-core",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ],
+          "total": 0.3875,
+          "expectedCommon": 14.6845,
+          "expectedResale": 15.2345
+        }
+      ]
+    },
+    {
+      "name": "ภูตไอน้ำเดือด",
+      "key": "geyser-spirit",
+      "lo": 50,
+      "hi": 52,
+      "common": [
+        {
+          "id": "draft-ember-loot-3",
+          "name": "เศษปลอกหินปูน",
+          "pool": "trade",
+          "bp": 2700,
+          "basePrice": 17,
+          "price": 39,
+          "icon": 2,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-9",
+          "name": "ก้อนคราบแร่ไอร้อน",
+          "pool": "trade",
+          "bp": 2000,
+          "basePrice": 14,
+          "price": 32,
+          "icon": 8,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-15",
+          "name": "ไอพุร้อนบรรจุขวด",
+          "pool": "material",
+          "bp": 2500,
+          "basePrice": 21,
+          "price": 48,
+          "icon": 14,
+          "use": "ช่วยชุบโลหะหลังตี"
+        },
+        {
+          "id": "draft-ember-loot-21",
+          "name": "มุกธารอุ่น",
+          "pool": "material",
+          "bp": 1800,
+          "basePrice": 17,
+          "price": 39,
+          "icon": 20,
+          "use": "บุสนับขากันความร้อน"
+        }
+      ],
+      "variants": [
+        {
+          "lo": 50,
+          "hi": 52,
+          "rows": [
+            {
+              "id": "draft-ember-loot-3",
+              "name": "เศษปลอกหินปูน",
+              "pool": "trade",
+              "bp": 2700,
+              "basePrice": 17,
+              "price": 39,
+              "icon": 2,
+              "use": null,
+              "rate": 0.11610000000000001
+            },
+            {
+              "id": "draft-ember-loot-9",
+              "name": "ก้อนคราบแร่ไอร้อน",
+              "pool": "trade",
+              "bp": 2000,
+              "basePrice": 14,
+              "price": 32,
+              "icon": 8,
+              "use": null,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-ember-loot-15",
+              "name": "ไอพุร้อนบรรจุขวด",
+              "pool": "material",
+              "bp": 2500,
+              "basePrice": 21,
+              "price": 48,
+              "icon": 14,
+              "use": "ช่วยชุบโลหะหลังตี",
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-ember-loot-21",
+              "name": "มุกธารอุ่น",
+              "pool": "material",
+              "bp": 1800,
+              "basePrice": 17,
+              "price": 39,
+              "icon": 20,
+              "use": "บุสนับขากันความร้อน",
+              "rate": 0.0774
+            },
+            {
+              "id": "draft-ember-legs",
+              "name": "สนับขาเถ้าทมิฬ",
+              "slot": "legs",
+              "source": 2,
+              "bp": 8,
+              "price": 979,
+              "stats": {
+                "str": 3,
+                "agi": 4,
+                "vit": 3,
+                "dex": 2,
+                "def": 9
+              },
+              "icon": 2,
+              "level": 50,
+              "job": "Berserker",
+              "tier": 2,
+              "pool": "equipment",
+              "setId": "draft-molten-fury",
+              "rate": 0.0004
+            },
+            {
+              "id": "acc-ember-core",
+              "name": "กำไลแก่นอัคนี",
+              "level": 50,
+              "job": "all",
+              "slot": "accessory-1",
+              "bp": 1,
+              "pool": "mapRare",
+              "price": 1760,
+              "stats": {
+                "str": 5,
+                "int": 4,
+                "vit": 3,
+                "hp": 88,
+                "mp": 52
+              },
+              "orange": {
+                "name": "แก่นอัคนี",
+                "damage": 85
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "icon": "acc-ember-core.png",
+              "setId": "draft-molten-fury",
+              "source": "map",
+              "existing": true,
+              "stage": "future-map",
+              "priceStatus": "proposed using existing Shadowveil Lv50 bracelet price",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-ember-loot-3",
+              "pool": "trade",
+              "chance": 0.27,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-9",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-15",
+              "pool": "material",
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-21",
+              "pool": "material",
+              "chance": 0.18,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-legs",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-ember-core",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ],
+          "total": 0.3875,
+          "expectedCommon": 15.4585,
+          "expectedResale": 16.0261
+        }
+      ]
+    },
+    {
+      "name": "อสูรเกราะลาวา",
+      "key": "lava-carapace",
+      "lo": 51,
+      "hi": 54,
+      "common": [
+        {
+          "id": "draft-ember-loot-4",
+          "name": "เศษเกราะบะซอลต์",
+          "pool": "trade",
+          "bp": 2700,
+          "basePrice": 19,
+          "price": 44,
+          "icon": 3,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-10",
+          "name": "เขี้ยวแก้วดำบิ่น",
+          "pool": "trade",
+          "bp": 2000,
+          "basePrice": 15,
+          "price": 35,
+          "icon": 9,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-16",
+          "name": "ผลึกเกราะลาวา",
+          "pool": "material",
+          "bp": 2500,
+          "basePrice": 23,
+          "price": 53,
+          "icon": 15,
+          "use": "ฝังผลึกเกราะไหล่"
+        },
+        {
+          "id": "draft-ember-loot-22",
+          "name": "แผ่นบะซอลต์แกร่ง",
+          "pool": "material",
+          "bp": 1800,
+          "basePrice": 18,
+          "price": 41,
+          "icon": 21,
+          "use": "ตีแผ่นเกราะและสนับเข่า"
+        }
+      ],
+      "variants": [
+        {
+          "lo": 51,
+          "hi": 54,
+          "rows": [
+            {
+              "id": "draft-ember-loot-4",
+              "name": "เศษเกราะบะซอลต์",
+              "pool": "trade",
+              "bp": 2700,
+              "basePrice": 19,
+              "price": 44,
+              "icon": 3,
+              "use": null,
+              "rate": 0.11610000000000001
+            },
+            {
+              "id": "draft-ember-loot-10",
+              "name": "เขี้ยวแก้วดำบิ่น",
+              "pool": "trade",
+              "bp": 2000,
+              "basePrice": 15,
+              "price": 35,
+              "icon": 9,
+              "use": null,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-ember-loot-16",
+              "name": "ผลึกเกราะลาวา",
+              "pool": "material",
+              "bp": 2500,
+              "basePrice": 23,
+              "price": 53,
+              "icon": 15,
+              "use": "ฝังผลึกเกราะไหล่",
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-ember-loot-22",
+              "name": "แผ่นบะซอลต์แกร่ง",
+              "pool": "material",
+              "bp": 1800,
+              "basePrice": 18,
+              "price": 41,
+              "icon": 21,
+              "use": "ตีแผ่นเกราะและสนับเข่า",
+              "rate": 0.0774
+            },
+            {
+              "id": "draft-ember-body",
+              "name": "เกราะบะซอลต์คลั่ง",
+              "slot": "body",
+              "source": 3,
+              "bp": 6,
+              "price": 1177,
+              "stats": {
+                "str": 4,
+                "vit": 6,
+                "agi": 2,
+                "def": 17
+              },
+              "icon": 1,
+              "level": 50,
+              "job": "Berserker",
+              "tier": 2,
+              "pool": "equipment",
+              "setId": "draft-molten-fury",
+              "rate": 0.0003
+            },
+            {
+              "id": "acc-ember-core",
+              "name": "กำไลแก่นอัคนี",
+              "level": 50,
+              "job": "all",
+              "slot": "accessory-1",
+              "bp": 1,
+              "pool": "mapRare",
+              "price": 1760,
+              "stats": {
+                "str": 5,
+                "int": 4,
+                "vit": 3,
+                "hp": 88,
+                "mp": 52
+              },
+              "orange": {
+                "name": "แก่นอัคนี",
+                "damage": 85
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "icon": "acc-ember-core.png",
+              "setId": "draft-molten-fury",
+              "source": "map",
+              "existing": true,
+              "stage": "future-map",
+              "priceStatus": "proposed using existing Shadowveil Lv50 bracelet price",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-ember-loot-4",
+              "pool": "trade",
+              "chance": 0.27,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-10",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-16",
+              "pool": "material",
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-22",
+              "pool": "material",
+              "chance": 0.18,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-body",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-ember-core",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ],
+          "total": 0.3874,
+          "expectedCommon": 16.9893,
+          "expectedResale": 17.5184
+        }
+      ]
+    },
+    {
+      "name": "อิมป์ขวานผลึกไฟ",
+      "key": "fire-imp",
+      "lo": 53,
+      "hi": 56,
+      "common": [
+        {
+          "id": "draft-ember-loot-5",
+          "name": "เศษคมขวานผลึก",
+          "pool": "trade",
+          "bp": 2700,
+          "basePrice": 20,
+          "price": 46,
+          "icon": 4,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-11",
+          "name": "สายรัดเขม่าไฟ",
+          "pool": "trade",
+          "bp": 2000,
+          "basePrice": 16,
+          "price": 37,
+          "icon": 10,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-17",
+          "name": "แท่งโลหะอัคนี",
+          "pool": "material",
+          "bp": 2500,
+          "basePrice": 25,
+          "price": 57,
+          "icon": 16,
+          "use": "หลอมใบขวาน"
+        },
+        {
+          "id": "draft-ember-loot-23",
+          "name": "แผ่นหนังทนไฟ",
+          "pool": "material",
+          "bp": 1800,
+          "basePrice": 20,
+          "price": 46,
+          "icon": 22,
+          "use": "พันด้ามและสายรัดเกราะ"
+        }
+      ],
+      "variants": [
+        {
+          "lo": 53,
+          "hi": 56,
+          "rows": [
+            {
+              "id": "draft-ember-loot-5",
+              "name": "เศษคมขวานผลึก",
+              "pool": "trade",
+              "bp": 2700,
+              "basePrice": 20,
+              "price": 46,
+              "icon": 4,
+              "use": null,
+              "rate": 0.11610000000000001
+            },
+            {
+              "id": "draft-ember-loot-11",
+              "name": "สายรัดเขม่าไฟ",
+              "pool": "trade",
+              "bp": 2000,
+              "basePrice": 16,
+              "price": 37,
+              "icon": 10,
+              "use": null,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-ember-loot-17",
+              "name": "แท่งโลหะอัคนี",
+              "pool": "material",
+              "bp": 2500,
+              "basePrice": 25,
+              "price": 57,
+              "icon": 16,
+              "use": "หลอมใบขวาน",
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-ember-loot-23",
+              "name": "แผ่นหนังทนไฟ",
+              "pool": "material",
+              "bp": 1800,
+              "basePrice": 20,
+              "price": 46,
+              "icon": 22,
+              "use": "พันด้ามและสายรัดเกราะ",
+              "rate": 0.0774
+            },
+            {
+              "id": "draft-ember-axe-main",
+              "name": "ขวานเขี้ยวลาวา · มือหลัก",
+              "slot": "right-hand",
+              "source": 4,
+              "bp": 5,
+              "price": 1430,
+              "stats": {
+                "str": 10,
+                "agi": 4,
+                "dex": 3,
+                "atk": 45
+              },
+              "icon": 3,
+              "kind": "axe",
+              "hand": "one-handed",
+              "level": 50,
+              "job": "Berserker",
+              "tier": 2,
+              "pool": "equipment",
+              "setId": "draft-molten-fury",
+              "rate": 0.00025
+            },
+            {
+              "id": "acc-ember-core",
+              "name": "กำไลแก่นอัคนี",
+              "level": 50,
+              "job": "all",
+              "slot": "accessory-1",
+              "bp": 1,
+              "pool": "mapRare",
+              "price": 1760,
+              "stats": {
+                "str": 5,
+                "int": 4,
+                "vit": 3,
+                "hp": 88,
+                "mp": 52
+              },
+              "orange": {
+                "name": "แก่นอัคนี",
+                "damage": 85
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "icon": "acc-ember-core.png",
+              "setId": "draft-molten-fury",
+              "source": "map",
+              "existing": true,
+              "stage": "future-map",
+              "priceStatus": "proposed using existing Shadowveil Lv50 bracelet price",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-ember-loot-5",
+              "pool": "trade",
+              "chance": 0.27,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-11",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-17",
+              "pool": "material",
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-23",
+              "pool": "material",
+              "chance": 0.18,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-axe-main",
+              "pool": "equipment",
+              "chance": 0.0005,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-ember-core",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ],
+          "total": 0.38734999999999997,
+          "expectedCommon": 18.2105,
+          "expectedResale": 18.744
+        }
+      ]
+    },
+    {
+      "name": "โทรลล์หินหลอม",
+      "key": "molten-troll",
+      "lo": 56,
+      "hi": 58,
+      "common": [
+        {
+          "id": "draft-ember-loot-6",
+          "name": "ผลึกสันหลังหัก",
+          "pool": "trade",
+          "bp": 2700,
+          "basePrice": 22,
+          "price": 51,
+          "icon": 5,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-12",
+          "name": "เศษข้อกำปั้นหิน",
+          "pool": "trade",
+          "bp": 2000,
+          "basePrice": 18,
+          "price": 41,
+          "icon": 11,
+          "use": null
+        },
+        {
+          "id": "draft-ember-loot-18",
+          "name": "แกนหินหลอม",
+          "pool": "material",
+          "bp": 2500,
+          "basePrice": 27,
+          "price": 62,
+          "icon": 17,
+          "use": "เสริมแกนอาวุธและเกราะ"
+        },
+        {
+          "id": "draft-ember-loot-24",
+          "name": "แผ่นเกล็ดลาวา",
+          "pool": "material",
+          "bp": 1800,
+          "basePrice": 21,
+          "price": 48,
+          "icon": 23,
+          "use": "ตีแผ่นรองคมขวาน"
+        }
+      ],
+      "variants": [
+        {
+          "lo": 56,
+          "hi": 58,
+          "rows": [
+            {
+              "id": "draft-ember-loot-6",
+              "name": "ผลึกสันหลังหัก",
+              "pool": "trade",
+              "bp": 2700,
+              "basePrice": 22,
+              "price": 51,
+              "icon": 5,
+              "use": null,
+              "rate": 0.11610000000000001
+            },
+            {
+              "id": "draft-ember-loot-12",
+              "name": "เศษข้อกำปั้นหิน",
+              "pool": "trade",
+              "bp": 2000,
+              "basePrice": 18,
+              "price": 41,
+              "icon": 11,
+              "use": null,
+              "rate": 0.08600000000000001
+            },
+            {
+              "id": "draft-ember-loot-18",
+              "name": "แกนหินหลอม",
+              "pool": "material",
+              "bp": 2500,
+              "basePrice": 27,
+              "price": 62,
+              "icon": 17,
+              "use": "เสริมแกนอาวุธและเกราะ",
+              "rate": 0.1075
+            },
+            {
+              "id": "draft-ember-loot-24",
+              "name": "แผ่นเกล็ดลาวา",
+              "pool": "material",
+              "bp": 1800,
+              "basePrice": 21,
+              "price": 48,
+              "icon": 23,
+              "use": "ตีแผ่นรองคมขวาน",
+              "rate": 0.0774
+            },
+            {
+              "id": "draft-ember-axe-off",
+              "name": "ขวานเขี้ยวลาวา · มือรอง",
+              "slot": "left-hand",
+              "source": 5,
+              "bp": 6,
+              "price": 1177,
+              "stats": {
+                "str": 4,
+                "agi": 4,
+                "vit": 3,
+                "atk": 6,
+                "def": 14
+              },
+              "icon": 3,
+              "kind": "axe",
+              "hand": "one-handed",
+              "level": 50,
+              "job": "Berserker",
+              "tier": 2,
+              "pool": "equipment",
+              "setId": "draft-molten-fury",
+              "rate": 0.0003
+            },
+            {
+              "id": "acc-ember-core",
+              "name": "กำไลแก่นอัคนี",
+              "level": 50,
+              "job": "all",
+              "slot": "accessory-1",
+              "bp": 1,
+              "pool": "mapRare",
+              "price": 1760,
+              "stats": {
+                "str": 5,
+                "int": 4,
+                "vit": 3,
+                "hp": 88,
+                "mp": 52
+              },
+              "orange": {
+                "name": "แก่นอัคนี",
+                "damage": 85
+              },
+              "gradeDropPpm": {
+                "common": 59,
+                "uncommon": 25,
+                "rare": 11,
+                "epic": 3,
+                "legendary": 2
+              },
+              "icon": "acc-ember-core.png",
+              "setId": "draft-molten-fury",
+              "source": "map",
+              "existing": true,
+              "stage": "future-map",
+              "priceStatus": "proposed using existing Shadowveil Lv50 bracelet price",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-ember-loot-6",
+              "pool": "trade",
+              "chance": 0.27,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-12",
+              "pool": "trade",
+              "chance": 0.2,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-18",
+              "pool": "material",
+              "chance": 0.25,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-loot-24",
+              "pool": "material",
+              "chance": 0.18,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-ember-axe-off",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-ember-core",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ],
+          "total": 0.3874,
+          "expectedCommon": 19.8273,
+          "expectedResale": 20.3564
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "name": "เมล็ดถ่านอัคนี",
+      "lo": 47,
+      "hi": 48,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-1": 116069,
+        "draft-ember-loot-7": 85841,
+        "draft-ember-loot-13": 108087,
+        "draft-ember-loot-19": 77978
+      }
+    },
+    {
+      "name": "บุปผาเถ้าร้อน",
+      "lo": 48,
+      "hi": 49,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-14": 107750,
+        "draft-ember-loot-20": 77688,
+        "draft-ember-loot-2": 116297,
+        "draft-ember-loot-8": 85963
+      }
+    },
+    {
+      "name": "บุปผาเถ้าร้อน",
+      "lo": 50,
+      "hi": 50,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-20": 77485,
+        "draft-ember-loot-2": 116285,
+        "draft-ember-loot-8": 86238,
+        "draft-ember-loot-14": 107586,
+        "draft-ember-helm": 383,
+        "acc-ember-core": 87
+      }
+    },
+    {
+      "name": "ภูตไอน้ำเดือด",
+      "lo": 50,
+      "hi": 52,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-15": 107288,
+        "draft-ember-loot-3": 115503,
+        "draft-ember-loot-21": 77255,
+        "draft-ember-loot-9": 86582,
+        "draft-ember-legs": 415,
+        "acc-ember-core": 99
+      }
+    },
+    {
+      "name": "อสูรเกราะลาวา",
+      "lo": 51,
+      "hi": 54,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-10": 86279,
+        "draft-ember-loot-16": 107947,
+        "draft-ember-loot-4": 115607,
+        "draft-ember-loot-22": 77406,
+        "draft-ember-body": 277,
+        "acc-ember-core": 86
+      }
+    },
+    {
+      "name": "อิมป์ขวานผลึกไฟ",
+      "lo": 53,
+      "hi": 56,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-17": 107522,
+        "draft-ember-loot-11": 85418,
+        "draft-ember-loot-23": 77512,
+        "draft-ember-loot-5": 116304,
+        "draft-ember-axe-main": 250,
+        "acc-ember-core": 84
+      }
+    },
+    {
+      "name": "โทรลล์หินหลอม",
+      "lo": 56,
+      "hi": 58,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-12": 85888,
+        "draft-ember-loot-24": 77655,
+        "draft-ember-loot-6": 116508,
+        "draft-ember-loot-18": 107255,
+        "draft-ember-axe-off": 293,
+        "acc-ember-core": 115
+      }
+    }
+  ],
+  "reference": [
+    {
+      "level": 47,
+      "name": "โคมกลืนแสง",
+      "commonValue": 12.9817
+    },
+    {
+      "level": 47,
+      "name": "ซุ้มศิลาเขมือบ",
+      "commonValue": 13.910499999999999
+    },
+    {
+      "level": 48,
+      "name": "ซุ้มศิลาเขมือบ",
+      "commonValue": 13.910499999999999
+    },
+    {
+      "level": 49,
+      "name": "ซุ้มศิลาเขมือบ",
+      "commonValue": 13.910499999999999
+    },
+    {
+      "level": 49,
+      "name": "แพรคมธาร",
+      "commonValue": 14.8393
+    },
+    {
+      "level": 50,
+      "name": "แพรคมธาร",
+      "commonValue": 14.8393
+    },
+    {
+      "level": 51,
+      "name": "แพรคมธาร",
+      "commonValue": 14.8393
+    },
+    {
+      "level": 50,
+      "name": "ปมหนามเหมยราตรี",
+      "commonValue": 15.4585
+    },
+    {
+      "level": 51,
+      "name": "ปมหนามเหมยราตรี",
+      "commonValue": 15.4585
+    },
+    {
+      "level": 52,
+      "name": "ปมหนามเหมยราตรี",
+      "commonValue": 15.4585
+    },
+    {
+      "level": 53,
+      "name": "ปมหนามเหมยราตรี",
+      "commonValue": 15.4585
+    },
+    {
+      "level": 52,
+      "name": "เงาอีกฟาก",
+      "commonValue": 16.9893
+    },
+    {
+      "level": 53,
+      "name": "เงาอีกฟาก",
+      "commonValue": 16.9893
+    },
+    {
+      "level": 54,
+      "name": "เงาอีกฟาก",
+      "commonValue": 16.9893
+    },
+    {
+      "level": 55,
+      "name": "เงาอีกฟาก",
+      "commonValue": 16.9893
+    },
+    {
+      "level": 54,
+      "name": "ศาลาพันเขี้ยว",
+      "commonValue": 19.092
+    },
+    {
+      "level": 55,
+      "name": "ศาลาพันเขี้ยว",
+      "commonValue": 19.092
+    },
+    {
+      "level": 56,
+      "name": "ศาลาพันเขี้ยว",
+      "commonValue": 19.092
+    },
+    {
+      "level": 57,
+      "name": "ศาลาพันเขี้ยว",
+      "commonValue": 19.092
+    }
+  ]
+}

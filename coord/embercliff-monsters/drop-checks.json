@@ -1,0 +1,107 @@
+{
+  "source": "d43feb3bf",
+  "profiles": 19,
+  "objects": 30,
+  "variants": 7,
+  "rolls": 7000000,
+  "setCombinations": 128,
+  "maxGearAndAccessory": 0.0005,
+  "cap": 0.004545454545454545,
+  "status": "passed",
+  "tests": [
+    {
+      "name": "เมล็ดถ่านอัคนี",
+      "lo": 47,
+      "hi": 48,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-1": 116069,
+        "draft-ember-loot-7": 85841,
+        "draft-ember-loot-13": 108087,
+        "draft-ember-loot-19": 77978
+      }
+    },
+    {
+      "name": "บุปผาเถ้าร้อน",
+      "lo": 48,
+      "hi": 49,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-14": 107750,
+        "draft-ember-loot-20": 77688,
+        "draft-ember-loot-2": 116297,
+        "draft-ember-loot-8": 85963
+      }
+    },
+    {
+      "name": "บุปผาเถ้าร้อน",
+      "lo": 50,
+      "hi": 50,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-20": 77485,
+        "draft-ember-loot-2": 116285,
+        "draft-ember-loot-8": 86238,
+        "draft-ember-loot-14": 107586,
+        "draft-ember-helm": 383,
+        "acc-ember-core": 87
+      }
+    },
+    {
+      "name": "ภูตไอน้ำเดือด",
+      "lo": 50,
+      "hi": 52,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-15": 107288,
+        "draft-ember-loot-3": 115503,
+        "draft-ember-loot-21": 77255,
+        "draft-ember-loot-9": 86582,
+        "draft-ember-legs": 415,
+        "acc-ember-core": 99
+      }
+    },
+    {
+      "name": "อสูรเกราะลาวา",
+      "lo": 51,
+      "hi": 54,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-10": 86279,
+        "draft-ember-loot-16": 107947,
+        "draft-ember-loot-4": 115607,
+        "draft-ember-loot-22": 77406,
+        "draft-ember-body": 277,
+        "acc-ember-core": 86
+      }
+    },
+    {
+      "name": "อิมป์ขวานผลึกไฟ",
+      "lo": 53,
+      "hi": 56,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-17": 107522,
+        "draft-ember-loot-11": 85418,
+        "draft-ember-loot-23": 77512,
+        "draft-ember-loot-5": 116304,
+        "draft-ember-axe-main": 250,
+        "acc-ember-core": 84
+      }
+    },
+    {
+      "name": "โทรลล์หินหลอม",
+      "lo": 56,
+      "hi": 58,
+      "n": 1000000,
+      "counts": {
+        "draft-ember-loot-12": 85888,
+        "draft-ember-loot-24": 77655,
+        "draft-ember-loot-6": 116508,
+        "draft-ember-loot-18": 107255,
+        "draft-ember-axe-off": 293,
+        "acc-ember-core": 115
+      }
+    }
+  ]
+}
