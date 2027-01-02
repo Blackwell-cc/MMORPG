@@ -32,7 +32,7 @@ type Source=Pick<MonsterTypeDef,"codexKey"|"drops"|"typeId">;
 export function fieldDrops(map:string,monster:Source):readonly DropChance[]{
   return soulDrops(map,monster,withAccessories(map,monster.typeId,bladeDrops(map,monster)));
 }
-function bladeDrops(map:string,monster:Source):readonly DropChance[]{
+export function bladeDrops(map:string,monster:Source):readonly DropChance[]{
   const {codexKey:key,drops}=monster;
   if(!key)return drops;
   const designs=BLADE_HUNTS[map]?.[key];

@@ -12,6 +12,7 @@ import { isBlocked } from "@upclass/shared/rules/collision.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
 import { bossArena, buildFor, type Arena, type Person } from "./auto-player.ts";
 import { newRequestId } from "./helpers.ts";
+import { order as soulState } from "../../src/rooms/soul/index.mjs";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const mapOpen = (b: FieldBossDef) => b.mapId === OAK_FIELD.mapId || (b.mapId === GUARDIAN_FIELD.mapId ? HOLLOWWOOD_OPEN : WEST_OPEN);
@@ -21,6 +22,9 @@ let hunt: any, tree: any;
 const noise = console.warn;
 before(async () => { console.warn = () => {}; hunt = await load("auto-hunt"); tree = await load("novice-tree"); });
 after(() => { console.warn = noise; });
+
+/** (G6.230) ท่ากดใช้ที่ไม่มีดาเมจตรงตอนร่าย: ทหารกระดูกตีเอง · โล่กระดูกตีตอนแตก → ตรวจเป็นท่ารอบตัว */
+const NO_DIRECT = new Set(["soul.keeper", "soul.ward"]);
 
 type Aim = "boss" | "mob" | "ground-boss" | "self";
 
@@ -48,6 +52,7 @@ async function stage(def: FieldBossDef) {
     room.pendingHits = room.pendingHits.filter((h: any) => h.sessionId !== p.sid);
     Object.assign(rt, { actionEndsAt: 0, buffered: null, thrust: null });
     rt.skillReadyAt.clear();
+    if (p.job === "soul-binder") Object.assign(soulState(rt), { souls: 10, ready: {}, events: [], units: [] }); // ฉากนี้ดูแค่ว่าโดนใคร
     rt.growth.mp = 9_999;
     Object.assign(rt.state, { ...me, hp: rt.state.maxHp });
     assert.ok(mob.alive);
@@ -66,7 +71,7 @@ async function stage(def: FieldBossDef) {
   };
   const calm = () => ({ hp: boss.state.hp, shield: boss.state.shield, mode: boss.state.mode, target: (boss as any).targetSession, dealt: [...boss.damageBy], fighters: [...boss.fighterIds()], meant: [...boss.meant] });
   /** ท่าที่ทำดาเมจ และตีปกติ (undefined) */
-  const attacks = (p: Person): (string | undefined)[] => [undefined, ...p.actives.filter((s) => hunt.isHuntSkill(s) && !hunt.isAutoBuff(s))];
+  const attacks = (p: Person): (string | undefined)[] => [undefined, ...p.actives.filter((s) => hunt.isHuntSkill(s) && !hunt.isAutoBuff(s) && !NO_DIRECT.has(s))];
   /** ท่าที่เหลือ: บัฟ รักษา และท่ารอบตัว (ไม่มีเป้า เล็งที่ตัวเอง) */
   const selfCasts = (p: Person): string[] => p.actives.filter((s) => !attacks(p).includes(s));
   return { a, room, boss, mob, home, spot, cast, calm, attacks, selfCasts, hits, paid };
@@ -129,7 +134,7 @@ for (const def of open) for (const job of SKILL_CLASSES) {
 test("ท่าที่ไม่มีเป้า: สกิลเล็งบนตัวบอส = ตั้งใจตี · ท่ารอบตัว เล็งที่อื่น หรือตีปกติ = ลูกหลง", async () => {
   const seen: string[] = [];
   for (const job of SKILL_CLASSES) await using(open[0]!, async ({ a, boss, spot, cast, attacks, selfCasts }) => {
-    const p = await add(a, job, "Ground" + job);
+    const p = await add(a, job, "G" + job);
     for (const skill of [...attacks(p), ...selfCasts(p)]) {
       const away = await cast(p, skill, "self");
       assert.deepEqual(away.boss, [], `${skill ?? "ตีปกติ"}: ไม่ได้เล็งบอส`);
@@ -154,6 +159,29 @@ test("ลูกหลงไม่กินลูกธนู: บอสขวา
     const got = await cast(p, undefined, "mob", { me: back });
     assert.deepEqual(got.boss, []);
     assert.ok(got.mob.some((h) => h.damage > 0));
+  });
+});
+
+test("Soul Binder: ตีบอสครบสามคอมโบได้วิญญาณ 1 ดวง ไม่ถี่กว่า 6 วินาที · ทหารกระดูกตีบอสเฉพาะที่ตั้งใจตีแล้ว", async () => {
+  await using(open[0]!, async ({ a, room, boss, mob, home, spot, cast, hits }) => {
+    const p = await add(a, "soul-binder", "Lantern"), rt = p.rt(), o = soulState(rt);
+    await cast(p, "soul.keeper", "self");
+    assert.equal(o.units.length, 1);
+    assert.equal(hits.some((h) => h.id === boss.id), false, "ยังไม่ตั้งใจตี ทหารไม่แตะบอส");
+    Object.assign(o, { souls: 0 });
+    const gains: number[] = [];
+    let last = 0;
+    for (let t = 0; t < 15_000; t += 50) {
+      Object.assign(boss.state, { ...home, hp: boss.state.maxHp, stunUntil: a.clock.t + 500 });
+      Object.assign(mob.state, { ...spot.far, hp: mob.state.maxHp, stunUntil: a.clock.t + 500 });
+      Object.assign(rt.state, { ...spot.near, hp: rt.state.maxHp });
+      if (a.clock.t >= rt.actionEndsAt) room.messages[C2S.attack](room.clients.getById(p.sid), { requestId: newRequestId("combo"), kind: "basic", targetId: boss.id, aimX: Math.round(home.x), aimY: Math.round(home.y) });
+      room.advance(50);
+      if (o.souls > last) gains.push(a.clock.t);
+      last = o.souls;
+    }
+    assert.ok(gains.length === 2 || gains.length === 3, `${gains.length} ดวงใน 15 วิ`);
+    gains.slice(1).forEach((t, i) => assert.ok(t - gains[i]! >= 6000, "ถี่เกินไป"));
   });
 });
 

@@ -264,7 +264,7 @@ export class AutoControl {
   private readonly turns = new SkillTurns();
   private turnsOwner() {
     const me = this.host.read().me;
-    this.turns.own([this.host.sessionId?.(), me?.novice, me?.mageTrial, me?.clericTrial, me?.archerTrial, me?.assassinTrial].map(v => v || "").join("|"));
+    this.turns.own([this.host.sessionId?.(), me?.novice, me?.mageTrial, me?.clericTrial, me?.archerTrial, me?.assassinTrial, me?.soulBinder].map(v => v || "").join("|"));
   }
   /** (G12.35) ห้องปฏิเสธท่านี้ (เช่น ไม่มีที่ว่างหลังเป้า) */
   refused(skillId:string | undefined, reason:string) {
@@ -589,7 +589,8 @@ export class AutoControl {
       this.win.setRunning(true);
     }
     const only = !!r.ending || !!pause;
-    const ticked = huntingSkills(only ? defendChoice(c, gate) : c,h.potions.slots.entries(),ranks);
+    const slots = h.potions.slots.entries();
+    const ticked = huntingSkills(only ? defendChoice(c, gate) : c,slots,ranks);
     const skills = byGate(gates, me, GATE_KEEP.dash) ? gateSkills(ticked, c.basic) : ticked;
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
@@ -679,7 +680,7 @@ export class AutoControl {
     }
     // (G12.36) ฮีลหรือบัฟที่ถึงเวลาแต่มานาไม่พอ: ไม่ให้ท่าโจมตีกินมานาก่อน ตีธรรมดาระหว่างรอ
     this.buffRoom();
-    const buffs = buffsInTurn(autoBuffs(c,h.potions.slots.entries(),ranks), skills, turnScene);
+    const buffs = buffsInTurn(autoBuffs(c,slots,ranks), skills, turnScene);
     const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id) && (!isSoulSkill(id) || h.available(id)),clock:this.buffs};
     if (order.kind === "attack" && order.skill) {
       const rich = {...care,mp:Number.POSITIVE_INFINITY,foe:distance(me,order.target)};
@@ -760,6 +761,7 @@ export class AutoControl {
       delete r.focus;
       this.stall.clear();
     }
-    if (!h.act(order,now) && order.kind === "approach") this.avoid.set(order.id,now+3500);
+    const sent = h.act(order,now);
+    if (!sent && order.kind === "approach") this.avoid.set(order.id,now+3500);
   }
 }

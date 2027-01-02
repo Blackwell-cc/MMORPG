@@ -7,10 +7,12 @@ const pct=(rank,a,b)=>Math.round((a+(rank-1)*(b-a)/9)*10)/10
 const pos=p=>({x:p.x,y:p.y})
 const lock=m=>({id:m.id,seq:m.spawnSeq,...pos(m.state)})
 const active=(m,p)=>m.alive&&!m.shieldedFrom(p)
+// (G11.131) ในประลอง สตันอยู่ที่ที่นั่งประลอง ไม่ใช่ที่ตัวละคร
+const stunned=(room,rt,t)=>Math.max(rt.state.stunUntil??0,room.duelOf(rt.sessionId)?.stunUntil??0)>t
 const times={grasp:[335],crescent:[340],hook:[290],rend:[275,735,1195],recall:[470,935],break:[0]}
-export const castMs={ward:1200,edge:1200}
+import {castMs,ranges,recoveryMs} from "@upclass/shared/data/soul-timing.mjs"
+export {castMs}
 export const chanting=o=>o.events.some(e=>e.channel&&!e.finished&&!e.cancel)
-const ranges={grasp:520,crescent:270,hook:510,seeker:560,rend:450,recall:515,break:270}
 export const fresh=()=>({r:empty(),souls:0,spent:0,units:[],events:[],ready:{},marks:new Map(),alerts:[],mode:'auto',serial:0,next:0})
 export function alert(o,t,id,n=0,x,y){
  o.alerts.push({at:t,id,n,x,y});o.next=0
@@ -40,7 +42,8 @@ export function landed(o,p,m,h,t,random){
   if(r.curse&&m.alive)o.marks.set(m.id,{...lock(m),until:t+4000})
   return
  }
- if(h.finish&&m.def.boss&&h.actionId!==o.lastFinisher){
+ // (G11.131) คู่ประลอง (m.seat) ไม่มีวันตาย จึงได้วิญญาณด้วยกฎเดียวกับบอส
+ if(h.finish&&(m.def.boss||m.seat)&&h.actionId!==o.lastFinisher){
   o.lastFinisher=h.actionId
   o.combo=(o.combo??0)+1
   if(o.combo>=3&&!(o.bossReady>t)){
@@ -74,11 +77,13 @@ export function boost(o,m,h,t){
   (h.blade&&m.state.hp*2<m.state.maxHp?1+.03*o.r.scent:1)*
   (h.finish&&o.edge?.until>t?1.3+.1*o.edge.rank:1)
 }
-function acquire(room,p,id,target,los){
- const out=[...room.monsterBrains.values()].filter(m=>active(m,p)&&dist(p,m.state)<=ranges[id]&&los(room.cfg.sight,p,m.state))
+// (G6.230 G11.131) targets = รายชื่อเป้าเดียวกับทุกอาชีพ: ประลอง = คู่ประลองคนเดียว · บอสที่ไม่ได้ตั้งใจตีไม่อยู่ในนี้
+function acquire(room,rt,id,target,los){
+ const p=rt.state
+ const out=[...room.targets(rt).values()].filter(m=>active(m,p)&&dist(p,m.state)<=ranges[id]&&los(room.cfg.sight,p,m.state))
  out.sort((a,b)=>dist(p,a.state)-dist(p,b.state))
- if(id==='rend'||id==='break')return out.slice(0,5)
  const first=target!=null?out.find(m=>m.id===target):out[0]
+ if(id==='rend'||id==='break')return (first?[first,...out.filter(m=>m!==first)]:out).slice(0,5)
  if(!first)return []
  const theta=dir(p,first.state)
  const gap=m=>dist(first.state,m.state)
@@ -87,15 +92,25 @@ function acquire(room,p,id,target,los){
  const angle={crescent:1.36,recall:1.15,hook:1.45}[id]
  return [first,...rest.filter(m=>Math.cos(dir(p,m.state)-theta)>=Math.cos(angle))].slice(0,{crescent:5,recall:6,hook:3}[id])
 }
-export function begin(room,rt,o,id,target,los,free){
+// aim(actionId) จดบอสที่เล็งไว้กับรหัสท่านี้ แล้วคืนรหัสบอสตัวนั้น
+export function begin(room,rt,o,id,target,los,free,aim){
  const t=room.now,p=rt.state,g=rt.growth,s=Object.hasOwn(byId,id)&&byId[id],r=o.r[id]
  if(!s||!s.mp||!r)return 'ยังไม่ได้เรียนสกิลนี้'
  if(chanting(o))return 'กำลังร่ายบัฟ'
  if(o.ready[id]>t)return 'รอสกิลพร้อมอีกครั้ง'
- if(p.hp<=0||p.stunUntil>t||p.dashUntil>t||rt.actionEndsAt>t)return 'รอจังหวะจบท่าก่อน'
+ if(p.hp<=0||stunned(room,rt,t)||p.dashUntil>t||rt.actionEndsAt>t)return 'รอจังหวะจบท่าก่อน'
  if(s.cost>o.souls)return 'ต้องใช้ '+s.cost+' วิญญาณ · ใช้มือจากสุสานหรือเคียวสังหารมอนก่อน'
  if(g.mp<manaCost(s,r))return 'มานาไม่พอ'
- const list=ranges[id]?acquire(room,p,id,target,los):[]
+ const actionId=room.newActionId()
+ let list=[]
+ if(ranges[id]){
+  const boss=aim(actionId)
+  list=acquire(room,rt,id,boss??target,los)
+  if(!list.length&&boss){
+   room.bossAim.aims.delete(actionId)
+   if(target==null)list=acquire(room,rt,id,null,los)
+  }
+ }
  if(ranges[id]&&!list.length)return 'ไม่มีเป้าหมายในระยะ · ลองขยับเข้าใกล้'
  room.arrival.end(rt);rt.death.safeUntil=0;rt.lastAttack=t
  // Pay and start both clocks on the completion tick, never on key down.
@@ -108,9 +123,9 @@ export function begin(room,rt,o,id,target,los,free){
  const power=spend(o,g,s,t)
  if(list.length)p.facing=dir(p,list[0].state)
  const face=Math.cos(p.facing)<0?-1:1
- const e={at:t,id,rank:r,actionId:room.newActionId(),...pos(p),face,angle:p.facing,boost:power,links:list.map(m=>({...lock(m),beats:[]})),phase:0}
+ const e={at:t,id,rank:r,actionId,...pos(p),face,angle:p.facing,boost:power,links:list.map(m=>({...lock(m),beats:[]})),phase:0}
  o.events.push(e);o.next=0
- rt.actionEndsAt=t+({crescent:670,rend:1195,hook:550,recall:530}[id]??370)
+ rt.actionEndsAt=t+recoveryMs(id)
  if(id==='keeper'){
   const a=free(room.cfg.collision,p.x+face*94,p.y+46,12),max=Math.round(p.maxHp*pct(r,30,45)/100)
   o.units=[{...pos(a),face,slot:0,id:++o.serial,hp:max,max,born:t+100,ready:0,power:pct(r,45,75),until:t+pct(r,20,35)*1000}]
@@ -132,13 +147,13 @@ export function shield(o,p,t,hit){
  o.next=0
 }
 export function advance(room,rt,o,los,slow,deal){
- const p=rt.state,t=room.now
+ const p=rt.state,t=room.now,foes=o.events.length?room.targets(rt):null,stun=stunned(room,rt,t)
  for(const e of o.events){
   const k=e.id,r=e.rank,age=t-e.at
   if(e.channel){
    if(e.finished||e.cancel)continue
    const g=rt.growth,s=byId[k]
-   if(p.hp<=0||p.stunUntil>t||p.dashUntil>t||o.r[k]!==r||g.mp<manaCost(s,r)||o.souls<s.cost){
+   if(p.hp<=0||stun||p.dashUntil>t||o.r[k]!==r||g.mp<manaCost(s,r)||o.souls<s.cost){
     e.cancel=true
     if(rt.actionEndsAt===e.at+e.channel)rt.actionEndsAt=t
     alert(o,t,'interrupted')
@@ -152,19 +167,19 @@ export function advance(room,rt,o,los,slow,deal){
    continue
   }
   if(!ranges[k]||e.cancel)continue
-  if(p.stunUntil>t&&k!=='break'&&k!=='seeker'&&(!e.phase||k==='rend')){e.cancel=true;continue}
+  if(stun&&k!=='break'&&k!=='seeker'&&(!e.phase||k==='rend')){e.cancel=true;continue}
   if(k==='break'&&!e.actionId){
    e.actionId=room.newActionId()
-   e.links=acquire(room,p,k,null,los).map(m=>({...lock(m),beats:[]}))
+   e.links=acquire(room,rt,k,null,los).map(m=>({...lock(m),beats:[]}))
   }
   const channel=k==='rend'||k==='crescent'||k==='hook'
   const origin=channel?p:e
   const links=e.shots??e.links
   for(const [i,l] of links.entries()){
    if(l.lost||l.end)continue
-   const m=room.monsterBrains.get(l.id)
+   const m=foes.get(l.id)
    if(!m||m.spawnSeq!==l.seq||!active(m,p)||!los(room.cfg.sight,origin,m.state)||
-    dist(origin,m.state)>ranges[k]+(e.shots?150:0)||(e.shots&&t<l.start&&p.stunUntil>t)){
+    dist(origin,m.state)>ranges[k]+(e.shots?150:0)||(e.shots&&t<l.start&&stun)){
     l.lost=t;l.end=t;l.miss=true;continue
    }
    Object.assign(l,pos(m.state))

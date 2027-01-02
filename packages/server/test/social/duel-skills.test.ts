@@ -7,14 +7,16 @@ import type { NoviceClass } from "@upclass/shared/data/novice.ts";
 import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { SPAR } from "@upclass/shared/sparring.ts";
 import { finishSpar } from "../../src/social/sparring.ts";
+import { order as soulState } from "../../src/rooms/soul/index.mjs";
 import { Bench, statsAt, type Place } from "./duel-bench.ts";
 
-/** ท่าโจมตีที่ไม่ทำดาเมจโดยตั้งใจ: เรียกพลังยั่วมอน ในประลองได้แค่โล่ของตัวเอง */
-const NO_DAMAGE = new Set(["warrior.rally"]);
+/** ท่าโจมตีที่ไม่ทำดาเมจโดยตั้งใจ: เรียกพลังยั่วมอน ในประลองได้แค่โล่ของตัวเอง · ปราการกระดูกตีตอนโล่แตกเท่านั้น (soul-duel.test.ts) */
+const NO_DAMAGE = new Set(["warrior.rally", "soul.ward"]);
 const CONTROLS: Record<string, "stunUntil" | "rootUntil" | "slowUntil"> = {
   "novice.push": "stunUntil", "warrior.bash": "stunUntil", "warrior.quake": "stunUntil",
   "mage541.ice.1": "slowUntil", "mage541.ice.2": "stunUntil", "mage541.ice.advanced": "slowUntil",
   "archer.roots": "rootUntil", "cleric.temple": "slowUntil",
+  "soul.grasp": "slowUntil", "soul.rend": "slowUntil",
 };
 const PLACES: Place[] = ["field", "town"];
 
@@ -25,11 +27,12 @@ function arena(place: Place, job: NoviceClass) {
   a.growth.mp = a.growth.maxMp;
   me.self.hp = Math.round(me.self.maxHp / 2);
   foe.self.hp = Math.round(foe.self.maxHp * 0.9);
+  if (job === "soul-binder") soulState(b.room("a")["runtimes"].get("a")!).souls = 5; // พอจ่ายทุกท่า · จำนวนตอนเริ่มจริงตรวจใน soul-duel.test.ts
   const real = () => [a, b.rt("b"), b.outsider, b.monster].map((x) => x.state.hp);
   /** ของที่ท่าเสริมพลังทิ้งไว้: ช่องในสถานะ ธงรบ หรือโล่แสง */
   const aura = (sid: "a" | "b") => {
     const room = b.room(sid), rt = room["runtimes"].get(sid)!, wards = (room as unknown as { wards: Map<unknown, unknown> }).wards; // ในเมืองช่องต่อสู้เป็นของสนามส่วนตัว
-    return JSON.stringify([Object.entries((rt.state as unknown as { toJSON(): object }).toJSON()).filter(([k, v]) => /Until|Shield|guardDef/.test(k) && v), [...rt.banners], wards.has(rt)]);
+    return JSON.stringify([Object.entries((rt.state as unknown as { toJSON(): object }).toJSON()).filter(([k, v]) => /Until|Shield|guardDef/.test(k) && v), [...rt.banners], wards.has(rt), soulState(rt).ward?.until, soulState(rt).edge?.until]);
   };
   return { b, a, me, foe, real, aura };
 }
@@ -56,7 +59,8 @@ test("every class skill works in a duel: accepted, paid, lands or helps, and tou
     const kind = CLASS_SKILLS[job].book.get(id)!.kind, dealt = hp - foe.self.hp;
     if (kind === "active" && !SUPPORT_SKILLS.has(id) && !NO_DAMAGE.has(id)) {
       assert.ok(dealt > 0, `${where} damage`);
-      assert.ok(dealt <= Math.floor(foe.self.maxHp * SPAR.actionCap), `${where} dealt ${dealt}`);
+      // ทหารกระดูกฟันเองทุก 1.3 วิ แต่ละครั้งเป็นคนละท่า: ไม่เกิน 5 ครั้งในช่วงที่ดู
+      assert.ok(dealt <= Math.floor(foe.self.maxHp * SPAR.actionCap) * (id === "soul.keeper" ? 5 : 1), `${where} dealt ${dealt}`);
     } else assert.ok(helped || dealt > 0, `${where} has no effect`);
     if (CONTROLS[id]) assert.ok(held, `${where} ${CONTROLS[id]}`);
     assert.ok(foe.self.hp <= hp, `${where} healed the rival`);
@@ -69,12 +73,12 @@ test("every class skill works in a duel: accepted, paid, lands or helps, and tou
 test("cooldown holds in a duel", () => {
   let checked = 0;
   each((place, job, id) => {
-    const { b, a } = arena(place, job), ranks = CLASS_SKILLS[job].book;
+    const { b, a } = arena(place, job), seat = b.room("a")["runtimes"].get("a")!, ranks = CLASS_SKILLS[job].book;
     const cd = skillCooldownMs(id, Object.fromEntries([...ranks.values()].map((s) => [s.id, s.maxRank])));
     const from = b.now;
     cast(b, id);
     b.run(100);
-    b.run(Math.max(0, a.actionEndsAt - b.now));
+    b.run(Math.max(0, seat.actionEndsAt - b.now)); // ในเมืองจังหวะท่าอยู่ที่สนามส่วนตัว
     if (from + cd - b.now < 700) return;
     a.growth.mp = a.growth.maxMp;
     assert.equal(b.rejected(cast(b, id)), "cooldown", `${place} ${id}`);

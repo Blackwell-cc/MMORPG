@@ -3075,7 +3075,7 @@ export class FieldScene extends Phaser.Scene {
   /** (G12.48) ส่งขอร่ายสกิล Soul Binder · ห้องตัดสินเป้า มานา วิญญาณ และคูลดาวน์ · auto = ส่งเฉพาะตอนที่ห้องน่าจะรับ */
   private castSoul(id: string, targetId: string | undefined, auto = false): boolean {
     const now = performance.now();
-    if (this.link.status !== "connected" || this.transferTo !== undefined || this.peaceful || this.selfPose.kind !== "alive") return false;
+    if (this.link.status !== "connected" || this.transferTo !== undefined || this.peaceful || this.duelHeld || this.selfPose.kind !== "alive") return false;
     if (auto && (this.soulWait(now) > 0 || !soulPlayer.ready(id, this.serverNow) || (this.knownMp ?? 0) < this.mpFor(id))) return false;
     const aim = this.aimPoint();
     const msg: AttackMessage = { requestId: this.newRequestId(), kind: "skill", skillId: id, aimX: Math.round(aim.x), aimY: Math.round(aim.y) };

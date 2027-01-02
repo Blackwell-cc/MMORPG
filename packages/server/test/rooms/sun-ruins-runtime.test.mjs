@@ -1,3 +1,7 @@
+import { MonsterBrain } from '../../src/rooms/monsters.ts';
+import { BaseFieldRoom } from '../../src/rooms/FieldRoom.ts';
+import { compileCollision } from '@upclass/shared/rules/collision.ts';
+import { MEADOW_01 } from '@upclass/shared/data/maps.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -88,4 +92,50 @@ test('W-02 · saved bag survives a SQLite reopen, exclusive equipment stays lock
  const after=(await svc.save.getInventory(playerId)).filter(s=>ids.includes(s.itemTypeId));
  assert.deepEqual(after,before);
  assert.ok(after.filter(s=>s.itemTypeId!=='sr-vine-0').every(s=>s.quality?.grade==='legendary'));
+});
+
+const collision=compileCollision({...MEADOW_01,props:[]});
+function simulate(key,d=60,stepAside=false){
+  const def=SUN_TYPES.find(m=>m.codexKey===key);
+  const rt={state:{x:900+d,y:900,hp:1000,level:40},growth:{noviceProfile:true}};
+  const hits=[],actions=[],trail=[];
+  const host=Object.assign(Object.create(BaseFieldRoom.prototype),{
+    now:1000,exits:{isFrozen:()=>false},cfg:{collision,sight:collision},rng:()=>.5,
+    targetablePlayer:()=>rt.state,targetablePlayers:()=>[['s',rt.state]],sessionOfPlayer:()=>null,
+    runtimes:new Map([['s',rt]]),isHittablePlayer:()=>true,newActionId:()=>'test',broadcastAction:e=>actions.push(e),
+    evades:()=>false,defend:(_,amount)=>({amount,absorbed:0}),sendPlayerHit:(_,__,___,____,hit)=>hits.push({...hit,time:host.now}),
+    emberSlowReady:new WeakMap(),emberPushReady:new WeakMap(),knotReady:new WeakMap(),prowPull:new WeakMap(),hookReady:new WeakMap(),monsterRoot:new WeakMap(),pinchedUntil:new WeakMap(),grovePush:new WeakMap(),monsterSlow:new WeakMap()
+  });
+  const m=new MonsterBrain('test',def,{x:900,y:900},host,null);
+  for(let i=0;i<90;i++){
+    host.now+=25;m.update(host,.025);trail.push({x:m.state.x,y:m.state.y})
+    if(stepAside && actions.length)rt.state.y=1140;
+  }
+  assert.equal(actions.length,1,key);
+  return {m,hits,actions,trail,rt,host,root:host.monsterRoot.get(rt),slow:host.monsterSlow.get(rt),pin:host.pinchedUntil.get(rt),push:host.grovePush.get(rt)};
+}
+
+test('W-02 · real server attacks, casts lock and dodge, separate hits',()=>{
+ for(const m of SUN_SPECIES){
+   const {hits,actions}=simulate(m.key,65);
+   assert.deepEqual(hits.map(h=>h.hitIndex),m.profiles[0].parts.map((_,i)=>i),m.key);
+   assert.equal(simulate(m.key,65,true).hits.length,0,m.key);
+   if(m.key==='sr-column')assert.equal(actions[0].area.spread,100*Math.PI/180);
+   if(m.key==='sr-dial'){
+     assert.equal(actions[0].followup.resolvesAt-actions[0].resolvesAt,480);
+     assert.equal(actions[0].area.angle-actions[0].followup.area.angle,70*Math.PI/180);
+   }
+ }
+ const {rt,actions}=simulate('sr-codex',145);
+ assert.equal(rt.state.x,1007);
+ assert.equal(actions[0].followup.area.length,115);
+ assert.equal(actions[0].followup.resolvesAt-actions[0].resolvesAt,520);
+ const vine=simulate('sr-vine',132);
+ assert.equal(vine.slow.factor,.82);
+ assert.equal(vine.slow.until-vine.hits[0].time,1300);
+ assert.equal(simulate('sr-vine',100).slow,undefined);
+ const lotus=simulate('sr-lotus',73);
+ assert.ok(Math.abs(lotus.trail[47].y-962)<.1);
+ const rush=simulate('sr-seal',170);
+ assert.ok(Math.abs(rush.trail[4].x-900-144*1.65*.1)<.01);
 });

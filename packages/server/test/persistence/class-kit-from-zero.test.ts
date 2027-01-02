@@ -219,3 +219,35 @@ test("G7.122 กระเป๋าไม่พอทั้งชุด: ไม�
   assert.equal((await s.save.getInventory(playerId)).length, BAG_MAX_STACKS);
   assert.equal(receipt(saves.file, playerId, CLASS_KIT_REWARD), 1);
 });
+
+test("G5-c111 Soul Binder replaces only a receipted starter kit, including offline characters, exactly once", async t => {
+  setNoviceMode(true);
+  const saves = tempSaves(t);
+  let s = saves.open();
+  const playerId = await novice10(s, "soul-kit-original");
+  assert.ok((await s.save.changeFirstClass!({playerId, jobId:"soul-binder", level:10})).ok);
+  const items = await worn(s, playerId);
+  const hood = CLASS_KIT_HATS["soul-binder"]!;
+  assert.equal(items["right-hand"],"sb-gear-requiem-scythe");
+  assert.equal(items["left-hand"],"sb-gear-requiem-lantern");
+  assert.equal(hood,"sb-gear-requiem-head");
+  const drop = await give(s,playerId,"sb-gear-bud-scythe","independent-scythe");
+  await s.save.close();
+  const records = (db: DatabaseSync) => ["equipped_items","item_stacks"].flatMap(table =>
+    db.prepare(`SELECT stack_id, item_type_id, created_at, locked, quality_json FROM ${table} WHERE player_id=? ORDER BY stack_id`).all(playerId));
+  const expected = sql(saves.file,db=>{
+    db.prepare("UPDATE item_stacks SET created_at=created_at+3000 WHERE stack_id=?").run(drop);
+    db.prepare("UPDATE equipped_items SET locked=1 WHERE player_id=? AND slot='right-hand'").run(playerId);
+    const original = records(db);
+    for (const table of ["equipped_items","item_stacks"]) {
+      db.prepare(`UPDATE ${table} SET item_type_id=replace(item_type_id,'sb-gear-requiem-','sb-gear-bud-') WHERE player_id=?`).run(playerId);
+    }
+    return original;
+  });
+  for(let i=0;i<2;i++){
+    s=saves.open();
+    assert.deepEqual(sql(saves.file,records),expected);
+    assert.equal(receipt(saves.file,playerId,CLASS_KIT_REWARD),1);
+    await s.save.close();
+  }
+});
