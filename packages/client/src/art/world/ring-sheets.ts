@@ -21,7 +21,58 @@ export function sheet(file:string){
   }
   return img;
 }
+const pollenFiles:Record<string,string[]>={
+  "pb40-archer-head": [
+    "pb40-part-0-rear",
+    "pb40-part-0-brim"
+  ],
+  "pb40-archer-body": [
+    "pb40-part-0-coat",
+    "pb40-part-0-hem",
+    "pb40-part-0-arm00",
+    "pb40-part-0-arm01",
+    "pb40-part-0-arm10",
+    "pb40-part-0-arm11",
+    "pb40-part-0-pad0",
+    "pb40-part-0-pad1"
+  ],
+  "pb40-archer-legs": [
+    "pb40-part-0-boot0",
+    "pb40-part-0-boot1"
+  ],
+  "pb40-archer-right-hand": [
+    "pb40-part-bow"
+  ],
+  "pb40-archer-left-hand": [
+    "pb40-part-quiver"
+  ],
+  "pb40-mage-head": [
+    "pb40-part-1-rear",
+    "pb40-part-1-brim"
+  ],
+  "pb40-mage-body": [
+    "pb40-part-cape",
+    "pb40-part-1-coat",
+    "pb40-part-1-hem",
+    "pb40-part-bellSleeve",
+    "pb40-part-1-arm10",
+    "pb40-part-1-arm11",
+    "pb40-part-1-pad0",
+    "pb40-part-1-pad1"
+  ],
+  "pb40-mage-legs": [
+    "pb40-part-1-boot0",
+    "pb40-part-1-boot1"
+  ],
+  "pb40-mage-right-hand": [
+    "pb40-part-rod"
+  ],
+  "pb40-mage-left-hand": [
+    "pb40-part-book"
+  ]
+};
 export function ringFiles(id:string){
+  if(id.startsWith("pb40-"))return pollenFiles[id];
   if(id.startsWith("sr-"))return solarFiles(id);
   if(id==="mm-eclipse-mage-1")return ["mm-party","mm-gear","sr-part-moonSleeve"];
   if(id.startsWith("sv-assassin-"))return id.endsWith("-0")?["sv-fit"]:id.endsWith("-1")?["sv-gear"]:id.endsWith("-2")?["sv-gear","sv-fit"]:[id];

@@ -5487,10 +5487,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "ทุ่งกระดิ่งเกสร",
     "recommendedLevel": [
-      8,
-      8
+      35,
+      36
     ],
-    "minPlayerLevel": 10,
+    "minPlayerLevel": 34,
     "prerequisites": [
       "main-return-06"
     ],
@@ -5524,7 +5524,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-pollen-bells-01-01"
     ],
-    "about": "มีนา · ทุ่งกระดิ่งเกสร · ล่าหอยระฆังบุปผา Lv8 แล้วตรวจแนวล่า",
+    "about": "มีนา · ทุ่งกระดิ่งเกสร · ล่ากระดิ่งเขี้ยวทอง Lv35–36 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -5534,13 +5534,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "pollen-bells-01",
-          "typeId": "hollow.pb-bell-snail.8",
+          "typeId": "hollow.pb40-clapper.35",
           "typeIds": [
-            "hollow.pb-bell-snail.8"
+            "hollow.pb40-clapper.35",
+            "hollow.pb40-clapper.36"
           ],
-          "monsterDataKey": "pb-bell-snail",
-          "minLevel": 8,
-          "maxLevel": 8,
+          "monsterDataKey": "pb40-clapper",
+          "minLevel": 35,
+          "maxLevel": 36,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -5574,16 +5575,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 390,
-      "jobExperience": 195,
-      "coins": 75,
+      "experience": 7980,
+      "jobExperience": 3990,
+      "coins": 210,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 2
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 1
         }
       ],
@@ -5604,10 +5605,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "ทุ่งกระดิ่งเกสร",
     "recommendedLevel": [
-      10,
-      11
+      36,
+      38
     ],
-    "minPlayerLevel": 10,
+    "minPlayerLevel": 35,
     "prerequisites": [
       "regional-pollen-bells-01-01"
     ],
@@ -5641,7 +5642,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-pollen-bells-01-02"
     ],
-    "about": "ไค · ทุ่งกระดิ่งเกสร · ล่าเมล็ดเกสรเกลียว Lv10–11 แล้วตรวจแนวล่า",
+    "about": "ไค · ทุ่งกระดิ่งเกสร · ล่าเคียวหมอกม่วง Lv36–38 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -5651,14 +5652,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "pollen-bells-01",
-          "typeId": "hollow.pb-spiral-pod.10",
+          "typeId": "hollow.pb40-shears.36",
           "typeIds": [
-            "hollow.pb-spiral-pod.10",
-            "hollow.pb-spiral-pod.11"
+            "hollow.pb40-shears.36",
+            "hollow.pb40-shears.37",
+            "hollow.pb40-shears.38"
           ],
-          "monsterDataKey": "pb-spiral-pod",
-          "minLevel": 10,
-          "maxLevel": 11,
+          "monsterDataKey": "pb40-shears",
+          "minLevel": 36,
+          "maxLevel": 38,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -5692,16 +5694,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 862,
-      "jobExperience": 431,
-      "coins": 100,
+      "experience": 10575,
+      "jobExperience": 5287,
+      "coins": 230,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 3
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 2
         }
       ],
@@ -5722,10 +5724,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "ทุ่งกระดิ่งเกสร",
     "recommendedLevel": [
-      12,
-      12
+      38,
+      39
     ],
-    "minPlayerLevel": 11,
+    "minPlayerLevel": 37,
     "prerequisites": [
       "regional-pollen-bells-01-02"
     ],
@@ -5759,7 +5761,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-pollen-bells-01-03"
     ],
-    "about": "ลูน่า · ทุ่งกระดิ่งเกสร · ล่าอสูรแตรเกสร Lv12 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · ทุ่งกระดิ่งเกสร · ล่าบัวงับหยาดลวง Lv38–39 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -5769,13 +5771,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "pollen-bells-01",
-          "typeId": "hollow.pb-pollen-gulper.12",
+          "typeId": "hollow.pb40-lotus.38",
           "typeIds": [
-            "hollow.pb-pollen-gulper.12"
+            "hollow.pb40-lotus.38",
+            "hollow.pb40-lotus.39"
           ],
-          "monsterDataKey": "pb-pollen-gulper",
-          "minLevel": 12,
-          "maxLevel": 12,
+          "monsterDataKey": "pb40-lotus",
+          "minLevel": 38,
+          "maxLevel": 39,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -5809,16 +5812,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 1350,
-      "jobExperience": 675,
-      "coins": 125,
+      "experience": 13950,
+      "jobExperience": 6975,
+      "coins": 255,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 4
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 3
         }
       ],
@@ -13446,7 +13449,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG46-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าหอยระฆังบุปผา 20 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่ากระดิ่งเขี้ยวทอง 20 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG46-02",
@@ -13481,7 +13484,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG47-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าเมล็ดเกสรเกลียว 25 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าเคียวหมอกม่วง 25 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG47-02",
@@ -13516,7 +13519,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG48-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าอสูรแตรเกสร 30 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าบัวงับหยาดลวง 30 ตัวที่ทุ่งกระดิ่งเกสร แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG48-02",
@@ -15697,23 +15700,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-pollen-bells-01-1": {
     "id": "regional-inspect-pollen-bells-01-1",
     "mapId": "pollen-bells-01",
-    "x": 460,
+    "x": 560,
     "y": 330,
-    "label": "แนวล่าหอยระฆังบุปผา"
+    "label": "แนวล่ากระดิ่งเขี้ยวทอง"
   },
   "regional-inspect-pollen-bells-01-2": {
     "id": "regional-inspect-pollen-bells-01-2",
     "mapId": "pollen-bells-01",
-    "x": 2700,
-    "y": 2210,
-    "label": "แนวล่าเมล็ดเกสรเกลียว"
+    "x": 3380,
+    "y": 2090,
+    "label": "แนวล่าเคียวหมอกม่วง"
   },
   "regional-inspect-pollen-bells-01-3": {
     "id": "regional-inspect-pollen-bells-01-3",
     "mapId": "pollen-bells-01",
-    "x": 5700,
-    "y": 570,
-    "label": "แนวล่าอสูรแตรเกสร"
+    "x": 2240,
+    "y": 430,
+    "label": "แนวล่าบัวงับหยาดลวง"
   },
   "regional-inspect-wind-rise-01-1": {
     "id": "regional-inspect-wind-rise-01-1",
@@ -16322,23 +16325,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-pollen-bells-01-01": {
     "id": "hunt-regional-pollen-bells-01-01",
     "mapId": "pollen-bells-01",
-    "x": 460,
+    "x": 560,
     "y": 330,
-    "label": "หอยระฆังบุปผา Lv8"
+    "label": "กระดิ่งเขี้ยวทอง Lv35–36"
   },
   "regional-pollen-bells-01-02": {
     "id": "hunt-regional-pollen-bells-01-02",
     "mapId": "pollen-bells-01",
-    "x": 2700,
-    "y": 2210,
-    "label": "เมล็ดเกสรเกลียว Lv10–11"
+    "x": 3380,
+    "y": 2090,
+    "label": "เคียวหมอกม่วง Lv36–38"
   },
   "regional-pollen-bells-01-03": {
     "id": "hunt-regional-pollen-bells-01-03",
     "mapId": "pollen-bells-01",
-    "x": 5700,
-    "y": 570,
-    "label": "อสูรแตรเกสร Lv12"
+    "x": 2240,
+    "y": 430,
+    "label": "บัวงับหยาดลวง Lv38–39"
   },
   "regional-wind-rise-01-01": {
     "id": "hunt-regional-wind-rise-01-01",

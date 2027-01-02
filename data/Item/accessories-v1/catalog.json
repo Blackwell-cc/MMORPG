@@ -1019,28 +1019,23 @@
       "source": {
         "kind": "field-map-local",
         "typeIds": [
-          "hollow.pb-bell-snail.8",
-          "hollow.pb-petal-fox.9",
-          "hollow.pb-pondfin.12",
-          "hollow.pb-spiral-pod.10",
-          "hollow.pb-spiral-pod.11",
-          "hollow.pb-goldwind.11",
-          "hollow.pb-goldwind.12",
-          "hollow.pb-pollen-gulper.12"
+          "hollow.pb40-root.40",
+          "hollow.pb40-root.41",
+          "hollow.pb40-lance.41",
+          "hollow.pb40-lance.42",
+          "hollow.pb40-lance.43",
+          "hollow.pb40-horn.43",
+          "hollow.pb40-horn.44"
         ],
         "monsterNames": [
-          "หอยระฆังบุปผา",
-          "จิ้งจอกกลีบส้ม",
-          "ปลาครีบบัวกระดิ่ง",
-          "เมล็ดเกสรเกลียว",
-          "แมลงปอละอองทอง",
-          "อสูรแตรเกสร"
+          "ศิลารากหนาม",
+          "หอกเกสรอำพัน",
+          "อสูรแตรกลืนเสียง"
         ],
         "ready": true
       },
       "pool": "mapRare",
-      "stage": "new",
-      "releaseGate": "G6.168: level 40 is for approved future 35–44 progression; current local monsters are 8–12"
+      "stage": "new"
     },
     {
       "id": "acc-wind-compass",
@@ -4648,33 +4643,71 @@
     },
     {
       "mapId": "pollen-bells-01",
-      "typeId": "hollow.pb-bell-snail.8",
-      "retireAmberPpm": 500,
-      "add": [
-        {
-          "id": "acc-pollen-bell",
-          "ppm": 100
-        }
-      ],
-      "rawNoDropBeforePpm": 106746,
-      "rawNoDropAfterPpm": 107146
+      "typeId": "hollow.pb40-clapper.35",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
     },
     {
       "mapId": "pollen-bells-01",
-      "typeId": "hollow.pb-petal-fox.9",
-      "retireAmberPpm": 500,
-      "add": [
-        {
-          "id": "acc-pollen-bell",
-          "ppm": 100
-        }
-      ],
-      "rawNoDropBeforePpm": 103037,
-      "rawNoDropAfterPpm": 103437
+      "typeId": "hollow.pb40-clapper.36",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
     },
     {
       "mapId": "pollen-bells-01",
-      "typeId": "hollow.pb-pondfin.12",
+      "typeId": "hollow.pb40-shears.36",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb40-shears.37",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb40-shears.38",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb40-lotus.38",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb40-lotus.39",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb40-root.39",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb40-root.40",
       "retireAmberPpm": 0,
       "add": [
         {
@@ -4682,12 +4715,12 @@
           "ppm": 100
         }
       ],
-      "rawNoDropBeforePpm": 90697,
-      "rawNoDropAfterPpm": 90597
+      "rawNoDropBeforePpm": 98000,
+      "rawNoDropAfterPpm": 97900
     },
     {
       "mapId": "pollen-bells-01",
-      "typeId": "hollow.pb-spiral-pod.10",
+      "typeId": "hollow.pb40-root.41",
       "retireAmberPpm": 0,
       "add": [
         {
@@ -4695,12 +4728,12 @@
           "ppm": 100
         }
       ],
-      "rawNoDropBeforePpm": 136390,
-      "rawNoDropAfterPpm": 136290
+      "rawNoDropBeforePpm": 98000,
+      "rawNoDropAfterPpm": 97900
     },
     {
       "mapId": "pollen-bells-01",
-      "typeId": "hollow.pb-spiral-pod.11",
+      "typeId": "hollow.pb40-lance.41",
       "retireAmberPpm": 0,
       "add": [
         {
@@ -4708,12 +4741,12 @@
           "ppm": 100
         }
       ],
-      "rawNoDropBeforePpm": 136390,
-      "rawNoDropAfterPpm": 136290
+      "rawNoDropBeforePpm": 97620,
+      "rawNoDropAfterPpm": 97520
     },
     {
       "mapId": "pollen-bells-01",
-      "typeId": "hollow.pb-goldwind.11",
+      "typeId": "hollow.pb40-lance.42",
       "retireAmberPpm": 0,
       "add": [
         {
@@ -4721,12 +4754,12 @@
           "ppm": 100
         }
       ],
-      "rawNoDropBeforePpm": 107285,
-      "rawNoDropAfterPpm": 107185
+      "rawNoDropBeforePpm": 97620,
+      "rawNoDropAfterPpm": 97520
     },
     {
       "mapId": "pollen-bells-01",
-      "typeId": "hollow.pb-goldwind.12",
+      "typeId": "hollow.pb40-lance.43",
       "retireAmberPpm": 0,
       "add": [
         {
@@ -4734,21 +4767,34 @@
           "ppm": 100
         }
       ],
-      "rawNoDropBeforePpm": 107285,
-      "rawNoDropAfterPpm": 107185
+      "rawNoDropBeforePpm": 97620,
+      "rawNoDropAfterPpm": 97520
     },
     {
       "mapId": "pollen-bells-01",
-      "typeId": "hollow.pb-pollen-gulper.12",
-      "retireAmberPpm": 500,
+      "typeId": "hollow.pb40-horn.43",
+      "retireAmberPpm": 0,
       "add": [
         {
           "id": "acc-pollen-bell",
           "ppm": 100
         }
       ],
-      "rawNoDropBeforePpm": 75372,
-      "rawNoDropAfterPpm": 75772
+      "rawNoDropBeforePpm": 98180,
+      "rawNoDropAfterPpm": 98080
+    },
+    {
+      "mapId": "pollen-bells-01",
+      "typeId": "hollow.pb40-horn.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-pollen-bell",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98180,
+      "rawNoDropAfterPpm": 98080
     },
     {
       "mapId": "wind-rise-01",

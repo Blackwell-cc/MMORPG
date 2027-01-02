@@ -4,7 +4,7 @@ import { jadecragPopulation } from "./jadecrag-population.ts";
 import { PLUM_SPECIES, plumPopulation } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES,PINE_SPECIES} from "./pine-monsters.ts";
 import { WIND_SPECIES, WIND_TYPES } from "./windward-monsters.ts";
-import { pollenTypeFor } from "./pollen-monsters.generated.ts";
+import {PB40_SPECIES} from "./pb40-monsters.ts";
 // (G6.79 แชมป์ ทีม H 24 ธ.ค. 2026) เจ้าของสั่ง 23 ธ.ค.: มอนครบทุกแมพที่เหลือ เยอะพอฟาร์มหลายสิบคน · หัวหน้าเลือกยืมมอนที่มีอยู่แล้ว
 // (เจ้าของยังไม่ตอบข้อเสนอ ใช้เป็นค่าตั้งต้น อยู่บนสาขาจนกว่าเจ้าของรับ) · แมพที่ยังไม่มีมอนเลย (ห้อง EmptyHuntingField)
 // ยืมเฉพาะชนิดที่มีภาพ ค่าสู้ และของดรอปในเกมแล้ว: แถว hollow.<ชนิด>.<เลเวล> ของ Codex หรือแถวเลเวลทุ่งใบอ่อน (meadow-levels.ts)
@@ -1876,7 +1876,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     habitats: CRYSTAL_HABITATS, sites: CRYSTAL_SITES,
   }),
   "pollen-bells-01": packedWild("pollen-bells-01", {
-    band: [8, 12], entrance: "stair-return", low: { x: 500, y: 1746 },
+    band: [35, 44], entrance: "stair-return", low: { x: 500, y: 1746 },
     rules: { ...FARM_BASE_RULES, edge: { top: 330, bottom: 330, side: 380 } },
     spotsPerMonster: 74,
     habitats: POLLEN_HABITATS, sites: POLLEN_SITES,
@@ -1973,13 +1973,13 @@ export function wildSiteDef(site: CrowdSite, respawnMs?: number): MonsterTypeDef
 // Keep the collision-tested pack and loose positions. Match the most isolated sites
 // first, so the two southern flocks don't claim each other's nearest neighbours.
 function fieldPopulation(sites: readonly CrowdSite[], pines:boolean, region?:string) {
-  const flocks = region==="sr-" ? SUN_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:RING_TYPES.filter(t=>t.codexKey===m.key)})) : region ? RING_SPECIES.filter(m=>m.key.startsWith(region)).map(m=>({x:m.xy[0],y:m.xy[1],types:RING_TYPES.filter(t=>t.codexKey===m.key)})) : pines ? PINE_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:PINE_TYPES.filter(t=>t.codexKey===m.key)}))
+  const flocks = region==="sr-"||region==="pb40-" ? (region==="sr-" ? SUN_SPECIES : PB40_SPECIES).map(m=>({x:m.xy[0],y:m.xy[1],types:RING_TYPES.filter(t=>t.codexKey===m.key)})) : region ? RING_SPECIES.filter(m=>m.key.startsWith(region)).map(m=>({x:m.xy[0],y:m.xy[1],types:RING_TYPES.filter(t=>t.codexKey===m.key)})) : pines ? PINE_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:PINE_TYPES.filter(t=>t.codexKey===m.key)}))
     : WIND_SPECIES.map(m=>({x:65.28*m.xy[0],y:36.72*m.xy[1],types:WIND_TYPES.filter(t=>t.codexKey===m.key)}));
   const size = Math.ceil(sites.length/flocks.length);
   const remaining = new Set(sites);
   const roster = new Map<CrowdSite,MonsterTypeDef>();
   // E-03: 3 hunt targets meet the guild minimum of 60, the rest share the inner grounds.
-  const limits = flocks.map((_,i)=>(region==="sv-"||region==="sr-") && sites.length>=183
+  const limits = flocks.map((_,i)=>(region==="sv-"||region==="sr-"||region==="pb40-") && sites.length>=183
     ? i<3 ? 60 : Math.ceil((sites.length-180)/(flocks.length-3)) : size);
   const capacity = [...limits];
   while(remaining.size){
@@ -2030,6 +2030,7 @@ function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: rea
 }
 
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  if(mapId==="pollen-bells-01")return fieldPopulation([...map.sites,...loose],false,"pb40-");
   if(mapId==="sun-ruins-01")return fieldPopulation([...map.sites,...loose],false,"sr-");
   if(mapId==="shadowveil-pavilion-01")return fieldPopulation([...map.sites,...loose],false,"sv-");
   if(mapId==="frostglass-basin-01")return fieldPopulation([...map.sites,...loose],false,"fg-");
@@ -2063,7 +2064,7 @@ export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef
   const cavern = rosters.get(map);
   // (G6.156) ทุกชนิดเกิดใหม่เท่ากันทุกแมพ รวมมอนชุดใหม่ที่ตารางตัวเองตั้งเวลาไว้
   const localDef = (site: CrowdSite): MonsterTypeDef => ({ ...withLevelBreak(typeAt(site)), respawnMs: FARM_CROWD_RESPAWN_MS });
-  const typeAt = (site: CrowdSite) => cavern?.get(site) ?? (mapId === "pollen-bells-01" ? pollenTypeFor(site.key, site.level) : undefined) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
+  const typeAt = (site: CrowdSite) => cavern?.get(site) ?? wildSiteDef(site, FARM_CROWD_RESPAWN_MS);
   return [
     ...map.sites.map((site) => {
       const base = localDef(site);

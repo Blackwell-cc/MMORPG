@@ -86,7 +86,7 @@ export function storyOffer(id: string): QuestOffer | undefined {
     {icon:{monster:"goblin.rookie"},title:"กำจัดกอบลินฝึกหัด",location:"ทุ่งใบอ่อน · Lv. 8–10",count:`${CLASS_POWER_TARGET.quantity} ตัว`}],reward:mainQuestReward(CLASS_POWER_QUEST)};
   if(id===FORGE_TUTORIAL_ID)return {title:FORGE_TUTORIAL_QUEST.title,category:"เควสฝึกเล่น · หลังเปลี่ยนอาชีพ",level:"10+",recipient:mainQuestPoint("smith").label,
     goals:[{icon:{item:FORGE_L10_ORES[0]},title:"เตรียมแร่ถ้ำผลึก ใช้สองชนิดปนกันได้",location:"ด้วงมอสแร่หรือปูจีโอด · ถ้ำผลึก",count:"1 ชิ้น"},
-      {icon:{item:FORGE_L10_COMMON[0]},title:"เตรียมวัสดุเสริมช่วง Lv.10 ใช้ปนกันได้",location:"ป่าโพรงไม้ ถ้ำผลึก หรือทุ่งกระดิ่งเกสร",count:"8 ชิ้น"},
+      {icon:{item:FORGE_L10_COMMON[0]},title:"เตรียมวัสดุเสริมช่วง Lv.10 ใช้ปนกันได้",location:"ป่าโพรงไม้หรือถ้ำผลึก",count:"8 ชิ้น"},
       {icon:"talk",title:"ตีของ Lv.10–14 หรืออาวุธฝึกอาชีพเป็น +1",location:"ร้านบรอน · ค่าตี 50 เหรียญ · สำเร็จ 100% · ของที่เคยตีแล้วทบทวนได้",count:"1 ชิ้น"}],reward:mainQuestReward(FORGE_TUTORIAL_QUEST)};
   const q = MAIN_QUEST_DATA.find(quest => quest.id === id);
   if (!q) return;

@@ -1,3 +1,4 @@
+import {PB40_GEAR} from "./pb40-gear.ts";
 import {SUN_GEAR} from "./sun-gear.ts";
 import { SOUL_GEAR, SOUL_FAMILIES } from "./soul-gear.ts";
 import {WHITECROWN_ITEMS,WHITECROWN_GEAR,WHITECROWN_SETS,WHITECROWN_FAMILIES} from "./whitecrown-gear.ts";
@@ -56,7 +57,7 @@ export const ASSASSIN_SET_BY_ID:typeof SET_BY_ID={...SET_BY_ID,
 };
 import * as hollow from "./forest-loot.generated.ts";
 import {STAIRS_GEAR, STAIRS_ITEMS} from "./stairs.generated.ts";
-const DROPPED_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR,...WIND_GEAR,...PINE_GEAR,...PLUM_GEAR,...QUEEN_GEAR,...FURNACE_GEAR,...RING_GEAR,...EMBERCLIFF_GEAR,...WHITECROWN_GEAR,...SUN_GEAR] as const;
+const DROPPED_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR,...WIND_GEAR,...PINE_GEAR,...PLUM_GEAR,...QUEEN_GEAR,...FURNACE_GEAR,...RING_GEAR,...EMBERCLIFF_GEAR,...WHITECROWN_GEAR,...PB40_GEAR,...SUN_GEAR] as const;
 export const FIELD_GEAR = [...DROPPED_GEAR,...SOUL_GEAR,...NEW_ACCESSORIES.map(({id,level,stats,bonus})=>({id,slot:"accessory-1" as const,kind:null,level,stats,bonus}))] as const;
 // Only worn pieces with a visible sprite occupy appearance digits.
 export const FOREST_GEAR = FIELD_GEAR.filter(i=>!i.id.startsWith("sb-gear-") && i.slot!=="accessory-1");

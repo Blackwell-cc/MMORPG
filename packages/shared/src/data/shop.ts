@@ -1,3 +1,4 @@
+import {PB40_ITEMS} from "./pb40-gear.ts";
 import { COMMON_POOLS, COMMON_PRICE_RATE } from "./drop-rate.ts";
 import { FOREST_ITEMS } from "./field-catalog.ts";
 import { POTION_RECIPES } from "./recipes.ts";
@@ -32,7 +33,7 @@ export function lootPrice(itemTypeId: string, pool: string, price: number): numb
 }
 const BREW_INGREDIENTS: ReadonlySet<string> = new Set(POTION_RECIPES.flatMap((r) => r.ingredients.map((i) => i.itemTypeId)));
 /** (G4.65) ของซากนครสุริยศิลา: ตารางที่รับไว้ (coord/sun-ruins-52/drops/plan.json ช่อง price) คูณ 2.3 มาแล้ว ใช้ตามนั้น ไม่คูณซ้ำ */
-const RAISED_ALREADY: ReadonlySet<string> = new Set(SUN_ITEMS.map((i) => i.id));
+const RAISED_ALREADY: ReadonlySet<string> = new Set([...SUN_ITEMS,...PB40_ITEMS].map((i) => i.id));
 const raised = (pool: string, prices: Readonly<Record<string, number>>) =>
   Object.fromEntries(Object.entries(prices).map(([id, price]) => [id, lootPrice(id, pool, price)]));
 

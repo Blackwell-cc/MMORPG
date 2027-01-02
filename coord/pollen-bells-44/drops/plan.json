@@ -1,0 +1,2014 @@
+{
+  "status": "proposal",
+  "units": "probabilities 0..1, combat percentages bp",
+  "common": [
+    [
+      {
+        "name": "กลีบกระดิ่งอรุณ",
+        "id": "draft-pb40-clapper-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 12,
+        "price": 28
+      },
+      {
+        "name": "เถาเกสรขด",
+        "id": "draft-pb40-clapper-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 10,
+        "price": 23
+      },
+      {
+        "name": "มัดเกสรทอง",
+        "id": "draft-pb40-clapper-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "ปักชายแขนเสื้อเวท",
+        "basePrice": 16,
+        "price": 37
+      },
+      {
+        "name": "ลูกกระพรวนหนาม",
+        "id": "draft-pb40-clapper-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "หล่อแกนกระดิ่งคทา",
+        "basePrice": 24,
+        "price": 55
+      }
+    ],
+    [
+      {
+        "name": "กลีบจันทร์แหว่ง",
+        "id": "draft-pb40-shears-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 13,
+        "price": 30
+      },
+      {
+        "name": "ไอหมอกม่วง",
+        "id": "draft-pb40-shears-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 11,
+        "price": 25
+      },
+      {
+        "name": "คมเคียวม่วง",
+        "id": "draft-pb40-shears-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "เสริมกลีบไหล่เสื้อเวท",
+        "basePrice": 17,
+        "price": 39
+      },
+      {
+        "name": "แก้วเนตรหมอก",
+        "id": "draft-pb40-shears-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "ฝังหัวเข็มขัดเวท",
+        "basePrice": 25,
+        "price": 57
+      }
+    ],
+    [
+      {
+        "name": "เขี้ยวบัวบิ่น",
+        "id": "draft-pb40-lotus-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 13,
+        "price": 30
+      },
+      {
+        "name": "ใบบัวหยก",
+        "id": "draft-pb40-lotus-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 12,
+        "price": 28
+      },
+      {
+        "name": "น้ำค้างบัวลวง",
+        "id": "draft-pb40-lotus-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "ย้อมผ้าฮู้ดพราน",
+        "basePrice": 18,
+        "price": 41
+      },
+      {
+        "name": "มุกเขี้ยวบัว",
+        "id": "draft-pb40-lotus-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "ขัดเลนส์อัญมณีหมวก",
+        "basePrice": 26,
+        "price": 60
+      }
+    ],
+    [
+      {
+        "name": "สะเก็ดศิลาวน",
+        "id": "draft-pb40-root-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 14,
+        "price": 32
+      },
+      {
+        "name": "รากไม้แตกแขนง",
+        "id": "draft-pb40-root-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 12,
+        "price": 28
+      },
+      {
+        "name": "หนามศิลาชาด",
+        "id": "draft-pb40-root-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "เสริมสนับเข่าพราน",
+        "basePrice": 18,
+        "price": 41
+      },
+      {
+        "name": "แก่นรูนรัดราก",
+        "id": "draft-pb40-root-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "สลักตราปกตำรา",
+        "basePrice": 27,
+        "price": 62
+      }
+    ],
+    [
+      {
+        "name": "เกล็ดอำพัน",
+        "id": "draft-pb40-lance-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 15,
+        "price": 35
+      },
+      {
+        "name": "เปลือกแร่รอยทอง",
+        "id": "draft-pb40-lance-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 13,
+        "price": 30
+      },
+      {
+        "name": "ผลึกปลายหอก",
+        "id": "draft-pb40-lance-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "เจียรปลายคันธนู",
+        "basePrice": 19,
+        "price": 44
+      },
+      {
+        "name": "พัดเกสรอำพัน",
+        "id": "draft-pb40-lance-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "ประกอบเกราะไหล่พราน",
+        "basePrice": 29,
+        "price": 67
+      }
+    ],
+    [
+      {
+        "name": "กลีบแตรชาด",
+        "id": "draft-pb40-horn-0",
+        "pool": "trade",
+        "raw": 0.3,
+        "use": null,
+        "basePrice": 16,
+        "price": 37
+      },
+      {
+        "name": "ระฆังทองร้าว",
+        "id": "draft-pb40-horn-1",
+        "pool": "trade",
+        "raw": 0.24,
+        "use": null,
+        "basePrice": 14,
+        "price": 32
+      },
+      {
+        "name": "เขาแตรกลวง",
+        "id": "draft-pb40-horn-2",
+        "pool": "material",
+        "raw": 0.26,
+        "use": "ทำปากซองลูกศร",
+        "basePrice": 20,
+        "price": 46
+      },
+      {
+        "name": "กระดิ่งแฝดกลืนเสียง",
+        "id": "draft-pb40-horn-3",
+        "pool": "material",
+        "raw": 0.1,
+        "use": "หล่อจี้กระดิ่งหมวกเวท",
+        "basePrice": 31,
+        "price": 71
+      }
+    ]
+  ],
+  "gear": [
+    {
+      "name": "หมวกระฆังสนธยา",
+      "source": 5,
+      "ppm": 350,
+      "price": 740,
+      "stats": {
+        "int": 4,
+        "dex": 2,
+        "luk": 2,
+        "def": 7
+      },
+      "icon": 0,
+      "slot": "head",
+      "set": "ผู้ขานระฆังหมอก",
+      "branch": "Mage",
+      "level": 40,
+      "allow": [
+        "Mage",
+        "Frostfire Mage",
+        "Thunderstone Mage"
+      ],
+      "id": "draft-pb40-Mage-40-head",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.0007
+    },
+    {
+      "name": "เสื้อคลุมเคียวหมอก",
+      "source": 3,
+      "ppm": 280,
+      "price": 940,
+      "stats": {
+        "int": 3,
+        "vit": 5,
+        "agi": 2,
+        "def": 13
+      },
+      "icon": 1,
+      "slot": "body",
+      "set": "ผู้ขานระฆังหมอก",
+      "branch": "Mage",
+      "level": 40,
+      "allow": [
+        "Mage",
+        "Frostfire Mage",
+        "Thunderstone Mage"
+      ],
+      "id": "draft-pb40-Mage-40-body",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00056
+    },
+    {
+      "name": "กางเกงม่านราตรี",
+      "source": 3,
+      "ppm": 360,
+      "price": 780,
+      "stats": {
+        "vit": 3,
+        "agi": 3,
+        "int": 2,
+        "dex": 2,
+        "def": 7
+      },
+      "icon": 2,
+      "slot": "legs",
+      "set": "ผู้ขานระฆังหมอก",
+      "branch": "Mage",
+      "level": 40,
+      "allow": [
+        "Mage",
+        "Frostfire Mage",
+        "Thunderstone Mage"
+      ],
+      "id": "draft-pb40-Mage-40-legs",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00072
+    },
+    {
+      "name": "คทาจันทร์สั่นพ้อง",
+      "source": 5,
+      "ppm": 240,
+      "price": 1140,
+      "stats": {
+        "int": 10,
+        "dex": 3,
+        "vit": 2,
+        "matk": 46
+      },
+      "icon": 3,
+      "slot": "right-hand",
+      "set": "ผู้ขานระฆังหมอก",
+      "branch": "Mage",
+      "level": 40,
+      "allow": [
+        "Mage",
+        "Cleric",
+        "Frostfire Mage",
+        "Dawn Bishop",
+        "Apostate"
+      ],
+      "id": "draft-pb40-Mage-40-right-hand",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00048
+    },
+    {
+      "name": "ตำราเสียงเร้น",
+      "source": 4,
+      "ppm": 320,
+      "price": 940,
+      "stats": {
+        "int": 3,
+        "dex": 3,
+        "vit": 2,
+        "luk": 1,
+        "mp": 48,
+        "def": 6,
+        "matk": 11
+      },
+      "icon": 4,
+      "slot": "left-hand",
+      "set": "ผู้ขานระฆังหมอก",
+      "branch": "Mage",
+      "level": 40,
+      "allow": [
+        "Mage",
+        "Cleric",
+        "Frostfire Mage",
+        "Dawn Bishop",
+        "Apostate"
+      ],
+      "id": "draft-pb40-Mage-40-left-hand",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00064
+    },
+    {
+      "name": "ฮู้ดหงอนอำพัน",
+      "source": 4,
+      "ppm": 350,
+      "price": 740,
+      "stats": {
+        "dex": 4,
+        "agi": 3,
+        "luk": 1,
+        "def": 7
+      },
+      "icon": 5,
+      "slot": "head",
+      "set": "พรานหอกอำพัน",
+      "branch": "Archer",
+      "level": 40,
+      "allow": [
+        "Archer",
+        "Drake Ranger",
+        "Nightstalker"
+      ],
+      "id": "draft-pb40-Archer-40-head",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.0007
+    },
+    {
+      "name": "เสื้อเกราะพัดเกสร",
+      "source": 4,
+      "ppm": 280,
+      "price": 940,
+      "stats": {
+        "vit": 5,
+        "agi": 3,
+        "dex": 2,
+        "def": 13
+      },
+      "icon": 6,
+      "slot": "body",
+      "set": "พรานหอกอำพัน",
+      "branch": "Archer",
+      "level": 40,
+      "allow": [
+        "Archer",
+        "Drake Ranger",
+        "Nightstalker"
+      ],
+      "id": "draft-pb40-Archer-40-body",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00056
+    },
+    {
+      "name": "สนับขารากศิลา",
+      "source": 3,
+      "ppm": 360,
+      "price": 780,
+      "stats": {
+        "agi": 4,
+        "vit": 3,
+        "dex": 3,
+        "def": 7
+      },
+      "icon": 7,
+      "slot": "legs",
+      "set": "พรานหอกอำพัน",
+      "branch": "Archer",
+      "level": 40,
+      "allow": [
+        "Archer",
+        "Drake Ranger",
+        "Nightstalker"
+      ],
+      "id": "draft-pb40-Archer-40-legs",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00072
+    },
+    {
+      "name": "ธนูคมเกสร",
+      "source": 4,
+      "ppm": 240,
+      "price": 1140,
+      "stats": {
+        "dex": 13,
+        "agi": 7,
+        "vit": 4,
+        "atk": 33
+      },
+      "icon": 8,
+      "slot": "right-hand",
+      "set": "พรานหอกอำพัน",
+      "branch": "Archer",
+      "level": 40,
+      "allow": [
+        "Archer",
+        "Drake Ranger"
+      ],
+      "id": "draft-pb40-Archer-40-right-hand",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00048
+    },
+    {
+      "name": "ซองศรแตรทอง",
+      "source": 5,
+      "ppm": 320,
+      "price": 940,
+      "stats": {
+        "hp": 32,
+        "def": 3
+      },
+      "icon": 9,
+      "slot": "left-hand",
+      "set": "พรานหอกอำพัน",
+      "branch": "Archer",
+      "level": 40,
+      "allow": [
+        "Archer",
+        "Drake Ranger"
+      ],
+      "id": "draft-pb40-Archer-40-left-hand",
+      "classTier": 1,
+      "pool": "equipment",
+      "raw": 0.00064
+    }
+  ],
+  "sets": [
+    {
+      "set": "ผู้ขานระฆังหมอก",
+      "branch": "Mage",
+      "level": 40,
+      "handsApart": false,
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 20,
+            "mp": 12
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "break": 120,
+            "mp": 8
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 75,
+            "break": 60
+          }
+        }
+      ],
+      "total": {
+        "hp": 20,
+        "mp": 20,
+        "break": 180,
+        "damage": 75
+      }
+    },
+    {
+      "set": "พรานหอกอำพัน",
+      "branch": "Archer",
+      "level": 40,
+      "handsApart": false,
+      "tiers": [
+        {
+          "count": 2,
+          "bonus": {
+            "hp": 26,
+            "mp": 6
+          }
+        },
+        {
+          "count": 3,
+          "bonus": {
+            "crit": 65,
+            "hp": 6
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 180,
+            "damage": 45
+          }
+        }
+      ],
+      "total": {
+        "hp": 32,
+        "mp": 6,
+        "crit": 65,
+        "break": 180,
+        "damage": 45
+      }
+    }
+  ],
+  "acc": {
+    "id": "acc-pollen-bell",
+    "name": "สร้อยเกสรระฆัง",
+    "mapId": "pollen-bells-01",
+    "category": "necklace",
+    "level": 40,
+    "setId": null,
+    "stats": {
+      "str": 0,
+      "agi": 0,
+      "vit": 3,
+      "int": 4,
+      "dex": 0,
+      "luk": 3
+    },
+    "bonus": {
+      "hp": 72,
+      "mp": 48
+    },
+    "orange": {
+      "name": "เกสรฟื้นมานา",
+      "power": {
+        "mp": 12
+      }
+    },
+    "stage": "new",
+    "description": "ดอกระฆังทองและใบลานสีเขียวรวมเป็นจี้เกสร",
+    "pool": "mapRare",
+    "raw": 0.0001,
+    "dropPpm": 100
+  },
+  "grades": [
+    {
+      "id": "common",
+      "weight": 59,
+      "options": 0,
+      "unique": false,
+      "name": "ธรรมดา"
+    },
+    {
+      "id": "uncommon",
+      "weight": 25,
+      "options": 1,
+      "unique": false,
+      "name": "ดี"
+    },
+    {
+      "id": "rare",
+      "weight": 11,
+      "options": 2,
+      "unique": false,
+      "name": "หายาก"
+    },
+    {
+      "id": "epic",
+      "weight": 3,
+      "options": 3,
+      "unique": false,
+      "name": "ยอดเยี่ยม"
+    },
+    {
+      "id": "legendary",
+      "weight": 2,
+      "options": 3,
+      "unique": true,
+      "name": "ตำนาน"
+    }
+  ],
+  "profiles": [
+    {
+      "i": 0,
+      "monster": "กระดิ่งเขี้ยวทอง",
+      "level": 35,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-clapper-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-clapper-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-clapper-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-clapper-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-clapper-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-clapper-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-clapper-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-clapper-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 12.4872
+    },
+    {
+      "i": 0,
+      "monster": "กระดิ่งเขี้ยวทอง",
+      "level": 36,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-clapper-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-clapper-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-clapper-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-clapper-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-clapper-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-clapper-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-clapper-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-clapper-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 12.4872
+    },
+    {
+      "i": 1,
+      "monster": "เคียวหมอกม่วง",
+      "level": 36,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-shears-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-shears-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-shears-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-shears-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-shears-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 13.2612
+    },
+    {
+      "i": 1,
+      "monster": "เคียวหมอกม่วง",
+      "level": 37,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-shears-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-shears-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-shears-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-shears-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-shears-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 13.2612
+    },
+    {
+      "i": 1,
+      "monster": "เคียวหมอกม่วง",
+      "level": 38,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-shears-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-shears-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-shears-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-shears-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-shears-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-shears-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 13.2612
+    },
+    {
+      "i": 2,
+      "monster": "บัวงับหยาดลวง",
+      "level": 38,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-lotus-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lotus-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lotus-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lotus-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-lotus-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-lotus-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-lotus-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-lotus-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 13.9234
+    },
+    {
+      "i": 2,
+      "monster": "บัวงับหยาดลวง",
+      "level": 39,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-lotus-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lotus-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lotus-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lotus-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-lotus-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-lotus-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-lotus-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-lotus-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 13.9234
+    },
+    {
+      "i": 3,
+      "monster": "ศิลารากหนาม",
+      "level": 39,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-root-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-root-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-root-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-root-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-root-3",
+          "rate": 0.043000000000000003
+        }
+      ],
+      "rare": 0,
+      "empty": 0.613,
+      "commonCoins": 14.2674
+    },
+    {
+      "i": 3,
+      "monster": "ศิลารากหนาม",
+      "level": 40,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-root-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-body",
+          "pool": "equipment",
+          "chance": 0.00056,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-legs",
+          "pool": "equipment",
+          "chance": 0.00072,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-legs",
+          "pool": "equipment",
+          "chance": 0.00072,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-pollen-bell",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-root-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-root-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-root-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-root-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-pb40-Mage-40-body",
+          "rate": 0.00028
+        },
+        {
+          "id": "draft-pb40-Mage-40-legs",
+          "rate": 0.00036
+        },
+        {
+          "id": "draft-pb40-Archer-40-legs",
+          "rate": 0.00036
+        },
+        {
+          "id": "acc-pollen-bell",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0011,
+      "empty": 0.6119,
+      "commonCoins": 14.2674
+    },
+    {
+      "i": 3,
+      "monster": "ศิลารากหนาม",
+      "level": 41,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-root-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-root-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-body",
+          "pool": "equipment",
+          "chance": 0.00056,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-legs",
+          "pool": "equipment",
+          "chance": 0.00072,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-legs",
+          "pool": "equipment",
+          "chance": 0.00072,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-pollen-bell",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-root-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-root-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-root-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-root-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-pb40-Mage-40-body",
+          "rate": 0.00028
+        },
+        {
+          "id": "draft-pb40-Mage-40-legs",
+          "rate": 0.00036
+        },
+        {
+          "id": "draft-pb40-Archer-40-legs",
+          "rate": 0.00036
+        },
+        {
+          "id": "acc-pollen-bell",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0011,
+      "empty": 0.6119,
+      "commonCoins": 14.2674
+    },
+    {
+      "i": 4,
+      "monster": "หอกเกสรอำพัน",
+      "level": 41,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-lance-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-left-hand",
+          "pool": "equipment",
+          "chance": 0.00064,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-head",
+          "pool": "equipment",
+          "chance": 0.0007,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-body",
+          "pool": "equipment",
+          "chance": 0.00056,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-right-hand",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-pollen-bell",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-lance-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-lance-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-lance-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-lance-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-pb40-Mage-40-left-hand",
+          "rate": 0.00032
+        },
+        {
+          "id": "draft-pb40-Archer-40-head",
+          "rate": 0.00035
+        },
+        {
+          "id": "draft-pb40-Archer-40-body",
+          "rate": 0.00028
+        },
+        {
+          "id": "draft-pb40-Archer-40-right-hand",
+          "rate": 0.00024
+        },
+        {
+          "id": "acc-pollen-bell",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0012900000000000001,
+      "empty": 0.61171,
+      "commonCoins": 15.4112
+    },
+    {
+      "i": 4,
+      "monster": "หอกเกสรอำพัน",
+      "level": 42,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-lance-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-left-hand",
+          "pool": "equipment",
+          "chance": 0.00064,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-head",
+          "pool": "equipment",
+          "chance": 0.0007,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-body",
+          "pool": "equipment",
+          "chance": 0.00056,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-right-hand",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-pollen-bell",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-lance-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-lance-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-lance-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-lance-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-pb40-Mage-40-left-hand",
+          "rate": 0.00032
+        },
+        {
+          "id": "draft-pb40-Archer-40-head",
+          "rate": 0.00035
+        },
+        {
+          "id": "draft-pb40-Archer-40-body",
+          "rate": 0.00028
+        },
+        {
+          "id": "draft-pb40-Archer-40-right-hand",
+          "rate": 0.00024
+        },
+        {
+          "id": "acc-pollen-bell",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0012900000000000001,
+      "empty": 0.61171,
+      "commonCoins": 15.4112
+    },
+    {
+      "i": 4,
+      "monster": "หอกเกสรอำพัน",
+      "level": 43,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-lance-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-lance-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-left-hand",
+          "pool": "equipment",
+          "chance": 0.00064,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-head",
+          "pool": "equipment",
+          "chance": 0.0007,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-body",
+          "pool": "equipment",
+          "chance": 0.00056,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-right-hand",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-pollen-bell",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-lance-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-lance-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-lance-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-lance-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-pb40-Mage-40-left-hand",
+          "rate": 0.00032
+        },
+        {
+          "id": "draft-pb40-Archer-40-head",
+          "rate": 0.00035
+        },
+        {
+          "id": "draft-pb40-Archer-40-body",
+          "rate": 0.00028
+        },
+        {
+          "id": "draft-pb40-Archer-40-right-hand",
+          "rate": 0.00024
+        },
+        {
+          "id": "acc-pollen-bell",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.0012900000000000001,
+      "empty": 0.61171,
+      "commonCoins": 15.4112
+    },
+    {
+      "i": 5,
+      "monster": "อสูรแตรกลืนเสียง",
+      "level": 43,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-horn-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-horn-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-horn-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-horn-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-head",
+          "pool": "equipment",
+          "chance": 0.0007,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-right-hand",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-left-hand",
+          "pool": "equipment",
+          "chance": 0.00064,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-pollen-bell",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-horn-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-horn-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-horn-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-horn-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-pb40-Mage-40-head",
+          "rate": 0.00035
+        },
+        {
+          "id": "draft-pb40-Mage-40-right-hand",
+          "rate": 0.00024
+        },
+        {
+          "id": "draft-pb40-Archer-40-left-hand",
+          "rate": 0.00032
+        },
+        {
+          "id": "acc-pollen-bell",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00101,
+      "empty": 0.61199,
+      "commonCoins": 16.2712
+    },
+    {
+      "i": 5,
+      "monster": "อสูรแตรกลืนเสียง",
+      "level": 44,
+      "table": [
+        {
+          "itemTypeId": "draft-pb40-horn-0",
+          "pool": "trade",
+          "chance": 0.3,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-horn-1",
+          "pool": "trade",
+          "chance": 0.24,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-horn-2",
+          "pool": "material",
+          "chance": 0.26,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-horn-3",
+          "pool": "material",
+          "chance": 0.1,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-head",
+          "pool": "equipment",
+          "chance": 0.0007,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Mage-40-right-hand",
+          "pool": "equipment",
+          "chance": 0.00048,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "draft-pb40-Archer-40-left-hand",
+          "pool": "equipment",
+          "chance": 0.00064,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        },
+        {
+          "itemTypeId": "acc-pollen-bell",
+          "pool": "mapRare",
+          "chance": 0.0001,
+          "min": 1,
+          "max": 1,
+          "selection": "exclusive"
+        }
+      ],
+      "results": [
+        {
+          "id": "draft-pb40-horn-0",
+          "rate": 0.129
+        },
+        {
+          "id": "draft-pb40-horn-1",
+          "rate": 0.1032
+        },
+        {
+          "id": "draft-pb40-horn-2",
+          "rate": 0.1118
+        },
+        {
+          "id": "draft-pb40-horn-3",
+          "rate": 0.043000000000000003
+        },
+        {
+          "id": "draft-pb40-Mage-40-head",
+          "rate": 0.00035
+        },
+        {
+          "id": "draft-pb40-Mage-40-right-hand",
+          "rate": 0.00024
+        },
+        {
+          "id": "draft-pb40-Archer-40-left-hand",
+          "rate": 0.00032
+        },
+        {
+          "id": "acc-pollen-bell",
+          "rate": 0.0001
+        }
+      ],
+      "rare": 0.00101,
+      "empty": 0.61199,
+      "commonCoins": 16.2712
+    }
+  ],
+  "tests": [
+    {
+      "i": 0,
+      "level": 35,
+      "rare": 0,
+      "n": 1000000,
+      "counts": {
+        "draft-pb40-clapper-0": 128591,
+        "draft-pb40-clapper-1": 103346,
+        "draft-pb40-clapper-2": 111351,
+        "draft-pb40-clapper-3": 42794
+      }
+    },
+    {
+      "i": 1,
+      "level": 36,
+      "rare": 0,
+      "n": 1000000,
+      "counts": {
+        "draft-pb40-shears-0": 129528,
+        "draft-pb40-shears-1": 103398,
+        "draft-pb40-shears-2": 111346,
+        "draft-pb40-shears-3": 43207
+      }
+    },
+    {
+      "i": 2,
+      "level": 38,
+      "rare": 0,
+      "n": 1000000,
+      "counts": {
+        "draft-pb40-lotus-0": 129227,
+        "draft-pb40-lotus-1": 103148,
+        "draft-pb40-lotus-2": 111850,
+        "draft-pb40-lotus-3": 43315
+      }
+    },
+    {
+      "i": 3,
+      "level": 39,
+      "rare": 0,
+      "n": 1000000,
+      "counts": {
+        "draft-pb40-root-0": 129233,
+        "draft-pb40-root-1": 103459,
+        "draft-pb40-root-2": 111367,
+        "draft-pb40-root-3": 43214
+      }
+    },
+    {
+      "i": 3,
+      "level": 40,
+      "rare": 0.0011,
+      "n": 1000000,
+      "counts": {
+        "draft-pb40-root-0": 129029,
+        "draft-pb40-root-1": 102873,
+        "draft-pb40-root-2": 111469,
+        "draft-pb40-root-3": 43321,
+        "draft-pb40-Mage-40-body": 281,
+        "draft-pb40-Mage-40-legs": 384,
+        "draft-pb40-Archer-40-legs": 390,
+        "acc-pollen-bell": 107
+      }
+    },
+    {
+      "i": 4,
+      "level": 41,
+      "rare": 0.0012900000000000001,
+      "n": 1000000,
+      "counts": {
+        "draft-pb40-lance-0": 128407,
+        "draft-pb40-lance-1": 103349,
+        "draft-pb40-lance-2": 111899,
+        "draft-pb40-lance-3": 43002,
+        "draft-pb40-Mage-40-left-hand": 347,
+        "draft-pb40-Archer-40-head": 362,
+        "draft-pb40-Archer-40-body": 276,
+        "draft-pb40-Archer-40-right-hand": 222,
+        "acc-pollen-bell": 132
+      }
+    },
+    {
+      "i": 5,
+      "level": 43,
+      "rare": 0.00101,
+      "n": 1000000,
+      "counts": {
+        "draft-pb40-horn-0": 128969,
+        "draft-pb40-horn-1": 103516,
+        "draft-pb40-horn-2": 112146,
+        "draft-pb40-horn-3": 42792,
+        "draft-pb40-Mage-40-head": 331,
+        "draft-pb40-Mage-40-right-hand": 244,
+        "draft-pb40-Archer-40-left-hand": 319,
+        "acc-pollen-bell": 83
+      }
+    }
+  ]
+}

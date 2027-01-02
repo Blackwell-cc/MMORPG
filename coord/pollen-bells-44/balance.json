@@ -1,0 +1,1278 @@
+{
+  "comparisons": [
+    {
+      "key": "clapper",
+      "level": 35,
+      "hits": [
+        26,
+        14,
+        9
+      ],
+      "delta": [
+        -1,
+        -1,
+        0
+      ],
+      "dps": -2.74,
+      "xp": -2.3
+    },
+    {
+      "key": "clapper",
+      "level": 36,
+      "hits": [
+        27,
+        14,
+        10
+      ],
+      "delta": [
+        -1,
+        0,
+        -1
+      ],
+      "dps": -4.8,
+      "xp": -2.11
+    },
+    {
+      "key": "shears",
+      "level": 36,
+      "hits": [
+        27,
+        14,
+        10
+      ],
+      "delta": [
+        0,
+        0,
+        0
+      ],
+      "dps": -1.9,
+      "xp": -1.41
+    },
+    {
+      "key": "shears",
+      "level": 37,
+      "hits": [
+        29,
+        16,
+        10
+      ],
+      "delta": [
+        -1,
+        -1,
+        0
+      ],
+      "dps": -3.35,
+      "xp": -2.03
+    },
+    {
+      "key": "shears",
+      "level": 38,
+      "hits": [
+        31,
+        18,
+        11
+      ],
+      "delta": [
+        -1,
+        -1,
+        0
+      ],
+      "dps": 2.89,
+      "xp": -0.33
+    },
+    {
+      "key": "lotus",
+      "level": 38,
+      "hits": [
+        31,
+        18,
+        11
+      ],
+      "delta": [
+        -1,
+        -1,
+        0
+      ],
+      "dps": 0.47,
+      "xp": 0.33
+    },
+    {
+      "key": "lotus",
+      "level": 39,
+      "hits": [
+        32,
+        20,
+        11
+      ],
+      "delta": [
+        0,
+        -1,
+        0
+      ],
+      "dps": 2.91,
+      "xp": 0.32
+    },
+    {
+      "key": "root",
+      "level": 39,
+      "hits": [
+        32,
+        20,
+        11
+      ],
+      "delta": [
+        1,
+        -1,
+        1
+      ],
+      "dps": 1.98,
+      "xp": 2.88
+    },
+    {
+      "key": "root",
+      "level": 40,
+      "hits": [
+        33,
+        20,
+        12
+      ],
+      "delta": [
+        1,
+        1,
+        0
+      ],
+      "dps": 2.27,
+      "xp": 1.84
+    },
+    {
+      "key": "root",
+      "level": 41,
+      "hits": [
+        35,
+        22,
+        12
+      ],
+      "delta": [
+        1,
+        1,
+        1
+      ],
+      "dps": -0.55,
+      "xp": 2.38
+    },
+    {
+      "key": "lance",
+      "level": 41,
+      "hits": [
+        35,
+        22,
+        12
+      ],
+      "delta": [
+        -1,
+        -1,
+        0
+      ],
+      "dps": 4.67,
+      "xp": 0
+    },
+    {
+      "key": "lance",
+      "level": 42,
+      "hits": [
+        36,
+        23,
+        13
+      ],
+      "delta": [
+        0,
+        0,
+        0
+      ],
+      "dps": 2.82,
+      "xp": 1.46
+    },
+    {
+      "key": "lance",
+      "level": 43,
+      "hits": [
+        37,
+        23,
+        14
+      ],
+      "delta": [
+        0,
+        1,
+        0
+      ],
+      "dps": 0.31,
+      "xp": 0
+    },
+    {
+      "key": "horn",
+      "level": 43,
+      "hits": [
+        37,
+        23,
+        14
+      ],
+      "delta": [
+        1,
+        1,
+        -1
+      ],
+      "dps": -0.56,
+      "xp": 1.68
+    },
+    {
+      "key": "horn",
+      "level": 44,
+      "hits": [
+        40,
+        25,
+        14
+      ],
+      "delta": [
+        0,
+        0,
+        1
+      ],
+      "dps": -0.5,
+      "xp": 1.08
+    }
+  ],
+  "map": "pollen-bells-01",
+  "designOnly": true,
+  "source": "92000dc1d",
+  "medians": [
+    {
+      "level": 36,
+      "count": 3,
+      "hp": 1830,
+      "shield": 435,
+      "dps": 31.0204,
+      "exp": 142
+    },
+    {
+      "level": 37,
+      "count": 6,
+      "hp": 1960,
+      "shield": 471,
+      "dps": 31.8367,
+      "exp": 148
+    },
+    {
+      "level": 38,
+      "count": 8,
+      "hp": 2065,
+      "shield": 497.5,
+      "dps": 30.5556,
+      "exp": 151.5
+    },
+    {
+      "level": 39,
+      "count": 12,
+      "hp": 2137,
+      "shield": 518.5,
+      "dps": 30.133,
+      "exp": 156.5
+    },
+    {
+      "level": 40,
+      "count": 16,
+      "hp": 2222.5,
+      "shield": 552.5,
+      "dps": 30.3226,
+      "exp": 163
+    },
+    {
+      "level": 41,
+      "count": 14,
+      "hp": 2321,
+      "shield": 570.5,
+      "dps": 31.452,
+      "exp": 168
+    },
+    {
+      "level": 42,
+      "count": 16,
+      "hp": 2395.5,
+      "shield": 594.5,
+      "dps": 32.3195,
+      "exp": 171.5
+    },
+    {
+      "level": 43,
+      "count": 15,
+      "hp": 2460,
+      "shield": 605,
+      "dps": 33.4375,
+      "exp": 179
+    },
+    {
+      "level": 44,
+      "count": 12,
+      "hp": 2567.5,
+      "shield": 687.5,
+      "dps": 33.6767,
+      "exp": 186
+    }
+  ],
+  "mobs": [
+    {
+      "key": "clapper",
+      "element": "plant",
+      "role": "ทางเข้าทุ่ง",
+      "hpFactor": 0.96,
+      "shieldFactor": 0.92,
+      "power": 0.975,
+      "expFactor": 0.98,
+      "period": 2540,
+      "windup": 480,
+      "reach": 98,
+      "passive": "ลูกตุ้มสะบัด",
+      "mechanic": {
+        "arc": 100,
+        "tip": 70,
+        "push": 24,
+        "lockMs": 5000
+      },
+      "effect": "เอนดอกก่อนเหวี่ยงเกสรเป็นพัด 100° เฉพาะปลายวงระยะ 70–98 ผลักออก 24 หน่วย ซ้ำเป้าเดิมได้ทุก 5 วิ",
+      "counter": "ขยับชิดเพื่อกันแรงผลัก หรือเดินอ้อมหลังเพื่อหลบทั้งฮิต",
+      "name": "กระดิ่งเขี้ยวทอง",
+      "min": 35,
+      "max": 36,
+      "elementTH": "พืช",
+      "weak": [
+        "ไฟ",
+        "ลม"
+      ]
+    },
+    {
+      "key": "shears",
+      "element": "wind",
+      "role": "แนวลาเวนเดอร์",
+      "hpFactor": 0.987,
+      "shieldFactor": 0.96,
+      "power": 1.01,
+      "expFactor": 0.99,
+      "period": 2990,
+      "windup": 530,
+      "reach": 122,
+      "passive": "กลีบเคียวไขว้",
+      "mechanic": {
+        "lead": 45,
+        "gap": 420,
+        "arc": 100,
+        "offset": 30
+      },
+      "effect": "กลีบซ้ายและขวากวาดห่างกัน 420 ms พัดข้างละ 100° เอียงจากแนวเดิมข้างละ 30° ตรงกลางโดนได้สองฮิต 45% และ 55%",
+      "counter": "ออกด้านที่เคียวแรกกวาดผ่าน หรือทำโล่แตกระหว่างสองจังหวะ",
+      "name": "เคียวหมอกม่วง",
+      "min": 36,
+      "max": 38,
+      "elementTH": "ลม",
+      "weak": [
+        "ดิน"
+      ]
+    },
+    {
+      "key": "lotus",
+      "element": "water",
+      "role": "ริมบ่อบัว",
+      "hpFactor": 1,
+      "shieldFactor": 0.98,
+      "power": 0.99,
+      "expFactor": 1,
+      "period": 3160,
+      "windup": 640,
+      "reach": 146,
+      "passive": "หยาดเหนียว",
+      "mechanic": {
+        "arc": 74,
+        "tip": 96,
+        "slowPct": 20,
+        "slowMs": 1200,
+        "lockMs": 6000
+      },
+      "effect": "ยื่นหยดน้ำก่อนหุบกลีบ 74° ผู้ถูกงับในระยะ 96–146 เดินช้าลง 20% นาน 1.2 วิ ซ้ำเป้าเดิมได้ทุก 6 วิ",
+      "counter": "เลี่ยงออกข้างตอนหยดน้ำยืด เข้าชิดจะโดนดาเมจแต่ไม่ติดช้า",
+      "name": "บัวงับหยาดลวง",
+      "min": 38,
+      "max": 39,
+      "elementTH": "น้ำ",
+      "weak": [
+        "พืช"
+      ]
+    },
+    {
+      "key": "root",
+      "element": "earth",
+      "role": "แนวหินริมทาง",
+      "hpFactor": 1.018,
+      "shieldFactor": 1.063,
+      "power": 0.98,
+      "expFactor": 1.02,
+      "period": 3580,
+      "windup": 830,
+      "reach": 112,
+      "passive": "หยั่งรากค้ำศิลา",
+      "mechanic": {
+        "arc": 112,
+        "pushScale": 0.35,
+        "requiresShield": true
+      },
+      "effect": "ปักรากระหว่างง้างกระแทกพื้นเป็นพัด 112° ขณะมีโล่ระยะถูกผลักเหลือ 35% เฉพาะตอนง้าง ยังรับดาเมจและเสียโล่เต็ม",
+      "counter": "เดินอ้อมขณะรากตรึงตัว หรือทุบโล่ให้แตกเพื่อถอนรากและหยุดท่า",
+      "name": "ศิลารากหนาม",
+      "min": 39,
+      "max": 41,
+      "elementTH": "ดิน",
+      "weak": [
+        "น้ำ",
+        "พืช"
+      ]
+    },
+    {
+      "key": "lance",
+      "element": "wind",
+      "role": "ทุ่งเกสรหนา",
+      "hpFactor": 0.99,
+      "shieldFactor": 0.99,
+      "power": 1.025,
+      "expFactor": 1,
+      "period": 3250,
+      "windup": 780,
+      "reach": 225,
+      "passive": "ปักเงาเกสร",
+      "mechanic": {
+        "lockAt": 220,
+        "radius": 46
+      },
+      "effect": "ผลึกรวมปลายเป็นหอก ล็อกจุดที่ผู้เล่นยืนหลังเริ่มง้าง 220 ms แล้วตกใส่จุดนั้นครั้งเดียวในรัศมี 46 หน่วย ไม่ตามเป้าหลังล็อก",
+      "counter": "เมื่อปลายหอกหุบ ให้เดินพ้นจุดเดิมใน 560 ms แล้วสวนกลับ",
+      "name": "หอกเกสรอำพัน",
+      "min": 41,
+      "max": 43,
+      "elementTH": "ลม",
+      "weak": [
+        "ดิน"
+      ]
+    },
+    {
+      "key": "horn",
+      "element": "plant",
+      "role": "ดงกระดิ่งชั้นใน",
+      "hpFactor": 1.022,
+      "shieldFactor": 1.021,
+      "power": 1.015,
+      "expFactor": 1.02,
+      "period": 3820,
+      "windup": 710,
+      "reach": 150,
+      "passive": "เสียงเรียกเข้าปากแตร",
+      "mechanic": {
+        "arc": 92,
+        "lead": 30,
+        "gap": 600,
+        "pull": 32,
+        "followReach": 118,
+        "followArc": 65,
+        "lockMs": 7000
+      },
+      "effect": "กระดิ่งคู่สั่นเป็นพัด 92° ฮิตแรก 30% ดึง 32 หน่วยได้ทุก 7 วิ ต่อเป้า อีก 600 ms งับ 70% ในพัด 65° ระยะ 118 แนวเดิม",
+      "counter": "หลังถูกดึงยังเดินได้ ให้ถอยหรือหลบข้างก่อนปากแตรงับ ฮิตสองตรวจตำแหน่งใหม่",
+      "name": "อสูรแตรกลืนเสียง",
+      "min": 43,
+      "max": 44,
+      "elementTH": "พืช",
+      "weak": [
+        "ไฟ",
+        "ลม"
+      ]
+    }
+  ],
+  "baselines": [
+    {
+      "level": 35,
+      "hp": 1776.3611,
+      "shield": 409.8333,
+      "dps": 29.9498,
+      "exp": 136.125
+    },
+    {
+      "level": 36,
+      "hp": 1864.6111,
+      "shield": 437.4667,
+      "dps": 30.2877,
+      "exp": 141.4667
+    },
+    {
+      "level": 37,
+      "hp": 1952.8611,
+      "shield": 465.1,
+      "dps": 30.6256,
+      "exp": 146.8083
+    },
+    {
+      "level": 38,
+      "hp": 2041.1111,
+      "shield": 492.7333,
+      "dps": 30.9635,
+      "exp": 152.15
+    },
+    {
+      "level": 39,
+      "hp": 2129.3611,
+      "shield": 520.3667,
+      "dps": 31.3014,
+      "exp": 157.4917
+    },
+    {
+      "level": 40,
+      "hp": 2217.6111,
+      "shield": 548,
+      "dps": 31.6393,
+      "exp": 162.8333
+    },
+    {
+      "level": 41,
+      "hp": 2305.8611,
+      "shield": 575.6333,
+      "dps": 31.9772,
+      "exp": 168.175
+    },
+    {
+      "level": 42,
+      "hp": 2394.1111,
+      "shield": 603.2667,
+      "dps": 32.3151,
+      "exp": 173.5167
+    },
+    {
+      "level": 43,
+      "hp": 2482.3611,
+      "shield": 630.9,
+      "dps": 32.6531,
+      "exp": 178.8583
+    },
+    {
+      "level": 44,
+      "hp": 2570.6111,
+      "shield": 658.5333,
+      "dps": 32.991,
+      "exp": 184.2
+    }
+  ],
+  "rows": [
+    {
+      "key": "clapper",
+      "name": "กระดิ่งเขี้ยวทอง",
+      "level": 35,
+      "hp": 1705,
+      "armor": 35,
+      "shield": 375,
+      "damage": 74,
+      "beats": [
+        74
+      ],
+      "dps": 29.13,
+      "exp": 133,
+      "job": 66,
+      "player": 35,
+      "net": 99,
+      "netJob": 49,
+      "stunMs": 678,
+      "bonusPct": 17,
+      "trials": [
+        {
+          "hit": 25,
+          "first": 6,
+          "breaks": 2,
+          "seconds": 12
+        },
+        {
+          "hit": 13,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 6.6
+        },
+        {
+          "hit": 9,
+          "first": 3,
+          "breaks": 1,
+          "seconds": 5.6
+        }
+      ],
+      "reference": {
+        "hit": 14,
+        "first": 4,
+        "breaks": 1,
+        "seconds": 7.15
+      }
+    },
+    {
+      "key": "clapper",
+      "name": "กระดิ่งเขี้ยวทอง",
+      "level": 36,
+      "hp": 1790,
+      "armor": 36,
+      "shield": 400,
+      "damage": 75,
+      "beats": [
+        75
+      ],
+      "dps": 29.53,
+      "exp": 139,
+      "job": 69,
+      "player": 36,
+      "net": 104,
+      "netJob": 51,
+      "stunMs": 670,
+      "bonusPct": 17,
+      "trials": [
+        {
+          "hit": 26,
+          "first": 7,
+          "breaks": 2,
+          "seconds": 12.5
+        },
+        {
+          "hit": 14,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 7.15
+        },
+        {
+          "hit": 9,
+          "first": 3,
+          "breaks": 1,
+          "seconds": 5.6
+        }
+      ],
+      "reference": {
+        "hit": 15,
+        "first": 5,
+        "breaks": 1,
+        "seconds": 7.7
+      }
+    },
+    {
+      "key": "shears",
+      "name": "เคียวหมอกม่วง",
+      "level": 36,
+      "hp": 1840,
+      "armor": 36,
+      "shield": 420,
+      "damage": 91,
+      "beats": [
+        41,
+        50
+      ],
+      "dps": 30.43,
+      "exp": 140,
+      "job": 70,
+      "player": 36,
+      "net": 105,
+      "netJob": 52,
+      "stunMs": 670,
+      "bonusPct": 17,
+      "trials": [
+        {
+          "hit": 27,
+          "first": 7,
+          "breaks": 2,
+          "seconds": 13
+        },
+        {
+          "hit": 14,
+          "first": 5,
+          "breaks": 1,
+          "seconds": 7.15
+        },
+        {
+          "hit": 10,
+          "first": 3,
+          "breaks": 1,
+          "seconds": 6.3
+        }
+      ],
+      "reference": {
+        "hit": 15,
+        "first": 5,
+        "breaks": 1,
+        "seconds": 7.7
+      }
+    },
+    {
+      "key": "shears",
+      "name": "เคียวหมอกม่วง",
+      "level": 37,
+      "hp": 1925,
+      "armor": 37,
+      "shield": 445,
+      "damage": 92,
+      "beats": [
+        41,
+        51
+      ],
+      "dps": 30.77,
+      "exp": 145,
+      "job": 72,
+      "player": 37,
+      "net": 108,
+      "netJob": 54,
+      "stunMs": 662,
+      "bonusPct": 17,
+      "trials": [
+        {
+          "hit": 28,
+          "first": 7,
+          "breaks": 2,
+          "seconds": 13.5
+        },
+        {
+          "hit": 15,
+          "first": 5,
+          "breaks": 1,
+          "seconds": 7.7
+        },
+        {
+          "hit": 10,
+          "first": 3,
+          "breaks": 1,
+          "seconds": 6.3
+        }
+      ],
+      "reference": {
+        "hit": 15,
+        "first": 5,
+        "breaks": 1,
+        "seconds": 7.7
+      }
+    },
+    {
+      "key": "shears",
+      "name": "เคียวหมอกม่วง",
+      "level": 38,
+      "hp": 2015,
+      "armor": 38,
+      "shield": 475,
+      "damage": 94,
+      "beats": [
+        42,
+        52
+      ],
+      "dps": 31.44,
+      "exp": 151,
+      "job": 75,
+      "player": 38,
+      "net": 113,
+      "netJob": 56,
+      "stunMs": 654,
+      "bonusPct": 17,
+      "trials": [
+        {
+          "hit": 30,
+          "first": 8,
+          "breaks": 2,
+          "seconds": 14.5
+        },
+        {
+          "hit": 17,
+          "first": 5,
+          "breaks": 1,
+          "seconds": 8.8
+        },
+        {
+          "hit": 11,
+          "first": 3,
+          "breaks": 1,
+          "seconds": 7
+        }
+      ],
+      "reference": {
+        "hit": 17,
+        "first": 5,
+        "breaks": 1,
+        "seconds": 8.8
+      }
+    },
+    {
+      "key": "lotus",
+      "name": "บัวงับหยาดลวง",
+      "level": 38,
+      "hp": 2040,
+      "armor": 38,
+      "shield": 485,
+      "damage": 97,
+      "beats": [
+        97
+      ],
+      "dps": 30.7,
+      "exp": 152,
+      "job": 76,
+      "player": 38,
+      "net": 114,
+      "netJob": 57,
+      "stunMs": 654,
+      "bonusPct": 17,
+      "trials": [
+        {
+          "hit": 30,
+          "first": 8,
+          "breaks": 2,
+          "seconds": 14.5
+        },
+        {
+          "hit": 17,
+          "first": 5,
+          "breaks": 1,
+          "seconds": 8.8
+        },
+        {
+          "hit": 11,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 7
+        }
+      ],
+      "reference": {
+        "hit": 17,
+        "first": 5,
+        "breaks": 1,
+        "seconds": 8.8
+      }
+    },
+    {
+      "key": "lotus",
+      "name": "บัวงับหยาดลวง",
+      "level": 39,
+      "hp": 2130,
+      "armor": 39,
+      "shield": 510,
+      "damage": 98,
+      "beats": [
+        98
+      ],
+      "dps": 31.01,
+      "exp": 157,
+      "job": 78,
+      "player": 39,
+      "net": 117,
+      "netJob": 58,
+      "stunMs": 646,
+      "bonusPct": 17,
+      "trials": [
+        {
+          "hit": 32,
+          "first": 8,
+          "breaks": 2,
+          "seconds": 15.5
+        },
+        {
+          "hit": 19,
+          "first": 5,
+          "breaks": 1,
+          "seconds": 9.9
+        },
+        {
+          "hit": 11,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 7
+        }
+      ],
+      "reference": {
+        "hit": 19,
+        "first": 5,
+        "breaks": 1,
+        "seconds": 9.9
+      }
+    },
+    {
+      "key": "root",
+      "name": "ศิลารากหนาม",
+      "level": 39,
+      "hp": 2170,
+      "armor": 39,
+      "shield": 555,
+      "damage": 110,
+      "beats": [
+        110
+      ],
+      "dps": 30.73,
+      "exp": 161,
+      "job": 80,
+      "player": 39,
+      "net": 120,
+      "netJob": 60,
+      "stunMs": 646,
+      "bonusPct": 17,
+      "trials": [
+        {
+          "hit": 33,
+          "first": 9,
+          "breaks": 2,
+          "seconds": 16
+        },
+        {
+          "hit": 19,
+          "first": 6,
+          "breaks": 1,
+          "seconds": 9.9
+        },
+        {
+          "hit": 12,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 7.7
+        }
+      ],
+      "reference": {
+        "hit": 19,
+        "first": 5,
+        "breaks": 1,
+        "seconds": 9.9
+      }
+    },
+    {
+      "key": "root",
+      "name": "ศิลารากหนาม",
+      "level": 40,
+      "hp": 2260,
+      "armor": 40,
+      "shield": 585,
+      "damage": 111,
+      "beats": [
+        111
+      ],
+      "dps": 31.01,
+      "exp": 166,
+      "job": 83,
+      "player": 40,
+      "net": 124,
+      "netJob": 62,
+      "stunMs": 638,
+      "bonusPct": 16,
+      "trials": [
+        {
+          "hit": 34,
+          "first": 9,
+          "breaks": 2,
+          "seconds": 16.5
+        },
+        {
+          "hit": 21,
+          "first": 6,
+          "breaks": 1,
+          "seconds": 11
+        },
+        {
+          "hit": 12,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 7.7
+        }
+      ],
+      "reference": {
+        "hit": 20,
+        "first": 6,
+        "breaks": 1,
+        "seconds": 10.45
+      }
+    },
+    {
+      "key": "root",
+      "name": "ศิลารากหนาม",
+      "level": 41,
+      "hp": 2345,
+      "armor": 41,
+      "shield": 610,
+      "damage": 112,
+      "beats": [
+        112
+      ],
+      "dps": 31.28,
+      "exp": 172,
+      "job": 86,
+      "player": 41,
+      "net": 129,
+      "netJob": 64,
+      "stunMs": 630,
+      "bonusPct": 16,
+      "trials": [
+        {
+          "hit": 36,
+          "first": 10,
+          "breaks": 2,
+          "seconds": 17.5
+        },
+        {
+          "hit": 23,
+          "first": 6,
+          "breaks": 2,
+          "seconds": 12.1
+        },
+        {
+          "hit": 13,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 8.4
+        }
+      ],
+      "reference": {
+        "hit": 22,
+        "first": 6,
+        "breaks": 1,
+        "seconds": 11.55
+      }
+    },
+    {
+      "key": "lance",
+      "name": "หอกเกสรอำพัน",
+      "level": 41,
+      "hp": 2285,
+      "armor": 41,
+      "shield": 570,
+      "damage": 107,
+      "beats": [
+        107
+      ],
+      "dps": 32.92,
+      "exp": 168,
+      "job": 84,
+      "player": 41,
+      "net": 126,
+      "netJob": 63,
+      "stunMs": 630,
+      "bonusPct": 16,
+      "trials": [
+        {
+          "hit": 34,
+          "first": 9,
+          "breaks": 2,
+          "seconds": 16.5
+        },
+        {
+          "hit": 21,
+          "first": 6,
+          "breaks": 1,
+          "seconds": 11
+        },
+        {
+          "hit": 12,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 7.7
+        }
+      ],
+      "reference": {
+        "hit": 22,
+        "first": 6,
+        "breaks": 1,
+        "seconds": 11.55
+      }
+    },
+    {
+      "key": "lance",
+      "name": "หอกเกสรอำพัน",
+      "level": 42,
+      "hp": 2370,
+      "armor": 42,
+      "shield": 595,
+      "damage": 108,
+      "beats": [
+        108
+      ],
+      "dps": 33.23,
+      "exp": 174,
+      "job": 87,
+      "player": 42,
+      "net": 130,
+      "netJob": 65,
+      "stunMs": 622,
+      "bonusPct": 16,
+      "trials": [
+        {
+          "hit": 36,
+          "first": 10,
+          "breaks": 2,
+          "seconds": 17.5
+        },
+        {
+          "hit": 23,
+          "first": 6,
+          "breaks": 2,
+          "seconds": 12.1
+        },
+        {
+          "hit": 13,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 8.4
+        }
+      ],
+      "reference": {
+        "hit": 23,
+        "first": 6,
+        "breaks": 2,
+        "seconds": 12.1
+      }
+    },
+    {
+      "key": "lance",
+      "name": "หอกเกสรอำพัน",
+      "level": 43,
+      "hp": 2460,
+      "armor": 43,
+      "shield": 625,
+      "damage": 109,
+      "beats": [
+        109
+      ],
+      "dps": 33.54,
+      "exp": 179,
+      "job": 89,
+      "player": 43,
+      "net": 134,
+      "netJob": 66,
+      "stunMs": 614,
+      "bonusPct": 16,
+      "trials": [
+        {
+          "hit": 37,
+          "first": 10,
+          "breaks": 2,
+          "seconds": 18
+        },
+        {
+          "hit": 24,
+          "first": 7,
+          "breaks": 1,
+          "seconds": 12.65
+        },
+        {
+          "hit": 14,
+          "first": 4,
+          "breaks": 1,
+          "seconds": 9.1
+        }
+      ],
+      "reference": {
+        "hit": 24,
+        "first": 7,
+        "breaks": 1,
+        "seconds": 12.65
+      }
+    },
+    {
+      "key": "horn",
+      "name": "อสูรแตรกลืนเสียง",
+      "level": 43,
+      "hp": 2535,
+      "armor": 43,
+      "shield": 645,
+      "damage": 127,
+      "beats": [
+        38,
+        89
+      ],
+      "dps": 33.25,
+      "exp": 182,
+      "job": 91,
+      "player": 43,
+      "net": 136,
+      "netJob": 68,
+      "stunMs": 614,
+      "bonusPct": 16,
+      "trials": [
+        {
+          "hit": 38,
+          "first": 10,
+          "breaks": 2,
+          "seconds": 18.5
+        },
+        {
+          "hit": 24,
+          "first": 7,
+          "breaks": 1,
+          "seconds": 12.65
+        },
+        {
+          "hit": 13,
+          "first": 5,
+          "breaks": 1,
+          "seconds": 8.4
+        }
+      ],
+      "reference": {
+        "hit": 24,
+        "first": 7,
+        "breaks": 1,
+        "seconds": 12.65
+      }
+    },
+    {
+      "key": "horn",
+      "name": "อสูรแตรกลืนเสียง",
+      "level": 44,
+      "hp": 2625,
+      "armor": 44,
+      "shield": 670,
+      "damage": 128,
+      "beats": [
+        38,
+        90
+      ],
+      "dps": 33.51,
+      "exp": 188,
+      "job": 94,
+      "player": 44,
+      "net": 141,
+      "netJob": 70,
+      "stunMs": 606,
+      "bonusPct": 16,
+      "trials": [
+        {
+          "hit": 40,
+          "first": 11,
+          "breaks": 2,
+          "seconds": 19.5
+        },
+        {
+          "hit": 25,
+          "first": 7,
+          "breaks": 2,
+          "seconds": 13.2
+        },
+        {
+          "hit": 15,
+          "first": 5,
+          "breaks": 1,
+          "seconds": 9.8
+        }
+      ],
+      "reference": {
+        "hit": 25,
+        "first": 7,
+        "breaks": 2,
+        "seconds": 13.2
+      }
+    }
+  ],
+  "streams": [
+    [
+      100,
+      500
+    ],
+    [
+      160,
+      550
+    ],
+    [
+      245,
+      700
+    ]
+  ]
+}

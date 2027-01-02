@@ -11,7 +11,7 @@ test("G7.61 outfit 03 and all current hand items obey the class matrix", () => {
       assert.equal(equipStateOf(id, 1, role).kind, "ok");
     }
     const hands = Object.values(EQUIPMENT).filter(e => e.slot.endsWith("-hand"));
-    assert.equal(hands.length, 245); // G5.243 +26 เคียวและตะเกียง (ชุดเริ่มต้น 2) · G6.104 +4 ซากนครสุริยศิลา · G6.223 +2 · G6.105 +4 · G6.103 G6.104 +20 ผู้พิทักษ์คราสและผู้ผนึกอัสนี · (G6.147) +8 ราชันสี่เขี้ยวเตาเพลิง · (G6.131) +5 ราชินีเคียวตะวัน · (G6.104) เนินเหมยชายสน +10 · (G6.48) เนินรวงลม +8 · Guardian +4 · (G7.138) +มีดคู่ 21 แบบ 42 ชิ้น · (G5.107) +มีดคู่ Assassin 2 ชิ้น · (G7.105) +ดาบเริ่มต้น +โล่เริ่มต้น · (G6.103) +ชุดผู้พิทักษ์แกนผลึก 6 ชิ้น
+    assert.equal(hands.length, 249); // G6.168 +4 W-05 · G5.243 +26 เคียวและตะเกียง (ชุดเริ่มต้น 2) · G6.104 +4 ซากนครสุริยศิลา · G6.223 +2 · G6.105 +4 · G6.103 G6.104 +20 ผู้พิทักษ์คราสและผู้ผนึกอัสนี · (G6.147) +8 ราชันสี่เขี้ยวเตาเพลิง · (G6.131) +5 ราชินีเคียวตะวัน · (G6.104) เนินเหมยชายสน +10 · (G6.48) เนินรวงลม +8 · Guardian +4 · (G7.138) +มีดคู่ 21 แบบ 42 ชิ้น · (G5.107) +มีดคู่ Assassin 2 ชิ้น · (G7.105) +ดาบเริ่มต้น +โล่เริ่มต้น · (G6.103) +ชุดผู้พิทักษ์แกนผลึก 6 ชิ้น
     for (const def of hands) {
       const allowed = def.itemTypeId.startsWith("wc-") || def.itemTypeId.startsWith("sr-50-") || ["axe", "offAxe", "scythe", "lantern"].includes(def.hand!) ? false : def.hand === "bow" || def.hand === "quiver" ? role === "archer"
         : def.hand === "staff" || def.hand === "spellbook" ? role === "mage"

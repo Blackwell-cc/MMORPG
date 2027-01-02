@@ -422,6 +422,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   private readonly prowPull=new WeakMap<PlayerRuntime,{id:string;until:number}>();
   private readonly hookReady = new WeakMap<PlayerRuntime,number>();
   private readonly grovePush = new WeakMap<PlayerRuntime,{hook?:number;pulse?:boolean;start:number;x:number;y:number;distance:number;ram?:boolean;fin?:boolean}>();
+  private readonly pollenReady = {
+    clapper:new WeakMap<PlayerRuntime,number>(),
+    lotus:new WeakMap<PlayerRuntime,number>(),
+    horn:new WeakMap<PlayerRuntime,number>(),
+  };
   private readonly monsterSlow = new WeakMap<PlayerRuntime,{until:number;factor:number}>();
   private readonly fractured = new WeakMap<MonsterBrain, { spawn: number; until: number }>();
   protected readonly monsterBrains = new Map<string, MonsterBrain>();
@@ -4042,7 +4047,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           if(damage!==undefined && this.isHittablePlayer(rt) && lineOfSight(this.cfg.sight,m.state,rt.state))this.hitPlayer(sid,rt,attack,damage,m.state,m.def.codexKey,m);
           continue;
         }
-        if(m.def.codexKey?.startsWith("sr-") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
+        if((m.def.codexKey?.startsWith("sr-")||m.def.codexKey?.startsWith("pb40-")) && !isInArea(area,rt.state.x,rt.state.y,0))continue;
         if(m.def.codexKey?.startsWith("sv-")){
           if(!isInArea(area,rt.state.x,rt.state.y,0)||attack.pillarHits?.has(rt.playerId))continue;
         }
@@ -4136,6 +4141,28 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
     attack.pillarHits?.add(rt.playerId);
+    // W-05 · shared per victim across the pack. A dodge never consumes the passive.
+    if(sourceKey?.startsWith("pb40-")){
+      const ready=this.pollenReady, d=distance(from,p);
+      if(sourceKey==="pb40-clapper" && d>=70 && d<=98 && (ready.clapper.get(rt)??0)<=this.now && !this.exits.isFrozen(rt.playerId,this.now)){
+        const dx=3*(p.x-from.x)/d,dy=3*(p.y-from.y)/d;
+        for(let step=0;step<8;step++){
+          if(isBlocked(this.cfg.collision,p.x+dx,p.y+dy,PLAYER.bodyRadius))break;
+          p.x+=dx;p.y+=dy;
+        }
+        ready.clapper.set(rt,this.now+5000);
+      }
+      if(sourceKey==="pb40-lotus" && d>=96 && d<=146 && (ready.lotus.get(rt)??0)<=this.now){
+        const old=this.monsterSlow.get(rt);
+        if(!old||old.until<=this.now||old.factor>=.8)
+          this.monsterSlow.set(rt,{factor:.8,until:this.now+1200});
+        ready.lotus.set(rt,this.now+6000);
+      }
+      if(sourceKey==="pb40-horn" && !attack.ringPass && (ready.horn.get(rt)??0)<=this.now){
+        this.pullToMaw(sid,from,32);
+        ready.horn.set(rt,this.now+7000);
+      }
+    }
     if(sourceKey==="sr-codex" && !attack.ringPass)this.pullToMaw(sid,from,38);
     if(sourceKey==="sr-vine" && distance(from,p)>=110 && distance(from,p)<=164 &&
       (this.knotReady.get(rt)??0)<=this.now && (this.monsterSlow.get(rt)?.until??0)<=this.now){

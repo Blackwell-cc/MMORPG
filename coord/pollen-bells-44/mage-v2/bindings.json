@@ -1,0 +1,82 @@
+[
+  {
+    "branch": "Mage",
+    "level": 40,
+    "slot": "head",
+    "id": "draft-pb40-Mage-40-head",
+    "name": "หมวกระฆังสนธยา",
+    "parts": [
+      "1-rear",
+      "1-brim"
+    ],
+    "procedural": [],
+    "alias": "sw-mage-0",
+    "anchor": "neck"
+  },
+  {
+    "branch": "Mage",
+    "level": 40,
+    "slot": "body",
+    "id": "draft-pb40-Mage-40-body",
+    "name": "เสื้อคลุมเคียวหมอก",
+    "parts": [
+      "cape",
+      "1-coat",
+      "1-hem",
+      "bellSleeve",
+      "1-arm10",
+      "1-arm11",
+      "1-pad0",
+      "1-pad1"
+    ],
+    "procedural": [
+      "collar",
+      "insetNeck"
+    ],
+    "alias": "sw-mage-1",
+    "anchor": "chest / shoulder / elbow / hand"
+  },
+  {
+    "branch": "Mage",
+    "level": 40,
+    "slot": "legs",
+    "id": "draft-pb40-Mage-40-legs",
+    "name": "กางเกงม่านราตรี",
+    "parts": [
+      "1-boot0",
+      "1-boot1"
+    ],
+    "procedural": [
+      "thigh",
+      "shin"
+    ],
+    "alias": "sw-mage-2",
+    "anchor": "hip / knee / ankle"
+  },
+  {
+    "branch": "Mage",
+    "level": 40,
+    "slot": "right-hand",
+    "id": "draft-pb40-Mage-40-right-hand",
+    "name": "คทาจันทร์สั่นพ้อง",
+    "parts": [
+      "rod"
+    ],
+    "procedural": [],
+    "alias": "sw-mage-3",
+    "anchor": "right.hand"
+  },
+  {
+    "branch": "Mage",
+    "level": 40,
+    "slot": "left-hand",
+    "id": "draft-pb40-Mage-40-left-hand",
+    "name": "ตำราเสียงเร้น",
+    "parts": [
+      "book"
+    ],
+    "procedural": [],
+    "alias": "sw-mage-4",
+    "anchor": "left.cover (Mage) / left.hand (Cleric)"
+  }
+]
