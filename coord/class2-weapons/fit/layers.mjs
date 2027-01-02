@@ -3,13 +3,39 @@ const rad=Math.PI/180;
 const p=(x,y)=>({x,y});
 const dist=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 const angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+// Remove chroma spill and pale matte pixels only at exposed sprite edges.
+// The white feathers, gold highlights and pale hair inside the dark outline are protected.
+function cleanEdges(d,w,h,mint){
+ const pixels=w*h;
+ for(let pass=0;pass<3;pass++){
+  const remove=[];
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+   const n=y*w+x,i=n*4;if(!d[i+3])continue;
+   if(d[i-1]&&d[i+7]&&d[i-w*4+3]&&d[i+w*4+3])continue;
+   const r=d[i],g=d[i+1],b=d[i+2],lo=Math.min(r,g,b),hi=Math.max(r,g,b);
+   const pale=mint?lo>150&&g>=r-2&&g>=b-3&&hi-lo<85:lo>188&&hi-lo<55;
+   if(pale)remove.push(i);
+  }
+  for(const i of remove)d[i+3]=0;
+ }
+ // Reject tiny disconnected scraps from the background while keeping tassels and rune shards.
+ const seen=new Uint8Array(pixels),queue=new Int32Array(pixels);
+ for(let first=0;first<pixels;first++){
+  if(seen[first]||!d[first*4+3])continue;
+  let head=0,tail=0;
+  function add(n){if(n<0||n>=pixels||seen[n]||!d[n*4+3])return;seen[n]=1;queue[tail++]=n;}
+  add(first);
+  while(head<tail){const n=queue[head++];if(n%w)add(n-1);if(n%w<w-1)add(n+1);add(n-w);add(n+w);}
+  if(tail<36)for(let i=0;i<tail;i++)d[queue[i]*4+3]=0;
+ }
+}
 function key(image, mint){
  const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
  const c=canvas.getContext('2d');c.drawImage(image,0,0);
  const pixels=c.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
  const w=canvas.width,h=canvas.height;
  if(mint){
-  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];if(g>175&&g-r>15&&g-b>7)d[i+3]=0;}
+  for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];if(g>145&&r>95&&b>105&&g-r>5&&g-b>2)d[i+3]=0;}
  }else{
   const seen=new Uint8Array(w*h),queue=new Int32Array(w*h);let head=0,tail=0;
   function add(x,y){if(x<0||x>=w||y<0||y>=h)return;const n=y*w+x;if(seen[n])return;seen[n]=1;const i=n*4,r=d[i],g=d[i+1],b=d[i+2];if(r>233&&g>224&&b>207&&r-g<24&&g-b<28){queue[tail++]=n;d[i+3]=0;}}
@@ -18,6 +44,7 @@ function key(image, mint){
   add(1428,100);
   while(head<tail){const n=queue[head++],x=n%w,y=Math.floor(n/w);add(x-1,y);add(x+1,y);add(x,y-1);add(x,y+1);}
  }
+ cleanEdges(d,w,h,mint);
  c.putImageData(pixels,0,0);return canvas;
 }
 function shape(points){const path=new Path2D();points.forEach(([x,y],i)=>i?path.lineTo(x,y):path.moveTo(x,y));path.closePath();return path;}
@@ -43,9 +70,9 @@ const defs={
     upper:shape([[573,435],[622,438],[654,510],[600,527],[582,484]]),fore:shape([[598,501],[651,490],[680,548],[683,600],[623,608],[601,572]])}
   ],
   legs:[
-   {hip:p(457,657),knee:p(416,785),ankle:p(408,916),thigh:shape([[416,680],[485,666],[484,750],[464,792],[372,795],[359,744],[379,700]]),
+   {hip:p(457,657),knee:p(416,785),ankle:p(408,916),cuff:p(407,880),thigh:shape([[416,680],[485,666],[484,750],[464,792],[372,795],[359,744],[379,700]]),
     shin:shape([[374,751],[433,753],[467,783],[438,839],[439,892],[372,894],[368,815]]),boot:shape([[371,866],[442,867],[450,924],[466,950],[463,978],[356,978],[355,945]])},
-   {hip:p(554,657),knee:p(550,783),ankle:p(563,909),thigh:shape([[513,677],[591,664],[611,746],[590,796],[503,797],[493,745]]),
+   {hip:p(554,657),knee:p(550,783),ankle:p(563,909),cuff:p(545,881),thigh:shape([[513,677],[591,664],[611,746],[590,796],[503,797],[493,745]]),
     shin:shape([[507,754],[572,751],[603,789],[576,840],[588,894],[507,897],[502,812]]),boot:shape([[505,864],[582,862],[595,913],[641,934],[646,974],[503,974]])}
   ]
  },
@@ -67,10 +94,25 @@ const defs={
   ]
  }
 };
+// The alpha crop is shared by the original wrist socket and bag icon.
+function tightFist(image){
+ const source=document.createElement('canvas');source.width=image.width;source.height=image.height;
+ const c=source.getContext('2d');c.drawImage(image,0,0);
+ const pixels=c.getImageData(0,0,source.width,source.height).data;
+ let x0=source.width,y0=source.height,x1=0,y1=0;
+ for(let y=0;y<source.height;y++)for(let x=0;x<source.width;x++){
+  if(pixels[(y*source.width+x)*4+3]<32)continue;
+  x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+ }
+ if(x1<=x0||y1<=y0)throw Error('Thunderstone fist has no visible pixels');
+ const crop=document.createElement('canvas');crop.width=x1-x0+1;crop.height=y1-y0+1;
+ crop.getContext('2d').drawImage(source,x0,y0,crop.width,crop.height,0,0,crop.width,crop.height);
+ return crop;
+}
 export function makeLayers(images){
  const tex=key(images.source,true),icons=key(images.icons,false);
+ const fist=tightFist(images.fist);
  const dagger=shape([[1175,422],[1195,395],[1238,345],[1246,302],[1242,280],[1261,243],[1271,220],[1299,186],[1332,169],[1351,172],[1373,134],[1370,91],[1388,62],[1425,49],[1455,58],[1480,81],[1481,117],[1470,135],[1484,147],[1501,184],[1501,260],[1443,270],[1426,244],[1381,273],[1346,306],[1308,355],[1266,389],[1220,410]]);
- const glove=shape([[936,968],[936,812],[975,767],[986,690],[1030,636],[1091,604],[1142,588],[1163,598],[1170,632],[1201,630],[1216,679],[1223,745],[1181,778],[1152,810],[1127,904],[1103,932],[1070,962]]);
  const rune=shape([[1226,949],[1226,705],[1263,701],[1263,605],[1328,598],[1337,634],[1413,610],[1454,598],[1493,625],[1518,674],[1523,946],[1394,955],[1385,929],[1320,941],[1270,915]]);
  function chest(c,id,r){
   const d=defs[id],a=r.chest.a*rad;
@@ -113,7 +155,13 @@ export function makeLayers(images){
     arm:(c,b,far,r)=>arm(c,'thunder',b,far,r),
     leg:(c,b,far)=>leg(c,'thunder',b,far),
     headPaint(c,r,to){const d=defs.thunder.head;stamp(c,tex,d.mask,d.anchor,to,d.size,r.head.a*rad);},
-    mainPaint(c,h){stamp(c,icons,glove,p(1047,855),h,.27,(h.a+90)*rad);},
+    mainPaint(c,h){
+     // Original cut(1,"wand",right.hand,113,258,.96,right.hand.a+7).
+     // Preserve the visible original bounds x=67..149, y=217..301 and wrist.
+     c.save();c.translate(h.x,h.y);c.rotate((h.a+7)*rad);c.scale(.96,.96);
+     c.drawImage(fist,67-113,217-258,82,84);
+     c.restore();
+    },
     offPaint(c,to,r,a){stamp(c,icons,rune,p(1378,777),to,.31,a*rad);}
    };
   }
@@ -122,9 +170,15 @@ export function makeLayers(images){
 
 
 const iconRects=[[54,18,340,430],[435,18,390,450],[872,17,258,458],[1173,39,345,396],[11,581,294,335],[309,530,377,478],[705,550,234,442],[938,583,285,388],[1225,586,302,370]];
-export function iconImages(image){
+export function iconImages(image,fistImage){
  const tex=key(image,false);
- return iconRects.map(([x,y,w,h])=>{
+ return iconRects.map(([x,y,w,h],index)=>{
+  if(index===7){
+   const fist=tightFist(fistImage),canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+   const c=canvas.getContext('2d'),factor=240/Math.max(fist.width,fist.height);
+   c.imageSmoothingQuality='high';c.drawImage(fist,(256-fist.width*factor)/2,(256-fist.height*factor)/2,fist.width*factor,fist.height*factor);
+   return canvas.toDataURL('image/png');
+  }
   const crop=document.createElement('canvas');crop.width=w;crop.height=h;
   const c=crop.getContext('2d');c.drawImage(tex,x,y,w,h,0,0,w,h);
   const pix=c.getImageData(0,0,w,h),d=pix.data,seen=new Uint8Array(w*h),q=new Int32Array(w*h);

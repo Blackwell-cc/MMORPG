@@ -1,6 +1,6 @@
 {
   "mapId": "cloudwing-ridge-01",
-  "stage": "fitted-review",
+  "stage": "fitted-review-v3",
   "dataSource": "../drops/plan.json",
   "placement": "class2-exclusive",
   "requirements": "Use plan level and tier, exact class ID. Server owns final permission. Do not allocate production IDs before G5.11/G7.196.",
@@ -107,7 +107,19 @@
       "slot": "right-hand",
       "kind": "magic-glove",
       "icon": "icons/8.png",
-      "binding": "main"
+      "binding": "main",
+      "heldArt": {
+        "closed": "thunder-fist-v3.png",
+        "icon": "icons/8.png",
+        "socket": "right.hand",
+        "reference": "original Mage II wand mask (source x67..149, y217..301; pivot 113,258, scale .96, angle hand.a+7)",
+        "release": "original stormGlove hand rig and cast spread, cloudwing crystal/gold finish",
+        "timingMs": {
+          "spreadStart": 423,
+          "release": 470,
+          "end": 1040
+        }
+      }
     },
     {
       "draftId": "draft-cw-thunder-rune",
@@ -145,5 +157,18 @@
       "G4.58",
       "G17.3"
     ]
+  },
+  "revision": {
+    "matte": "remove exposed mint/cream fringe from source and icons; preserve enclosed highlights",
+    "galeBoot": "shin joint anchored to each boot collar via ankle transform",
+    "review": "edge-review.png",
+    "release": "release.png",
+    "v3": "Owner approved Gale Dancer V2; Thunderstone main-hand redesign to reference exact stance and grip.",
+    "poseComparison": "thunder-pose-v3.png",
+    "releaseComparison": "thunder-release-v3.png"
+  },
+  "ownerReview": {
+    "gale": "approved-v2",
+    "thunderstone": "all except right-hand approved; v3 gauntlet pending review"
   }
 }
