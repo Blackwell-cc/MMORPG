@@ -69,7 +69,7 @@ test("G10.86 ตอน 7+ และเควสแมพให้ EXP เป็�
     assert.ok(pay.baseExp >= need * (QUEST_EXP_SHARE.story - 1) / 100 && pay.baseExp <= need * 0.33, `${q.id} ${pay.baseExp} / ${need}`);
   }
   for (const q of later.filter((x) => "category" in x && x.category === "regional")) {
-    const pay = mainQuestReward(q), pct = (100 * pay.baseExp) / expToNextLevel(q.recommendedLevel[0]);
+    const pay = mainQuestReward(q), pct = (100 * pay.baseExp) / expToNextLevel(Math.min(q.recommendedLevel[0],MAX_LEVEL-1));
     assert.ok(pct >= 11.5 && pct <= 23, `${q.id} ${pct.toFixed(0)}%`);
   }
   for (const q of later) {

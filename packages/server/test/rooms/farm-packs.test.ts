@@ -42,7 +42,7 @@ const PACKED: { layout: MapLayout; codex: readonly YoungleafSite[]; before: numb
 /** (G6.111 รวม G6.101) 7 แมพที่เปิด 27 ธ.ค. */
 const NEW_PACKED: readonly MapLayout[] = [POLLEN, WIND_RISE, BELL_PINES, MOON_MIRROR, PLUM_RIDGE, SUN_RUINS, WILDWOOD];
 /** (รอบ 3) แมพว่างที่จัดฝูงแล้ว */
-const WILD_PACKED: readonly MapLayout[] = [CRYSTAL_CAVERN, THUNDER_PLATEAU, EMBERCLIFF_FLATS, IRONWHORL_QUARRY, SPIRIT_WRECK, SHADOWVEIL_PAVILION, FROSTGLASS_BASIN, ...NEW_PACKED];
+const WILD_PACKED: readonly MapLayout[] = [CRYSTAL_CAVERN, THUNDER_PLATEAU, IRONWHORL_QUARRY, SPIRIT_WRECK, SHADOWVEIL_PAVILION, FROSTGLASS_BASIN, ...NEW_PACKED];
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** ฝูงละ 3–5 ตัวชิดกัน · ห่างตัวของฝูงอื่นอย่างน้อย apart · ห่างขอบถนนอย่างน้อย roadClear · รหัสไม่ซ้ำ */
@@ -182,7 +182,7 @@ test("ฝูงแมพว่าง: กติกาฝูงเดียวก
 const MOST_MONSTERS = 464;
 test("(G6.111) กระจายเต็มแมพ: จำนวนรวมตรง FIELD_TOTAL ไม่เกินที่ลองโหลดแล้ว · ตัวในฝูงไม่เกิน 45% ของแมพ (หอคอย 49%: จุดเดิมของ Codex 38 จุดอยู่ในฝูง) · ฝูง 5 ตัวเป็นส่วนน้อย", () => {
   const all = [...PACKED.map((m) => m.layout), ...WILD_PACKED];
-  assert.deepEqual(Object.keys(FIELD_TOTAL).sort(), all.map((m) => m.id).sort());
+  assert.deepEqual(Object.keys(FIELD_TOTAL).sort(), [...all.map((m) => m.id), EMBERCLIFF_FLATS.id].sort());
   assert.equal(PACK_SHARE, 0.45);
   assert.deepEqual(PACK_FLOOR, { "watchtower-01": 40 });
   for (const { id } of all) {

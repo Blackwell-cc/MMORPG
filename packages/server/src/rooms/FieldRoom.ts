@@ -406,6 +406,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   private pinched(rt:PlayerRuntime){return this.now<(this.pinchedUntil.get(rt)??0);}
   private readonly monsterRoot=new WeakMap<PlayerRuntime,number>();
   private feetHeld(rt:PlayerRuntime){return this.now<(this.monsterRoot.get(rt)??0);}
+  private readonly emberSlowReady=new WeakMap<PlayerRuntime,number>();
+  private readonly emberPushReady=new WeakMap<PlayerRuntime,number>();
   private readonly knotReady=new WeakMap<PlayerRuntime,number>();
   private readonly prowPull=new WeakMap<PlayerRuntime,{id:string;until:number}>();
   private readonly hookReady = new WeakMap<PlayerRuntime,number>();
@@ -3962,7 +3964,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           if(m.def.codexKey==="sw-bell" && area.shape==="circle" &&
             (distance(m.state,rt.state)<64)!==(area.radius===64))continue;
         }
-        if(/^(fg|sw|iq|wr|mm|tp|jc)-/.test(m.def.codexKey??"") && area.shape==="rect"){
+        if(/^(fg|sw|iq|wr|mm|tp|jc|ec)-/.test(m.def.codexKey??"") && area.shape==="rect"){
           const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
           const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
           const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
@@ -3974,7 +3976,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
-        if(area.shape==="cone" && /^(iq|jc)-/.test(m.def.codexKey??"") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
+        if(area.shape==="cone" && /^(iq|jc|ec)-/.test(m.def.codexKey??"") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
         if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius) && (!m.def.typeId.startsWith("hollow.") || lineOfSight(this.cfg.sight,m.state,rt.state))) this.hitPlayer(sid, rt, attack, beat.damage, m.state, m.def.codexKey, m);
       }
       return;
@@ -4086,6 +4088,19 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const {guarded,amount,absorbed}=this.defend(rt,hitFromMonster(damage,by?.def.typeId),p.hp);
     const dealt = Math.min(amount - absorbed, p.hp);
     p.hp -= dealt;
+    if(dealt>0 && p.hp>0 && sourceKey==="ec-bloom" && (this.emberSlowReady.get(rt)??0)<=this.now){
+      this.emberSlowReady.set(rt,this.now+5000);
+      this.monsterSlow.set(rt,{until:this.now+800,factor:.8});
+    }
+    if(dealt>0 && p.hp>0 && sourceKey==="ec-imp" && (this.emberPushReady.get(rt)??0)<=this.now){
+      this.emberPushReady.set(rt,this.now+5000);
+      const angle=Math.atan2(p.y-from.y,p.x-from.x);
+      for(let remaining=28;remaining>0;remaining-=4){
+        const x=p.x+4*Math.cos(angle),y=p.y+4*Math.sin(angle);
+        if(isBlocked(this.cfg.collision,x,y,PLAYER.bodyRadius))break;
+        p.x=x;p.y=y;
+      }
+    }
     rt.lastDamagedAt = this.now;
     if (!rt.growth.noviceProfile) rt.regenCarry = 0; // (G4.36) ทาง Novice ฟื้นระหว่างสู้: โดนตีแล้วเศษที่ฟื้นไว้ไม่หาย
     const killed = p.hp <= 0;

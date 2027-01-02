@@ -12,7 +12,7 @@
     {"map":"sun-ruins-01","name":"ซากนครสุริยศิลา","keys":["log-grub","maple-fang","stairs-gale-hawk"]},
     {"map":"wildwood-01","name":"ป่าพฤกษาบรรพกาล","keys":["maple-fang","stairs-gale-hawk","stairs-sunhorn-ram"]},
     {"map":"thunder-plateau-01","name":"ที่ราบอัสนีบาต","keys":["tp-pennant","tp-coil","tp-arch"]},
-    {"map":"embercliff-flats-01","name":"ลานผาอัคนี","keys":["camp-red-bluff-bison","mill-shale-gecko","mill-dew-lynx"]},
+    {"map":"embercliff-flats-01","name":"ลานผาอัคนี","keys":["ec-seed","ec-bloom","ec-steam"]},
     {"map":"ironwhorl-quarry-01","name":"เหมืองเกลียวเหล็ก","keys":["iq-turn","iq-hook","iq-spiral"]},
     {"map":"spirit-wreck-01","name":"สุสานเรือวิญญาณ","keys":["sw-lamp","sw-bell","sw-anchor"]},
     {"map":"frostglass-basin-01","name":"แอ่งเกลือเหมันต์","keys":["fg-spark","fg-dew","fg-chime"]},
