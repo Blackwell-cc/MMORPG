@@ -58,6 +58,9 @@ const layoutOf = (file: string): string => {
 /** ข้อความที่ยังไม่มีคำแปล → ไฟล์ที่ใช้ */
 export type Missing = Map<string, Set<string>>;
 
+/** (G15.83) วันที่และเวลา: ปี ค.ศ. แบบวัน/เดือน/ปี และเวลาตามเครื่องของผู้เล่น (หน้าไทยเป็น พ.ศ. เวลาไทย) */
+export const englishDates = (code: string): string => code.replaceAll('"th-TH"', '"en-GB"').replaceAll('timeZone: "Asia/Bangkok", ', "");
+
 export function englishText(words: Words = readWords(), missing: Missing = new Map()): Plugin {
   const lack = (file: string) => (key: string) => { (missing.get(key) ?? missing.set(key, new Set()).get(key)!).add(file); };
   return {
@@ -75,7 +78,9 @@ export function englishText(words: Words = readWords(), missing: Missing = new M
       const file = id.split("?")[0]!.replace(/\\/g, "/");
       const layout = layoutOf(file);
       if (layout) code += layout;
-      if (file.includes("/node_modules/") || /\/src\/logic\/(server|account)-words-data\.ts$/.test(file) || !THAI.test(code)) return layout ? { code, map: null } : undefined;
+      const dated = /\/src\/.*\.ts$/.test(file) && !file.includes("/node_modules/") && code.includes('"th-TH"');
+      if (dated) code = englishDates(code);
+      if (file.includes("/node_modules/") || /\/src\/logic\/(server|account)-words-data\.ts$/.test(file) || !THAI.test(code)) return layout || dated ? { code, map: null } : undefined;
       const of = (key: string) => words.of(key, file);
       if (/\.css$/.test(file)) return { code: englishStyle(code, of, lack(file)), map: null };
       const lang = /\.ts$/.test(file) ? "ts" as const : /\.m?js$/.test(file) ? "js" as const : undefined;
@@ -83,7 +88,7 @@ export function englishText(words: Words = readWords(), missing: Missing = new M
       const parsed = parseSync(file, code, { lang, sourceType: "module" });
       if (parsed.errors.length) this.error(`${file}: ${parsed.errors[0]!.message}`);
       const out = toEnglish(code, parsed.program, of, lack(file));
-      return out === undefined ? (layout ? { code, map: null } : undefined) : { code: out, map: null };
+      return out === undefined ? (layout || dated ? { code, map: null } : undefined) : { code: out, map: null };
     },
     transformIndexHtml: { order: "pre", handler: (html) => englishPage(html, (key) => words.of(key), lack("html")) },
     buildEnd() {

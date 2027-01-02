@@ -1,7 +1,7 @@
 // (G15.79–G15.81 แชมป์ 2 ม.ค. 2027) เกมสองภาษา: ทุกข้อความไทยมีคำแปล ตัวแปลงโค้ดไม่เปลี่ยนความหมาย และข้อความของเซิร์ฟเวอร์แปลตอนรับ
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseSync } from "rolldown/utils";
@@ -10,7 +10,7 @@ import { UPDATE_NEWS, withEnglish, readEnglish } from "@upclass/shared/update-ne
 import { heftOf } from "@upclass/shared/rules/material-weight.ts";
 import { badLines, untranslated } from "../i18n/check.ts";
 import { THAI, toEnglish } from "../i18n/messages.ts";
-import { ENGLISH_LAYOUT, englishPage, englishStyle, englishText, thaiHefts } from "../i18n/plugin.ts";
+import { ENGLISH_LAYOUT, englishDates, englishPage, englishStyle, englishText, thaiHefts } from "../i18n/plugin.ts";
 import { mergeEnglish } from "../i18n/build-en.mjs";
 import { accountWords, serverWords } from "../i18n/server-words.ts";
 import { makeWords, readWords, type WordFile } from "../i18n/words.ts";
@@ -133,8 +133,10 @@ test("news of a newer build shows its English lines on an English page only", ()
   assert.equal(readEnglish({ title: "Play at https://x", items: ["a"] }, 1), undefined);
 });
 
+const plug = () => englishText(makeWords(new Map())) as unknown as { transform(this: { error(m: string): never }, code: string, id: string): { code: string } | undefined };
+
 test("the English page loads its own layout styles; the Thai page never does", () => {
-  const plugin = englishText(makeWords(new Map())) as unknown as { transform(this: { error(m: string): never }, code: string, id: string): { code: string } | undefined };
+  const plugin = plug();
   const on = (code: string, id: string) => plugin.transform.call({ error: (m) => { throw new Error(m); } }, code, id);
   const main = on("boot();\n", "D:/r/packages/client/src/main.ts");
   assert.match(main!.code, /^boot\(\);\n\nimport ".*\/i18n\/layout\/game\.css";\n$/);
@@ -143,6 +145,16 @@ test("the English page loads its own layout styles; the Thai page never does", (
     const text = readFileSync(new URL("../i18n/layout/" + css, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     for (const rule of text.split("}").map((r) => r.trim()).filter(Boolean)) for (const one of rule.slice(0, rule.indexOf("{")).split(/,(?![^(]*\))/)) assert.ok(one.trim().startsWith('html[lang="en"]'), one.trim());
   }
+});
+
+test("G15.83 dates on the English pages are western and in the player's own time", () => {
+  const src = new URL("../src/", import.meta.url);
+  const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts") && !f.endsWith("language.ts"));
+  const dated = files.map((f) => [f, readFileSync(new URL(f.replaceAll("\\", "/"), src), "utf8")] as const).filter(([, code]) => /th-TH|Asia\/Bangkok/.test(code));
+  assert.ok(dated.length >= 3);
+  for (const [f, code] of dated) assert.doesNotMatch(englishDates(code), /th-TH|Asia\/Bangkok/, f);
+  const out = plug().transform.call({ error: (m: string): never => { throw new Error(m); } }, 'const n = (1234).toLocaleString("th-TH");\n', "D:/r/packages/client/src/ui/x.ts");
+  assert.equal(out?.code, 'const n = (1234).toLocaleString("en-GB");\n');
 });
 
 test("without the build switch there is no second language: no cookie, no reload, no account language", () => {
