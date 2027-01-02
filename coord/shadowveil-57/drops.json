@@ -1,0 +1,889 @@
+{
+  "status": "proposal",
+  "gear": [
+    {
+      "id": "draft-shadowveil-head",
+      "name": "ผ้าปิดหน้าเขี้ยวหยก",
+      "pool": "equipment",
+      "bp": 8,
+      "price": 935,
+      "icon": 0,
+      "source": 2,
+      "slot": "head",
+      "stats": {
+        "agi": 5,
+        "dex": 3,
+        "luk": 2,
+        "def": 9
+      },
+      "level": 50,
+      "tier": 2,
+      "job": "Shadow Fang"
+    },
+    {
+      "id": "draft-shadowveil-body",
+      "name": "เสื้อเกราะอสรพิษม่านเงา",
+      "pool": "equipment",
+      "bp": 6,
+      "price": 1177,
+      "icon": 1,
+      "source": 5,
+      "slot": "body",
+      "stats": {
+        "agi": 4,
+        "vit": 6,
+        "dex": 1,
+        "luk": 1,
+        "def": 17
+      },
+      "level": 50,
+      "tier": 2,
+      "job": "Shadow Fang"
+    },
+    {
+      "id": "draft-shadowveil-legs",
+      "name": "สนับขาหนามราตรี",
+      "pool": "equipment",
+      "bp": 8,
+      "price": 979,
+      "icon": 2,
+      "source": 3,
+      "slot": "legs",
+      "stats": {
+        "agi": 5,
+        "vit": 3,
+        "dex": 3,
+        "luk": 1,
+        "def": 9
+      },
+      "level": 50,
+      "tier": 2,
+      "job": "Shadow Fang"
+    },
+    {
+      "id": "draft-shadowveil-right-hand",
+      "name": "มีดเขี้ยวกระจก · มือหลัก",
+      "pool": "equipment",
+      "bp": 5,
+      "price": 1430,
+      "icon": 3,
+      "source": 4,
+      "slot": "right-hand",
+      "stats": {
+        "agi": 8,
+        "luk": 1,
+        "atk": 30
+      },
+      "level": 50,
+      "tier": 2,
+      "job": "Shadow Fang"
+    },
+    {
+      "id": "draft-shadowveil-left-hand",
+      "name": "มีดเขี้ยวกระจก · มือรอง",
+      "pool": "equipment",
+      "bp": 6,
+      "price": 1177,
+      "icon": 3,
+      "source": 5,
+      "slot": "left-hand",
+      "stats": {
+        "agi": 2,
+        "luk": 4,
+        "def": 19
+      },
+      "level": 50,
+      "tier": 2,
+      "job": "Shadow Fang"
+    }
+  ],
+  "tiers": [
+    {
+      "count": 4,
+      "hp": 45,
+      "mp": 10
+    },
+    {
+      "count": 5,
+      "crit": 120,
+      "break": 150
+    },
+    {
+      "count": 6,
+      "damage": 80,
+      "crit": 30
+    }
+  ],
+  "grades": [
+    {
+      "id": "common",
+      "weight": 59,
+      "options": 0,
+      "unique": false
+    },
+    {
+      "id": "uncommon",
+      "weight": 25,
+      "options": 1,
+      "unique": false
+    },
+    {
+      "id": "rare",
+      "weight": 11,
+      "options": 2,
+      "unique": false
+    },
+    {
+      "id": "epic",
+      "weight": 3,
+      "options": 3,
+      "unique": false
+    },
+    {
+      "id": "legendary",
+      "weight": 2,
+      "options": 3,
+      "unique": true
+    }
+  ],
+  "groups": [
+    {
+      "name": "โคมกลืนแสง",
+      "lo": 45,
+      "hi": 47,
+      "scalePct": 62,
+      "variants": [
+        {
+          "lo": 45,
+          "hi": 47,
+          "rows": [
+            {
+              "id": "draft-shadowveil-trade-0",
+              "name": "กระดาษโคมขาด",
+              "pool": "trade",
+              "bp": 4400,
+              "price": 32,
+              "icon": 4,
+              "rate": 0.1892
+            },
+            {
+              "id": "draft-shadowveil-mat-0",
+              "name": "ไส้ไฟในคนโท",
+              "pool": "material",
+              "bp": 3900,
+              "price": 41,
+              "icon": 10,
+              "use": "เคลือบคมมีด",
+              "rate": 0.16770000000000002
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-shadowveil-trade-0",
+              "pool": "trade",
+              "chance": 0.44,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-0",
+              "pool": "material",
+              "chance": 0.39,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ซุ้มศิลาเขมือบ",
+      "lo": 47,
+      "hi": 49,
+      "scalePct": 86,
+      "variants": [
+        {
+          "lo": 47,
+          "hi": 49,
+          "rows": [
+            {
+              "id": "draft-shadowveil-trade-1",
+              "name": "เศษศิลาตาเดียว",
+              "pool": "trade",
+              "bp": 4400,
+              "price": 35,
+              "icon": 5,
+              "rate": 0.1892
+            },
+            {
+              "id": "draft-shadowveil-mat-1",
+              "name": "หยกอักขระ",
+              "pool": "material",
+              "bp": 3900,
+              "price": 44,
+              "icon": 11,
+              "use": "ฝังหัวเข็มขัด",
+              "rate": 0.16770000000000002
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-shadowveil-trade-1",
+              "pool": "trade",
+              "chance": 0.44,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-1",
+              "pool": "material",
+              "chance": 0.39,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "แพรคมธาร",
+      "lo": 49,
+      "hi": 51,
+      "scalePct": 82,
+      "variants": [
+        {
+          "lo": 49,
+          "hi": 49,
+          "rows": [
+            {
+              "id": "draft-shadowveil-trade-2",
+              "name": "ชายแพรสนธยา",
+              "pool": "trade",
+              "bp": 4400,
+              "price": 37,
+              "icon": 6,
+              "rate": 0.1892
+            },
+            {
+              "id": "draft-shadowveil-mat-2",
+              "name": "หลอดไหมธารเงา",
+              "pool": "material",
+              "bp": 3900,
+              "price": 46,
+              "icon": 12,
+              "use": "ทอผ้าปิดหน้า",
+              "rate": 0.16770000000000002
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-shadowveil-trade-2",
+              "pool": "trade",
+              "chance": 0.44,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-2",
+              "pool": "material",
+              "chance": 0.39,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ]
+        },
+        {
+          "lo": 50,
+          "hi": 51,
+          "rows": [
+            {
+              "id": "draft-shadowveil-trade-2",
+              "name": "ชายแพรสนธยา",
+              "pool": "trade",
+              "bp": 4400,
+              "price": 37,
+              "icon": 6,
+              "rate": 0.1892
+            },
+            {
+              "id": "draft-shadowveil-mat-2",
+              "name": "หลอดไหมธารเงา",
+              "pool": "material",
+              "bp": 3900,
+              "price": 46,
+              "icon": 12,
+              "use": "ทอผ้าปิดหน้า",
+              "rate": 0.16770000000000002
+            },
+            {
+              "id": "draft-shadowveil-head",
+              "name": "ผ้าปิดหน้าเขี้ยวหยก",
+              "pool": "equipment",
+              "bp": 8,
+              "price": 935,
+              "icon": 0,
+              "source": 2,
+              "slot": "head",
+              "stats": {
+                "agi": 5,
+                "dex": 3,
+                "luk": 2,
+                "def": 9
+              },
+              "level": 50,
+              "tier": 2,
+              "job": "Shadow Fang",
+              "rate": 0.0004
+            },
+            {
+              "id": "acc-shadow-veil",
+              "name": "กำไลม่านเงา",
+              "mapId": "shadowveil-pavilion-01",
+              "category": "bracelet",
+              "level": 50,
+              "setId": "draft-mirrorfang",
+              "stats": {
+                "str": 0,
+                "agi": 5,
+                "vit": 0,
+                "int": 0,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 52
+              },
+              "orange": {
+                "name": "ม่านเงา",
+                "power": {
+                  "crit": 80
+                }
+              },
+              "stage": "future-map",
+              "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
+              "pool": "mapRare",
+              "bp": 1,
+              "price": null,
+              "slot": "accessory-1",
+              "icon": "acc-shadow-veil",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-shadowveil-trade-2",
+              "pool": "trade",
+              "chance": 0.44,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-2",
+              "pool": "material",
+              "chance": 0.39,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-head",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-shadow-veil",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ปมหนามเหมยราตรี",
+      "lo": 50,
+      "hi": 53,
+      "scalePct": 88,
+      "variants": [
+        {
+          "lo": 50,
+          "hi": 53,
+          "rows": [
+            {
+              "id": "draft-shadowveil-trade-3",
+              "name": "กิ่งหนามดอกเหมย",
+              "pool": "trade",
+              "bp": 4400,
+              "price": 39,
+              "icon": 7,
+              "rate": 0.1892
+            },
+            {
+              "id": "draft-shadowveil-mat-3",
+              "name": "ยางเหมยเลือด",
+              "pool": "material",
+              "bp": 3900,
+              "price": 48,
+              "icon": 13,
+              "use": "ย้อมสายรัดเกราะ",
+              "rate": 0.16770000000000002
+            },
+            {
+              "id": "draft-shadowveil-legs",
+              "name": "สนับขาหนามราตรี",
+              "pool": "equipment",
+              "bp": 8,
+              "price": 979,
+              "icon": 2,
+              "source": 3,
+              "slot": "legs",
+              "stats": {
+                "agi": 5,
+                "vit": 3,
+                "dex": 3,
+                "luk": 1,
+                "def": 9
+              },
+              "level": 50,
+              "tier": 2,
+              "job": "Shadow Fang",
+              "rate": 0.0004
+            },
+            {
+              "id": "acc-shadow-veil",
+              "name": "กำไลม่านเงา",
+              "mapId": "shadowveil-pavilion-01",
+              "category": "bracelet",
+              "level": 50,
+              "setId": "draft-mirrorfang",
+              "stats": {
+                "str": 0,
+                "agi": 5,
+                "vit": 0,
+                "int": 0,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 52
+              },
+              "orange": {
+                "name": "ม่านเงา",
+                "power": {
+                  "crit": 80
+                }
+              },
+              "stage": "future-map",
+              "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
+              "pool": "mapRare",
+              "bp": 1,
+              "price": null,
+              "slot": "accessory-1",
+              "icon": "acc-shadow-veil",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-shadowveil-trade-3",
+              "pool": "trade",
+              "chance": 0.44,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-3",
+              "pool": "material",
+              "chance": 0.39,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-legs",
+              "pool": "equipment",
+              "chance": 0.0008,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-shadow-veil",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "เงาอีกฟาก",
+      "lo": 52,
+      "hi": 55,
+      "scalePct": 96,
+      "variants": [
+        {
+          "lo": 52,
+          "hi": 55,
+          "rows": [
+            {
+              "id": "draft-shadowveil-trade-4",
+              "name": "เศษกระจกจ้องมอง",
+              "pool": "trade",
+              "bp": 4400,
+              "price": 44,
+              "icon": 8,
+              "rate": 0.1892
+            },
+            {
+              "id": "draft-shadowveil-mat-4",
+              "name": "แท่งผลึกเงาคู่",
+              "pool": "material",
+              "bp": 3900,
+              "price": 53,
+              "icon": 14,
+              "use": "หลอมใบมีด",
+              "rate": 0.16770000000000002
+            },
+            {
+              "id": "draft-shadowveil-right-hand",
+              "name": "มีดเขี้ยวกระจก · มือหลัก",
+              "pool": "equipment",
+              "bp": 5,
+              "price": 1430,
+              "icon": 3,
+              "source": 4,
+              "slot": "right-hand",
+              "stats": {
+                "agi": 8,
+                "luk": 1,
+                "atk": 30
+              },
+              "level": 50,
+              "tier": 2,
+              "job": "Shadow Fang",
+              "rate": 0.00025
+            },
+            {
+              "id": "acc-shadow-veil",
+              "name": "กำไลม่านเงา",
+              "mapId": "shadowveil-pavilion-01",
+              "category": "bracelet",
+              "level": 50,
+              "setId": "draft-mirrorfang",
+              "stats": {
+                "str": 0,
+                "agi": 5,
+                "vit": 0,
+                "int": 0,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 52
+              },
+              "orange": {
+                "name": "ม่านเงา",
+                "power": {
+                  "crit": 80
+                }
+              },
+              "stage": "future-map",
+              "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
+              "pool": "mapRare",
+              "bp": 1,
+              "price": null,
+              "slot": "accessory-1",
+              "icon": "acc-shadow-veil",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-shadowveil-trade-4",
+              "pool": "trade",
+              "chance": 0.44,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-4",
+              "pool": "material",
+              "chance": 0.39,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-right-hand",
+              "pool": "equipment",
+              "chance": 0.0005,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-shadow-veil",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ศาลาพันเขี้ยว",
+      "lo": 54,
+      "hi": 57,
+      "scalePct": 108,
+      "variants": [
+        {
+          "lo": 54,
+          "hi": 57,
+          "rows": [
+            {
+              "id": "draft-shadowveil-trade-5",
+              "name": "กระเบื้องชายคาทอง",
+              "pool": "trade",
+              "bp": 4400,
+              "price": 48,
+              "icon": 9,
+              "rate": 0.1892
+            },
+            {
+              "id": "draft-shadowveil-mat-5",
+              "name": "แก่นเตาชายคา",
+              "pool": "material",
+              "bp": 3900,
+              "price": 60,
+              "icon": 15,
+              "use": "ชุบเกราะไหล่",
+              "rate": 0.16770000000000002
+            },
+            {
+              "id": "draft-shadowveil-body",
+              "name": "เสื้อเกราะอสรพิษม่านเงา",
+              "pool": "equipment",
+              "bp": 6,
+              "price": 1177,
+              "icon": 1,
+              "source": 5,
+              "slot": "body",
+              "stats": {
+                "agi": 4,
+                "vit": 6,
+                "dex": 1,
+                "luk": 1,
+                "def": 17
+              },
+              "level": 50,
+              "tier": 2,
+              "job": "Shadow Fang",
+              "rate": 0.0003
+            },
+            {
+              "id": "draft-shadowveil-left-hand",
+              "name": "มีดเขี้ยวกระจก · มือรอง",
+              "pool": "equipment",
+              "bp": 6,
+              "price": 1177,
+              "icon": 3,
+              "source": 5,
+              "slot": "left-hand",
+              "stats": {
+                "agi": 2,
+                "luk": 4,
+                "def": 19
+              },
+              "level": 50,
+              "tier": 2,
+              "job": "Shadow Fang",
+              "rate": 0.0003
+            },
+            {
+              "id": "acc-shadow-veil",
+              "name": "กำไลม่านเงา",
+              "mapId": "shadowveil-pavilion-01",
+              "category": "bracelet",
+              "level": 50,
+              "setId": "draft-mirrorfang",
+              "stats": {
+                "str": 0,
+                "agi": 5,
+                "vit": 0,
+                "int": 0,
+                "dex": 3,
+                "luk": 4
+              },
+              "bonus": {
+                "hp": 85,
+                "mp": 52
+              },
+              "orange": {
+                "name": "ม่านเงา",
+                "power": {
+                  "crit": 80
+                }
+              },
+              "stage": "future-map",
+              "description": "ผ้าสีม่วงดำซ้อนชั้นกับโลหะลายม่านและอัญมณีเงา",
+              "pool": "mapRare",
+              "bp": 1,
+              "price": null,
+              "slot": "accessory-1",
+              "icon": "acc-shadow-veil",
+              "rate": 0.0001
+            }
+          ],
+          "table": [
+            {
+              "itemTypeId": "draft-shadowveil-trade-5",
+              "pool": "trade",
+              "chance": 0.44,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-mat-5",
+              "pool": "material",
+              "chance": 0.39,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-body",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "draft-shadowveil-left-hand",
+              "pool": "equipment",
+              "chance": 0.0006,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            },
+            {
+              "itemTypeId": "acc-shadow-veil",
+              "pool": "mapRare",
+              "chance": 0.0001,
+              "min": 1,
+              "max": 1,
+              "selection": "exclusive"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "name": "โคมกลืนแสง",
+      "lo": 45,
+      "hi": 47,
+      "n": 1000000,
+      "counts": {
+        "draft-shadowveil-trade-0": 189919,
+        "draft-shadowveil-mat-0": 167122
+      }
+    },
+    {
+      "name": "ซุ้มศิลาเขมือบ",
+      "lo": 47,
+      "hi": 49,
+      "n": 1000000,
+      "counts": {
+        "draft-shadowveil-mat-1": 167956,
+        "draft-shadowveil-trade-1": 189128
+      }
+    },
+    {
+      "name": "แพรคมธาร",
+      "lo": 49,
+      "hi": 49,
+      "n": 1000000,
+      "counts": {
+        "draft-shadowveil-trade-2": 189509,
+        "draft-shadowveil-mat-2": 167986
+      }
+    },
+    {
+      "name": "แพรคมธาร",
+      "lo": 50,
+      "hi": 51,
+      "n": 1000000,
+      "counts": {
+        "draft-shadowveil-mat-2": 167609,
+        "draft-shadowveil-trade-2": 189027,
+        "draft-shadowveil-head": 420,
+        "acc-shadow-veil": 105
+      }
+    },
+    {
+      "name": "ปมหนามเหมยราตรี",
+      "lo": 50,
+      "hi": 53,
+      "n": 1000000,
+      "counts": {
+        "draft-shadowveil-trade-3": 190034,
+        "draft-shadowveil-mat-3": 168735,
+        "acc-shadow-veil": 94,
+        "draft-shadowveil-legs": 361
+      }
+    },
+    {
+      "name": "เงาอีกฟาก",
+      "lo": 52,
+      "hi": 55,
+      "n": 1000000,
+      "counts": {
+        "draft-shadowveil-trade-4": 188951,
+        "draft-shadowveil-mat-4": 167846,
+        "draft-shadowveil-right-hand": 239,
+        "acc-shadow-veil": 120
+      }
+    },
+    {
+      "name": "ศาลาพันเขี้ยว",
+      "lo": 54,
+      "hi": 57,
+      "n": 1000000,
+      "counts": {
+        "draft-shadowveil-trade-5": 188466,
+        "draft-shadowveil-mat-5": 167658,
+        "draft-shadowveil-body": 292,
+        "acc-shadow-veil": 116,
+        "draft-shadowveil-left-hand": 333
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { atWorldMarket } from "@upclass/shared/data/world-market-site.ts";
 import { handleMainQuest, sendForgeCount, sendMainQuest } from "../main-quest/room-main-quest.ts";
 import type { ForgeDecision } from "@upclass/shared/data/forge.ts";
 // ห้องเมือง "town-01" (ลานกิลด์ ฉากทดสอบ 1 จอ) · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 12 ธันวาคม 2026 งานหมู่บ้าน v68)
@@ -809,7 +810,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     });
     if (!npc || npc.mapId !== TOWN_MAP_ID) return refuse("unknown-target");
     if (npc.role === "ambient") return refuse("not-interactive");
-    if (distance(rt.state, npc) > TALK_RANGE) return refuse("too-far");
+    if (npc.market ? !atWorldMarket(TOWN_MAP_ID,rt.state) : distance(rt.state, npc) > TALK_RANGE) return refuse("too-far");
 
     const event: InteractionEvent = { requestId: msg.requestId, targetId: npc.id, kind: npc.role, lines: [...npc.lines] };
     if (npc.id === LEVEL30_GIFT.npcId) {
@@ -825,6 +826,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
         console.error("[TownRoom] ให้ของขวัญ Lv 30 ไม่สำเร็จ", err);
         return refuse("save-error");
       }
+    }
+    if(npc.market){
+      if(!getServices().market||rt.state.hp<=0||this.exits.isFrozen(rt.playerId,this.readClock()))return refuse("market-unavailable");
+      event.market=true;
+      return {answer:{type:S2C.interaction,payload:event},quests:null};
     }
     if (npc.shop) {
       event.kind = "shop";

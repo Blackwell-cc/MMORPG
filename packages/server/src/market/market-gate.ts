@@ -1,3 +1,4 @@
+import { atWorldMarket, WORLD_MARKET_NOTICE } from "@upclass/shared/data/world-market-site.ts";
 // (G14.10 แชมป์ ทีม H 31 ธ.ค. 2026) ด่านหน้าตลาดโลกของห้องทุ่งและห้องเมือง · บัญชีตลาดเป็นงานของ Codex (persistence/market-ledger.ts)
 // 1. ความถี่ต่อตัวละคร ไม่ใช่ต่อการเชื่อมต่อ: ต่อใหม่ เปิดอีกหน้า หรือเปลี่ยนห้อง ใช้โควตาเดิม
 //    ดูรายการที่เกิน = จำแค่คำขอล่าสุด ตอบเมื่อถึงรอบ (ไม่เกินราว 0.26 วินาที) หน้าต่างจึงไม่ค้าง
@@ -21,12 +22,13 @@ export const MARKET_WHY = {
   trading: "ระหว่างแลกของดูตลาดได้อย่างเดียว",
   loading: "รอเข้าแมพให้เสร็จก่อนใช้ตลาด",
   fast: "กดเร็วเกินไป ลองอีกครั้ง",
+  location: WORLD_MARKET_NOTICE,
 } as const;
 
 interface MarketClient { sessionId: string; send(type: string, payload: unknown): void }
-interface Seat { id: string; hp: number; level: number; disconnected: boolean }
+interface Seat { id: string; hp: number; level: number; disconnected: boolean; x:number; y:number }
 export interface MarketHostRoom {
-  state: { players: { get(sessionId: string): Seat | undefined } };
+  state: { mapId: string; players: { get(sessionId: string): Seat | undefined } };
   onMessage(type: string, cb: (client: MarketClient, message: unknown) => unknown): unknown;
 }
 export interface MarketRoomHooks extends Pick<BagRoomHooks, "busy" | "frozen" | "loading"> {
@@ -86,7 +88,8 @@ export function attachMarketRoom(room: MarketHostRoom, hooks: MarketRoomHooks): 
     if (hooks.loading?.(client.sessionId)) return MARKET_WHY.loading;
     const busy = hooks.busy(client.sessionId);
     if (busy) return busy === "duel" ? MARKET_WHY.duel : MARKET_WHY.trading;
-    return action === "sell" && p.level < TRADE_MIN_LEVEL ? MARKET_WHY.level : undefined;
+    if(action === "sell" && p.level < TRADE_MIN_LEVEL)return MARKET_WHY.level;
+    return atWorldMarket(room.state.mapId,p) ? undefined : MARKET_WHY.location;
   };
 
   const run = (client: MarketClient, requestId: string | undefined, work: () => void) => {
