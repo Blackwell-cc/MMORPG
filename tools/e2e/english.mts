@@ -121,6 +121,26 @@ await Promise.all(SIZES.map(async ([width, height], i) => {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(500);
   }
+  // ปุ่มแถวบน (รางวัล ตลาด จดหมาย บันทึกอัปเดต) กิลด์ และคลัง: เปิดทีละหน้าต่างทั้งจอคอมและมือถือ รวมแท็บในหน้าต่าง
+  const hits = '.ahud-shortcuts .ahud-hit, .ahud-menu .ahud-hit[data-menu="guild"], .ahud-menu .ahud-hit[data-menu="storage"]';
+  for (let n = 0, all = await page.locator(hits).count(); n < all; n++) {
+    const name = `button-${n}-${((await page.locator(hits).nth(n).getAttribute("aria-label")) ?? "").replace(/[^A-Za-z]+/g, "-").toLowerCase()}`;
+    await page.locator(hits).nth(n).evaluate((e: HTMLElement) => e.click());
+    await page.waitForTimeout(1500);
+    await look(name);
+    const tabs = page.locator('dialog[open] [role="tab"], [role="dialog"] [role="tab"]');
+    for (let k = 1, many = Math.min(8, await tabs.count()); k < many; k++) {
+      if (!(await tabs.nth(k).isVisible().catch(() => false))) continue;
+      await tabs.nth(k).evaluate((e: HTMLElement) => e.click());
+      await page.waitForTimeout(500);
+      await look(`${name}-tab${k}`);
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    // บางหน้าต่างไม่ปิดด้วย Esc (G15.76)
+    await page.evaluate("document.querySelectorAll('dialog[open]').forEach((d)=>d.close())");
+    await page.waitForTimeout(300);
+  }
   await context.close();
 }));
 console.log("---- ตัวไทยที่เหลือ");
