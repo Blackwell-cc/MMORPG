@@ -1,3 +1,4 @@
+import {icon as soulIcon} from "../art/soul/body.ts";
 // ไอคอนไอเทมใน UI (ร้าน D2 · กระเป๋า V88) · ลูกทีม ค รอบ 12
 // เลือกด้วยรหัสไอเทมจริง (pickItemIcon): ภาพ V93 · เหรียญใช้ภาพเหรียญของ HUD · รหัสที่ไม่รู้จักได้วงกลมเส้นประ "?" (รูปทรง UI ธรรมดา ไม่ใช่ภาพไอเทมใหม่)
 // (V97) ไอเทมที่มีข้อมูลจริงแต่ยังไม่มีภาพ = ป้าย unknown-48/64 ของ Codex · รหัสที่ไม่มีข้อมูลเลยยังเป็นวงกลมเส้นประ
@@ -29,6 +30,11 @@ function ensureStyle(): void {
  */
 export function itemIcon(itemTypeId: string | undefined, parent: HTMLElement, size: number, className = "", prefer?: 48 | 64, held = false): HTMLElement {
   ensureStyle();
+  if(itemTypeId?.startsWith("sb-gear-")){
+    const icon=document.createElement("img");
+    icon.width=icon.height=size;icon.className="ui-item "+className;icon.draggable=false;
+    icon.dataset.icon="art";parent.appendChild(icon);soulIcon(icon,itemTypeId);return icon;
+  }
   const pick = pickItemIcon(itemTypeId, size, prefer);
   let node: HTMLElement;
   if (pick.kind === "art" || pick.kind === "unknown") {

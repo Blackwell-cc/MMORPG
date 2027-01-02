@@ -90,7 +90,7 @@ export interface ItemCardData {
 const POWER = ["atk", "matk", "def", "hp", "mp"] as const;
 const PARTS = ["hand", "right-hand", "left-hand", "head", "body", "legs", "accessory-1"] as const;
 type Part = (typeof PARTS)[number];
-const CLASSES = ["novice", "warrior", "mage", "archer", "assassin", "cleric"] as const;
+const CLASSES = ["novice", "warrior", "mage", "archer", "assassin", "cleric", "soul-binder"] as const;
 /** เซตส่วนใหญ่นับสองมือเป็นชิ้นเดียว · apart = เซตที่นับดาบกับโล่แยกชิ้น */
 const partOf = (slot: string, apart = false): Part => (slot.endsWith("-hand") && !apart ? "hand" : (slot as Part));
 const T = TH.itemCard;

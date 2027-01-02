@@ -1,3 +1,4 @@
+import * as soul from "./soul/index.mjs";
 import {GEODE_ID,GEODE_OPEN,GEODE_LOOT,GEODE_HANDS} from "@upclass/shared/data/crystal-geode.ts";
 import {COBRA_ID,COBRA_OPEN,COBRA_LOOT,COBRA_HANDS,leafFan,rootBand} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_LOOT,MARSHAL_HANDS} from "@upclass/shared/data/mill-marshal.ts";
@@ -320,6 +321,7 @@ interface ThrustRun {
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
+  soulSpell?: boolean; necroSource?:string;
   /** Original learned skill when a class reuses another move for damage calculation. */
   sourceSkillId?: string;
   pathTask?:()=>void;
@@ -893,6 +895,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.assassinTrial = progress.assassinTrial;
+    st.soulBinder = progress.growth.jobId === "soul-binder";
     st.clericTrial = progress.clericTrial;
     st.jobLevel = progress.growth.jobLevel;
     st.appearance = progress.appearance ?? "";
@@ -964,6 +967,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.assassinTrial = o.assassinTrial;
+    st.soulBinder = o.soulBinder;
     st.clericTrial = o.clericTrial;
     st.sightRank = old.growth.sightRank;
     st.facing = o.facing;
@@ -1191,6 +1195,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.surveys.stop(rt.playerId, "survey-acted"); // (G10.87)
     // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
     // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
+    if (rt.state.soulBinder && msg.kind !== "basic") {
+      if (duel || msg.kind!=="skill" || !handsAllowCast(rt.state,rt.state.gear))return this.reject(client,msg.requestId,"class-locked");
+      const reason=soul.cast(this,rt,msg);
+      if(reason)this.reject(client,msg.requestId,reason);
+      return;
+    }
     if (advancedDagger(msg.skillId)) return this.reject(client,msg.requestId,"not-learned");
     const nextPath = msg.kind==="skill" && rt.state.archerTrial ? pathSkill(rt.state.archerPath,msg.skillId) : undefined;
     if (Path.advanced(msg.skillId) && (!nextPath || duel || !handsAllowCast(rt.state,rt.state.gear)))
@@ -2549,7 +2559,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const ranged = role ?? (rt.growth.noviceProfile ? (rt.state.archerTrial ? "archer" : rt.state.mageTrial ? "mage" : undefined) : undefined);
     // (G4.59 เจ้าของสั่ง 2 ม.ค. 2027) โจมตีปกติของ Mage และ Cleric ใช้พลังโจมตี (ATK) กับเจาะเกราะ ไม่ใช้ INT · สกิลใช้พลังโจมตีเวทเหมือนเดิม
     const wand = rt.growth.noviceProfile && rt.state.mageTrial && h.move.moveId === MAGE_BASIC.moveId && h.baseDamage === undefined && !h.sourceSkillId; // สกิลของ Cleric ใช้รหัสท่าเดียวกันแต่มีดาเมจของตัวเอง
-    const magic = rt.state.mageTrial && !wand;
+    if(rt.state.soulBinder)factor*=soul.multiplier(rt,m,h,this.now);
+    const magic = (rt.state.mageTrial && !wand) || !!h.soulSpell || h.necroSource==="summon";
     const basePower = wand ? NOVICE.casterBasic : (h.baseDamage ?? (ranged ? basicPower(ranged, h.move.moveId, h.beat.damage) : h.beat.damage)) * (ranged ? rangedSkillScale(h.move.moveId) : 1);
     const power = rt.growth.noviceProfile ? (magic ? stats.matk : stats.atk) / 10
       : role ? openingFactor(role,rt.state.level,stats) : rt.growth.combatLive ? attackFactor(stats.atk)
@@ -2689,6 +2700,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         killed = s.hp <= 0;
       }
     }
+    if(rt.state.soulBinder && hit.damage>0)soul.onHit(rt,m,h,this.now,()=>this.rng());
     if(hit.damage>0 && m.def.codexKey==="tp-wraith")m.counterStorm(this,rt.sessionId,rt.state);
     if (emberPct && hit.damage>0) {
       (h.cast.emberTargets ??= new Set()).add(m.id);
@@ -3342,7 +3354,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if(this.oak)this.tickOak(this.oak);
     if(this.mini)this.tickOak(this.mini);
-    try { this.resolveDueHits(); } catch (err) { this.stepFailed("hits", err); }
+    try { this.resolveDueHits(); soul.tick.call(this); } catch (err) { this.stepFailed("hits", err); }
     for (const m of this.monsterBrains.values()) {
       try { m.update(this, dt); } catch (err) { this.stepFailed("monster", err); }
     }
@@ -4104,7 +4116,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if(sourceKey==="wr-silk" || sourceKey==="grove-goldfish-bell" || sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
     if(sourceKey==="camp-pollen-maw" || sourceKey==="mill-samara-scorpion")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
-    const {guarded,amount,absorbed}=this.defend(rt,hitFromMonster(damage,by?.def.typeId),p.hp);
+    const defense=this.defend(rt,hitFromMonster(damage,by?.def.typeId),p.hp);
+    if(p.soulBinder)soul.ward(rt,this.now,defense);
+    const {guarded,amount,absorbed}=defense;
     const dealt = Math.min(amount - absorbed, p.hp);
     p.hp -= dealt;
     if(dealt>0 && p.hp>0 && sourceKey==="ec-bloom" && (this.emberSlowReady.get(rt)??0)<=this.now){

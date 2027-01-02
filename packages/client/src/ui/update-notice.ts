@@ -7,6 +7,8 @@
 // ไม่มีภาพใหม่: สีและกรอบชุดเดียวกับหน้าตั้งชื่อ/ใส่รหัสเชิญ · ข้อความจากเซิร์ฟเวอร์ใส่ด้วย textContent เท่านั้น
 import { closingText, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
 import { ClosingClock, grandDue, grandShown, judgeBuild, newsTold, pageBuild, readClosing, readNews, readSite, tellNewsOnce } from "../logic/update-notice.ts";
+import { FIRST_CLASSES } from "@upclass/shared/data/novice.ts";
+import { BINDER_SIGN, binderDue, binderRelease } from "../logic/update-notice.ts";
 import type { GrandNotice } from "./grand-notice.ts";
 
 export const UPDATE_TEXT = {
@@ -175,6 +177,8 @@ export class UpdateControl {
   private news: string | undefined;
   private readonly tag: ClosingTag;
   private site: string | undefined;
+  private binder = false;
+  private binderAttempted = false;
   private sign: GrandNotice | undefined;
   private opening = false;
   private shown = false;
@@ -186,6 +190,8 @@ export class UpdateControl {
   constructor(
     private readonly chat: (text: string) => void,
     private readonly openGrand = async (site: string, closed: () => void): Promise<GrandNotice> => (await import("./grand-notice.ts")).openGrandNotice(site, closed),
+    private readonly openBinder = async (closed: () => void): Promise<GrandNotice> => (await import("./binder-welcome/index.ts")).openBinderWelcome(closed),
+    private readonly jobs: readonly string[] = FIRST_CLASSES,
   ) {
     this.tag = new ClosingTag(chat);
   }
@@ -195,26 +201,44 @@ export class UpdateControl {
     // ไม่รู้รุ่นของหน้านี้หรือยังเป็นหน้าเก่า = ไม่ใช่ "ของใหม่" ที่ผู้เล่นกำลังเล่น
     const news = readNews(e.news);
     if (e.news !== undefined || !this.latest) this.latest = { version: e.version, ...(news ? { news } : {}) };
-    if (news && !pageIsOld() && pageBuild()) this.news = news.id;
+    if (news && !pageIsOld() && pageBuild()) {
+      this.news = news.id;
+      if (e.build === pageBuild() && binderRelease(news, this.jobs)) this.binder = true;
+    }
     if (!pageIsOld() && pageBuild()) this.site = readSite(e.site);
   }
 
   /** (G17.73 G17.75) ป้ายใหญ่ "ชื่อเว็บใหม่": ขึ้นครั้งเดียวต่อบัญชีตอนไม่ได้สู้ · เริ่มสู้หรือเปลี่ยนแมพ = ปิดเลย ไม่กลับมาอีก */
   private frameGrand(free: boolean, unread: number | undefined): void {
+    if (this.gone) return;
     if (this.sign) {
       if (free && !this.shown) {
         this.shown = true;
-        grandShown();
-        this.sign.show();
+        try {
+          this.sign.show();
+          grandShown(undefined, this.binderAttempted ? BINDER_SIGN : undefined);
+        } catch {
+          this.closeGrand();
+        }
       } else if (!free && this.shown) this.closeGrand();
       return;
     }
-    if (this.site === undefined || this.opening || !free || unread === undefined) return;
+    if (this.shown || this.opening || !free || unread === undefined) return;
     const site = this.site;
     this.site = undefined;
-    if (!grandDue(unread)) return;
+    const close = () => { this.sign = undefined; };
+    let pending: Promise<GrandNotice>;
+    if (this.binder) {
+      if (this.binderAttempted) return;
+      this.binderAttempted = true;
+      if (!binderDue()) return;
+      pending = this.openBinder(close);
+    } else {
+      if (site === undefined || !grandDue(unread)) return;
+      pending = this.openGrand(site, close);
+    }
     this.opening = true;
-    void this.openGrand(site, () => (this.sign = undefined)).then((sign) => {
+    void pending.then((sign) => {
       if (this.gone) sign.destroy();
       else this.sign = sign;
     }, () => undefined).finally(() => (this.opening = false));

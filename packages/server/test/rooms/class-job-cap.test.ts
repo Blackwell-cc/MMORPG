@@ -1,3 +1,4 @@
+import {SOUL_SKILLS} from "@upclass/shared/data/soul-skills.ts";
 import { book as clericBook } from "@upclass/shared/data/cleric-plan.ts";
 // (G4.34 แชมป์ ทีม H 27 ธ.ค. 2026 · เจ้าของตัดสิน) Job ของ Warrior Mage Archer สูงสุดเท่าเลเวลตัวละคร · (G4.39 29 ธ.ค.) สูงสุด 50 ทั้งคู่ (เดิม 49)
 // ไฟล์บันทึก SQLite จริง · ห้องทุ่งจริง · ไม่มีเสียง ไม่มีเบราว์เซอร์
@@ -96,7 +97,7 @@ const stored = async (playerId: string) => { const g = await services.growth.loa
 
 test("G4.34 เซฟเดิม Job 10 EXP 0 ของทุกอาชีพไปต่อเป็น Job 11 จากการล่าจริง และได้แต้มเพิ่ม 1", async () => {
   // Mage ได้แต้มจาก Job สองเท่าถึง Job 10 (G5.103) จึงมี 27 (แต้มตอนเปลี่ยนอาชีพ 9 · G5.108) แล้วหลังจากนั้นขึ้นทีละ 1 เท่าอาชีพอื่น
-  const before: Record<FirstClass, number> = { warrior: 18, archer: 18, cleric: 18, assassin: 18, mage: 27 };
+  const before: Record<FirstClass, number> = { warrior: 18, archer: 18, "soul-binder":18, cleric: 18, assassin: 18, mage: 27 };
   for (const job of FIRST_CLASSES) {
     const key = `job10-${job}`, playerId = await saved(key, job, 20, 10);
     const a = await enter(key), g = a.p.growths[0]!;
@@ -151,9 +152,9 @@ test("G4.34 ตัวละคร Lv 50 ยังได้ Job EXP จนถึ�
 
 test("G4.34 แต้มที่ Job 50 ใช้เรียนได้จริง ไม่เกินที่ได้ และไม่พอเรียนครบทุกสกิล", async () => {
   const books: Record<FirstClass, ReadonlyMap<string, { id: string; maxRank: number }>> = {
-    warrior: new Map(SKILLS.map((s) => [s.id, s])), mage: MAGE_SKILL_BOOK, archer: ARCHER_SKILL_BOOK, cleric: clericBook, assassin: ASSASSIN_SKILL_BOOK,
+    warrior: new Map(SKILLS.map((s) => [s.id, s])), mage: MAGE_SKILL_BOOK, archer: ARCHER_SKILL_BOOK, "soul-binder":SOUL_SKILLS, cleric: clericBook, assassin: ASSASSIN_SKILL_BOOK,
   };
-  const points: Record<FirstClass, number> = { warrior: 58, archer: 58, cleric: 58, assassin: 58, mage: 67 };
+  const points: Record<FirstClass, number> = { warrior: 58, archer: 58, "soul-binder":58, cleric: 58, assassin: 58, mage: 67 };
   for (const job of FIRST_CLASSES) {
     const key = `job50-${job}`;
     await saved(key, job, 50, 50);

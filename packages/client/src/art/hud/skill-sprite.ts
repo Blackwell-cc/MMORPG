@@ -1,10 +1,11 @@
+import soulIcons from "../soul/atlas.png?url";
 // (G5.128 แชมป์ 30 ธ.ค. 2026) ไฟล์แผ่นไอคอนสกิลของ Mage Assassin Cleric · ช่องไหนเป็นสกิลไหนอยู่ที่ logic/skill-icon.ts
 import assassinIcons from "../../../../../previews/assassin-skill-board/icons-v2.png?url";
 import clericIcons from "../../../../../previews/cleric-skill-board/icons.png?url";
 import mageIcons from "../world/mage-class1.webp?url";
 import { iconCut, sheetIconOf, type SheetIcon, type SkillSheet } from "../../logic/skill-icon.ts";
 
-const SHEETS: Readonly<Record<SkillSheet, string>> = { mage: mageIcons, assassin: assassinIcons, cleric: clericIcons };
+const SHEETS: Readonly<Record<SkillSheet, string>> = { "soul-binder":soulIcons, mage: mageIcons, assassin: assassinIcons, cleric: clericIcons };
 
 export type SkillSprite = SheetIcon & { src: string };
 

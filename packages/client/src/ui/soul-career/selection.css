@@ -1,0 +1,97 @@
+/* Six visible cards at every size. The live five-class layout stays untouched. */
+.cp-six .cp-select-list{grid-template-rows:repeat(var(--career-count),minmax(0,1fr))}
+.cp-six .cp-showcase .cp-class button[aria-pressed=false]{background:linear-gradient(135deg,#fff5d8,#ead0a0);border:2px solid #c19a5b}
+.cp-six .cp-crest svg{width:74%;height:74%;fill:none;stroke:#fff0aa;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.6;filter:drop-shadow(0 2px 1px #572512)}
+.cp-six .cp-stage[data-career=soul-binder]{background-size:107% 100%}
+.cp-six .cp-stage[data-career=soul-binder]>.cp-face{inset:10% 5% auto;height:60%}
+.cp-six .cp-choice-actions{padding:2px}
+.cp-six .cp-choice-status{text-align:center}
+.cp-six .wc-sheet:not(.wc-compact){
+  zoom:min(1.35,calc((100vw - 28px) / 1502px),calc((100dvh - 24px) / 878px))!important;
+  .cp-showcase{grid-template-columns:345px minmax(0,1fr) 506px;gap:16px;padding:18px}
+  .cp-select-list{padding:2px 0;gap:12px}
+  .cp-class button{padding-left:12px}
+  .cp-class-name strong{font-size:23px;white-space:nowrap}
+  .cp-class-name small{font-size:15px}
+  .cp-class[data-career=soul-binder] .cp-class-name strong{font-size:19px}
+  .cp-class .cp-face{width:94px}
+  .cp-hero-heading h3{font-size:34px}
+  .cp-summary{padding:19px 22px 15px}
+  .cp-summary-content{padding:0 4px}
+  .cp-strengths{font-size:18px}
+  .cp-strength-title{margin:9px 0 5px}
+  .cp-story{margin-bottom:11px}
+}
+.cp-six .wc-compact{
+  .cp-showcase{grid-template-columns:minmax(155px,1fr) minmax(0,1.5fr)}
+  .cp-select-list{min-height:336px}
+  .cp-class[data-career=soul-binder] strong{font-size:12px}
+  .cp-choice-status{font-size:13px}
+}
+@media(max-width:580px){
+  .cp-six .wc-compact{
+    &>header{grid-template-columns:74px minmax(0,1fr) 38px;gap:0}
+    &>header h2{font-size:clamp(17px,5.4vw,24px)}
+    &>header span{font-size:11px;grid-column:1/-1}
+    &>header .cp-brand{width:70px;grid-row:1}
+    .cp-showcase{display:flex;flex-direction:column}
+    .cp-select-list{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,91px);min-height:auto}
+    .cp-class button{flex-direction:column;justify-content:center;gap:0;padding:0 0 6px}
+    .cp-class .cp-crest,.cp-class-name small{display:none}
+    .cp-class .cp-face{height:57px;width:54px}
+    .cp-class-name strong{font-size:clamp(11px,3.2vw,15px)}
+    .cp-class[data-career=soul-binder] strong{font-size:clamp(9px,2.85vw,14px)}
+    .cp-stage{aspect-ratio:1.06;flex:none;width:100%;min-height:0}
+    .cp-hero-heading h3{font-size:clamp(19px,5.85vw,27px)}
+    .cp-current{font-size:11px;white-space:nowrap}
+    .cp-fact{flex-wrap:wrap}
+    .cp-choice-actions button{padding-inline:4px;font-size:14px}
+  }
+}
+
+/* A short landscape phone must still show the last choice above the fold. */
+@media(min-width:581px) and (max-height:480px){
+  .cp-six .wc-compact{
+    .cp-showcase{grid-template-columns:1.1fr 1fr;grid-template-rows:clamp(191px,calc(94dvh - 99px),337px) auto}
+    .cp-select-list{min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+    .cp-class .cp-crest{display:none}
+    .cp-class-name strong{font-size:13px}
+    .cp-class[data-career=soul-binder] strong{font-size:clamp(10px,1.6vw,13px)}
+    .cp-stage{min-height:0;background-size:cover}
+  }
+}
+[data-branch=souls]{--ink:#5c3174;--edge:#ad803d}
+[data-branch=legion]{--ink:#0a645c;--edge:#529990}
+[data-branch=reaping]{--ink:#932b43;--edge:#ba6658}
+.ac-cover.cp-plate::before,.ac-cover.cp-plate::after{display:none}
+.cp-plate svg{display:block;width:100%;height:100%}
+.wc-sheet:not(.wc-compact) .ac-card:not([data-tier="1"])>.cp-plate{width:224px;aspect-ratio:auto;padding:32px 0 10px}
+.wc-sheet:not(.wc-compact) .ac-card:not([data-tier="1"])>.cp-plate+.ac-label{padding:12px 6px 12px 18px}
+.cp-plate+.ac-label strong{font-size:20px}
+
+/* Use each entire portrait, with space for the weapons and a shadow at the feet. */
+.cp-six .cp-showcase .cp-class .cp-face img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  object-position:center;padding:3px;filter:drop-shadow(0 2px 1px #54321f45)
+}
+/* Transparent margins differ by asset. Align visible head and boot lines. */
+.cp-six .wc-sheet:not(.wc-compact) .cp-class{
+  &[data-career=warrior] img{transform:translate(3%,4%) scale(.98)}
+  &[data-career=mage] img{transform:translate(3%,-1%) scale(1.1)}
+  &[data-career=archer] img{transform:translateY(-1%) scale(1.09)}
+  &[data-career=assassin] img{transform:translate(-2%,1%) scale(.95)}
+  &[data-career=cleric] img{transform:translate(7%,-1%) scale(.95)}
+  &[data-career=soul-binder] img{transform:translateX(-2%) scale(.96)}
+}
+.cp-six .cp-class .cp-face::before{
+  content:"";position:absolute;inset:87% 8% 0;background:radial-gradient(ellipse,#59391950,transparent 68%)
+}
+.cp-six .cp-binder-gear{align-items:center;gap:3px}
+.cp-six .cp-binder-item{display:block;flex:none;width:42px;height:42px;pointer-events:auto}
+.cp-binder-item svg{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 1px #60363470)}
+.cp-binder-item [data-item=scythe] image{clip-path:polygon(0 0,100% 0,100% 100%,71% 100%,71% 26.7%,0 26.7%)}
+@media(max-width:580px){
+  .cp-six .wc-compact .cp-fact:has(.cp-binder-gear){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px}
+  .cp-six .wc-compact .cp-fact:has(.cp-binder-gear)>b{min-width:0;font-size:12px;padding:5px}
+  .cp-six .wc-compact .cp-binder-gear{gap:0}
+}

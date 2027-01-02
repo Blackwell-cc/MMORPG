@@ -234,6 +234,58 @@ test("หน้าเก่าหรือไม่รู้รุ่น ไม�
   assert.equal(said.length + body.children.length, 0);
 });
 
+test("G17.79 Soul Binder · require matching release and playable job, then one safe showing even for new accounts", async () => {
+  const ui = await openPage("b");
+  const log: string[] = [];
+  const make = (jobs = ["soul-binder"]) => new ui.UpdateControl(() => {}, undefined, async () => {
+    log.push("load");
+    return { show: () => log.push("show"), destroy: () => log.push("destroy") };
+  }, jobs);
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  const launch = { ...news, id: "2027-01-02-soul-binder", date: "2027-01-02" };
+  const e = { version: "v", build: "b", news: launch };
+  const locked = make(["mage"]);
+  locked.on(e);
+  locked.frame(true, 0, true);
+  const c = make();
+  c.on({ ...e, news });
+  c.frame(true, 0, true);
+  c.on({ ...e, build: "old" });
+  c.frame(true, 0, true);
+  c.on(e);
+  c.frame(true, 0, false);
+  c.frame(true, undefined, true);
+  c.frame(false, 0, true);
+  assert.deepEqual(log, []);
+  local = new Mem();
+  local.setItem("upclass.signSeen", JSON.stringify(GRAND_NEWS));
+  c.frame(true, 0, true);
+  await settle();
+  c.frame(true, 0, false);
+  assert.deepEqual(log, ["load"]);
+  assert.equal(JSON.parse(local.getItem("upclass.signSeen")!), GRAND_NEWS);
+  c.frame(true, 0, true);
+  c.frame(true, 0, false);
+  c.frame(true, 0, true);
+  assert.equal(JSON.parse(local.getItem("upclass.signSeen")!), launch.id);
+  const again = make();
+  again.on(e);
+  again.frame(true, 0, true);
+  again.on({ ...e, news, site: "example.org" });
+  again.frame(true, UPDATE_NEWS.length, true);
+  await settle();
+  assert.deepEqual(log, ["load", "show", "destroy"]);
+  local = new Mem();
+  const first = make();
+  first.on({ ...e, news: { ...launch, id: "2027-01-02-r9", title: "เปิดตัว Soul Binder" } });
+  first.frame(true, 0, true);
+  await settle();
+  first.frame(true, 0, true);
+  first.destroy();
+  assert.deepEqual(log.slice(3), ["load", "show", "destroy"]);
+  local = new Mem();
+});
+
 test("(G17.73) ป้ายใหญ่ชื่อเว็บใหม่: ครั้งเดียวต่อบัญชี เฉพาะบัญชีที่ยังไม่อ่าน เริ่มสู้แล้วปิดเลย (G17.75)", async () => {
   const ui = await openPage("b");
   const site = "play.example", at = UPDATE_NEWS.findIndex((n) => n.id === GRAND_NEWS);

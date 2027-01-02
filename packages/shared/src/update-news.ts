@@ -25,6 +25,11 @@ export const GRAND_NEWS = "2027-01-01-web-name";
 
 /** ล่าสุดก่อน */
 export const UPDATE_NEWS: readonly UpdateNews[] = [
+  { id:"2027-01-02-soul-binder", date:"2027-01-02", title:"เปิดตัว Soul Binder", items:[
+    "Novice เลเวล 10 พบครูนาเดียเพื่อเลือกอาชีพ Soul Binder",
+    "สวมเคียวและตะเกียง เก็บวิญญาณจากมอนสเตอร์ แล้วเลือกเรียนสกิลจากสามสาย",
+    "ตามหาอุปกรณ์ Soul Binder จากมอนสเตอร์และสวมเข้าชุดเพื่อรับโบนัส",
+  ] },
   {
     id: "2027-01-02-afk-safe-update",
     date: "2027-01-02",

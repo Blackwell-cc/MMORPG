@@ -78,6 +78,7 @@ export const AUTO_DEFAULT_SKILLS = [
   ...noviceHuntSkills(),
   ...autoSkillsOf("assassin"),
   ...autoSkillsOf("cleric"),
+  ...autoSkillsOf("soul-binder"),
 ];
 export const AUTO_DEFAULT: AutoChoice = {
   // (G12.9) ค่าเริ่มต้นติ๊กมอนทุกชนิดในแมพ = ตีทุกตัว

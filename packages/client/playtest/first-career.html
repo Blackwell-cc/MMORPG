@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · เลือกเส้นทางอาชีพ</title>
+<style>
+  @font-face{font-family:Prompt;src:url(/art/v62/fonts/Prompt-Medium.ttf);font-weight:400 500}
+  @font-face{font-family:Prompt;src:url(/art/v62/fonts/Prompt-SemiBold.ttf);font-weight:600 900}
+  body{background:radial-gradient(ellipse,#387362,#102f28);font:500 17px Prompt,sans-serif;display:grid;place-items:center;margin:0;min-height:100dvh}
+  #open{background:#194b40;color:#fff1c8;border:2px solid #d5a657;border-radius:12px;font:inherit;padding:12px 24px;cursor:pointer}
+</style>
+<button id="open">เลือกเส้นทางอาชีพ</button>
+<script type="module">
+  import { ClassPathPage } from "../src/ui/class-path-page.ts";
+  import { classPaths } from "../src/logic/class-path.ts";
+  import { WARRIOR_PATH as warrior } from "../src/ui/warrior-career.ts";
+  import { MAGE_PATH as mage } from "../src/ui/mage-career.ts";
+  import { ARCHER_PATH as archer } from "../src/ui/archer-career.ts";
+  import { ASSASSIN_PATH as assassin } from "../src/ui/assassin-career.ts";
+  import { CLERIC_PATH as cleric } from "../src/ui/cleric-career.ts";
+
+  // Isolated test fixture for the real game dialog. No server, account or save.
+  const page = new ClassPathPage(document.body, {
+    player: () => ({ name: "CC", level: 10 }),
+    growth: () => ({ jobId: "novice", jobLevel: 10 }),
+    paths: () => classPaths({ warrior, mage, archer, assassin, cleric }),
+    state: () => "ready",
+    portrait: () => "/art/novice-b/portrait.png",
+    choose: job => { document.body.dataset.request = job; return false; },
+    goToTrainer: () => {},
+  });
+  const open = () => {
+    page.show();
+    document.querySelector('[data-novice-job="preview"]')?.click();
+  };
+  document.querySelector("#open").onclick = open;
+  const ready = new MutationObserver(() => {
+    const card = document.querySelector('[data-novice-job="preview"]');
+    if (card) { ready.disconnect(); card.click(); }
+  });
+  if (import.meta.env.MODE === "private-career") ready.observe(document.body, {childList:true, subtree:true});
+  open();
+</script>
+</html>
