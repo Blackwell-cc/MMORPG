@@ -4,6 +4,7 @@
 // - ปุ่มพับกล่องเควส จำไว้ในเครื่อง
 // ไม่ตัดสินผลใดเอง: ทุกปุ่มเรียกคำสั่งเดิมของ HUD
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
+import { DISCORD_ICON } from "../logic/discord-community.ts";
 import { PATCH_NOTE_ICON } from "./patch-note-window.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { badgeText } from "../logic/hud-points.ts";
@@ -28,6 +29,7 @@ export interface TouchBarDeps {
   bag(): void;
   character(): void;
   patchNotes(): void;
+  discord?(): void;
   mailbox?(): void;
   market?(): void;
   auto(settings: boolean): void;
@@ -136,6 +138,13 @@ export class TouchHudBar {
     patchIcon.alt = "";
     patchIcon.className = "pn-menu-icon";
     patch.prepend(patchIcon);
+    const discord = extra("Discord", () => { this.setOpen(false); deps.discord?.(); });
+    discord.dataset.discord = "true";
+    const discordIcon = document.createElement("img");
+    discordIcon.src = DISCORD_ICON;
+    discordIcon.alt = "";
+    discordIcon.className = "pn-menu-icon";
+    discord.prepend(discordIcon);
     this.mailBtn = extra("จดหมาย", () => { this.setOpen(false); deps.mailbox?.(); });
     this.marketBtn = extra("ตลาดโลก", () => { this.setOpen(false); deps.market?.(); });
     this.marketBtn.hidden = true;
