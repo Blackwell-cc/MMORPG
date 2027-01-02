@@ -94,11 +94,25 @@ const defs={
   ]
  }
 };
+// The alpha crop is shared by the original wrist socket and bag icon.
+function tightFist(image){
+ const source=document.createElement('canvas');source.width=image.width;source.height=image.height;
+ const c=source.getContext('2d');c.drawImage(image,0,0);
+ const pixels=c.getImageData(0,0,source.width,source.height).data;
+ let x0=source.width,y0=source.height,x1=0,y1=0;
+ for(let y=0;y<source.height;y++)for(let x=0;x<source.width;x++){
+  if(pixels[(y*source.width+x)*4+3]<32)continue;
+  x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+ }
+ if(x1<=x0||y1<=y0)throw Error('Thunderstone fist has no visible pixels');
+ const crop=document.createElement('canvas');crop.width=x1-x0+1;crop.height=y1-y0+1;
+ crop.getContext('2d').drawImage(source,x0,y0,crop.width,crop.height,0,0,crop.width,crop.height);
+ return crop;
+}
 export function makeLayers(images){
  const tex=key(images.source,true),icons=key(images.icons,false);
- const fist=images.fist, fistMask=shape([[0,0],[fist.width,0],[fist.width,fist.height],[0,fist.height]]);
+ const fist=tightFist(images.fist);
  const dagger=shape([[1175,422],[1195,395],[1238,345],[1246,302],[1242,280],[1261,243],[1271,220],[1299,186],[1332,169],[1351,172],[1373,134],[1370,91],[1388,62],[1425,49],[1455,58],[1480,81],[1481,117],[1470,135],[1484,147],[1501,184],[1501,260],[1443,270],[1426,244],[1381,273],[1346,306],[1308,355],[1266,389],[1220,410]]);
- const glove=shape([[936,968],[936,812],[975,767],[986,690],[1030,636],[1091,604],[1142,588],[1163,598],[1170,632],[1201,630],[1216,679],[1223,745],[1181,778],[1152,810],[1127,904],[1103,932],[1070,962]]);
  const rune=shape([[1226,949],[1226,705],[1263,701],[1263,605],[1328,598],[1337,634],[1413,610],[1454,598],[1493,625],[1518,674],[1523,946],[1394,955],[1385,929],[1320,941],[1270,915]]);
  function chest(c,id,r){
   const d=defs[id],a=r.chest.a*rad;
@@ -141,20 +155,11 @@ export function makeLayers(images){
     arm:(c,b,far,r)=>arm(c,'thunder',b,far,r),
     leg:(c,b,far)=>leg(c,'thunder',b,far),
     headPaint(c,r,to){const d=defs.thunder.head;stamp(c,tex,d.mask,d.anchor,to,d.size,r.head.a*rad);},
-    mainPaint(c,h,r){
-     const elbow=r.right.elbow,heading=angle(elbow,h);
-     const rightward=Math.cos(heading)>=0;
-     const wrist=p(h.x-18*Math.cos(heading),h.y-18*Math.sin(heading));
-     // Render the closed gauntlet at rest and while chambering the punch.
-     // Keep the original rig's opening gesture at the release, with either view attached to the same wrist.
-     if((r.cast?.spread??0)>.55){
-      stamp(c,icons,glove,p(1080,805),h,.29,heading-angle(p(1080,805),p(1025,950)));
-      return;
-     }
-     c.save();c.translate(wrist.x,wrist.y);
-     c.rotate(rightward?heading:heading-Math.PI);
-     if(rightward)c.scale(-1,1);
-     stamp(c,fist,fistMask,p(925,650),p(0,0),.121);
+    mainPaint(c,h){
+     // Original cut(1,"wand",right.hand,113,258,.96,right.hand.a+7).
+     // Preserve the visible original bounds x=67..149, y=217..301 and wrist.
+     c.save();c.translate(h.x,h.y);c.rotate((h.a+7)*rad);c.scale(.96,.96);
+     c.drawImage(fist,67-113,217-258,82,84);
      c.restore();
     },
     offPaint(c,to,r,a){stamp(c,icons,rune,p(1378,777),to,.31,a*rad);}
@@ -165,9 +170,15 @@ export function makeLayers(images){
 
 
 const iconRects=[[54,18,340,430],[435,18,390,450],[872,17,258,458],[1173,39,345,396],[11,581,294,335],[309,530,377,478],[705,550,234,442],[938,583,285,388],[1225,586,302,370]];
-export function iconImages(image){
+export function iconImages(image,fistImage){
  const tex=key(image,false);
- return iconRects.map(([x,y,w,h])=>{
+ return iconRects.map(([x,y,w,h],index)=>{
+  if(index===7){
+   const fist=tightFist(fistImage),canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+   const c=canvas.getContext('2d'),factor=240/Math.max(fist.width,fist.height);
+   c.imageSmoothingQuality='high';c.drawImage(fist,(256-fist.width*factor)/2,(256-fist.height*factor)/2,fist.width*factor,fist.height*factor);
+   return canvas.toDataURL('image/png');
+  }
   const crop=document.createElement('canvas');crop.width=w;crop.height=h;
   const c=crop.getContext('2d');c.drawImage(tex,x,y,w,h,0,0,w,h);
   const pix=c.getImageData(0,0,w,h),d=pix.data,seen=new Uint8Array(w*h),q=new Int32Array(w*h);
