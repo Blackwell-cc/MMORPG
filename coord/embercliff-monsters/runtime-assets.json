@@ -1,0 +1,79 @@
+{
+  "sprites": [
+    {
+      "key": "ec-seed",
+      "file": "ec-seed.png",
+      "width": 461,
+      "height": 474,
+      "bbox": {
+        "left": 10,
+        "top": 11,
+        "width": 453,
+        "height": 466
+      }
+    },
+    {
+      "key": "ec-bloom",
+      "file": "ec-bloom.png",
+      "width": 494,
+      "height": 472,
+      "bbox": {
+        "left": 8,
+        "top": 15,
+        "width": 486,
+        "height": 464
+      }
+    },
+    {
+      "key": "ec-steam",
+      "file": "ec-steam.png",
+      "width": 500,
+      "height": 520,
+      "bbox": {
+        "left": 14,
+        "top": 0,
+        "width": 492,
+        "height": 512
+      }
+    },
+    {
+      "key": "ec-carapace",
+      "file": "ec-carapace.png",
+      "width": 516,
+      "height": 459,
+      "bbox": {
+        "left": 1,
+        "top": 34,
+        "width": 508,
+        "height": 451
+      }
+    },
+    {
+      "key": "ec-imp",
+      "file": "ec-imp.png",
+      "width": 490,
+      "height": 477,
+      "bbox": {
+        "left": 21,
+        "top": 13,
+        "width": 482,
+        "height": 469
+      }
+    },
+    {
+      "key": "ec-troll",
+      "file": "ec-troll.png",
+      "width": 510,
+      "height": 489,
+      "bbox": {
+        "left": 3,
+        "top": 0,
+        "width": 502,
+        "height": 481
+      }
+    }
+  ],
+  "icons": 29,
+  "fitted": "ec-fitted.png",
+  "acceptedFit": "V2 original hand and sash, see fit/build.mjs"
+}
