@@ -29,7 +29,7 @@ export function mapMonsters(mapId: string): MapMonster[] {
     // (G9.113) มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล · (G7.214) ห้องสุ่มจากตารางของเลเวลตัวนั้น การ์ดจึงคิดทีละเลเวลเหมือนกัน
     const def = MONSTER_TYPES[id]!;
     const rows = (MEADOW_LEVEL_PROFILES as Record<string, readonly { level: number }[]>)[def.codexKey ?? ""] ?? [{ level: def.level ?? 1 }];
-    return { def, levels: rows.map((r) => r.level), profiles: rows.map((r) => ({ level: r.level, drops: fieldDrops(mapId, { ...def, level: r.level }) })) };
+    return { def, levels: rows.map((r) => r.level), profiles: rows.map(({ level }) => { const at = { ...def, level }; return { level, drops: fieldDrops(mapId, at) }; }) };
   });
   const byKey = new Map<string, MonsterTypeDef[]>();
   for (const m of typesOf(mapId)) {

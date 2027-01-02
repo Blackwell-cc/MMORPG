@@ -10,7 +10,7 @@ import { gearOfEquipped, gearOfRemote, lookBits, stockOn, type WornGear } from "
 import { classLayers } from "../src/art/world/class-costume.ts";
 import { NOVICE_PARTS, setNoviceParts } from "../src/art/world/novice-outfit.mjs";
 import type { WorldImages } from "../src/art/world/assets.ts";
-import { sets as soulSets } from "../src/art/soul/rig/soul-binder-field/design.mjs";
+import { SOUL_RIG_PIECES } from "../../../tools/soul-gear-icons.mjs";
 
 globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} closePath() {} rect() {} addPath() {} } as unknown as typeof Path2D;
 register("data:text/javascript," + encodeURIComponent([
@@ -55,7 +55,7 @@ class ReadyImage {
 (globalThis as { Image?: unknown }).Image = ReadyImage;
 (globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => recorder().ctx }) };
 
-const SOUL_RIG = new Set((soulSets as readonly { pieces: readonly { id: string }[] }[]).flatMap((s) => s.pieces.map((p) => p.id)));
+const SOUL_RIG = new Set(SOUL_RIG_PIECES);
 const picture = (name: string) => ({ name, width: 512, height: 512, naturalWidth: 512, naturalHeight: 512, complete: true });
 const img = new Proxy({} as Record<string, unknown>, { get: (_t, k: string) => picture(k) }) as unknown as WorldImages;
 setNoviceParts(Object.fromEntries(NOVICE_PARTS.map((name) => [name, picture("novice:" + name)])) as unknown as Record<string, CanvasImageSource>);

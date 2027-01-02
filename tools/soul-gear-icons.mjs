@@ -126,6 +126,8 @@ const SCYTHES = {
 };
 const PLUM = [[35, 0, 529, 447], [530, 0, 427, 450], null, [0, 475, 481, 545], [497, 479, 480, 545]];
 
+export const SOUL_RIG_PIECES = sets.flatMap((set) => set.pieces.map((piece) => piece.id));
+
 /** id → PNG bytes */
 export function soulGearIcons() {
   const sheets = new Map(), sheet = (name) => { if (!sheets.has(name)) sheets.set(name, readPng(path.join(SHEETS, name + ".png"))); return sheets.get(name); };
