@@ -4,6 +4,8 @@ import { SqlitePartyStore } from "../party/party-store.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import {rollForestQuality as rollExchange} from "@upclass/shared/data/meadow-quality.ts";
 import { BoostLedger, GiftFull } from "./boost-ledger.ts";
+import { BattlePassLedger } from "./battle-pass-ledger.ts";
+import { marketCategory } from "@upclass/shared/market.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
 import { MailboxLedger, MailBagFull, insertMail } from "./mailbox-ledger.ts";
 import { MarketLedger } from "./market-ledger.ts";
@@ -202,6 +204,7 @@ class SqliteSaveBackend implements SaveBackend {
   readonly parties: SqlitePartyStore;
   readonly #db: DatabaseSync;
   readonly boosts: BoostLedger;
+  readonly battlePass: BattlePassLedger;
   readonly mailbox: MailboxLedger;
   readonly bag: BagLedger;
   readonly market: MarketLedger;
@@ -332,6 +335,25 @@ class SqliteSaveBackend implements SaveBackend {
         if (!this.#addManyToBag(id, item.itemTypeId, item.qty, rules(item.itemTypeId))) throw new MailBagFull();
       }
       if (coins) this.#addCoins(id, coins);
+    });
+    this.battlePass = new BattlePassLedger(db,fn=>this.#transaction("battlePass",fn),id=>this.oak.account(id),id=>{
+      const player=this.#q.playerById.get(id),job=this.#q.jobOf.get(id);
+      return !!player&&Number(player.level)>=10&&!!job&&!["novice","hunter-trainee"].includes(String(job.job_id));
+    },(id,season,level,rewards)=>{
+      const rules=options.giftRules??boostRules();
+      const items=rewards.filter(r=>r.itemTypeId!==ITEM.coin).map(({itemTypeId,qty})=>({itemTypeId,qty}));
+      const coins=rewards.filter(r=>r.itemTypeId===ITEM.coin).reduce((sum,r)=>sum+r.qty,0);
+      db.exec("SAVEPOINT pass_grant");
+      try {
+        if(items.length&&this.#tooHeavy(id,items,rules(items[0]!.itemTypeId)))throw new DailyRewardFull();
+        for(const item of items)if(!this.#addManyToBag(id,item.itemTypeId,item.qty,rules(item.itemTypeId)))throw new DailyRewardFull();
+        if(coins)this.#addCoins(id,coins);
+        db.exec("RELEASE pass_grant");return "claimed";
+      }catch(error){
+        db.exec("ROLLBACK TO pass_grant; RELEASE pass_grant");
+        if(!(error instanceof DailyRewardFull))throw error;
+        insertMail(db,{playerId:id,deliveryId:`battle-pass:${season}:${level}`,kind:"admin",title:`Battle Pass Lv.${level}`,body:"รางวัล Battle Pass จากการทำภารกิจ",items,coins});return "mailed";
+      }
     });
     this.bag = new BagLedger(db, fn => this.#transaction("discard", fn), fn => this.#withoutDiskWait(() => this.#transaction("bagLayout", fn)), Date.now, id=>this.capacity(id).bagSlots);
     this.market = new MarketLedger(db, fn => this.#transaction("market", fn), {
@@ -754,6 +776,7 @@ class SqliteSaveBackend implements SaveBackend {
   async applyKillReward(input: {
     rewardId: string;
     playerId: string;
+    battlePassKill?: import("@upclass/shared/battle-pass.ts").BattlePassKill;
     expGained: number;
     newLevel: number;
     newExp: number;
@@ -790,6 +813,7 @@ class SqliteSaveBackend implements SaveBackend {
           this.#q.updateJob.run(newJobLevel!, newJobExp!, now, playerId);
         }
       }
+      if(Number(inserted.changes)===1&&input.battlePassKill)this.battlePass.recordKill(playerId,input.battlePassKill,int(before,"level"));
       return toProgress(this.#q.playerById.get(playerId)!);
     });
   }
@@ -1178,6 +1202,7 @@ class SqliteSaveBackend implements SaveBackend {
           }
         }
         this.#q.insertPickup.run(playerId, requestId, dropId, dropId, 1, JSON.stringify(result), Date.now());
+        if(!dropId.startsWith("tutorial-jelly:")&&itemTypeId!==ITEM.coin&&marketCategory(itemTypeId)==="material")this.battlePass.recordLoot(playerId,qty);
         return result;
       });
     } catch (err) {

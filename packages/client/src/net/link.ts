@@ -80,6 +80,7 @@ export interface LinkEvents {
   boostState: (e:import("@upclass/shared/boosts.ts").BoostState)=>void;
   mailboxState: (e: import("@upclass/shared/mailbox.ts").MailboxState) => void;
   marketState: (e: import("@upclass/shared/market.ts").MarketState) => void;
+  battlePassState: (e: import("@upclass/shared/battle-pass.ts").BattlePassState) => void;
   playerInteraction: (e: PlayerInteractionEvent) => void;
   fieldPatch: () => void;
   mainQuest: (view: MainQuestView) => void;
@@ -271,6 +272,7 @@ export interface GameLink {
   sendBoost?(msg:import("@upclass/shared/boosts.ts").BoostAction):boolean;
   sendMailbox?(msg: import("@upclass/shared/mailbox.ts").MailboxAction): boolean;
   sendMarket?(msg: import("@upclass/shared/market.ts").MarketAction): boolean;
+  sendBattlePass?(msg: import("@upclass/shared/battle-pass.ts").BattlePassAction): boolean;
   sendInteraction?(msg: InteractionRequest): boolean;
   sendFriend?(msg: FriendMessage): boolean;
   sendGuild?(msg: GuildAction): boolean;

@@ -71,6 +71,7 @@ export function createDurableServices(dbFile: string, options: DurableOptions = 
     loot,
     ...(save.oak && {oak:save.oak}),
     boosts: save.boosts,
+    battlePass: save.battlePass,
     mailbox: save.mailbox,
     bag: save.bag,
     market: save.market,

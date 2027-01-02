@@ -54,7 +54,7 @@
 
 <a id="follow-ups"></a>
 
-- G15.85 → [Battle Pass Free / Premium](art/proposals/battle-pass-ui/README.md) เสนอ Season 0 ฟรี 28 วัน 30 ระดับ · เจ้าของเลือก A และเงื่อนไขแล้ว · รอรับภาพปรับใหม่และตารางรางวัลก่อนทำ runtime · เชื่อมบัญชี เซฟรับรางวัล ภารกิจ และแฟชั่น · Premium รอตัดสิน G14.3/G14.4 · ทดสอบ G17.3/G18
+- G15.85 → [Battle Pass Free / Premium](art/proposals/battle-pass-ui/README.md) เจ้าของรับ A ปรับใหม่ · runtime Free 28 วัน 30 ระดับและภารกิจพร้อมทดสอบจริงในเครื่อง · [ส่งต่องาน](coord/battle-pass-runtime.md) · รอจัดไอเทมและภาพหมวก Lv.30 ติดตัวก่อนกำหนดวันเปิดจริง G17.3 · Premium ล็อกไว้ รอตัดสิน G14.3/G14.4
 
 - G6.228 → G7.198 [ฟิต Whitecrown N-03](coord/whitecrown-monsters/fit/README.md) · เจ้าของให้ถัดไปจากไอเทม/เรท · Lion Knight Lv.60 และ Drake Ranger Lv.65 บนโครงเดิม 140 ภาพผ่าน · G7.196/G7.193/G5.11/G4.58 ต่อสิทธิ์สวมและเรทเซิร์ฟเวอร์, จุดเกิดมอน 6 ชนิดแบบเดี่ยว/กลุ่ม, ผูกภาพกับช่อง runtime และตรวจ G17.3 หลังรับ · ยังไม่จอง ID จริงหรือเปลี่ยนเซฟ
 
@@ -2573,7 +2573,7 @@
 | G15.82 | เกม 2 ภาษา: ภาพที่มีตัวหนังสือไทยอยู่ในภาพ | 2 | รอ | Codex | ต่อ G15.79 · ดูภาพหน้าต่าง ป้าย ฉาก และหน้าเกมอังกฤษจริงแล้ว พบภาพที่มีตัวไทยภาพเดียว คำ "หลบ" → [รายการขอภาพ](coord/art-request-english-2027-01-02.md) 192×80 px แบบเดียวกับภาพไทย · ระหว่างรอ หน้าอังกฤษเขียนคำ Dodge ในโค้ด |
 | G15.83 | หน้าอังกฤษ: วันที่ในจดหมาย กิลด์ และตลาดยังเป็นปี พ.ศ. เวลาไทย | 1 | รอรวม | แชมป์ | พบตอนเปิดดูหน้าต่างอังกฤษทีละหน้า · เปลี่ยนเป็นปี ค.ศ. และเวลาตามเครื่องของผู้เล่นเฉพาะหน้าอังกฤษ (`packages/client/i18n/plugin.ts` englishDates) มีเทสต์ · ยังไม่ออนไลน์ รอรอบอัปเดตถัดไป |
 | G15.84 | ปุ่ม Discord ชุมชน UPCLASS Online ในเกม | 1 | เสร็จ | Codex | [ระบบและภาพที่เจ้าของรับ](coord/discord-hud.md) · codex/discord-hud · ปุ่มบน HUD และเมนูมือถือ · 49 เทสต์ผ่านและ Chrome 3 ขนาด · เจ้าของรับแบบม่วงหม่น สั่งรวม/ประกาศ 5 นาที/เปิดออนไลน์ · G15.65 G17.3 · **ออนไลน์แล้ว** รุ่น 646580993 2 ม.ค. 2027 16:10 น. · ทดสอบ 49/49 และ redirect จริง · G17.3 |
-| G15.85 | Battle Pass Free / Premium · แบบ A และระบบรับรางวัล | 1 | กำลังทำ | Codex | เจ้าของรับ A ปรับใหม่และรายการแนวทางรางวัล · codex/battle-pass-design · scope: shared/battle-pass.ts, persistence/battle-pass-ledger/sqlite-backend/types/durable-services, services, FieldRoom/TownRoom จุดเชื่อมภารกิจ, client link/connection/FieldScene/renderer/art-hud/touch-hud และหน้าต่าง battle-pass · ตารางรางวัลทดสอบปรับได้ รอจัดไอเทมสุดท้าย · G14.3 G14.4 G15.62 G7.163 G17.3 |
+| G15.85 | Battle Pass Free / Premium · แบบ A และระบบรับรางวัล | 1 | รอรวม | Codex | codex/battle-pass-design · runtime Free 30 ระดับพร้อม · ภารกิจรายวัน/สัปดาห์/ซีซันจากเซิร์ฟเวอร์ เซฟบัญชี รับซ้ำไม่ได้ ห้องจริงและ Chrome ผ่าน · [ส่งต่องาน](coord/battle-pass-runtime.md) · รอหัวหน้าตรวจและเจ้าของจัดไอเทมชุดสุดท้ายก่อนเปิดออนไลน์ · G14.3 G14.4 G15.62 G7.163 G17.3 |
 
 **คอมเมนต์ G15**
 
