@@ -1,0 +1,851 @@
+{
+  "frame": [
+    1040,
+    1360
+  ],
+  "origin": [
+    640,
+    1300
+  ],
+  "parts": [
+    [
+      {
+        "name": "class-cape",
+        "slot": "body",
+        "kind": "class",
+        "joint": "body",
+        "x": 197,
+        "y": 691,
+        "anchor": [
+          443,
+          221.82
+        ],
+        "file": "dawn/class-cape.png"
+      },
+      {
+        "name": "mantle",
+        "slot": "body",
+        "kind": "set",
+        "joint": "body",
+        "x": 209,
+        "y": 642,
+        "anchor": [
+          431,
+          270.82
+        ],
+        "file": "dawn/mantle.png"
+      },
+      {
+        "name": "class-boot-far",
+        "slot": "legs",
+        "kind": "class",
+        "joint": "far.ankle",
+        "x": 670,
+        "y": 1008,
+        "anchor": [
+          105.9,
+          235.59
+        ],
+        "file": "dawn/class-boot-far.png"
+      },
+      {
+        "name": "trousers-far",
+        "slot": "legs",
+        "kind": "set",
+        "joint": "far.knee",
+        "x": 698,
+        "y": 952,
+        "anchor": [
+          89.63,
+          123.23
+        ],
+        "file": "dawn/trousers-far.png"
+      },
+      {
+        "name": "boot-far",
+        "slot": "legs",
+        "kind": "set",
+        "joint": "far.ankle",
+        "x": 689,
+        "y": 1110,
+        "anchor": [
+          86.9,
+          133.59
+        ],
+        "file": "dawn/boot-far.png"
+      },
+      {
+        "name": "class-boot-near",
+        "slot": "legs",
+        "kind": "class",
+        "joint": "near.ankle",
+        "x": 423,
+        "y": 1008,
+        "anchor": [
+          83.67,
+          235.59
+        ],
+        "file": "dawn/class-boot-near.png"
+      },
+      {
+        "name": "trousers-near",
+        "slot": "legs",
+        "kind": "set",
+        "joint": "near.knee",
+        "x": 429,
+        "y": 952,
+        "anchor": [
+          127.93,
+          140.1
+        ],
+        "file": "dawn/trousers-near.png"
+      },
+      {
+        "name": "boot-near",
+        "slot": "legs",
+        "kind": "set",
+        "joint": "near.ankle",
+        "x": 351,
+        "y": 1110,
+        "anchor": [
+          155.67,
+          133.59
+        ],
+        "file": "dawn/boot-near.png"
+      },
+      {
+        "name": "rear-sleeve",
+        "slot": "body",
+        "kind": "set",
+        "joint": "crook",
+        "x": 669,
+        "y": 688,
+        "anchor": [
+          117.99,
+          133.31
+        ],
+        "file": "dawn/rear-sleeve.png"
+      },
+      {
+        "name": "far-shoulder",
+        "slot": "body",
+        "kind": "set",
+        "joint": "rear",
+        "x": 683,
+        "y": 634,
+        "anchor": [
+          69.82,
+          96.77
+        ],
+        "file": "dawn/far-shoulder.png"
+      },
+      {
+        "name": "neck",
+        "slot": "base",
+        "kind": "base",
+        "joint": "anchor",
+        "x": 595,
+        "y": 549,
+        "anchor": [
+          47,
+          77
+        ],
+        "file": "dawn/neck.png"
+      },
+      {
+        "name": "class-robe",
+        "slot": "body",
+        "kind": "class",
+        "joint": "body",
+        "x": 360,
+        "y": 610,
+        "anchor": [
+          280,
+          302.82
+        ],
+        "file": "dawn/class-robe.png"
+      },
+      {
+        "name": "tabard",
+        "slot": "body",
+        "kind": "set",
+        "joint": "body",
+        "x": 341,
+        "y": 811,
+        "anchor": [
+          299,
+          101.82
+        ],
+        "file": "dawn/tabard.png"
+      },
+      {
+        "name": "chest",
+        "slot": "body",
+        "kind": "set",
+        "joint": "body",
+        "x": 499,
+        "y": 562,
+        "anchor": [
+          141,
+          350.82
+        ],
+        "file": "dawn/chest.png"
+      },
+      {
+        "name": "belt",
+        "slot": "body",
+        "kind": "set",
+        "joint": "body",
+        "x": 558,
+        "y": 792,
+        "anchor": [
+          82,
+          120.82
+        ],
+        "file": "dawn/belt.png"
+      },
+      {
+        "name": "upper-arm",
+        "slot": "body",
+        "kind": "set",
+        "joint": "shoulder",
+        "x": 483,
+        "y": 684,
+        "anchor": [
+          39,
+          16
+        ],
+        "file": "dawn/upper-arm.png"
+      },
+      {
+        "name": "forearm",
+        "slot": "body",
+        "kind": "set",
+        "joint": "elbow",
+        "x": 334,
+        "y": 653,
+        "anchor": [
+          85.65,
+          85.28
+        ],
+        "file": "dawn/forearm.png"
+      },
+      {
+        "name": "wrist",
+        "slot": "body",
+        "kind": "set",
+        "joint": "right",
+        "x": 327,
+        "y": 691,
+        "anchor": [
+          -1.82,
+          33.31
+        ],
+        "file": "dawn/wrist.png"
+      },
+      {
+        "name": "shoulder",
+        "slot": "body",
+        "kind": "set",
+        "joint": "shoulder",
+        "x": 385,
+        "y": 600,
+        "anchor": [
+          137,
+          100
+        ],
+        "file": "dawn/shoulder.png"
+      },
+      {
+        "name": "class-hat",
+        "slot": "head",
+        "kind": "class",
+        "joint": "anchor",
+        "x": 406,
+        "y": 157,
+        "anchor": [
+          236,
+          469
+        ],
+        "file": "dawn/class-hat.png"
+      },
+      {
+        "name": "headdress",
+        "slot": "head",
+        "kind": "set",
+        "joint": "anchor",
+        "x": 394,
+        "y": 123,
+        "anchor": [
+          248,
+          503
+        ],
+        "file": "dawn/headdress.png"
+      },
+      {
+        "name": "face",
+        "slot": "base",
+        "kind": "base",
+        "joint": "anchor",
+        "x": 402,
+        "y": 275,
+        "anchor": [
+          240,
+          351
+        ],
+        "file": "dawn/face.png"
+      },
+      {
+        "name": "class-book",
+        "slot": "left-hand",
+        "kind": "class",
+        "joint": "left",
+        "x": 730,
+        "y": 693,
+        "anchor": [
+          94,
+          189
+        ],
+        "file": "dawn/class-book.png"
+      },
+      {
+        "name": "book",
+        "slot": "left-hand",
+        "kind": "set",
+        "joint": "left",
+        "x": 673,
+        "y": 721,
+        "anchor": [
+          151,
+          161
+        ],
+        "file": "dawn/book.png"
+      },
+      {
+        "name": "fingers",
+        "slot": "base",
+        "kind": "base",
+        "joint": "left",
+        "x": 772,
+        "y": 848,
+        "anchor": [
+          52,
+          34
+        ],
+        "file": "dawn/fingers.png"
+      },
+      {
+        "name": "class-staff",
+        "slot": "right-hand",
+        "kind": "class",
+        "joint": "right",
+        "x": 140,
+        "y": 183,
+        "anchor": [
+          185.18,
+          541.31
+        ],
+        "file": "dawn/class-staff.png"
+      },
+      {
+        "name": "shaft",
+        "slot": "right-hand",
+        "kind": "set",
+        "joint": "right",
+        "x": 291,
+        "y": 587,
+        "anchor": [
+          34.18,
+          137.31
+        ],
+        "file": "dawn/shaft.png"
+      },
+      {
+        "name": "finial",
+        "slot": "right-hand",
+        "kind": "set",
+        "joint": "right",
+        "x": 58,
+        "y": 173,
+        "anchor": [
+          267.18,
+          551.31
+        ],
+        "file": "dawn/finial.png"
+      },
+      {
+        "name": "ferrule",
+        "slot": "right-hand",
+        "kind": "set",
+        "joint": "right",
+        "x": 214,
+        "y": 1092,
+        "anchor": [
+          111.18,
+          -367.69
+        ],
+        "file": "dawn/ferrule.png"
+      },
+      {
+        "name": "grip",
+        "slot": "base",
+        "kind": "base",
+        "joint": "right",
+        "x": 272,
+        "y": 672,
+        "anchor": [
+          53.18,
+          52.31
+        ],
+        "file": "dawn/grip.png"
+      }
+    ],
+    [
+      {
+        "name": "class-cape",
+        "slot": "body",
+        "kind": "class",
+        "joint": "body",
+        "x": 167,
+        "y": 662,
+        "anchor": [
+          473,
+          237.66
+        ],
+        "file": "apostate/class-cape.png"
+      },
+      {
+        "name": "mantle",
+        "slot": "body",
+        "kind": "set",
+        "joint": "body",
+        "x": 226,
+        "y": 606,
+        "anchor": [
+          414,
+          293.66
+        ],
+        "file": "apostate/mantle.png"
+      },
+      {
+        "name": "class-boot-far",
+        "slot": "legs",
+        "kind": "class",
+        "joint": "far.ankle",
+        "x": 668,
+        "y": 1007,
+        "anchor": [
+          111.47,
+          235.11
+        ],
+        "file": "apostate/class-boot-far.png"
+      },
+      {
+        "name": "trousers-far",
+        "slot": "legs",
+        "kind": "set",
+        "joint": "far.knee",
+        "x": 705,
+        "y": 952,
+        "anchor": [
+          86.52,
+          117.31
+        ],
+        "file": "apostate/trousers-far.png"
+      },
+      {
+        "name": "boot-far",
+        "slot": "legs",
+        "kind": "set",
+        "joint": "far.ankle",
+        "x": 672,
+        "y": 1092,
+        "anchor": [
+          107.47,
+          150.11
+        ],
+        "file": "apostate/boot-far.png"
+      },
+      {
+        "name": "class-boot-near",
+        "slot": "legs",
+        "kind": "class",
+        "joint": "near.ankle",
+        "x": 385,
+        "y": 1007,
+        "anchor": [
+          118.16,
+          235.11
+        ],
+        "file": "apostate/class-boot-near.png"
+      },
+      {
+        "name": "trousers-near",
+        "slot": "legs",
+        "kind": "set",
+        "joint": "near.knee",
+        "x": 429,
+        "y": 952,
+        "anchor": [
+          125.74,
+          134.62
+        ],
+        "file": "apostate/trousers-near.png"
+      },
+      {
+        "name": "boot-near",
+        "slot": "legs",
+        "kind": "set",
+        "joint": "near.ankle",
+        "x": 361,
+        "y": 1092,
+        "anchor": [
+          142.16,
+          150.11
+        ],
+        "file": "apostate/boot-near.png"
+      },
+      {
+        "name": "rear-sleeve",
+        "slot": "body",
+        "kind": "set",
+        "joint": "crook",
+        "x": 667,
+        "y": 635,
+        "anchor": [
+          130.17,
+          156.82
+        ],
+        "file": "apostate/rear-sleeve.png"
+      },
+      {
+        "name": "far-shoulder",
+        "slot": "body",
+        "kind": "set",
+        "joint": "rear",
+        "x": 672,
+        "y": 617,
+        "anchor": [
+          83.79,
+          95.82
+        ],
+        "file": "apostate/far-shoulder.png"
+      },
+      {
+        "name": "neck",
+        "slot": "base",
+        "kind": "base",
+        "joint": "anchor",
+        "x": 593,
+        "y": 477,
+        "anchor": [
+          37,
+          96.03
+        ],
+        "file": "apostate/neck.png"
+      },
+      {
+        "name": "cowl-lining",
+        "slot": "head",
+        "kind": "set",
+        "joint": "anchor",
+        "x": 424,
+        "y": 485,
+        "anchor": [
+          206,
+          88.03
+        ],
+        "file": "apostate/cowl-lining.png"
+      },
+      {
+        "name": "class-robe",
+        "slot": "body",
+        "kind": "class",
+        "joint": "body",
+        "x": 302,
+        "y": 546,
+        "anchor": [
+          338,
+          353.66
+        ],
+        "file": "apostate/class-robe.png"
+      },
+      {
+        "name": "tabard",
+        "slot": "body",
+        "kind": "set",
+        "joint": "body",
+        "x": 269,
+        "y": 792,
+        "anchor": [
+          371,
+          107.66
+        ],
+        "file": "apostate/tabard.png"
+      },
+      {
+        "name": "chest",
+        "slot": "body",
+        "kind": "set",
+        "joint": "body",
+        "x": 478,
+        "y": 512,
+        "anchor": [
+          162,
+          387.66
+        ],
+        "file": "apostate/chest.png"
+      },
+      {
+        "name": "belt",
+        "slot": "body",
+        "kind": "set",
+        "joint": "body",
+        "x": 552,
+        "y": 784,
+        "anchor": [
+          88,
+          115.66
+        ],
+        "file": "apostate/belt.png"
+      },
+      {
+        "name": "upper-arm",
+        "slot": "body",
+        "kind": "set",
+        "joint": "shoulder",
+        "x": 415,
+        "y": 617,
+        "anchor": [
+          53,
+          54.03
+        ],
+        "file": "apostate/upper-arm.png"
+      },
+      {
+        "name": "forearm",
+        "slot": "body",
+        "kind": "set",
+        "joint": "elbow",
+        "x": 250,
+        "y": 580,
+        "anchor": [
+          106.12,
+          121.79
+        ],
+        "file": "apostate/forearm.png"
+      },
+      {
+        "name": "wrist",
+        "slot": "body",
+        "kind": "set",
+        "joint": "right",
+        "x": 255,
+        "y": 647,
+        "anchor": [
+          -2.16,
+          32.58
+        ],
+        "file": "apostate/wrist.png"
+      },
+      {
+        "name": "shoulder",
+        "slot": "body",
+        "kind": "set",
+        "joint": "shoulder",
+        "x": 359,
+        "y": 585,
+        "anchor": [
+          109,
+          86.03
+        ],
+        "file": "apostate/shoulder.png"
+      },
+      {
+        "name": "class-hat",
+        "slot": "head",
+        "kind": "class",
+        "joint": "anchor",
+        "x": 334,
+        "y": 173,
+        "anchor": [
+          296,
+          400.03
+        ],
+        "file": "apostate/class-hat.png"
+      },
+      {
+        "name": "headdress",
+        "slot": "head",
+        "kind": "set",
+        "joint": "anchor",
+        "x": 354,
+        "y": 143,
+        "anchor": [
+          276,
+          430.03
+        ],
+        "file": "apostate/headdress.png"
+      },
+      {
+        "name": "face",
+        "slot": "base",
+        "kind": "base",
+        "joint": "anchor",
+        "x": 412,
+        "y": 189,
+        "anchor": [
+          218,
+          384.03
+        ],
+        "file": "apostate/face.png"
+      },
+      {
+        "name": "hood-rim",
+        "slot": "head",
+        "kind": "set",
+        "joint": "anchor",
+        "x": 354,
+        "y": 143,
+        "anchor": [
+          276,
+          430.03
+        ],
+        "file": "apostate/hood-rim.png"
+      },
+      {
+        "name": "class-book",
+        "slot": "left-hand",
+        "kind": "class",
+        "joint": "left",
+        "x": 724,
+        "y": 630,
+        "anchor": [
+          118,
+          209.03
+        ],
+        "file": "apostate/class-book.png"
+      },
+      {
+        "name": "book",
+        "slot": "left-hand",
+        "kind": "set",
+        "joint": "left",
+        "x": 701,
+        "y": 620,
+        "anchor": [
+          141,
+          219.03
+        ],
+        "file": "apostate/book.png"
+      },
+      {
+        "name": "fingers",
+        "slot": "base",
+        "kind": "base",
+        "joint": "left",
+        "x": 788,
+        "y": 786,
+        "anchor": [
+          54,
+          53.03
+        ],
+        "file": "apostate/fingers.png"
+      },
+      {
+        "name": "class-staff",
+        "slot": "right-hand",
+        "kind": "class",
+        "joint": "right",
+        "x": 121,
+        "y": 124,
+        "anchor": [
+          131.84,
+          555.58
+        ],
+        "file": "apostate/class-staff.png"
+      },
+      {
+        "name": "shaft",
+        "slot": "right-hand",
+        "kind": "set",
+        "joint": "right",
+        "x": 219,
+        "y": 577,
+        "anchor": [
+          33.84,
+          102.58
+        ],
+        "file": "apostate/shaft.png"
+      },
+      {
+        "name": "finial",
+        "slot": "right-hand",
+        "kind": "set",
+        "joint": "right",
+        "x": 15,
+        "y": 86,
+        "anchor": [
+          237.84,
+          593.58
+        ],
+        "file": "apostate/finial.png"
+      },
+      {
+        "name": "lantern",
+        "slot": "right-hand",
+        "kind": "set",
+        "joint": "right",
+        "x": 232,
+        "y": 221,
+        "anchor": [
+          20.84,
+          458.58
+        ],
+        "file": "apostate/lantern.png"
+      },
+      {
+        "name": "ferrule",
+        "slot": "right-hand",
+        "kind": "set",
+        "joint": "right",
+        "x": 199,
+        "y": 1161,
+        "anchor": [
+          53.84,
+          -481.42
+        ],
+        "file": "apostate/ferrule.png"
+      },
+      {
+        "name": "grip",
+        "slot": "base",
+        "kind": "base",
+        "joint": "right",
+        "x": 193,
+        "y": 625,
+        "anchor": [
+          59.84,
+          54.58
+        ],
+        "file": "apostate/grip.png"
+      }
+    ]
+  ],
+  "checks": {
+    "combinations": 128,
+    "switches": 320,
+    "mirror": 64,
+    "setLayers": [
+      19,
+      22
+    ],
+    "minPixels": {
+      "head": 2659,
+      "body": 16603,
+      "legs": 3550,
+      "right-hand": 6656,
+      "left-hand": 1841
+    }
+  }
+}
