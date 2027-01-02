@@ -14,7 +14,7 @@ import { setPlaytest, withPlaytestStart } from "../../src/playtest.ts";
 import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { giveSkills, ninePoints, learnStarters, makeRoom, watch, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
+import { giveSkills, learnStarters, makeRoom, watch, newRequestId, sendAndWait, until, type TestPlayer } from "./helpers.ts";
 
 const services=withPlaytestStart(createDurableServices(":memory:",{sqlite:{checkpointWorker:false}}));
 let server: ColyseusTestServer;
@@ -32,8 +32,6 @@ async function join(room:FieldRoom, archerTrial=true) {
   sdk.onMessage(S2C.mageBolt,(b:MageBoltEvent)=>bolts.push(b));
   sdk.onMessage(S2C.learnSkillsResult,(r:LearnSkillsResult)=>answers.push(r));
   // (G5.92) every class starts at 0: buy the three starters first, so each test below begins with volley, brand and seed 1
-  await until(()=>p.growths.length>0);
-  ninePoints(room["runtimes"].get(p.sessionId)!.growth); // (G4.60) the gate tests below spend up to 18 points
   await learnStarters(room,p,archerTrial?"archer":"warrior");
   const learn=async(ranks:Record<string,number>,requestId=newRequestId())=>{
     const i=answers.length;
@@ -612,7 +610,7 @@ test("Ember needs Brand 5, survives a save, costs no MP and cannot be cast",asyn
   const result=await p.learn(emberRanks,id);
   assert.equal(result.spent,12);
   assert.equal((await p.learn(emberRanks,id)).repeated,true);
-  const fresh=ninePoints(new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level));
+  const fresh=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
   fresh.archerTrial=true;
   assert.equal(fresh.snapshot(rt.state.level).skillRanks[EMBER.id],3);
   assert.equal(fresh.snapshot(rt.state.level).skillPoints,result.growth.skillPoints);
@@ -710,7 +708,7 @@ test("Burst is an instant self buff with two gates, a saved rank, one payment an
   assert.equal((await p.learn({...burstRanks,[BURST.id]:6})).reason,"over-cap");
   assert.equal((await p.learn({...burstRanks,[BURST.id]:1})).spent,15);
   await p.give({[BURST.id]:3});
-  const fresh=ninePoints(new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level));
+  const fresh=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
   fresh.archerTrial=true;
   assert.equal(fresh.snapshot(rt.state.level).skillRanks[BURST.id],3);
   rt.growth.mp=7;
@@ -1062,7 +1060,7 @@ test("Dew requires Seed 5, saves its rank and rejects manual casts",async()=>{
   assert.equal((await p.learn({...grove,[DEW.id]:6})).reason,"over-cap");
   const result=await p.learn(grove);
   assert.equal(result.spent,10);
-  const seat=ninePoints(new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level));
+  const seat=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
   seat.archerTrial=true;
   assert.equal(seat.snapshot(rt.state.level).skillRanks[DEW.id],5);
   const before=rt.growth.mp;
@@ -1277,7 +1275,7 @@ test("Sight is a passive gated by any starter 5, saves only ranks, never spends 
     assert.equal(repeat.repeated,true);
     assert.equal(repeat.growth.stats.dex,start.stats.dex+5);
     const rt=room["runtimes"].get(archer.sessionId)!;
-    const fresh=ninePoints(new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level));
+    const fresh=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
     assert.equal(fresh.snapshot(rt.state.level).stats.dex,start.stats.dex);
     fresh.archerTrial=true;
     assert.equal(fresh.sightRank,5);
@@ -1500,7 +1498,7 @@ test("Hunter Pulse checks both gates, saves ranks only and rejects manual casts"
   // (G5.111) a mixed path costs 19 points = Job 13; all nine pairs are checked in client archer-skills.test.ts
   assert.equal((await p.learn(pulseBuild,id)).spent,15);
   assert.equal((await p.learn(pulseBuild,id)).repeated,true);
-  const seat=ninePoints(new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level));
+  const seat=new GrowthSeat(await services.save.loadGrowth(rt.playerId),rt.state.level);
   seat.archerTrial=true;
   assert.equal(seat.snapshot(rt.state.level).skillRanks[PULSE.id],1);
   const before=rt.growth.mp;

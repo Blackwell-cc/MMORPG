@@ -225,7 +225,7 @@ test("ของที่สวมไว้ติดไปห้องใหม�
   await c.sdk.leave();
   const field = await enterField("gear-carry");
   const combat = field.c.growths.at(-1)!.combat!;
-  assert.deepEqual([combat.maxHp, combat.def, field.me.maxHp, field.me.hp], [baseMax + 15, baseDef + 3, baseMax + 15, baseMax + 15]);
+  assert.deepEqual([combat.maxHp, combat.def, field.me.maxHp, field.me.hp], [baseMax + 15, baseDef + 3, baseMax + 15, baseMax], "(G4.62) เลือดเท่าตอนออกจากเมือง ไม่เต็มเองตอนเปลี่ยนแมพ");
   await field.c.sdk.leave();
 });
 

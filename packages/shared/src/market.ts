@@ -48,6 +48,13 @@ export const marketLevel = (id: string) => equipmentOf(id)?.minLevel ?? 0;
 export const marketTier = (item: MarketItem): ItemGrade => item.quality?.grade ?? itemGrade(item.itemTypeId);
 export const marketName = (id: string) => ITEM_TYPES[id]?.name ?? id;
 export function marketTax(total: number): number { return Math.floor(total * MARKET_TAX / 100); }
+/**
+ * (G14.17) ภาษีของการซื้อ 1 ครั้ง เมื่อรายการนี้ขายไปแล้ว sold ชิ้น · ทุกครั้งรวมกัน = marketTax ของทั้งกอง
+ * เดิมปัดลงทุกครั้ง: ซื้อทีละชิ้นของราคาไม่เกิน 19 ไม่เสียภาษีเลย และยอดสุทธิไม่ตรงกับที่ผู้ขายเห็นตอนตั้งราคา
+ */
+export function marketTaxPart(unitPrice: number, sold: number, qty: number): number {
+  return marketTax((sold + qty) * unitPrice) - marketTax(sold * unitPrice);
+}
 export function normalizeMarketFilter(raw: unknown): MarketFilter {
   const v = (raw && typeof raw === "object" ? raw : {}) as Partial<MarketFilter>;
   const level = (n: unknown) => typeof n === "number" && Number.isInteger(n) ? Math.max(0, Math.min(999, n)) : 0;

@@ -145,6 +145,7 @@ for (const job of ["warrior", "archer", "mage"] as const) {
     });
     const free = FREE_RANKS_BEFORE_G592[job]!;
     const oldRank = (id: string) => (free[id] ?? 0) + (old.learned[id] ?? 0);
+    const oldLeft = Math.max(0, skillPointsEarned(old.jobLevel) - Object.values(old.learned).reduce((a, b) => a + b, 0));
     await s.save.close();
     s = saves.open();
     await s.save.loadOrCreatePlayer("old-" + job, "Old");
@@ -159,9 +160,9 @@ for (const job of ["warrior", "archer", "mage"] as const) {
     if (job === "mage") seat.configureTrial(true, false);
     const g = seat.snapshot(12);
     for (const id of Object.keys(free)) assert.equal(g.skillRanks[id], oldRank(id), `${id} ระดับเท่าเดิม`);
-    // (G4.60) แต้มทั้งหมดเท่ากับ Job Lv · ระดับเดิมอาจเกินแต้มได้ เหลือไม่ติดลบ แล้วตอนเข้าเกมได้คืนทั้งหมด (skill-refund.test.ts)
-    const spent = Object.values(load.record.skillsLearned).reduce((a, b) => a + b, 0);
-    assert.equal(g.skillPoints, Math.max(0, skillPointsEarned(old.jobLevel) + GROWTH.skillPoints.classStart - spent));
+    // แต้มคงเหลือไม่ลด: Warrior เท่าเดิมพอดี (ระดับฟรี 5 = แต้มตั้งต้น 5) · Archer และ Mage ได้เพิ่ม
+    assert.equal(g.skillPoints, oldLeft + (job==="mage"?skillPointsEarned(old.jobLevel):0) + GROWTH.skillPoints.classStart - Object.values(free).reduce((a, b) => a + b, 0));
+    assert.ok(g.skillPoints >= oldLeft, `แต้ม ${g.skillPoints} ต่ำกว่าเดิม ${oldLeft}`);
     // (G5.111) เงื่อนไขทุกขั้นเป็นระดับ 5 แล้ว ผังเก่าจึงไม่ครบเงื่อนไขได้ · ตอนเข้าเกมได้แต้มคืนทั้งหมด (rooms/skill-refund.test.ts)
   });
 }

@@ -2,10 +2,11 @@ import { MARKET_ART, marketBlock, type MarketAccess } from "../logic/market-acce
 import { TRADE_MIN_LEVEL } from "@upclass/shared/player-interaction.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
 import { EQUIPMENT } from "@upclass/shared/data/equipment.ts";
-import { MARKET_CATEGORIES, MARKET_DEFAULT_FILTER, MARKET_LIMIT, MARKET_MAX_PRICE, MARKET_TAX, MARKET_TIERS, marketCategory, marketLevel, marketTax, marketTier, type MarketAction, type MarketCategory, type MarketFilter, type MarketItem, type MarketListing, type MarketResult, type MarketState } from "@upclass/shared/market.ts";
+import { MARKET_CATEGORIES, MARKET_DEFAULT_FILTER, MARKET_LIMIT, MARKET_MAX_PRICE, MARKET_TAX, MARKET_TIERS, marketCategory, marketLevel, marketTier, type MarketAction, type MarketCategory, type MarketFilter, type MarketItem, type MarketListing, type MarketResult, type MarketState } from "@upclass/shared/market.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { itemName } from "../logic/text-th.ts";
+import { affordable, saleSum, typedNumber } from "../logic/market-amount.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
 import { gearMark, paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
@@ -32,6 +33,26 @@ function button(parent: HTMLElement, cls: string, label: string, run: () => void
 function icon(parent: HTMLElement, index: number) { const n = el("i", "wm-icon", parent); n.style.backgroundImage = `url(${HUD_ASSETS.icons.url})`; n.style.backgroundPosition = iconBackground(index); }
 function money(parent: HTMLElement, n: number, cls = "wm-money") { const row = el("span", cls, parent); itemIcon(ITEM.coin,row,20); text(row,"",fmt(n)); return row; }
 function input(parent: HTMLElement, label: string, value: string, type = "text") { const n = el("input", "wm-input", parent); n.type = type; n.value = value; n.ariaLabel = label; n.placeholder = label; n.onfocus = () => itemTip().hide(); return n; }
+/** (G14.17) ช่องตัวเลขที่ลบแล้วพิมพ์ใหม่ได้ · แตะแล้วเลือกเลขเดิมทั้งหมดให้พิมพ์ทับ */
+function numberInput(parent: HTMLElement, label: string, value: number, max: number, change: (n: number) => void) {
+  const n = input(parent,label,value ? String(value) : ""); n.inputMode = "numeric"; n.autocomplete = "off"; n.placeholder = "0";
+  n.onfocus = () => { itemTip().hide(); n.select(); };
+  n.oninput = () => { const v = typedNumber(n.value,max), shown = v ? String(v) : ""; if (n.value !== shown) n.value = shown; change(v); };
+  return n;
+}
+/** (G14.17) − จำนวน + และปุ่มลัด · max = มากสุดที่เลือกได้ · all = ปุ่ม "ทั้งหมด" (ซื้อ: เท่าที่เหรียญพอ) */
+function amountInput(parent: HTMLElement, label: string, value: number, max: number, all: number, change: (n: number) => void) {
+  const box = el("div","wm-amount",parent), main = el("span","wm-stepper",box); // จอแคบตัดบรรทัดทั้งกลุ่ม ไม่ตัดกลางปุ่ม
+  const set = (n: number) => { const v = Math.max(1,Math.min(max,n)); field.value = String(v); change(v); };
+  const step = (sign: string, name: string, by: number) => { const b = button(main,"wm-step",sign,()=>set((typedNumber(field.value,max) || (by > 0 ? 0 : 1)) + by)); b.ariaLabel = name; b.disabled = max <= 1; return b; };
+  step("−","ลดจำนวน",-1);
+  const field = numberInput(main,label,value,max,change);
+  field.onblur = () => { if (!typedNumber(field.value,max)) set(1); };
+  step("+","เพิ่มจำนวน",1);
+  const quick = max > 1 ? el("span","wm-quicks",box) : box;
+  if (max > 1) for (const [name,n] of [["ครึ่ง",Math.floor(all / 2)],["ทั้งหมด",all]] as const) button(quick,"wm-quick",name,()=>set(n));
+  return field;
+}
 function select(parent: HTMLElement,label: string,choices: [string,string][],value: string,change:(value:string)=>void) {
   const n = el("select", "wm-input", parent); n.ariaLabel = label;
   for (const [key,label] of choices) { const opt = el("option", "", n); opt.value = key; opt.textContent = label; }
@@ -57,7 +78,7 @@ export class MarketWindow {
   private bagQuery = "";
   private selected?: string;
   private qty = 1;
-  private price = "";
+  private price = 0;
   private buying?: MarketListing;
   private buyQty = 1;
   private pending?: Mutation;
@@ -78,7 +99,7 @@ export class MarketWindow {
       const good = ["listed","bought","cancelled"].includes(state.result.status);
       this.notice = results[state.result.status]; this.notify(this.notice,good);
       this.pending = undefined; this.retry = false; clearTimeout(this.timer);
-      if (good) { this.buying = undefined; this.selected = undefined; this.qty = 1; this.price = ""; }
+      if (good) { this.buying = undefined; this.selected = undefined; this.qty = 1; this.price = 0; }
     }
     if (this.isOpen) this.render();
   }
@@ -151,6 +172,9 @@ export class MarketWindow {
     const d = this.dialog; if (!d) return;
     this.bagScroll = d.querySelector(".wm-bag-grid")?.scrollTop ?? this.bagScroll;
     this.buyScroll = d.querySelector(".wm-list")?.scrollTop ?? this.buyScroll;
+    // (G14.17) ข้อมูลใหม่จากเซิร์ฟเวอร์วาดหน้าใหม่ทั้งหน้า: คนที่กำลังพิมพ์ต้องได้พิมพ์ต่อที่เดิม
+    const typing = document.activeElement;
+    const keep = typing instanceof HTMLInputElement && d.contains(typing) ? { label: typing.ariaLabel, value: typing.value, from: typing.selectionStart, to: typing.selectionEnd } : undefined;
     d.dataset.tab = this.tab;
     itemTip().hide(); d.replaceChildren();
     const head = el("header","wm-head",d); icon(head,ICON.market); text(head,"wm-title","ตลาดโลก");
@@ -173,6 +197,12 @@ export class MarketWindow {
     const purchaseList = d.querySelector(".wm-list");
     if (purchaseList) purchaseList.scrollTop = this.buyScroll;
     this.blockPanel(d);
+    const again = keep && !this.blocked && [...d.querySelectorAll("input")].find((n) => n.ariaLabel === keep.label);
+    if (again) {
+      again.focus({ preventScroll: true });
+      if (again.type === "search" && again.value !== keep.value) again.value = keep.value;
+      again.setSelectionRange(keep.from,keep.to);
+    }
   }
   private categoryButtons(parent: HTMLElement, active: MarketCategory, change:(cat:MarketCategory)=>void) {
     for (const category of MARKET_CATEGORIES) {
@@ -219,11 +249,12 @@ export class MarketWindow {
   }
   private drawPurchase(main:HTMLElement,item:MarketListing,state:MarketState) {
     const box=el("section","wm-purchase",main); text(box,"wm-section-title","ยืนยันการซื้อ"); details(box,item);
-    const qty=input(box,"จำนวนซื้อ",String(this.buyQty),"number");qty.min="1";qty.max=String(item.qty);
-    const total=money(box,this.buyQty*item.unitPrice);
+    this.buyQty=Math.min(this.buyQty,item.qty);
+    amountInput(box,"จำนวนซื้อ",this.buyQty,item.qty,Math.max(1,affordable(item.qty,item.unitPrice,state.wallet)),n=>{this.buyQty=n;update();});
+    const sum=el("span","wm-buy-sum",box);text(sum,"","รวม");const total=money(sum,0);
     const confirm=button(box,"wm-gold","ยืนยันซื้อ",()=>this.transact({...this.request(),action:"buy",id:item.id,qty:this.buyQty,unitPrice:item.unitPrice}));
-    const update=()=>{this.buyQty=Math.max(1,Math.min(item.qty,Math.floor(Number(qty.value)||1)));qty.value=String(this.buyQty);total.lastElementChild!.textContent=fmt(this.buyQty*item.unitPrice);confirm.disabled=!!this.pending||this.buyQty*item.unitPrice>state.wallet;};
-    qty.oninput=update;update();button(box,"","ยกเลิก",()=>{this.buying=undefined;this.render();});
+    const update=()=>{const cost=this.buyQty*item.unitPrice,short=cost>state.wallet;total.lastElementChild!.textContent=fmt(cost);sum.classList.toggle("short",short);sum.title=short?"เหรียญไม่พอ":"";confirm.textContent=short?"เหรียญไม่พอ":"ยืนยันซื้อ";confirm.disabled=!!this.pending||short||!this.buyQty;};
+    update();button(box,"","ยกเลิก",()=>{this.buying=undefined;this.render();});
   }
   private drawSell(main:HTMLElement,state:MarketState) {
     const area=el("div","wm-sell",main), bag=el("section","wm-bag",area), title=el("header","wm-section-head",bag);icon(title,ICON.bag);text(title,"","กระเป๋าของฉัน");
@@ -231,7 +262,7 @@ export class MarketWindow {
     const cats=el("div","wm-bag-cats",bag);this.categoryButtons(cats,this.bagCategory,category=>{this.bagCategory=category;this.bagScroll=0;this.render();});
     const grid=el("div","wm-bag-grid",bag);
     const fill=()=>{grid.replaceChildren();const items=state.bag.filter(i=>(this.bagCategory==="all"||marketCategory(i.itemTypeId)===this.bagCategory)&&name(i).toLocaleLowerCase().includes(this.bagQuery.toLocaleLowerCase()));
-      for(const i of items) {const b=button(grid,`wm-bag-slot${i.stackId===this.selected?" selected":""}${i.sellable?"":" locked"}`,"",()=>{if(!i.sellable)return;this.selected=i.stackId;this.price="";this.qty=1;this.render();});b.dataset.stackId=i.stackId;b.dataset.itemId=i.itemTypeId;b.dataset.tier=marketTier(i);b.ariaLabel=name(i)+(i.sellable?"":" · ลงขายไม่ได้");frame(b,i);itemIcon(i.itemTypeId,b,54);if(i.forgeLevel)text(b,"wm-plus",`+${i.forgeLevel}`);if(i.qty>1)text(b,"wm-stack-count",fmt(i.qty));if(!i.sellable)text(b,"wm-lock","🔒");hoverItem(b,()=>({...i,name:name(i)}));}
+      for(const i of items) {const b=button(grid,`wm-bag-slot${i.stackId===this.selected?" selected":""}${i.sellable?"":" locked"}`,"",()=>{if(!i.sellable)return;if(this.selected!==i.stackId){this.selected=i.stackId;this.price=0;this.qty=1;}this.render();});b.dataset.stackId=i.stackId;b.dataset.itemId=i.itemTypeId;b.dataset.tier=marketTier(i);b.ariaLabel=name(i)+(i.sellable?"":" · ลงขายไม่ได้");frame(b,i);itemIcon(i.itemTypeId,b,54);if(i.forgeLevel)text(b,"wm-plus",`+${i.forgeLevel}`);if(i.qty>1)text(b,"wm-stack-count",fmt(i.qty));if(!i.sellable)text(b,"wm-lock","🔒");hoverItem(b,()=>({...i,name:name(i)}));}
       if(!items.length)text(grid,"wm-empty","ไม่พบไอเทม");
       if(this.bagCategory==="all"&&!this.bagQuery) for(let i=items.length;i<24;i++){const empty=el("span","wm-bag-slot wm-empty-slot",grid);empty.setAttribute("aria-hidden","true");}
     };
@@ -240,19 +271,22 @@ export class MarketWindow {
     const item=state.bag.find(i=>i.stackId===this.selected&&i.sellable);
     if(!item)text(form,"wm-empty","เลือกไอเทมจากกระเป๋าเพื่อลงขาย");
     else {
-      details(form,item,62);const count=el("label","wm-field",form);text(count,"","จำนวน");const q=input(count,"จำนวนขาย",String(this.qty),"number");q.min="1";q.max=String(item.qty);text(count,"wm-meta",`มี ${item.qty} ชิ้น`);
-      const p=el("label","wm-field",form);text(p,"","ราคาต่อชิ้น");const price=input(p,"ราคาต่อชิ้น",this.price,"number");price.min="1";price.max=String(MARKET_MAX_PRICE);
+      details(form,item,62);const count=el("div","wm-field wm-count",form);text(count,"","จำนวน");
+      this.qty=Math.min(this.qty,item.qty);
+      amountInput(count,"จำนวนขาย",this.qty,item.qty,item.qty,n=>{this.qty=n;update();});text(count,"wm-meta",`มี ${fmt(item.qty)} ชิ้น`);
+      const p=el("label","wm-field",form);text(p,"","ราคาต่อชิ้น");numberInput(p,"ราคาต่อชิ้น",this.price,MARKET_MAX_PRICE,n=>{this.price=n;update();});
       const summary=el("div","wm-summary",form);
       const row=(label:string)=>{const r=el("div","",summary);text(r,"",label);return money(r,0);};const gross=row("ยอดขาย"), tax=row(`ภาษี ${MARKET_TAX}%`), net=row("เงินสุทธิทางจดหมาย");
-      const submit=button(form,"wm-gold wm-submit","ยืนยันลงขาย",()=>this.transact({...this.request(),action:"sell",stackId:item.stackId,qty:this.qty,unitPrice:Number(this.price)}));
-      const update=()=>{this.qty=Math.max(1,Math.min(item.qty,Math.floor(Number(q.value)||1)));q.value=String(this.qty);this.price=price.value;const n=Number(price.value);const valid=Number.isSafeInteger(n)&&n>0&&n<=MARKET_MAX_PRICE;const total=valid?n*this.qty:0;gross.lastElementChild!.textContent=fmt(total);tax.lastElementChild!.textContent=fmt(marketTax(total));net.lastElementChild!.textContent=fmt(total-marketTax(total));submit.disabled=!valid||!!this.pending||state.activeCount>=MARKET_LIMIT;};
-      q.oninput=update;price.oninput=update;update();
+      const submit=button(form,"wm-gold wm-submit","ยืนยันลงขาย",()=>this.transact({...this.request(),action:"sell",stackId:item.stackId,qty:this.qty,unitPrice:this.price}));
+      const why=text(form,"wm-why","");
+      const update=()=>{const s=saleSum(this.qty,this.price,MARKET_LIMIT-state.activeCount);gross.lastElementChild!.textContent=fmt(s.gross);tax.lastElementChild!.textContent=fmt(s.tax);net.lastElementChild!.textContent=fmt(s.net);why.textContent=s.why??"";submit.disabled=!!s.why||!!this.pending;};
+      update();
     }
     const own=el("section","wm-own-mini",main);text(own,"wm-section-title","รายการของฉัน");this.ownRows(own,state);
   }
   private ownRows(parent:HTMLElement,state:MarketState) {
     if(!state.own.length)text(parent,"wm-empty","คุณยังไม่มีรายการลงขาย");
-    for(const item of state.own){const row=el("article","wm-own-row",parent);details(row,item);text(row,"",`×${item.qty}`);money(row,item.unitPrice);text(row,"wm-tag","กำลังขาย");const b=button(row,"","ยกเลิกและรับคืน",()=>this.transact({...this.request(),action:"cancel",id:item.id}));b.disabled=!!this.pending;}
+    for(const item of state.own){const row=el("article","wm-own-row",parent);details(row,item);text(row,"",`×${fmt(item.qty)}`);const worth=el("span","wm-worth",row);money(worth,item.unitPrice);if(item.qty>1)text(worth,"wm-meta",`ต่อชิ้น · รวม ${fmt(item.qty*item.unitPrice)}`);text(row,"wm-tag","กำลังขาย");const b=button(row,"","ยกเลิกและรับคืน",()=>this.transact({...this.request(),action:"cancel",id:item.id}));b.disabled=!!this.pending;}
   }
   private drawOwn(main:HTMLElement,state:MarketState){text(main,"wm-section-title",`รายการของฉัน · ${state.activeCount}/${MARKET_LIMIT} รายการในบัญชี`);this.ownRows(main,state);}
   private drawHistory(main:HTMLElement,state:MarketState){text(main,"wm-section-title","ประวัติซื้อขายล่าสุด");if(!state.history.length)text(main,"wm-empty","ยังไม่มีประวัติซื้อขาย");for(const item of state.history){const row=el("article","wm-history-row",main);details(row,item);text(row,"wm-tag",item.side==="sell"?"ขายสำเร็จ":"ซื้อสำเร็จ");text(row,"",item.otherName);text(row,"",`×${item.qty}`);money(row,item.side==="sell"?item.total-item.tax:item.total);text(row,"wm-meta",new Date(item.at).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"}));}}
