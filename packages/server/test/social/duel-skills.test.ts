@@ -12,11 +12,11 @@ import { Bench, statsAt, type Place } from "./duel-bench.ts";
 
 /** ท่าโจมตีที่ไม่ทำดาเมจโดยตั้งใจ: เรียกพลังยั่วมอน ในประลองได้แค่โล่ของตัวเอง · ปราการกระดูกตีตอนโล่แตกเท่านั้น (soul-duel.test.ts) */
 const NO_DAMAGE = new Set(["warrior.rally", "soul.ward"]);
-const CONTROLS: Record<string, "stunUntil" | "rootUntil" | "slowUntil"> = {
+const CONTROLS: Record<string, "stunUntil" | "rootUntil" | "slowUntil" | "soulSlowUntil"> = {
   "novice.push": "stunUntil", "warrior.bash": "stunUntil", "warrior.quake": "stunUntil",
   "mage541.ice.1": "slowUntil", "mage541.ice.2": "stunUntil", "mage541.ice.advanced": "slowUntil",
   "archer.roots": "rootUntil", "cleric.temple": "slowUntil",
-  "soul.grasp": "slowUntil", "soul.rend": "slowUntil",
+  "soul.grasp": "soulSlowUntil", "soul.rend": "soulSlowUntil",
 };
 const PLACES: Place[] = ["field", "town"];
 

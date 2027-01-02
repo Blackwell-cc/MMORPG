@@ -784,8 +784,10 @@ export class TownRoom extends Room<{ state: FieldState }> {
       clients: this.clients,
       show: (type, msg, by) => {
         const duel=this.party?.duelOf(by);
-        const reach = { at: [duel ? rt.state : TOWN_DUMMY], always: (sid: string) => sid === by || sid===duel?.rival.sid };
+        const reach = { at: [duel || type === "soul:view" ? rt.state : TOWN_DUMMY], always: (sid: string) => sid === by || sid===duel?.rival.sid };
         const except = farFrom(this.clients, (sid) => this.runtimes.get(sid)?.state, this.cfg.layout, reach);
+        const own = type === "soul:view" && this.clients.getById(by); // (G5.249) เจ้าของวาดจาก soul:state
+        if (own) except.push(own);
         this.broadcast(type, msg, { except });
       },
     }, this.now);

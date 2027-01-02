@@ -36,6 +36,8 @@ export class DuelSeat {
   stunUntil = 0;
   rootUntil = 0;
   slowUntil = 0;
+  /** (G5.249) ท่าชะลอของ Soul Binder ลดความเร็ว 25% ตามคำอธิบายสกิล */
+  soulSlowUntil = 0;
   constructor(
     readonly state: SparState,
     readonly side: 0 | 1,
@@ -45,6 +47,10 @@ export class DuelSeat {
   }
   get rival() {
     return this.state.fighters[this.side === 0 ? 1 : 0];
+  }
+  /** ความเร็วเดินที่เหลือ: ท่าที่แรงสุดมีผลท่าเดียว เหมือนบนมอน */
+  walk(now: number) {
+    return this.slowUntil > now ? 0.65 : this.soulSlowUntil > now ? 0.75 : 1;
   }
   ready(now: number) {
     return this.state.winner === null && now >= this.state.start && now < this.state.end;
