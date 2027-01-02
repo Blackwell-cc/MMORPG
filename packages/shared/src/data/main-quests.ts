@@ -7264,10 +7264,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "ซากนครสุริยศิลา",
     "recommendedLevel": [
-      14,
-      15
+      42,
+      43
     ],
-    "minPlayerLevel": 13,
+    "minPlayerLevel": 41,
     "prerequisites": [
       "main-return-06"
     ],
@@ -7301,7 +7301,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-sun-ruins-01-01"
     ],
-    "about": "มีนา · ซากนครสุริยศิลา · ล่าหนอนขอนไม้ Lv14–15 แล้วตรวจแนวล่า",
+    "about": "มีนา · ซากนครสุริยศิลา · ล่าผนึกอัคนีตื่น Lv42–43 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -7311,14 +7311,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "sun-ruins-01",
-          "typeId": "hollow.log-grub.14",
+          "typeId": "hollow.sr-seal.42",
           "typeIds": [
-            "hollow.log-grub.14",
-            "hollow.log-grub.15"
+            "hollow.sr-seal.42",
+            "hollow.sr-seal.43"
           ],
-          "monsterDataKey": "log-grub",
-          "minLevel": 14,
-          "maxLevel": 15,
+          "monsterDataKey": "sr-seal",
+          "minLevel": 42,
+          "maxLevel": 43,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -7382,10 +7382,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "ซากนครสุริยศิลา",
     "recommendedLevel": [
-      16,
-      17
+      46,
+      47
     ],
-    "minPlayerLevel": 15,
+    "minPlayerLevel": 45,
     "prerequisites": [
       "regional-sun-ruins-01-01"
     ],
@@ -7419,7 +7419,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-sun-ruins-01-02"
     ],
-    "about": "ไค · ซากนครสุริยศิลา · ล่าเขี้ยวเมเปิล Lv16–17 แล้วตรวจแนวล่า",
+    "about": "ไค · ซากนครสุริยศิลา · ล่ามีมิคคัมภีร์ต้องห้าม Lv46–47 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -7429,14 +7429,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "sun-ruins-01",
-          "typeId": "hollow.maple-fang.16",
+          "typeId": "hollow.sr-codex.46",
           "typeIds": [
-            "hollow.maple-fang.16",
-            "hollow.maple-fang.17"
+            "hollow.sr-codex.46",
+            "hollow.sr-codex.47"
           ],
-          "monsterDataKey": "maple-fang",
-          "minLevel": 16,
-          "maxLevel": 17,
+          "monsterDataKey": "sr-codex",
+          "minLevel": 46,
+          "maxLevel": 47,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -7500,10 +7500,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "ซากนครสุริยศิลา",
     "recommendedLevel": [
-      18,
-      18
+      52,
+      52
     ],
-    "minPlayerLevel": 17,
+    "minPlayerLevel": 51,
     "prerequisites": [
       "regional-sun-ruins-01-02"
     ],
@@ -7537,7 +7537,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-sun-ruins-01-03"
     ],
-    "about": "ลูน่า · ซากนครสุริยศิลา · ล่าเหยี่ยวปีกวายุ Lv18 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · ซากนครสุริยศิลา · ล่าจักรพิทักษ์สุริยะ Lv52 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -7547,13 +7547,13 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "sun-ruins-01",
-          "typeId": "hollow.stairs-gale-hawk.18",
+          "typeId": "hollow.sr-dial.52",
           "typeIds": [
-            "hollow.stairs-gale-hawk.18"
+            "hollow.sr-dial.52"
           ],
-          "monsterDataKey": "stairs-gale-hawk",
-          "minLevel": 18,
-          "maxLevel": 18,
+          "monsterDataKey": "sr-dial",
+          "minLevel": 52,
+          "maxLevel": 52,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -16423,23 +16423,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-sun-ruins-01-01": {
     "id": "hunt-regional-sun-ruins-01-01",
     "mapId": "sun-ruins-01",
-    "x": 6660,
-    "y": 1440,
-    "label": "หนอนขอนไม้ Lv14–15"
+    "x": 6560,
+    "y": 1420,
+    "label": "ผนึกอัคนีตื่น Lv42–43"
   },
   "regional-sun-ruins-01-02": {
     "id": "hunt-regional-sun-ruins-01-02",
     "mapId": "sun-ruins-01",
-    "x": 4180,
-    "y": 1040,
-    "label": "เขี้ยวเมเปิล Lv16–17"
+    "x": 1980,
+    "y": 720,
+    "label": "มีมิคคัมภีร์ต้องห้าม Lv46–47"
   },
   "regional-sun-ruins-01-03": {
     "id": "hunt-regional-sun-ruins-01-03",
     "mapId": "sun-ruins-01",
-    "x": 1860,
-    "y": 1240,
-    "label": "เหยี่ยวปีกวายุ Lv18"
+    "x": 2280,
+    "y": 1980,
+    "label": "จักรพิทักษ์สุริยะ Lv52"
   },
   "regional-wildwood-01-01": {
     "id": "hunt-regional-wildwood-01-01",

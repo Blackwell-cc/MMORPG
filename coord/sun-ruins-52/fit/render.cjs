@@ -78,6 +78,30 @@ module.exports=async({quick,gear})=>{
   pc.fillStyle='#fff0d1';pc.fillText((i<2?'ผู้จารึกเนตรสุริย์':'สลับเสื้อผู้พิทักษ์คราส')+(i%2?'   /   หญิง':'   /   ชาย'),x+307,y+796);pc.restore();
  }
  await save('mage-review.png',portrait.toDataURL());
+ // Compare the old and new eclipse dyes with identical equipment, camera and pose.
+ const moon=mk(1248,1190),mc=moon.getContext('2d');
+ mc.fillStyle='#101528';mc.fillRect(0,0,1248,1190);
+ mc.font='bold 25px Tahoma';mc.fillStyle='#ffdb9c';mc.fillText('UPCLASS   /   MAGE    •    Lv.45',26,44);
+ mc.font='bold 23px Tahoma';mc.textAlign='right';mc.fillStyle='#e7dbff';mc.fillText('ผู้พิทักษ์คราส   /   แขนเสื้อฝั่งคทา',1222,44);
+ mc.textAlign='center';mc.imageSmoothingQuality='high';
+ for(let i=0;i<2;i++){
+  mc.drawImage(portrait,20+i*626,904,614,812,24+i*608,68,592,783);
+ }
+ const prior=mk(768,444);
+ prior.getContext('2d').drawImage(await (async()=>{const im=new Image();im.src='/robe.png';await im.decode();return im})(),50,61,768,444,0,0,768,444);
+ const current=window.pieceArt.moonSleeve;
+ let before;
+ try{
+  window.pieceArt.moonSleeve=prior;window.loupe=true;
+  before=await draw(1,29,styles[0],2);
+ }finally{window.pieceArt.moonSleeve=current;window.loupe=false}
+ for(const [i,im] of [before,closeups[2]].entries()){
+  const x=24+i*608;
+  mc.fillStyle=i?'#ffe1a5':'#bec1d2';mc.fillText(i?'สีใหม่':'สีเดิม',x+296,898);
+  mc.fillStyle='#44516a';mc.fillRect(x,918,592,248);
+  mc.drawImage(im,56,493,592,248,x,918,592,248);
+ }
+ await save('eclipse-review.png',moon.toDataURL());
  const focus=mk(1320,826),fc=focus.getContext('2d');
  fc.fillStyle='#0a1c2a';fc.fillRect(0,0,1320,682);fc.font='bold 21px Tahoma';
  for(const [j,im] of closeups.entries()){

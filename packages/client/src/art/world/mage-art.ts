@@ -1,3 +1,4 @@
+import {solarIdle} from "./sun-fit.mjs";
 import * as cleric from "./cleric-art.ts";
 import { CLERIC_CLOCK, clericAim } from "@upclass/shared/data/cleric.ts";
 import { hasMain, hasOff } from "../../logic/warrior-look.ts";
@@ -106,7 +107,7 @@ export class MageArt {
     const outfit03 = classLayers(outfitLayers(img,bits,customHead?.key),bits,novice);
     const base = { customHead: fittedHead(customHead, outfit03, mage ? "wizard" : "steel"), face:img.idle, parts:img.rig, shield:img.wolfShield, outfit03 };
     if (!mage) {
-      draw(c,base,"warrior",warriorKit(bits),evaluate("idle",0),204,498,1,1);
+      draw(c,base,"warrior",warriorKit(bits),outfit03?.solarLion?solarIdle(evaluate("idle",0)):evaluate("idle",0),204,498,1,1);
       return true;
     }
     if (!this.art) return false;

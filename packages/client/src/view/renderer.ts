@@ -54,7 +54,7 @@ export interface PlayerSprite {
   /** (G1.40) cleric: ตัววาดของ Cleric (ใช้คทาชุดเดียวกับ Mage) · หน้าและผมมาจาก setAppearance เสมอ */
   setMageTrial?(enabled: boolean, cleric?: boolean): void;
   setRootShield?(remainingMs:number, shield:number): void;
-  setSoulBinder?(enabled:boolean,gear:Partial<Record<EquipSlot,string>>|undefined):void;
+  setSoulBinder?(enabled:boolean):void;
   setAssassinTrial?(enabled: boolean,step?:boolean): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setStarterOutfit?(enabled: boolean): void;
