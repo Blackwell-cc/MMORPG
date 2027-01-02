@@ -8,6 +8,7 @@ import { PORTRAIT_ART, worldArtUrl, type PortraitImages } from "../art/world/ass
 import { MageArt } from "../art/world/mage-art.ts";
 import { ArcherArt } from "../art/world/archer-art.ts";
 import { outfitReady } from "../art/world/outfit-layers.ts";
+import { roomForAntlers } from "../art/world/character-look.ts";
 import { lookBits, trainingCapOn, type WornGear } from "../logic/warrior-look.ts";
 
 // (G18.67) โหลดเฉพาะภาพที่ภาพตัวละครอ่าน (PORTRAIT_ART 1.7 MB) ไม่ใช่ทั้ง WORLD_ART (10.9 MB)
@@ -36,6 +37,7 @@ export async function paintCharacter(canvas: HTMLCanvasElement, character: {job:
   if(archer)archerArt.set("picker",true);else if(mage)mageArt.set("picker",true);
   canvas.width=388;canvas.height=524;
   const c=canvas.getContext("2d")!;
+  roomForAntlers(c,bits);
   if (character.job === "cleric") {
     const cleric = await import("../art/world/cleric-art.ts");
     await cleric.ready();

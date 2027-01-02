@@ -117,7 +117,7 @@ const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
 const RANGED_JUMP_PX = 65;
 
 import {noviceReady} from "./novice-outfit.mjs";
-import { lookItems } from "./character-look.ts";
+import { lookItems, roomForAntlers } from "./character-look.ts";
 import { arrivalShare } from "../../logic/loading.ts";
 
 import { IMPACT_GRACE_S, isNoviceStrike, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
@@ -846,6 +846,7 @@ export class ArtWorld implements WorldRenderer {
     canvas.width = 388;
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
+    roomForAntlers(c, p.rigBits);
     if(p.soulBinder){if(!soul.portrait(c,p.soulGear,p.look.head))return;}else if (this.mage.isCleric(p.id)) {
       if (!cleric.drawPortrait(c,p.rigBits,p.look.head)) return;
     } else if (assassin.has(p)) {
