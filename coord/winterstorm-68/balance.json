@@ -1,0 +1,1604 @@
+{
+  "status": "proposal",
+  "reference": "de3031257",
+  "map": "winterstorm-pass-01",
+  "mobs": [
+    {
+      "key": "petal",
+      "element": "wind",
+      "hp": 0.94,
+      "shield": 0.89,
+      "power": 0.98,
+      "period": 3200,
+      "windup": 530,
+      "reach": 110,
+      "passive": "เคียววกกลับ",
+      "description": "ฟันเฉียง 60% แล้วกวาดกลับในแนวเดิมอีก 40% หลัง 0.35 วิ ก้าวข้ามแนวฟันเพื่อหลบฮิตหลังได้",
+      "parts": [
+        60,
+        40
+      ],
+      "gap": 350,
+      "name": "เหมยเคียวคู่",
+      "start": 55,
+      "end": 57,
+      "weak": [
+        "earth"
+      ]
+    },
+    {
+      "key": "pine",
+      "element": "plant",
+      "hp": 1.02,
+      "shield": 1.04,
+      "power": 0.97,
+      "period": 3930,
+      "windup": 710,
+      "reach": 128,
+      "passive": "รากยึดหิมะ",
+      "description": "ขณะง้างถ้ามีโล่ รากยึดพื้นลดระยะที่ถูกผลักครึ่งหนึ่ง แต่หันตามผู้เล่นไม่ได้ เดินอ้อมด้านข้างหรือทุบโล่เพื่อตัดจังหวะ",
+      "pushScale": 0.5,
+      "name": "สนรากขย้ำ",
+      "start": 57,
+      "end": 59,
+      "weak": [
+        "fire",
+        "wind"
+      ]
+    },
+    {
+      "key": "maw",
+      "element": "water",
+      "hp": 0.98,
+      "shield": 1.03,
+      "power": 1,
+      "period": 4190,
+      "windup": 800,
+      "reach": 98,
+      "passive": "กัดลื่นไถล",
+      "description": "ถ้ากัดพลาดจะไถลเลยจุดเดิม 55 หน่วยแล้วชะงัก 0.65 วิ เปิดช่องให้สวน หยุดเมื่อเจอสิ่งกีดขวางและไม่ทำดาเมจระหว่างไถล",
+      "slide": 55,
+      "recovery": 650,
+      "name": "ปากเหวน้ำแข็ง",
+      "start": 59,
+      "end": 61,
+      "weak": [
+        "plant"
+      ]
+    },
+    {
+      "key": "cloud",
+      "element": "wind",
+      "hp": 0.94,
+      "shield": 0.91,
+      "power": 0.99,
+      "period": 3670,
+      "windup": 760,
+      "reach": 215,
+      "passive": "เขาคู่ชักสายฟ้า",
+      "description": "ทุกการโจมตีครั้งที่ 3 ที่โดน จะส่งกระแสไปหาอีกหนึ่งเป้าหมายในระยะ 90 หน่วยหลัง 0.4 วิ ดาเมจ 30% ของฮิตแรก ไม่ย้อนเข้าคนเดิม แยกยืนเพื่อตัดสายได้",
+      "every": 3,
+      "chainPct": 30,
+      "chainRadius": 90,
+      "gap": 400,
+      "name": "เมฆาเขาอัสนี",
+      "start": 61,
+      "end": 64,
+      "weak": [
+        "earth"
+      ]
+    },
+    {
+      "key": "crag",
+      "element": "earth",
+      "hp": 1.06,
+      "shield": 1.1,
+      "power": 0.96,
+      "period": 4610,
+      "windup": 970,
+      "reach": 140,
+      "passive": "สันผาปริ",
+      "description": "หมัดแรกลงด้านหน้า 70% แล้วสะเทือนพื้นเป็นแนวต่อออกไป 30% หลัง 0.55 วิ มีพื้นที่ซ้อนเฉพาะขอบหมัด ถอยเฉียงออกข้างเพื่อหลบทั้งสองจังหวะ",
+      "parts": [
+        70,
+        30
+      ],
+      "gap": 550,
+      "name": "อสูรสันผาถล่ม",
+      "start": 63,
+      "end": 66,
+      "weak": [
+        "water",
+        "plant"
+      ]
+    },
+    {
+      "key": "naga",
+      "element": "water",
+      "hp": 1.04,
+      "shield": 1.03,
+      "power": 1.03,
+      "period": 4330,
+      "windup": 820,
+      "reach": 172,
+      "passive": "เกล็ดสวนลม",
+      "description": "เมื่อ HP เหลือครึ่งหนึ่ง ครั้งถัดไปที่เริ่มง้างจะเปลี่ยนจากกัดตรงเป็นกวาดหางครึ่งวงหน้าสลับกัดทุกครั้ง ดาเมจเท่าเดิม ไม่เพิ่มความถี่ อ้อมหลังช่วงชูหงอน",
+      "threshold": 50,
+      "arc": 180,
+      "name": "นาคเศวตวายุ",
+      "start": 65,
+      "end": 68,
+      "weak": [
+        "plant"
+      ]
+    }
+  ],
+  "gear": [
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 0,
+      "name": "ฮู้ดม่านเหมย",
+      "ppm": 400
+    },
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 0,
+      "name": "ซองลูกดอกเคียวคู่",
+      "ppm": 300
+    },
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 1,
+      "name": "เกราะหนังสนบิด",
+      "ppm": 300
+    },
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 1,
+      "name": "หน้าไม้รากขย้ำ",
+      "ppm": 250
+    },
+    {
+      "set": "พรานม่านหิมะ",
+      "branch": "Nightstalker",
+      "level": 55,
+      "source": 2,
+      "name": "สนับขาคมไถล",
+      "ppm": 400
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 3,
+      "name": "หมวกผลึกเพลิงเย็น",
+      "ppm": 400
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 3,
+      "name": "ตำราเมฆาสองฤดู",
+      "ppm": 300
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 4,
+      "name": "สนับขาสันผาเยือก",
+      "ppm": 400
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 4,
+      "name": "เสื้อคลุมเพลิงใต้ธาร",
+      "ppm": 300
+    },
+    {
+      "set": "เพลิงใต้ธาร",
+      "branch": "Frostfire Mage",
+      "level": 60,
+      "source": 5,
+      "name": "คทานาคเพลิงเหมันต์",
+      "ppm": 250
+    }
+  ],
+  "ring": {
+    "id": "acc-winter-vortex",
+    "name": "แหวนวังวนเหมันต์",
+    "mapId": "winterstorm-pass-01",
+    "category": "ring",
+    "level": 60,
+    "setId": null,
+    "slot": "accessory-1",
+    "allClasses": true,
+    "stats": {
+      "str": 5,
+      "int": 5,
+      "luk": 5
+    },
+    "baseBonus": {
+      "hp": 100,
+      "mp": 65
+    },
+    "orangeEffect": {
+      "name": "วังวนเหมันต์",
+      "break": 145
+    },
+    "description": "เกลียวเงินฟ้าและผลึกน้ำแข็งบิดรอบแกนพายุ",
+    "icon": "acc-winter-vortex.png",
+    "sourceArt": {
+      "sheet": "atlas-05",
+      "cell": 0
+    },
+    "dropPpm": 100,
+    "gradeDropPpm": {
+      "common": 59,
+      "uncommon": 25,
+      "rare": 11,
+      "epic": 3,
+      "legendary": 2
+    },
+    "source": {
+      "kind": "field-map-local",
+      "typeIds": [],
+      "monsterNames": [],
+      "ready": false
+    },
+    "pool": "mapRare",
+    "stage": "future-map",
+    "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+    "futureSetDecision": true
+  },
+  "rows": [
+    {
+      "key": "petal",
+      "name": "เหมยเคียวคู่",
+      "level": 55,
+      "hp": 3750,
+      "armor": 55,
+      "shield": 965,
+      "hit": 135,
+      "parts": [
+        81,
+        54
+      ],
+      "chain": 0,
+      "dps": 42.1875,
+      "exp": 243,
+      "job": 121,
+      "net": 182,
+      "netJob": 90,
+      "stunMs": 518,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 3990,
+        "shield": 1084.5,
+        "dps": 42.97251241016522,
+        "source": "E-03"
+      },
+      "trials": [
+        {
+          "hits": 65,
+          "seconds": 32,
+          "first": 15,
+          "breaks": 2
+        },
+        {
+          "hits": 36,
+          "seconds": 19.25,
+          "first": 10,
+          "breaks": 2
+        },
+        {
+          "hits": 24,
+          "seconds": 16.1,
+          "first": 7,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 140,
+        "seconds": 76.45,
+        "first": 28,
+        "breaks": 3
+      },
+      "drops": [
+        {
+          "name": "ฮู้ดม่านเหมย",
+          "ppm": 400
+        },
+        {
+          "name": "ซองลูกดอกเคียวคู่",
+          "ppm": 300
+        }
+      ]
+    },
+    {
+      "key": "petal",
+      "name": "เหมยเคียวคู่",
+      "level": 56,
+      "hp": 3985,
+      "armor": 56,
+      "shield": 1060,
+      "hit": 136,
+      "parts": [
+        82,
+        54
+      ],
+      "chain": 0,
+      "dps": 42.5,
+      "exp": 249,
+      "job": 124,
+      "net": 186,
+      "netJob": 93,
+      "stunMs": 510,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4240,
+        "shield": 1190,
+        "dps": 43.506493506493506,
+        "source": "E-03"
+      },
+      "trials": [
+        {
+          "hits": 70,
+          "seconds": 34.5,
+          "first": 17,
+          "breaks": 2
+        },
+        {
+          "hits": 39,
+          "seconds": 20.9,
+          "first": 11,
+          "breaks": 2
+        },
+        {
+          "hits": 25,
+          "seconds": 16.8,
+          "first": 7,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 209,
+        "seconds": 114.4,
+        "first": 41,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "ฮู้ดม่านเหมย",
+          "ppm": 400
+        },
+        {
+          "name": "ซองลูกดอกเคียวคู่",
+          "ppm": 300
+        }
+      ]
+    },
+    {
+      "key": "petal",
+      "name": "เหมยเคียวคู่",
+      "level": 57,
+      "hp": 4110,
+      "armor": 57,
+      "shield": 1095,
+      "hit": 140,
+      "parts": [
+        84,
+        56
+      ],
+      "chain": 0,
+      "dps": 43.75,
+      "exp": 254,
+      "job": 127,
+      "net": 190,
+      "netJob": 95,
+      "stunMs": 502,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4370,
+        "shield": 1230,
+        "dps": 44.58874458874459,
+        "source": "E-03"
+      },
+      "trials": [
+        {
+          "hits": 74,
+          "seconds": 36.5,
+          "first": 17,
+          "breaks": 3
+        },
+        {
+          "hits": 40,
+          "seconds": 21.45,
+          "first": 11,
+          "breaks": 2
+        },
+        {
+          "hits": 26,
+          "seconds": 17.5,
+          "first": 7,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 213,
+        "seconds": 116.6,
+        "first": 43,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "ฮู้ดม่านเหมย",
+          "ppm": 400
+        },
+        {
+          "name": "ซองลูกดอกเคียวคู่",
+          "ppm": 300
+        }
+      ]
+    },
+    {
+      "key": "pine",
+      "name": "สนรากขย้ำ",
+      "level": 57,
+      "hp": 4455,
+      "armor": 57,
+      "shield": 1280,
+      "hit": 170,
+      "parts": [
+        170
+      ],
+      "chain": 0,
+      "dps": 43.25699745547074,
+      "exp": 254,
+      "job": 127,
+      "net": 190,
+      "netJob": 95,
+      "stunMs": 502,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4370,
+        "shield": 1230,
+        "dps": 44.58874458874459,
+        "source": "E-03"
+      },
+      "trials": [
+        {
+          "hits": 83,
+          "seconds": 41,
+          "first": 20,
+          "breaks": 3
+        },
+        {
+          "hits": 44,
+          "seconds": 23.65,
+          "first": 13,
+          "breaks": 2
+        },
+        {
+          "hits": 29,
+          "seconds": 19.6,
+          "first": 9,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 240,
+        "seconds": 131.45,
+        "first": 50,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "เกราะหนังสนบิด",
+          "ppm": 300
+        },
+        {
+          "name": "หน้าไม้รากขย้ำ",
+          "ppm": 250
+        }
+      ]
+    },
+    {
+      "key": "pine",
+      "name": "สนรากขย้ำ",
+      "level": 58,
+      "hp": 4590,
+      "armor": 58,
+      "shield": 1320,
+      "hit": 174,
+      "parts": [
+        174
+      ],
+      "chain": 0,
+      "dps": 44.274809160305345,
+      "exp": 260,
+      "job": 130,
+      "net": 195,
+      "netJob": 97,
+      "stunMs": 494,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4500,
+        "shield": 1270,
+        "dps": 45.7,
+        "source": "S-01 baseline"
+      },
+      "trials": [
+        {
+          "hits": 86,
+          "seconds": 42.5,
+          "first": 21,
+          "breaks": 3
+        },
+        {
+          "hits": 48,
+          "seconds": 25.85,
+          "first": 13,
+          "breaks": 2
+        },
+        {
+          "hits": 30,
+          "seconds": 20.3,
+          "first": 9,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 260,
+        "seconds": 142.45,
+        "first": 51,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "เกราะหนังสนบิด",
+          "ppm": 300
+        },
+        {
+          "name": "หน้าไม้รากขย้ำ",
+          "ppm": 250
+        }
+      ]
+    },
+    {
+      "key": "pine",
+      "name": "สนรากขย้ำ",
+      "level": 59,
+      "hp": 4705,
+      "armor": 59,
+      "shield": 1350,
+      "hit": 178,
+      "parts": [
+        178
+      ],
+      "chain": 0,
+      "dps": 45.29262086513995,
+      "exp": 265,
+      "job": 132,
+      "net": 198,
+      "netJob": 99,
+      "stunMs": 486,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4615,
+        "shield": 1300,
+        "dps": 46.650000000000006,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 88,
+          "seconds": 43.5,
+          "first": 21,
+          "breaks": 3
+        },
+        {
+          "hits": 51,
+          "seconds": 27.5,
+          "first": 13,
+          "breaks": 2
+        },
+        {
+          "hits": 31,
+          "seconds": 21,
+          "first": 9,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 269,
+        "seconds": 147.4,
+        "first": 52,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "เกราะหนังสนบิด",
+          "ppm": 300
+        },
+        {
+          "name": "หน้าไม้รากขย้ำ",
+          "ppm": 250
+        }
+      ]
+    },
+    {
+      "key": "maw",
+      "name": "ปากเหวน้ำแข็ง",
+      "level": 59,
+      "hp": 4525,
+      "armor": 59,
+      "shield": 1340,
+      "hit": 195,
+      "parts": [
+        195
+      ],
+      "chain": 0,
+      "dps": 46.53937947494033,
+      "exp": 265,
+      "job": 132,
+      "net": 198,
+      "netJob": 99,
+      "stunMs": 486,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4615,
+        "shield": 1300,
+        "dps": 46.650000000000006,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 86,
+          "seconds": 42.5,
+          "first": 21,
+          "breaks": 3
+        },
+        {
+          "hits": 47,
+          "seconds": 25.3,
+          "first": 13,
+          "breaks": 2
+        },
+        {
+          "hits": 30,
+          "seconds": 20.3,
+          "first": 9,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 253,
+        "seconds": 138.6,
+        "first": 52,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "สนับขาคมไถล",
+          "ppm": 400
+        }
+      ]
+    },
+    {
+      "key": "maw",
+      "name": "ปากเหวน้ำแข็ง",
+      "level": 60,
+      "hp": 4635,
+      "armor": 60,
+      "shield": 1370,
+      "hit": 199,
+      "parts": [
+        199
+      ],
+      "chain": 0,
+      "dps": 47.49403341288783,
+      "exp": 271,
+      "job": 135,
+      "net": 203,
+      "netJob": 101,
+      "stunMs": 478,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4730,
+        "shield": 1330,
+        "dps": 47.6,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 88,
+          "seconds": 43.5,
+          "first": 22,
+          "breaks": 3
+        },
+        {
+          "hits": 47,
+          "seconds": 25.3,
+          "first": 14,
+          "breaks": 2
+        },
+        {
+          "hits": 31,
+          "seconds": 21,
+          "first": 9,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 262,
+        "seconds": 143.55,
+        "first": 53,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "สนับขาคมไถล",
+          "ppm": 400
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "maw",
+      "name": "ปากเหวน้ำแข็ง",
+      "level": 61,
+      "hp": 4750,
+      "armor": 61,
+      "shield": 1400,
+      "hit": 203,
+      "parts": [
+        203
+      ],
+      "chain": 0,
+      "dps": 48.44868735083532,
+      "exp": 276,
+      "job": 138,
+      "net": 207,
+      "netJob": 103,
+      "stunMs": 470,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4845,
+        "shield": 1360,
+        "dps": 48.550000000000004,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 90,
+          "seconds": 44.5,
+          "first": 22,
+          "breaks": 3
+        },
+        {
+          "hits": 50,
+          "seconds": 26.95,
+          "first": 14,
+          "breaks": 2
+        },
+        {
+          "hits": 31,
+          "seconds": 21,
+          "first": 9,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 272,
+        "seconds": 149.05,
+        "first": 54,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "สนับขาคมไถล",
+          "ppm": 400
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "cloud",
+      "name": "เมฆาเขาอัสนี",
+      "level": 61,
+      "hp": 4555,
+      "armor": 61,
+      "shield": 1240,
+      "hit": 176,
+      "parts": [
+        176
+      ],
+      "chain": 53,
+      "dps": 47.956403269754766,
+      "exp": 276,
+      "job": 138,
+      "net": 207,
+      "netJob": 103,
+      "stunMs": 470,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4845,
+        "shield": 1360,
+        "dps": 48.550000000000004,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 83,
+          "seconds": 41,
+          "first": 20,
+          "breaks": 3
+        },
+        {
+          "hits": 48,
+          "seconds": 25.85,
+          "first": 12,
+          "breaks": 2
+        },
+        {
+          "hits": 29,
+          "seconds": 19.6,
+          "first": 8,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 257,
+        "seconds": 140.8,
+        "first": 48,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "หมวกผลึกเพลิงเย็น",
+          "ppm": 400
+        },
+        {
+          "name": "ตำราเมฆาสองฤดู",
+          "ppm": 300
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "cloud",
+      "name": "เมฆาเขาอัสนี",
+      "level": 62,
+      "hp": 4660,
+      "armor": 62,
+      "shield": 1265,
+      "hit": 180,
+      "parts": [
+        180
+      ],
+      "chain": 54,
+      "dps": 49.04632152588556,
+      "exp": 282,
+      "job": 141,
+      "net": 211,
+      "netJob": 105,
+      "stunMs": 462,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 4960,
+        "shield": 1390,
+        "dps": 49.5,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 85,
+          "seconds": 42,
+          "first": 20,
+          "breaks": 3
+        },
+        {
+          "hits": 47,
+          "seconds": 25.3,
+          "first": 13,
+          "breaks": 2
+        },
+        {
+          "hits": 30,
+          "seconds": 20.3,
+          "first": 8,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 264,
+        "seconds": 144.65,
+        "first": 49,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "หมวกผลึกเพลิงเย็น",
+          "ppm": 400
+        },
+        {
+          "name": "ตำราเมฆาสองฤดู",
+          "ppm": 300
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "cloud",
+      "name": "เมฆาเขาอัสนี",
+      "level": 63,
+      "hp": 4770,
+      "armor": 63,
+      "shield": 1290,
+      "hit": 183,
+      "parts": [
+        183
+      ],
+      "chain": 55,
+      "dps": 49.86376021798365,
+      "exp": 287,
+      "job": 143,
+      "net": 215,
+      "netJob": 107,
+      "stunMs": 454,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5075,
+        "shield": 1420,
+        "dps": 50.45,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 87,
+          "seconds": 43,
+          "first": 20,
+          "breaks": 3
+        },
+        {
+          "hits": 50,
+          "seconds": 26.95,
+          "first": 13,
+          "breaks": 2
+        },
+        {
+          "hits": 30,
+          "seconds": 20.3,
+          "first": 9,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 271,
+        "seconds": 148.5,
+        "first": 50,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "หมวกผลึกเพลิงเย็น",
+          "ppm": 400
+        },
+        {
+          "name": "ตำราเมฆาสองฤดู",
+          "ppm": 300
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "cloud",
+      "name": "เมฆาเขาอัสนี",
+      "level": 64,
+      "hp": 4880,
+      "armor": 64,
+      "shield": 1320,
+      "hit": 187,
+      "parts": [
+        187
+      ],
+      "chain": 56,
+      "dps": 50.95367847411444,
+      "exp": 293,
+      "job": 146,
+      "net": 219,
+      "netJob": 109,
+      "stunMs": 446,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5190,
+        "shield": 1450,
+        "dps": 51.400000000000006,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 89,
+          "seconds": 44,
+          "first": 21,
+          "breaks": 3
+        },
+        {
+          "hits": 53,
+          "seconds": 28.6,
+          "first": 13,
+          "breaks": 2
+        },
+        {
+          "hits": 31,
+          "seconds": 21,
+          "first": 9,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 280,
+        "seconds": 153.45,
+        "first": 51,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "หมวกผลึกเพลิงเย็น",
+          "ppm": 400
+        },
+        {
+          "name": "ตำราเมฆาสองฤดู",
+          "ppm": 300
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "crag",
+      "name": "อสูรสันผาถล่ม",
+      "level": 63,
+      "hp": 5380,
+      "armor": 63,
+      "shield": 1560,
+      "hit": 223,
+      "parts": [
+        156,
+        67
+      ],
+      "chain": 0,
+      "dps": 48.37310195227766,
+      "exp": 287,
+      "job": 143,
+      "net": 215,
+      "netJob": 107,
+      "stunMs": 454,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5075,
+        "shield": 1420,
+        "dps": 50.45,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 101,
+          "seconds": 50,
+          "first": 24,
+          "breaks": 3
+        },
+        {
+          "hits": 63,
+          "seconds": 34.1,
+          "first": 15,
+          "breaks": 2
+        },
+        {
+          "hits": 36,
+          "seconds": 24.5,
+          "first": 10,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 318,
+        "seconds": 174.35,
+        "first": 60,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "สนับขาสันผาเยือก",
+          "ppm": 400
+        },
+        {
+          "name": "เสื้อคลุมเพลิงใต้ธาร",
+          "ppm": 300
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "crag",
+      "name": "อสูรสันผาถล่ม",
+      "level": 64,
+      "hp": 5500,
+      "armor": 64,
+      "shield": 1595,
+      "hit": 227,
+      "parts": [
+        159,
+        68
+      ],
+      "chain": 0,
+      "dps": 49.240780911062906,
+      "exp": 293,
+      "job": 146,
+      "net": 219,
+      "netJob": 109,
+      "stunMs": 446,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5190,
+        "shield": 1450,
+        "dps": 51.400000000000006,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 103,
+          "seconds": 51,
+          "first": 25,
+          "breaks": 3
+        },
+        {
+          "hits": 63,
+          "seconds": 34.1,
+          "first": 16,
+          "breaks": 2
+        },
+        {
+          "hits": 36,
+          "seconds": 24.5,
+          "first": 11,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 322,
+        "seconds": 176.55,
+        "first": 62,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "สนับขาสันผาเยือก",
+          "ppm": 400
+        },
+        {
+          "name": "เสื้อคลุมเพลิงใต้ธาร",
+          "ppm": 300
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "crag",
+      "name": "อสูรสันผาถล่ม",
+      "level": 65,
+      "hp": 5625,
+      "armor": 65,
+      "shield": 1630,
+      "hit": 232,
+      "parts": [
+        162,
+        70
+      ],
+      "chain": 0,
+      "dps": 50.32537960954447,
+      "exp": 298,
+      "job": 149,
+      "net": 223,
+      "netJob": 111,
+      "stunMs": 438,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5305,
+        "shield": 1480,
+        "dps": 52.35,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 106,
+          "seconds": 52.5,
+          "first": 26,
+          "breaks": 3
+        },
+        {
+          "hits": 66,
+          "seconds": 35.75,
+          "first": 16,
+          "breaks": 2
+        },
+        {
+          "hits": 37,
+          "seconds": 25.2,
+          "first": 11,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 333,
+        "seconds": 182.6,
+        "first": 63,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "สนับขาสันผาเยือก",
+          "ppm": 400
+        },
+        {
+          "name": "เสื้อคลุมเพลิงใต้ธาร",
+          "ppm": 300
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "crag",
+      "name": "อสูรสันผาถล่ม",
+      "level": 66,
+      "hp": 5745,
+      "armor": 66,
+      "shield": 1660,
+      "hit": 236,
+      "parts": [
+        165,
+        71
+      ],
+      "chain": 0,
+      "dps": 51.19305856832972,
+      "exp": 304,
+      "job": 152,
+      "net": 228,
+      "netJob": 114,
+      "stunMs": 430,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5420,
+        "shield": 1510,
+        "dps": 53.300000000000004,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 108,
+          "seconds": 53.5,
+          "first": 26,
+          "breaks": 3
+        },
+        {
+          "hits": 68,
+          "seconds": 36.85,
+          "first": 16,
+          "breaks": 3
+        },
+        {
+          "hits": 39,
+          "seconds": 26.6,
+          "first": 11,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 343,
+        "seconds": 188.1,
+        "first": 64,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "สนับขาสันผาเยือก",
+          "ppm": 400
+        },
+        {
+          "name": "เสื้อคลุมเพลิงใต้ธาร",
+          "ppm": 300
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "naga",
+      "name": "นาคเศวตวายุ",
+      "level": 65,
+      "hp": 5515,
+      "armor": 65,
+      "shield": 1525,
+      "hit": 233,
+      "parts": [
+        233
+      ],
+      "chain": 0,
+      "dps": 53.81062355658199,
+      "exp": 298,
+      "job": 149,
+      "net": 223,
+      "netJob": 111,
+      "stunMs": 438,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5305,
+        "shield": 1480,
+        "dps": 52.35,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 101,
+          "seconds": 50,
+          "first": 24,
+          "breaks": 3
+        },
+        {
+          "hits": 64,
+          "seconds": 34.65,
+          "first": 15,
+          "breaks": 3
+        },
+        {
+          "hits": 37,
+          "seconds": 25.2,
+          "first": 10,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 325,
+        "seconds": 178.2,
+        "first": 59,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "คทานาคเพลิงเหมันต์",
+          "ppm": 250
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "naga",
+      "name": "นาคเศวตวายุ",
+      "level": 66,
+      "hp": 5635,
+      "armor": 66,
+      "shield": 1555,
+      "hit": 238,
+      "parts": [
+        238
+      ],
+      "chain": 0,
+      "dps": 54.96535796766744,
+      "exp": 304,
+      "job": 152,
+      "net": 228,
+      "netJob": 114,
+      "stunMs": 430,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5420,
+        "shield": 1510,
+        "dps": 53.300000000000004,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 105,
+          "seconds": 52,
+          "first": 24,
+          "breaks": 3
+        },
+        {
+          "hits": 65,
+          "seconds": 35.2,
+          "first": 15,
+          "breaks": 3
+        },
+        {
+          "hits": 39,
+          "seconds": 26.6,
+          "first": 10,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 335,
+        "seconds": 183.7,
+        "first": 60,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "คทานาคเพลิงเหมันต์",
+          "ppm": 250
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "naga",
+      "name": "นาคเศวตวายุ",
+      "level": 67,
+      "hp": 5755,
+      "armor": 67,
+      "shield": 1585,
+      "hit": 242,
+      "parts": [
+        242
+      ],
+      "chain": 0,
+      "dps": 55.8891454965358,
+      "exp": 309,
+      "job": 154,
+      "net": 231,
+      "netJob": 115,
+      "stunMs": 422,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5535,
+        "shield": 1540,
+        "dps": 54.25,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 106,
+          "seconds": 52.5,
+          "first": 25,
+          "breaks": 3
+        },
+        {
+          "hits": 66,
+          "seconds": 35.75,
+          "first": 16,
+          "breaks": 2
+        },
+        {
+          "hits": 41,
+          "seconds": 28,
+          "first": 10,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 342,
+        "seconds": 187.55,
+        "first": 61,
+        "breaks": 5
+      },
+      "drops": [
+        {
+          "name": "คทานาคเพลิงเหมันต์",
+          "ppm": 250
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    },
+    {
+      "key": "naga",
+      "name": "นาคเศวตวายุ",
+      "level": 68,
+      "hp": 5875,
+      "armor": 68,
+      "shield": 1615,
+      "hit": 246,
+      "parts": [
+        246
+      ],
+      "chain": 0,
+      "dps": 56.812933025404156,
+      "exp": 315,
+      "job": 157,
+      "net": 236,
+      "netJob": 117,
+      "stunMs": 414,
+      "bonusPct": 14,
+      "baseline": {
+        "hp": 5650,
+        "shield": 1570,
+        "dps": 55.2,
+        "source": "estimate"
+      },
+      "trials": [
+        {
+          "hits": 112,
+          "seconds": 55.5,
+          "first": 25,
+          "breaks": 3
+        },
+        {
+          "hits": 67,
+          "seconds": 36.3,
+          "first": 16,
+          "breaks": 3
+        },
+        {
+          "hits": 40,
+          "seconds": 27.3,
+          "first": 11,
+          "breaks": 2
+        }
+      ],
+      "atCap": {
+        "hits": 347,
+        "seconds": 190.3,
+        "first": 63,
+        "breaks": 4
+      },
+      "drops": [
+        {
+          "name": "คทานาคเพลิงเหมันต์",
+          "ppm": 250
+        },
+        {
+          "name": "แหวนวังวนเหมันต์",
+          "ppm": 100
+        }
+      ]
+    }
+  ]
+}
