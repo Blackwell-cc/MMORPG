@@ -6,6 +6,8 @@
 // - ก่อนปิดอัปเดต: ป้ายนับถอยหลังขอบบน และแชต
 // ไม่มีภาพใหม่: สีและกรอบชุดเดียวกับหน้าตั้งชื่อ/ใส่รหัสเชิญ · ข้อความจากเซิร์ฟเวอร์ใส่ด้วย textContent เท่านั้น
 import { closingText, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
+import { rememberFarm, REFRESH_AFTER_MS } from "../logic/farm-resume.ts";
+import { workerTicks } from "../logic/hidden-loop.ts";
 import { ClosingClock, grandDue, grandShown, judgeBuild, newsTold, pageBuild, readClosing, readNews, readSite, tellNewsOnce } from "../logic/update-notice.ts";
 import { FIRST_CLASSES } from "@upclass/shared/data/novice.ts";
 import { BINDER_SIGN, binderDue, binderRelease } from "../logic/update-notice.ts";
@@ -16,6 +18,10 @@ export const UPDATE_TEXT = {
   staleLead: "ตัวละครของคุณพักอยู่อย่างปลอดภัย รีเฟรชแล้วกลับมาเล่นตัวเดิมต่อได้เลย",
   refresh: "รีเฟรชเพื่อเล่นเวอร์ชันใหม่",
   refreshing: "กำลังรีเฟรช…",
+  /** (G12.49) ไม่มีใครกด = รีเฟรชเอง · เปิด AUTO ค้างไว้ = กลับไปล่าต่อ */
+  left: (time: string) => `ถ้าไม่กด เกมจะรีเฟรชให้เองใน ${time}`,
+  leftFarm: (time: string) => `ถ้าไม่กด เกมจะรีเฟรชให้เองใน ${time} แล้วกลับไปฟาร์มต่อให้`,
+  farmBack: "อัปเดตเสร็จแล้ว กลับมาฟาร์มต่อให้แล้ว",
   stillOldTitle: "ยังเป็นเวอร์ชันเก่าอยู่",
   stillOldLead: "รีเฟรชแล้วเบราว์เซอร์ยังเปิดหน้าเดิม เล่นต่อได้ ถ้ามีอะไรแปลก ปิดแท็บนี้แล้วเปิดลิงก์เกมใหม่",
   unread: (n: number) => `มีบันทึกอัปเดตใหม่ ${n} เรื่อง กดปุ่มบันทึกอัปเดตเพื่ออ่าน`,
@@ -54,13 +60,62 @@ function panel(root: HTMLElement, title: string, version: string, lead: string, 
   return btn;
 }
 
-/** แผงบังการเล่น: ปุ่มรีเฟรชปุ่มเดียว · ปุ่มคีย์บอร์ดไม่ถึงเกม */
-export function showStalePanel(e: Pick<UpdateNoticeEvent, "version">, refresh: () => void = () => location.reload(), host: HTMLElement = document.body): HTMLElement {
-  const { root } = cover(UPDATE_TEXT.staleTitle, e.version, UPDATE_TEXT.staleLead, undefined, UPDATE_TEXT.refresh, host, (btn) => {
+const clock = (ms: number): string => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+/** ทุกวินาทีแม้แท็บถูกซ่อน (ตัวจับเวลาธรรมดาเหลือนาทีละครั้ง) */
+function everySecond(tick: () => void): () => void {
+  const worker = workerTicks();
+  if (worker) {
+    worker.start(1000, tick);
+    return () => worker.stop();
+  }
+  const timer = setInterval(tick, 1000);
+  return () => clearInterval(timer);
+}
+/** เซิร์ฟเวอร์เปิดหน้าให้ได้จริงก่อนรีเฟรชเอง ไม่ให้คนที่ไม่อยู่ค้างที่หน้าเสีย */
+const pageReady = async (): Promise<boolean> => (await fetch(location.href, { cache: "no-store" })).ok;
+const waitMs = (): number => {
+  const asked = import.meta.env?.DEV ? Number(new URLSearchParams(location.search).get("refreshIn")) : 0; // ทดสอบ: วินาที
+  return asked > 0 ? asked * 1000 : REFRESH_AFTER_MS;
+};
+
+/**
+ * แผงบังการเล่น: ปุ่มรีเฟรชปุ่มเดียว · ปุ่มคีย์บอร์ดไม่ถึงเกม
+ * (G12.49 เจ้าของสั่ง 3 ม.ค. 2027) ไม่มีใครกดใน 3 นาที = รีเฟรชให้เอง · farm = จดที่ฟาร์มไว้แล้ว จะกลับไปล่าต่อ
+ */
+export function showStalePanel(e: Pick<UpdateNoticeEvent, "version">, refresh: () => void = () => location.reload(), host: HTMLElement = document.body, farm = false, ready: () => Promise<boolean> = pageReady): HTMLElement {
+  let stop = (): void => {};
+  let gone = false;
+  const go = (btn: HTMLButtonElement) => {
+    if (gone) return;
+    gone = true;
+    stop();
     btn.disabled = true;
     btn.textContent = UPDATE_TEXT.refreshing;
     refresh();
-  });
+  };
+  const { root } = cover(UPDATE_TEXT.staleTitle, e.version, UPDATE_TEXT.staleLead, undefined, UPDATE_TEXT.refresh, host, go);
+  const btn = root.querySelector<HTMLButtonElement>(".un-go")!;
+  const line = node("p", "un-left", root.querySelector<HTMLElement>(".un-body")!);
+  const until = Date.now() + waitMs();
+  // ทุกหน้าที่เปิดทิ้งไว้ครบเวลาพร้อมกัน: กระจายการโหลดในสิบวินาที
+  let next = until + Math.random() * 10_000;
+  let asking = false;
+  const tick = (): void => {
+    const now = Date.now();
+    line.textContent = (farm ? UPDATE_TEXT.leftFarm : UPDATE_TEXT.left)(clock(until - now));
+    if (now < next || asking || gone) return;
+    asking = true;
+    void ready().catch(() => false).then((ok) => {
+      asking = false;
+      next = Date.now() + 5000;
+      if (ok) go(btn);
+    });
+  };
+  tick();
+  stop = everySecond(tick);
   return root;
 }
 
@@ -126,7 +181,7 @@ export function checkPageBuild(e: Pick<UpdateNoticeEvent, "version" | "build">, 
   judged = e.build;
   oldPage = !!page && page !== e.build;
   const verdict = judgeBuild(page, e.build);
-  if (verdict === "stale") showStalePanel({ version: e.version });
+  if (verdict === "stale") showStalePanel({ version: e.version }, undefined, undefined, rememberFarm());
   else if (verdict === "still-old") showWindow(UPDATE_TEXT.stillOldTitle, e.version, UPDATE_TEXT.stillOldLead, undefined, document.body);
   return verdict === "stale";
 }
@@ -247,7 +302,14 @@ export class UpdateControl {
   /**
    * (G17.77) รีเฟรชเพราะอัปเดต: แผงขึ้นเมื่อเห็นแมพแล้ว · กด = read แล้วเริ่มเล่น · คืน true = ยังพักอยู่
    * รุ่นที่ไม่มีเรื่องใหม่ (บอกไปแล้ว) ขึ้นแผงเหมือนกันแต่ไม่มีรายการซ้ำ
+   * (G12.49) farmAgain = กลับไปล่าต่อเองแล้ว: ไม่ต้องมีแผง รายการใหม่ยังนับอยู่ที่ปุ่มบันทึกอัปเดต
    */
+  farmAgain(): void {
+    this.rest?.();
+    this.rest = undefined;
+    this.chat(UPDATE_TEXT.farmBack);
+  }
+
   frameRest(resting: boolean, playing: boolean, town: boolean, read: () => void): boolean {
     if (!resting) return false;
     if (playing && !this.rest && this.latest) {
@@ -335,6 +397,7 @@ function ensureStyle(): void {
 .un-panel header small{font-size:12px;color:#d8c79c;white-space:nowrap}
 .un-body{flex:0 1 auto;min-height:0;overflow:auto;padding:14px 24px 4px}
 .un-body p{margin:0 0 10px}
+.un-left{font-weight:600;color:#173e38;font-variant-numeric:tabular-nums}
 .un-body h2{margin:0 0 6px;font-size:18px;font-weight:600;color:#173e38}
 .un-body ul{margin:0;padding:0 0 0 20px;list-style:disc}
 .un-body li{margin:0 0 5px;overflow-wrap:anywhere}

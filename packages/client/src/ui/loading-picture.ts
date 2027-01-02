@@ -1,17 +1,19 @@
-// The existing village artwork stays available while the optional destination image loads.
+// A small, always-available fallback protects the real loading path from art failures.
 const loadingArt = `${import.meta.env?.BASE_URL ?? "/"}art/loading/`;
 export const LOADING_PICTURE = `${loadingArt}village-clean.webp`;
 
-// S24: only the five pictures accepted by the owner. No eager imports of map illustrations.
-const sceneKeys = new Map([
-  ["meadow-01", "youngleaf"],
-  ["hollowwood-01", "hollowwood"],
-  ["crystal-cavern-01", "crystal-cavern"],
-  ["caravan-camp-01", "caravan-camp"],
-  ["thunder-plateau-01", "thunder-plateau"],
-]);
+// G9.131: all six owner-approved class-one illustrations, each with a portrait companion.
+export const LOADING_SCENES = [
+  "class1-first-hunt", "class1-sun-ruins", "class1-bell-pines",
+  "class1-moon-mirror", "class1-windmill-bluff", "class1-wildwood",
+] as const;
+type LoadingScene = typeof LOADING_SCENES[number];
+let previousScene: LoadingScene | undefined;
 
-const optionalPicturePaths = [...sceneKeys.values()].map(key => `/art/loading/${key}.webp`);
+const optionalPicturePaths = [
+  ...LOADING_SCENES.flatMap(key => [`/art/loading/${key}.webp`, `/art/loading/${key}-mobile.webp`]),
+  ...["youngleaf", "hollowwood", "crystal-cavern", "caravan-camp", "thunder-plateau"].map(key => `/art/loading/${key}.webp`),
+];
 
 /** Decor finishing must not reset the actual game load's stall timer. */
 export function isOptionalLoadingResource(url: string): boolean {
@@ -21,8 +23,7 @@ export function isOptionalLoadingResource(url: string): boolean {
 
 /** Optional loading art never participates in the map's readiness or progress calculation. */
 export class LoadingPicture {
-  private requested: string | undefined;
-  private displayed: string | undefined;
+  private displayed = false;
   private pending: HTMLImageElement | undefined;
   private readonly fallbackPriority: HTMLImageElement["fetchPriority"];
 
@@ -30,15 +31,15 @@ export class LoadingPicture {
     this.fallbackPriority = scene.fetchPriority;
   }
 
-  setMap(mapId?: string): void {
-    const key = mapId ? sceneKeys.get(mapId) : undefined;
-    if (this.requested === key) return;
-    this.requested = key;
-    this.cancelPending();
+  /** Pick once per opening, keeping the same art through destination redirects and progress updates. */
+  show(): void {
+    this.cancel();
     this.fallback();
-    if (!key) return;
-
-    const url = `${loadingArt}${key}.webp`;
+    const choices = LOADING_SCENES.filter(key => key !== previousScene);
+    const key = choices[Math.floor(Math.random() * choices.length)]!;
+    previousScene = key;
+    const portrait = matchMedia("(orientation: portrait)").matches;
+    const url = `${loadingArt}${key}${portrait ? "-mobile" : ""}.webp`;
     const pending = document.createElement("img");
     this.pending = pending;
     pending.fetchPriority = "low";
@@ -46,7 +47,7 @@ export class LoadingPicture {
     pending.onload = () => {
       if (this.pending !== pending) return;
       this.pending = undefined;
-      this.displayed = key;
+      this.displayed = true;
       this.scene.fetchPriority = "low";
       this.scene.src = url;
       this.root.setAttribute("data-loading-scene", key);
@@ -58,18 +59,8 @@ export class LoadingPicture {
     pending.src = url;
   }
 
-  reset(): void {
-    this.cancel();
-    this.fallback();
-  }
-
-  /** Stop an obsolete request when a destination changes or the cover closes. */
+  /** Stop an obsolete request when the cover closes or opens again. */
   cancel(): void {
-    this.requested = undefined;
-    this.cancelPending();
-  }
-
-  private cancelPending(): void {
     if (!this.pending) return;
     this.pending.onload = null;
     this.pending.onerror = null;
@@ -79,7 +70,7 @@ export class LoadingPicture {
 
   private fallback(): void {
     if (!this.displayed) return;
-    this.displayed = undefined;
+    this.displayed = false;
     this.scene.fetchPriority = this.fallbackPriority;
     this.scene.src = LOADING_PICTURE;
     this.root.setAttribute("data-loading-scene", "");

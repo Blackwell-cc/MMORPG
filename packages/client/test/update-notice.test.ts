@@ -1,11 +1,12 @@
 // (G17.42 แชมป์ 27 ธ.ค. 2026) ฝั่งหน้าเกม: รุ่นตรง ไม่ตรง ไม่รู้รุ่น · ไม่วนรีเฟรช · รายการแสดงครั้งเดียวต่อรุ่น · นับถอยหลัง
 // ใช้หน้าเว็บจำลองเล็ก ๆ: ตรวจว่าแผงขึ้นจริง ข้อความใส่ด้วย textContent และปุ่มไม่ถึงเกม
-import { test, beforeEach } from "node:test";
+import { test, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { closingText, GRAND_NEWS, PAGE_BUILD_META, UPDATE_NEWS, type UpdateNews } from "@upclass/shared/update-news.ts";
 import { ClosingClock, judgeBuild, NEWS_STORAGE, newsTold, pageBuild, readNews, REFRESH_STORAGE, tellNewsOnce, updateRead, updateUnread } from "../src/logic/update-notice.ts";
 import { fetchBetaInfo } from "../src/logic/invite-code.ts";
+import { farmAfter, forgetFarm, setFarmSource } from "../src/logic/farm-resume.ts";
 
 class El {
   className = ""; textContent = ""; type = ""; hidden = false; disabled = false; dataset: Record<string, string> = {};
@@ -52,6 +53,10 @@ const texts = () => body.all().map((e) => e.textContent).filter(Boolean);
 const news: UpdateNews = { id: "2026-12-28-a", date: "2026-12-28", title: "หัวข้อใหม่", items: ["<b>ข้อหนึ่ง</b>", "ข้อสอง"] };
 
 beforeEach(() => {
+  // แผงขอรีเฟรชนับถอยหลังทุกวินาที: เวลาในเทสต์เดินเมื่อสั่งเท่านั้น
+  mock.timers.reset();
+  mock.timers.enable({ apis: ["setInterval", "Date"], now: 1_000_000 });
+  setFarmSource(() => undefined);
   local = new Mem();
   session = new Mem();
 });
@@ -401,4 +406,51 @@ test("ข้อความจากเซิร์ฟเวอร์ไม่�
   assert.match(src("src/scenes/FieldScene.ts"), /l\.on\("updateNotice", \(e\) => this\.updates\.on\(e\)\)/);
   assert.match(src("src/net/connection.ts"), /onMessage\(S2C\.updateNotice/);
   for (const p of ["playtest/picker.ts", "src/ui/account-page.ts"]) assert.match(src(p), /watchUpdates\(/);
+});
+
+test("(G12.49) ไม่มีใครกดรีเฟรช: นับถอยหลัง 3 นาทีแล้วรีเฟรชเองครั้งเดียว · เซิร์ฟเวอร์ยังไม่พร้อม = รอแล้วลองใหม่", async () => {
+  const ui = await openPage("old1");
+  let reloads = 0, up = false, asked = 0;
+  const root = ui.showStalePanel({ version: "v" }, () => reloads++, undefined, false, async () => { asked++; if (!up) throw new Error("ปิดอยู่"); return true; }) as unknown as El;
+  const left = () => root.querySelector(".un-left")!.textContent;
+  const pass = async (ms: number) => { mock.timers.tick(ms); for (let i = 0; i < 8; i++) await Promise.resolve(); };
+  assert.equal(left(), "ถ้าไม่กด เกมจะรีเฟรชให้เองใน 3:00");
+  await pass(61_000);
+  assert.equal(left(), "ถ้าไม่กด เกมจะรีเฟรชให้เองใน 1:59");
+  await pass(118_000);
+  assert.deepEqual([asked, reloads], [0, 0], "ยังไม่ครบเวลา");
+  await pass(13_000);
+  assert.ok(asked >= 1);
+  assert.equal(reloads, 0, "เปิดหน้าไม่ได้ = ไม่ทิ้งผู้เล่นไว้ที่หน้าเสีย");
+  assert.equal(left(), "ถ้าไม่กด เกมจะรีเฟรชให้เองใน 0:00");
+  up = true;
+  await pass(6000);
+  await pass(6000);
+  assert.equal(reloads, 1);
+  await pass(60_000);
+  root.querySelector(".un-go")!.click();
+  assert.equal(reloads, 1);
+});
+
+test("(G12.49) เปิด AUTO ค้างตอนอัปเดต: จดที่ฟาร์มไว้ในแท็บและบอกว่าจะกลับไปฟาร์มต่อ · ไม่ได้เปิด = ไม่จด", async () => {
+  let ui = await openPage("old1");
+  ui.checkPageBuild({ version: "v2", build: "new2" });
+  assert.ok(texts().includes("ถ้าไม่กด เกมจะรีเฟรชให้เองใน 3:00"));
+  assert.equal(farmAfter(), undefined);
+  setFarmSource(() => ({ name: "Farmer", map: "plum-ridge-01", x: 10, y: 20 }));
+  ui = await openPage("old1");
+  ui.checkPageBuild({ version: "v3", build: "new3" });
+  assert.ok(texts().includes("ถ้าไม่กด เกมจะรีเฟรชให้เองใน 3:00 แล้วกลับไปฟาร์มต่อให้"));
+  assert.deepEqual(farmAfter(), { name: "Farmer", map: "plum-ridge-01", x: 10, y: 20 });
+  forgetFarm();
+  const said: string[] = [];
+  ui = await openPage("new3");
+  const c = new ui.UpdateControl((t) => said.push(t));
+  c.on({ version: "v3", build: "new3", news });
+  assert.equal(c.frameRest(true, true, false, () => assert.fail("ไม่มีใครกด")), true);
+  assert.equal(body.children.length, 1);
+  c.farmAgain();
+  assert.equal(body.children.length, 0, "ล่าต่อแล้วแผงปิดเอง");
+  c.frame(true, 1);
+  assert.deepEqual(said, ["อัปเดตเสร็จแล้ว กลับมาฟาร์มต่อให้แล้ว", LINE(1)], "เรื่องใหม่ยังนับอยู่ที่ปุ่มบันทึกอัปเดต");
 });
