@@ -7,8 +7,8 @@ import { register } from "node:module";
 
 globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} closePath() {} rect() {} addPath() {} } as unknown as typeof Path2D;
 register("data:text/javascript," + encodeURIComponent([
-  "const PICTURE = ['.png', '.webp', '.jpg', '.jpeg', '.svg'];",
-  "export async function resolve(s, c, next) { const b = s.split('?')[0]; if (b === 'phaser') return { shortCircuit: true, url: 'upclass-phaser:' }; if (PICTURE.some((e) => b.endsWith(e))) return { shortCircuit: true, url: 'upclass-picture:' + b }; return next(s, c); }",
+  "const PICTURE = ['.css', '.png', '.webp', '.jpg', '.jpeg', '.svg'];",
+  "export async function resolve(s, c, next) { const b = s.split('?')[0]; if (b.endsWith('/soul/player.mjs')) return { shortCircuit:true, url:'data:text/javascript,export {}' }; if (b.endsWith('/soul/body.ts')) return { shortCircuit:true, url:'data:text/javascript,export function warm(){return true};export function icon(){}' }; if (b === 'phaser') return { shortCircuit: true, url: 'upclass-phaser:' }; if (PICTURE.some((e) => b.endsWith(e))) return { shortCircuit: true, url: 'upclass-picture:' + b }; return next(s, c); }",
   "export async function load(u, c, next) { if (u === 'upclass-phaser:') return { shortCircuit: true, format: 'module', source: 'const any = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === \"prototype\" ? t.prototype : any, apply: () => any, construct: () => ({}) }); export default any;' }; if (u.startsWith('upclass-picture:')) return { shortCircuit: true, format: 'module', source: 'export default ' + JSON.stringify(u.slice(16)) }; const r = await next(u, c); return u.includes('/client/src/') && r.format === 'module' && r.source ? { ...r, source: 'import.meta.env ??= { BASE_URL: \"/\" };' + r.source } : r; }",
 ].join("\n")));
 
@@ -54,8 +54,8 @@ function player(cleric = true) {
   });
   const sprite = world.createPlayer({ id: "me", isSelf: true });
   sprite.setGear({});
-  const view = world.players.get("me") as { rigBits: number };
-  return { sprite, drawn: () => view.rigBits };
+  const view = world.players.get("me") as { rigBits:number; soulGear:Record<string,string>; soulKey:string };
+  return { sprite, view, drawn: () => view.rigBits };
 }
 
 test("G7.146 the swap keeps the old outfit while the picture loads, then goes through at 12 s without another call", () => {
@@ -107,4 +107,28 @@ test("G7.146 other classes still change at once, and the Cleric and Assassin por
   const wait = Number(/const OUTFIT_WAIT_MS=([\d_]+);/.exec(painter)![1]!.replaceAll("_", ""));
   assert.ok(wait >= 2 * (2_848_205 * 8) / 1_600, "เผื่อสองเท่าของเวลาโหลดไฟล์นี้");
   assert.equal(painter.match(/await (?:cleric|assassin)\.ready\(\);\s*const deadline=performance\.now\(\)\+OUTFIT_WAIT_MS;/g)?.length, 2);
+});
+
+test("G5-c108 Soul Binder preserves equipped hands before and after the class flag", () => {
+  const main = "sb-gear-bud-scythe", off = "sb-gear-bud-lantern";
+  const both = { "right-hand": main, "left-hand": off };
+  const p = player(false);
+  p.sprite.setGear(both);
+  p.sprite.setSoulBinder(true);
+  assert.deepEqual(p.view.soulGear, both);
+  const firstKey = p.view.soulKey;
+  p.sprite.setSoulBinder(true);
+  assert.equal(p.view.soulKey, firstKey);
+  p.sprite.setGear({ "left-hand": off });
+  assert.deepEqual(p.view.soulGear, { "left-hand": off });
+  assert.notEqual(p.view.soulKey, firstKey);
+  p.sprite.setGear({});
+  assert.deepEqual(p.view.soulGear, {});
+  p.sprite.setGear({ "right-hand": main });
+  assert.deepEqual(p.view.soulGear, { "right-hand": main });
+  const other = player(false);
+  other.sprite.setSoulBinder(true);
+  other.sprite.setGear({ ...both, "right-hand": "sb-gear-plum-scythe" });
+  assert.equal(other.view.soulGear["right-hand"], "sb-gear-plum-scythe");
+  assert.equal(p.view.soulGear["right-hand"], main);
 });
