@@ -1139,9 +1139,11 @@ export class FieldScene extends Phaser.Scene {
       hud: this.hud, party: this.party, potions: this.potions,
       read: () => {
         const state = this.link.state;
+        const me = state?.players && this.myView(state);
+        const soul = me?.soulBinder ? soulPlayer.autoState(this.potions.slots.entries()) : undefined;
         return {
-          state, me: state?.players && this.myView(state), ranks: this.knownSkillRanks,
-          mp:this.knownMp, maxMp:this.maxMp, bag:this.bag.values(), serverNow:this.serverNow,
+          state, me, soul, ranks: soul?.ranks ?? this.knownSkillRanks,
+          mp:soul?.mp ?? this.knownMp, maxMp:this.maxMp, bag:this.bag.values(), serverNow:this.serverNow,
           connected: this.link.status === "connected" && this.transferTo === undefined,
           blocked: !!(this.naming?.open || this.cameraZoomBlocked() || this.hud.windowOpen?.() || this.party.windowOpen),
         };
@@ -2990,6 +2992,7 @@ export class FieldScene extends Phaser.Scene {
     }
     if (order.kind === "attack") {
       const target = order.target;
+      if (order.skill?.startsWith("soul.")) return this.growthJob === "soul-binder" && soulPlayer.autoCast(order.skill,target);
       if (this.isRanged()) {
         if (this.rangedLock !== target.id) {
           this.releaseRanged();

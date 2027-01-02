@@ -262,11 +262,11 @@ export function autoChoice(value: unknown, allowed: readonly string[] = FIELD_MO
  * ระดับที่เซิร์ฟเวอร์ยังไม่ส่ง: Warrior นับเป็นยังไม่เรียน · Mage Archer ใช้ระดับเริ่มของสกิลนั้น
  */
 export function huntingSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
-  return tickedSkills(config, slots, ranks).filter(id => !isAutoBuff(id) && !(config.hold && movesCaster(id)));
+  return tickedSkills(config, slots, ranks).filter(id => (!isAutoBuff(id) || id === "soul.edge") && !(config.hold && movesCaster(id)));
 }
 /** (G12.23) บัฟที่ติ๊กไว้ เรียนแล้ว และอยู่บนแถบลัด เรียงตามช่อง · ไม่นับเป็นท่าตีมอน */
 export function autoBuffs(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
-  return tickedSkills(config, slots, ranks).filter(isAutoBuff);
+  return tickedSkills(config, slots, ranks).filter(id => id !== "soul.edge" && isAutoBuff(id));
 }
 function tickedSkills(config: AutoChoice, slots: HotbarLayout, ranks: Record<string,number> | undefined) {
   // (G12.36) ตามช่องจริง หน้า 1 (1–9 แล้ว 0) แล้วหน้า 2 · Object.values เอาช่อง 0 ขึ้นก่อน

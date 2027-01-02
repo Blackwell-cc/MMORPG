@@ -53,7 +53,41 @@ function sprite(source,box,alpha=false){
  ctx(out).drawImage(c,-l,-t)
  return out
 }
+// The class board, field actor and inventory sample the same layered art.
+function starterIcons(){
+ const paint=(part,draw)=>{
+  const id='sb-gear-requiem-'+part, c=canvas(112,112)
+  draw(ctx(c))
+  icons.set(id,c.toDataURL())
+  byId.set(id,'requiem')
+ }
+ paint('scythe',g=>{
+  g.translate(46,52);g.rotate(.8);g.scale(.074,.074);g.translate(-540,-675)
+  g.drawImage(img.gear,26,12,968,398,26,12,968,398)
+  g.drawImage(img.gear,745,410,134,1126,745,410,134,1126)
+ })
+ paint('lantern',g=>g.drawImage(img.gear,230,985,255,486,27,1,58,110))
+ paint('head',g=>g.drawImage(img.gear,39,410,643,524,2,12,108,88))
+ paint('body',g=>{
+  g.drawImage(img.souls,843,49,402,361,1,13,110,96)
+  for(const side of [-1,1]){
+   g.save();g.translate(56+side*29,29);g.rotate(-side*.35)
+   g.drawImage(img.souls,530,474,214,306,-14,-6,28,45);g.restore()
+  }
+  g.drawImage(img.souls,490,24,292,396,21,12,70,96)
+  g.drawImage(img.souls,20,520,405,237,16,3,80,39)
+ })
+ paint('legs',g=>{
+  for(const side of [-1,1]){
+   g.save();g.translate(56,0);g.scale(side,1)
+   g.drawImage(img.souls,480,848,275,372,-4,2,52,74)
+   g.drawImage(img.souls,894,985,307,198,3,69,53,37)
+   g.restore()
+  }
+ })
+}
 function extract(){
+ starterIcons()
  for(const set of sets){
   const key=set.art[0],row=Number(set.art[1])-1
   const src=img[set.id==='plum'?'plum':key]
@@ -135,6 +169,8 @@ function variant(id){
 }
 function sync(list){
  const worn=Object.fromEntries(list.map(it=>[it.slot,it.itemTypeId==="fashion.soul-crown"?"crown":byId.get(it.itemTypeId)]))
+ // Requiem uses the original hood and clothing layers. Its hands must stay equipped.
+ for(const slot of ['head','body','legs'])if(worn[slot]==='requiem')delete worn[slot]
  const main=worn['right-hand']
  role="binder"
  wear={head:worn.head||'base',body:worn.body||'base',legs:worn.legs||'base',scythe:main||'off',lantern:worn['left-hand']||'off'}

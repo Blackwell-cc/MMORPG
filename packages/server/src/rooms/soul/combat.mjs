@@ -8,9 +8,9 @@ const pos=p=>({x:p.x,y:p.y})
 const lock=m=>({id:m.id,seq:m.spawnSeq,...pos(m.state)})
 const active=(m,p)=>m.alive&&!m.shieldedFrom(p)
 const times={grasp:[335],crescent:[340],hook:[290],rend:[275,735,1195],recall:[470,935],break:[0]}
-export const castMs={ward:1200,edge:1200}
+import {castMs,ranges,recoveryMs} from "@upclass/shared/data/soul-timing.mjs"
+export {castMs}
 export const chanting=o=>o.events.some(e=>e.channel&&!e.finished&&!e.cancel)
-const ranges={grasp:520,crescent:270,hook:510,seeker:560,rend:450,recall:515,break:270}
 export const fresh=()=>({r:empty(),souls:0,spent:0,units:[],events:[],ready:{},marks:new Map(),alerts:[],mode:'auto',serial:0,next:0})
 export function alert(o,t,id,n=0,x,y){
  o.alerts.push({at:t,id,n,x,y});o.next=0
@@ -110,7 +110,7 @@ export function begin(room,rt,o,id,target,los,free){
  const face=Math.cos(p.facing)<0?-1:1
  const e={at:t,id,rank:r,actionId:room.newActionId(),...pos(p),face,angle:p.facing,boost:power,links:list.map(m=>({...lock(m),beats:[]})),phase:0}
  o.events.push(e);o.next=0
- rt.actionEndsAt=t+({crescent:670,rend:1195,hook:550,recall:530}[id]??370)
+ rt.actionEndsAt=t+recoveryMs(id)
  if(id==='keeper'){
   const a=free(room.cfg.collision,p.x+face*94,p.y+46,12),max=Math.round(p.maxHp*pct(r,30,45)/100)
   o.units=[{...pos(a),face,slot:0,id:++o.serial,hp:max,max,born:t+100,ready:0,power:pct(r,45,75),until:t+pct(r,20,35)*1000}]

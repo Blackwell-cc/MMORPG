@@ -1,16 +1,33 @@
 import { createSoulBoard } from "./board.mjs";
-import { byId, manaCost, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
+import { byId, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
+import {skillMpCost} from "@upclass/shared/rules/mana.ts";
 import atlas from "./atlas.png?url";
 import { portal, soldier } from "./paint.mjs";
 import { rendGround, rendFront } from "./rend-fx.mjs";
 import { seekerGround, seekerFront } from "./seeker-fx.mjs";
 import { vesselBack, vesselFront } from "./vessel-fx.mjs";
-const castMs = { edge: 1200, ward: 1200 };
+import { castMs, recoveryMs } from "@upclass/shared/data/soul-timing.mjs";
+import { defaults, soulLayout, soulReady, soulBusy } from "../../logic/soul-auto.mjs";
 import { effects } from "./effects.mjs";
 let socket, scene, latest, received = 0, board, bar = [], buffs = [];
 const clock = () => latest.t + Math.min(200, performance.now() - received);
 const units = /* @__PURE__ */ new Map();
-const defaults = ["grasp", "keeper", "ward", "crescent", "hook", "edge", "seeker", "rend", "recall", "empty"];
+let nextAuto = 0;
+export function autoState(slots) {
+  return {
+    slots: soulLayout(bar, slots),
+    ranks: latest ? Object.fromEntries(Object.entries(latest.r).map(([k,r]) => ["soul."+k,r])) : {},
+    mp: latest?.mp,
+    busy: !latest || performance.now()<nextAuto || soulBusy(latest,clock()),
+    reach: (id, checkMana=true) => latest ? soulReady(latest,clock(),id,checkMana) : 0
+  };
+}
+export function autoCast(id,target) {
+  if (!scene || !latest || scene.peaceful || scene.social?.duel || performance.now()<nextAuto || !soulReady(latest,clock(),id)) return false;
+  const sent=scene.link.sendAttack({ requestId:scene.newRequestId(),kind:"skill",skillId:id,aimX:target.x,aimY:target.y,targetId:target.id });
+  if (sent) nextAuto=performance.now()+recoveryMs(id.slice(5))+95;
+  return sent;
+}
 const art = (i) => 'url("' + atlas + '") ' + (0.16 + 33.22 * (i % 4)) + "% " + (0.16 + 33.22 * Math.floor(i / 4)) + "% /404% 404%";
 const key = (i) => String((i + 1) % 10);
 export function bindScene(s) {
@@ -71,6 +88,7 @@ export function hide() {
   if (board) board.frame.hidden = true;
 }
 export function connect(room) {
+  nextAuto = 0;
   socket = room;
   latest = null;
   units.clear();
@@ -125,7 +143,7 @@ function hud() {
       icon?.remove();
       return;
     }
-    const id = bar[(+k + 9) % 10], s = byId[id], rank = r[id], cost = s ? manaCost(s, rank) : 0;
+    const id = bar[(+k + 9) % 10], s = byId[id], rank = r[id], cost = s ? skillMpCost("soul."+id,rank) : 0;
     if (!icon) {
       icon = document.createElement("span");
       icon.className = "sb-active";

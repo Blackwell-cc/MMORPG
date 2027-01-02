@@ -237,6 +237,23 @@ class SqliteSaveBackend implements SaveBackend {
         db.exec(`PRAGMA wal_autocheckpoint = ${options.walAutocheckpointPages}`);
       }
       migrate(db);
+      // G5-c111. Convert only the Lv.10 class reward, including offline owners.
+      // #giveClassKit stamps each stack with the receipt time. Gear from hunts
+      // keeps its own ID. Never touch stack keys, forge levels, locks or rolls.
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const table of ["equipped_items", "item_stacks", "storage_stacks"]) {
+          db.prepare(`UPDATE ${table} AS gear
+            SET item_type_id=replace(item_type_id,'sb-gear-bud-','sb-gear-requiem-')
+            WHERE item_type_id IN ('sb-gear-bud-scythe','sb-gear-bud-lantern','sb-gear-bud-head','sb-gear-bud-body','sb-gear-bud-legs')
+              AND EXISTS (SELECT 1 FROM applied_rewards AS r WHERE r.player_id=gear.player_id
+                AND r.reward_id=? AND r.applied_at=gear.created_at)`).run(CLASS_KIT_REWARD);
+        }
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
       // Separate world calendar. No changes to player rows or save format.
       // Keep the existing meadow record readable by prior versions. Read the sibling
       // calendar at write time so alternating room ticks never lose another map's visit.

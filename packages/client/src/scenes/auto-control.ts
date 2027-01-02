@@ -46,6 +46,7 @@ import type { PotionControl } from "./potion-control.ts";
 /** ผู้เล่นอื่นอยู่ใกล้มอนเท่านี้ (หน่วยโลก) ถึงนับว่ากำลังสู้ตัวนั้นอยู่ */
 const CONTEST_RADIUS = 420;
 interface Situation {
+  soul?: ReturnType<typeof import("../art/soul/player.mjs").autoState> | undefined;
   state?: FieldStateLike | undefined;
   me?: PlayerView | undefined;
   ranks: Record<string, number> | undefined;
@@ -263,7 +264,7 @@ export class AutoControl {
   private readonly turns = new SkillTurns();
   private turnsOwner() {
     const me = this.host.read().me;
-    this.turns.own([this.host.sessionId?.(), me?.novice, me?.mageTrial, me?.clericTrial, me?.archerTrial, me?.assassinTrial].map(v => v || "").join("|"));
+    this.turns.own([this.host.sessionId?.(), me?.novice, me?.mageTrial, me?.clericTrial, me?.archerTrial, me?.assassinTrial, me?.soulBinder].map(v => v || "").join("|"));
   }
   /** (G12.35) ห้องปฏิเสธท่านี้ (เช่น ไม่มีที่ว่างหลังเป้า) */
   refused(skillId:string | undefined, reason:string) {
@@ -282,7 +283,7 @@ export class AutoControl {
   /** ค่าตั้งที่ล่าไม่ได้ (ใช้ตอนเริ่ม ตอนติ๊กในหน้าต่าง และระหว่างล่า) · ไม่มีปัญหา = undefined */
   private problem(config:AutoChoice, cur:Situation):string|undefined {
     const h = this.host;
-    const skills = huntingSkills(config,h.potions.slots.entries(),cur.ranks);
+    const skills = huntingSkills(config,cur.soul?.slots ?? h.potions.slots.entries(),cur.ranks);
     const error = canHunt(config, skills);
     if (error) return error;
     if (config.follow && !h.party.followPos()) return "เลือกติดตามสมาชิกในปาร์ตี้ก่อน";
@@ -349,7 +350,7 @@ export class AutoControl {
       // (G12.38) หน้าต่างอื่นเปิดอยู่: บอกเหตุผลพอ ไม่เปิดหน้าตั้งค่าซ้อน
       if (s.blocked) return;
     }
-    this.win.open({config:structuredClone(this.config),slots:h.potions.slots.entries(),
+    this.win.open({config:structuredClone(this.config),slots:s.soul?.slots ?? h.potions.slots.entries(),
       clericPortrait:h.clericPortrait?.(), ranks:s.ranks ?? {}, mage:!!s.me.mageTrial,archer:!!s.me.archerTrial,area:h.mapName(mapId),types,isField:mapId === FIRST_MAP.id,inParty:!!h.party.partyId(),
       following:!!h.party.followPos(),running:!!this.run,money:this.money(),note:note ?? this.problem(this.live, s),change,go,party:()=>{ this.win.close(); h.party.toggleWindow(); },
       advanced,range:page=>this.adjustRange(mapId,page)});
@@ -588,7 +589,9 @@ export class AutoControl {
       this.win.setRunning(true);
     }
     const only = !!r.ending || !!pause;
-    const ticked = huntingSkills(only ? defendChoice(c, gate) : c,h.potions.slots.entries(),ranks);
+    if (cur.soul?.busy) return;
+    const slots = cur.soul?.slots ?? h.potions.slots.entries();
+    const ticked = huntingSkills(only ? defendChoice(c, gate) : c,slots,ranks);
     const skills = byGate(gates, me, GATE_KEEP.dash) ? gateSkills(ticked, c.basic) : ticked;
     // (G12.10) มานาไม่พอไม่หยุด: ready ด้านล่างตัดสกิลที่จ่ายมานาไม่ได้ huntOrder จึงตีธรรมดาแทน หรือรอถ้าปิดตีธรรมดา
     const mobs: MonsterView[] = [];
@@ -598,8 +601,12 @@ export class AutoControl {
     // (G12.36) เรียงตามท่าที่ไม่ได้ใช้นานสุด และเก็บมานาให้ท่าที่ถึงคิว (skill-turns.ts)
     this.turnsOwner();
     const turnScene = {turns:this.turns,now,mp,maxMp,basic:c.basic,cost:(id:string)=>skillMpOf(id,ranks),
-      cooled:(id:string)=>ranged ? h.rangedSkillReady(id) || h.offCooldown(id) : h.available(skillMoveOf(id))};
+      cooled:(id:string)=>cur.soul ? cur.soul.reach(id,false)>0 : ranged ? h.rangedSkillReady(id) || h.offCooldown(id) : h.available(skillMoveOf(id))};
     let ready = skillsInTurn(skills, turnScene).flatMap(id => {
+      if (cur.soul) {
+        const reach = cur.soul.reach(id);
+        return reach > 0 ? [{id, reach}] : [];
+      }
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
@@ -676,7 +683,7 @@ export class AutoControl {
     }
     // (G12.36) ฮีลหรือบัฟที่ถึงเวลาแต่มานาไม่พอ: ไม่ให้ท่าโจมตีกินมานาก่อน ตีธรรมดาระหว่างรอ
     this.buffRoom();
-    const buffs = buffsInTurn(autoBuffs(c,h.potions.slots.entries(),ranks), skills, turnScene);
+    const buffs = buffsInTurn(autoBuffs(c,slots,ranks), skills, turnScene);
     const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id),clock:this.buffs};
     if (order.kind === "attack" && order.skill) {
       const rich = {...care,mp:Number.POSITIVE_INFINITY,foe:distance(me,order.target)};
@@ -757,6 +764,8 @@ export class AutoControl {
       delete r.focus;
       this.stall.clear();
     }
-    if (!h.act(order,now) && order.kind === "approach") this.avoid.set(order.id,now+3500);
+    const sent = h.act(order,now);
+    if (sent && cur.soul && order.kind === "attack" && order.skill) this.turns.acted(order.skill);
+    if (!sent && order.kind === "approach") this.avoid.set(order.id,now+3500);
   }
 }
