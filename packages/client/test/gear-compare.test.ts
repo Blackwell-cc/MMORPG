@@ -13,7 +13,7 @@ import { OPTIONS, meadowLevel, type Quality } from "@upclass/shared/data/meadow-
 import { FIELD_ATTRIBUTES } from "@upclass/shared/data/training.ts";
 import { activeGearTotals, gearCombat, type WornGear } from "@upclass/shared/rules/gear-stats.ts";
 import { noviceCombat, noviceStats, type NoviceCombat } from "@upclass/shared/rules/novice.ts";
-import { GearComparer, MAX_CHANGES, compareKey, judge, type CompareContext, type CompareWorn } from "../src/logic/gear-compare.ts";
+import { GearComparer, MAX_CHANGES, compareKey, judge, type CompareContext, type CompareLine, type CompareWorn } from "../src/logic/gear-compare.ts";
 import { NOVICE_OPTION_LIVE } from "../src/logic/novice-live.ts";
 import { TH } from "../src/logic/text-th.ts";
 
@@ -157,7 +157,11 @@ test("G7.129 โบนัสเซตที่ได้ เสีย และ�
       const swap = other(slot);
       if (!swap) continue;
       const name = SETS[key].name;
-      const lost = new GearComparer(character(job, 60, open.map((i) => wear(i)))).compare({ itemTypeId: swap, name: swap })!;
+      // (G7.205) ช่องประดับ 2 มีชิ้นแรงกว่าอยู่แล้ว ชิ้นใหม่จึงแทนชิ้นของเซ็ตในช่อง 1 · ช่อง 2 ว่าง = ไม่เสียเซ็ต
+      const second = (id: string) => equipmentOf(id)!.slot === "accessory-1"
+        ? [wear(id, { slot: "accessory-2", stackId: "second", quality: quality({ id: "damage", value: 500 }, { id: "hp", value: 100 }, { id: "mp", value: 65 }) })] : [];
+      if (slot === "accessory-1") assert.deepEqual(new GearComparer(character(job, 60, open.map((i) => wear(i)))).compare({ itemTypeId: swap, name: swap })!.sets, [], `${key} ${job}`);
+      const lost = new GearComparer(character(job, 60, [...open.map((i) => wear(i)), ...second(swap)])).compare({ itemTypeId: swap, name: swap })!;
       assert.deepEqual(lost.sets, [{ text: `เสียโบนัสเซต${name}`, tone: "down" }], `${key} ${job}`);
       const gained = new GearComparer(character(job, 60, [...open.slice(0, -1).map((i) => wear(i)), wear(swap)])).compare({ itemTypeId: last, name: last })!;
       assert.deepEqual(gained.sets, [{ text: `ได้โบนัสเซต${name} ครบ ${first}`, tone: "up" }], `${key} ${job}`);
@@ -166,7 +170,7 @@ test("G7.129 โบนัสเซตที่ได้ เสีย และ�
         if (parts.length < count) continue;
         const plain = other(equipmentOf(parts[count - 1]!)!.slot);
         if (!plain) continue;
-        const dropped = new GearComparer(character(job, 60, parts.slice(0, count).map((i) => wear(i)))).compare({ itemTypeId: plain, name: plain })!;
+        const dropped = new GearComparer(character(job, 60, [...parts.slice(0, count).map((i) => wear(i)), ...second(plain)])).compare({ itemTypeId: plain, name: plain })!;
         assert.deepEqual(dropped.sets, [{ text: `โบนัสเซต${name}เหลือแค่ครบ ${count - 1}`, tone: "down" }], `${key} ${job} ${count}`);
         steps++;
       }
@@ -252,4 +256,37 @@ test("G7.129 compareKey เปลี่ยนเฉพาะข้อมูล�
   assert.notEqual(compareKey(ctx), compareKey(character("warrior", 61, [wear(a!)])));
   assert.notEqual(compareKey(ctx), compareKey(character("warrior", 60, [wear(a!, { forgeLevel: 1 })])));
   assert.doesNotMatch(src("logic/gear-compare.ts"), /document\.|window\./, "ตรรกะล้วน");
+});
+
+test("G7.205 เครื่องประดับสองช่อง: เทียบกับช่องว่างก่อน เต็มแล้วเทียบกับชิ้นที่จะถูกแทน ตรงกับที่เซิร์ฟเวอร์เลือก", () => {
+  const RING = "acc-maple-fang", name = "แหวน";
+  const added = { str: 30, int: 30, vit: 10 };
+  const ring = (slot: string, q?: Quality) => wear(RING, { slot, stackId: slot, ...(q && { quality: q }) });
+  const strong = () => quality({ id: "damage", value: 100 }, { id: "hp", value: 20 }, { id: "guard", value: 60 });
+  for (const job of ["warrior", "mage", "archer", "cleric"] as const) {
+    const look = (equipped: CompareWorn[], line: CompareLine = { itemTypeId: RING, name, quality: quality({ id: "hp", value: 20 }) }) => {
+      const comparer = new GearComparer(character(job, 45, equipped, added));
+      return { got: comparer.compare(line)!, slot: comparer.accessorySlot(line), up: comparer.upgrade(line) };
+    };
+    const empty = look([]);
+    assert.deepEqual([empty.slot, empty.got.slot, empty.got.worn, empty.up], ["accessory-1", "accessory-1", undefined, true]);
+    const half = look([ring("accessory-1", strong())]);
+    assert.deepEqual([half.slot, half.got.worn, half.got.verdict!.kind, half.up], ["accessory-2", undefined, "better", true]);
+    for (const [weak, other] of [["accessory-2", "accessory-1"], ["accessory-1", "accessory-2"]] as const) {
+      const full = look([ring(other, strong()), ring(weak)]);
+      assert.deepEqual([full.slot, full.got.slot, full.got.worn!.stackId, full.got.verdict!.kind], [weak, weak, weak, "better"], job);
+      // อ่อนกว่าทั้งสองชิ้น: บอกว่าด้อยกว่าชิ้นที่จะถูกแทน ไม่มีเครื่องหมาย ▲
+      const worse = look([ring(other, strong()), ring(weak, quality({ id: "hp", value: 8 }))], { itemTypeId: RING, name });
+      assert.deepEqual([worse.got.worn!.stackId, worse.got.verdict!.kind, worse.up], [weak, "worse", false], job);
+    }
+    const even = look([ring("accessory-1"), ring("accessory-2")], { itemTypeId: RING, name });
+    assert.deepEqual([even.slot, even.got.verdict!.kind], ["accessory-1", "same"]);
+  }
+  // ชี้ชิ้นที่ใส่อยู่ช่องไหนก็ไม่เทียบกับตัวเอง · ของอย่างอื่นไม่มีช่องประดับ
+  const worn = [ring("accessory-1", strong()), ring("accessory-2", strong())];
+  const comparer = new GearComparer(character("warrior", 45, worn, added));
+  for (const w of worn) assert.equal(comparer.compare(w), undefined);
+  assert.equal(comparer.accessorySlot({ itemTypeId: gearFor("warrior", "head")[0]!, name }), undefined);
+  // ยังไม่มีค่าพลังจากเซิร์ฟเวอร์: ช่องว่างก่อน เต็มแล้วช่อง 1
+  assert.equal(new GearComparer({ equipped: worn, equipmentClass: "warrior", level: 45 }).accessorySlot({ itemTypeId: RING, name }), "accessory-1");
 });

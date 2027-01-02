@@ -2,6 +2,8 @@
 // ชื่อข้อความอยู่ใน protocol.ts (C2S.friend C2S.profile · S2C.friends S2C.friendResult S2C.friendEvent S2C.profile) · รูปข้อมูลอยู่ที่นี่
 // เซิร์ฟเวอร์ตัดสินและบันทึกทุกอย่าง (ฐานข้อมูลรุ่นใหม่หลัง 10: friend_links friend_requests) · เครื่องผู้เล่นแสดงตามที่ได้รับเท่านั้น
 // ทุกคำขอมี requestId · requestId เดิมได้ผลเดิม ไม่ทำซ้ำ · ส่งคำขอซ้ำถึงคนเดิมไม่สร้างคำขอเพิ่ม
+import type { Quality } from "./data/meadow-quality.ts";
+import type { EquipSlot } from "./protocol.ts";
 
 /**
  * request = ขอเป็นเพื่อน (อีกฝ่ายขอเรามาก่อนแล้ว = เป็นเพื่อนทันที) · accept / decline = ตอบคำขอที่ได้รับ · cancel = ยกเลิกคำขอที่เราส่ง
@@ -115,6 +117,17 @@ export type ProfileFailReason = "bad-request" | "not-found" | "ambiguous" | "too
 export type ProfileRelation = "self" | "friend" | "incoming" | "outgoing" | "none";
 
 /**
+ * (G11.129) ของ 1 ชิ้นที่เจ้าของโปรไฟล์สวมอยู่ · เท่าที่คนอื่นเห็นได้เท่านั้น
+ * ไม่มีรหัสกอง รหัสชิ้น (Quality.instanceId) สถานะล็อก ของในกระเป๋า หรือเงิน
+ */
+export interface ProfileGear {
+  slot: EquipSlot;
+  itemTypeId: string;
+  quality?: Pick<Quality, "grade" | "options">;
+  forgeLevel?: number;
+}
+
+/**
  * โปรไฟล์ที่เปิดเผยได้ · ทุกคนเห็นชื่อ เลเวล เลเวลอาชีพ และความสัมพันธ์
  * online / party ไม่ส่งเมื่อเจ้าของโปรไฟล์บล็อกเรา · mapId เฉพาะเพื่อนที่ออนไลน์และไม่บล็อกกัน
  * guild: ข้อมูลกิลด์สาธารณะ หรือ null เมื่อยังไม่มีกิลด์
@@ -132,6 +145,11 @@ export interface ProfileView {
   guild: { id: string; name: string; level: number } | null;
   relation: ProfileRelation;
   mapId?: string;
+  /**
+   * (G11.129) อุปกรณ์ที่สวมอยู่ ตามลำดับ EQUIP_SLOTS ไม่รวมช่องแฟชั่น · ช่องที่ไม่มีในรายการ = ว่าง
+   * ไม่ส่งเมื่อเจ้าของโปรไฟล์บล็อกเรา หรืออ่านไม่ได้ (เซิร์ฟเวอร์รุ่นเก่าไม่ส่ง)
+   */
+  gear?: ProfileGear[];
 }
 
 /** S2C.profile */

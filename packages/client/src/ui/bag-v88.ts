@@ -17,6 +17,7 @@ import { itemCompareSummary } from "./item-compare-view.ts";
 import { hoverDelay, isDoubleClick } from "../logic/hover-gate.ts";
 import { whenIdle } from "../logic/idle.ts";
 import { itemCardBody } from "./item-card-view.ts";
+import { paintEquipSlot } from "./equip-slot.ts";
 import { bindHover, itemTip, setGearComparer, setItemCardContext } from "./item-hover.ts";
 // หน้าต่างตัวละคร + กระเป๋า V88 ที่เปิดจากเมนู (ลูกทีม ค รอบ 12)
 // ผังตาม coord/screens-v93/V88-shield.png (ผังเท่านั้น) · วาดด้วยชิ้น V86/V71 ที่คัดไว้แล้ว ไม่มีภาพใหม่
@@ -40,7 +41,7 @@ import { combatIcons, statChrome, v109Art } from "../art/ui/v109-art.ts";
 import { D2_BOARD_IMAGE, D2_CLOSE, D2_COLORS as C, D2_CREST, D2_TYPE as T, d2Art, d2ArtUrls, d2BoardImageScaled, d2BorderImage } from "../art/ui/v86-art.ts";
 import { afterWindowPictures, laterPicture, needWindowPictures, onPicturesPaused, picturesFree, whenPicturesFree, windowPicture } from "../art/ui/board-picture.ts";
 import { V97_BAG_ICON, V97_EMPTY_SLOT, V97_GLADE, V97_POINTER, V97_SHADOW, V97_STEP_ICON, loadV97Art, pauseV97Art, v97Art, v97EmptySlotUrls } from "../art/ui/v97-art.ts";
-import { WORN_ICON, wornIconUrls } from "../art/ui/item-art.ts";
+import { wornIconUrls } from "../art/ui/item-art.ts";
 import {
   barFraction,
   placePopup,
@@ -67,6 +68,7 @@ import { GearComparer, compareKey, type CompareContext } from "../logic/gear-com
 import { addPoint, canAdd, canRemove, capStats, sightDexOf, emptyPlan, fitPlan, nextStep, planCost, planLeft, planToAdd, planTotal, removePoint, type StatPlan, type StatSource } from "../logic/stat-plan.ts";
 import { plusView, type PlusView } from "../logic/stat-cost-view.ts";
 import { fromGearText, PREVIEW_ROW, previewShort, previewText, signed, statPreview, type PreviewSource } from "../logic/stat-preview.ts";
+import { equipmentOf, fitsSlot, isAccessorySlot } from "@upclass/shared/data/equipment.ts";
 import { activeGearTotals, gearCombat, type GearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { bagLoad, loadText, loadTone } from "../logic/bag-room.ts";
 import { TH } from "../logic/text-th.ts";
@@ -705,6 +707,11 @@ export class V88Windows {
       slot.setAttribute("aria-label", `${TH.v88.equip[s.id]} ${TH.v88.emptySlot}`);
       // (อุปกรณ์ขั้น B) คลิกช่องที่มีของ = ดูรายละเอียด + ปุ่มถอด · (G7.113) ชี้ค้าง = กล่องขึ้นเอง · (G7.114) ดับเบิลคลิก = ถอด
       slot.addEventListener("click", (e) => this.pressEquipSlot(slot, e));
+      // (G7.205) ลากเครื่องประดับที่สวมอยู่: ไปอีกช่อง = ย้ายหรือสลับ · ลงกระเป๋า = ถอด
+      if (isAccessorySlot(s.id)) slot.addEventListener("pointerdown", (e) => {
+        const item = this.equipped.find((w) => w.slot === s.id);
+        if (item && e.pointerType !== "touch") this.deps.onItemPointerDown?.(e, item.itemTypeId, item.stackId);
+      });
       bindHover(slot, () => this.peekEquip(slot), () => this.unpeek(), () => hoverDelay(this.pinned));
       const label = el("span", "v88-equip-label d2-abs", panel);
       place(label, x - 14, y + 60, 86, 20);
@@ -1251,10 +1258,22 @@ export class V88Windows {
   dragOver(x: number, y: number): void {
     this.closeDetail();
     this.gridDrag.over(x, y, !v88Filtering(this.category, this.query));
+    this.lightEquip(this.equipSlotAt(x, y));
   }
 
   dragEnd(): void {
     this.gridDrag.end();
+    this.lightEquip(undefined);
+  }
+
+  /** (G7.205) ช่องอุปกรณ์ในหน้าต่างตัวละครตรงจุดนี้ */
+  private equipSlotAt(x: number, y: number): HTMLElement | undefined {
+    const top = topAt(x, y);
+    return this.cu.equip.find((slot) => slot.contains(top));
+  }
+
+  private lightEquip(at: HTMLElement | undefined): void {
+    for (const slot of this.cu.equip) slot.classList.toggle("drop-to", slot === at);
   }
 
   /** นิ้วกดค้างแล้วปล่อยที่เดิม = ดูรายละเอียด */
@@ -1262,9 +1281,22 @@ export class V88Windows {
     this.openDetail(stackId);
   }
 
+  /** (G7.205) ปล่อยของบนช่องอุปกรณ์: สวมลงช่องนั้น */
+  private dropOnEquip(stackId: string, slot: string): void {
+    if (!fitsSlot(equipmentOf(this.bag.find((l) => l.stackId === stackId)?.itemTypeId ?? ""), slot)) return this.deps.notice(TH.equip.wrongSlot, "warn");
+    this.quickEquip(stackId, slot);
+  }
+
   /** ปล่อยกองที่ลาก: ลงช่อง = ย้ายหรือสลับ · ลงโลกเกม = ถามทิ้ง · ลงหน้าต่างหรือปุ่มอื่น = ไม่มีอะไรเปลี่ยน */
   dropStack(stackId: string, x: number, y: number): void {
-    const cell = this.gridDrag.cellAt(x, y);
+    const cell = this.gridDrag.cellAt(x, y), to = this.equipSlotAt(x, y)?.dataset.slot;
+    const worn = this.equipped.find((e) => e.stackId === stackId);
+    if (worn) {
+      if (isAccessorySlot(to) && to !== worn.slot) this.actions?.equip?.(stackId, to);
+      else if (cell !== undefined) this.quickUnequip(worn.slot);
+      return;
+    }
+    if (to) return this.dropOnEquip(stackId, to);
     if (cell !== undefined) {
       if (v88Filtering(this.category, this.query)) this.deps.notice(TH.v88.dragOff, "info");
       else this.actions?.moveStack?.(stackId, cell);
@@ -1354,7 +1386,7 @@ export class V88Windows {
   }
 
   /** (G7.114) ดับเบิลคลิกของในกระเป๋า: อุปกรณ์ = ส่งคำขอสวมเดียวกับปุ่ม "สวมใส่" ครั้งเดียว · ของอื่นไม่ทำอะไร */
-  private quickEquip(stackId: string): void {
+  private quickEquip(stackId: string, slot?: string): void {
     const line = this.bag.find((l) => l.stackId === stackId);
     if (!line) return;
     // (G7.175) ใบวาปกลับเมือง: ดับเบิลคลิกเปิดกล่องก่อน กันออกจากที่ล่าเพราะคลิกพลาด
@@ -1378,7 +1410,7 @@ export class V88Windows {
     if (eq.kind === "none" || !this.actions?.equip) return;
     const blocked = this.equipBlock(eq);
     if (blocked) return this.deps.notice(blocked, "warn");
-    if (this.actions.equip(stackId)) this.closeDetail();
+    if (this.actions.equip(stackId, isAccessorySlot(slot) ? slot : this.comparer.accessorySlot(line))) this.closeDetail();
   }
 
   /** (G7.114) ดับเบิลคลิกช่องที่สวมอยู่: ส่งคำขอถอดเดียวกับปุ่ม "ถอด" */
@@ -1391,7 +1423,8 @@ export class V88Windows {
   private pressEquipButton(): void {
     const d = this.detail;
     if (!d || !this.actions) return;
-    const used = d.equippedSlot ? undefined : this.bag.find((l) => l.stackId === d.stackId)?.itemTypeId;
+    const line = d.equippedSlot ? undefined : this.bag.find((l) => l.stackId === d.stackId);
+    const used = line?.itemTypeId;
     if (isStatResetCard(used)) {
       if (this.bag.find((line) => line.stackId === d.stackId)?.locked) return;
       if (!d.confirmStatReset) {
@@ -1411,7 +1444,7 @@ export class V88Windows {
       return;
     }
     if (isSkillResetCard(used) || used === ITEM.renameCard || boostOf(used) || isGiftChest(used)) return this.quickEquip(d.stackId);
-    const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId);
+    const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId, line && this.comparer.accessorySlot(line));
     if (sent) this.closeDetail();
   }
 
@@ -1602,26 +1635,9 @@ export class V88Windows {
       const key = item ? `${item.stackId}|${item.itemTypeId}|${item.forgeLevel ?? 0}|${open ? 1 : 0}` : "";
       if (slot.dataset.key === key) continue;
       slot.dataset.key = key;
-      slot.replaceChildren();
-      paintQuality(slot, item);
-      slot.removeAttribute("title"); // (G7.113) กล่องขึ้นตอนชี้แทนป้ายของเบราว์เซอร์
-      slot.style.setProperty("--d2-skin", d2BorderImage(item ? (open ? "slot-selected" : "slot-item") : "slot-empty"));
-      slot.classList.toggle("filled", item !== undefined);
-      // V97: ช่องว่างใช้ภาพ empty-<ช่อง> (ไม่มีกรอบ D2) · สวมของแล้วเอาภาพช่องว่างออก ใช้กรอบ D2 slot-item / slot-selected
-      const empty = Object.hasOwn(V97_EMPTY_SLOT, id) ? V97_EMPTY_SLOT[id as keyof typeof V97_EMPTY_SLOT] : undefined;
-      slot.style.backgroundImage = item || !empty ? "" : `url("${v97Art(empty.id)}")`;
-      slot.classList.toggle("d2-skin", item !== undefined);
-      if (!item) {
-        delete slot.dataset.stack;
-        delete slot.dataset.item;
-        slot.setAttribute("aria-label", `${TH.v88.equip[id] ?? id} ${TH.v88.emptySlot}`);
-        continue;
-      }
-      slot.dataset.stack = item.stackId;
-      slot.dataset.item = item.itemTypeId;
-      itemIcon(item.itemTypeId, slot, WORN_ICON.size, "v88-ico", WORN_ICON.prefer);
-      if (item.forgeLevel) el("span", "v88-qty", slot).textContent = "+" + item.forgeLevel;
-      slot.setAttribute("aria-label", `${TH.v88.equip[id] ?? id} ${item.name}`);
+      paintEquipSlot(slot, id, item, open);
+      if (item) slot.dataset.stack = item.stackId;
+      else delete slot.dataset.stack;
     }
   }
 
@@ -1943,7 +1959,7 @@ export function ensureStyle(): void {
 .v88-slot{position:relative;width:${V88_GRID.slot}px;height:${V88_GRID.slot}px;display:grid;place-items:center;cursor:pointer}
 .v88-slot.empty{cursor:default}
 .v88-slot{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-.v88-slot.drop-to{outline:3px solid ${C.focus};outline-offset:-4px;border-radius:10px}
+:is(.v88-slot,.v88-equip).drop-to{outline:3px solid ${C.focus};outline-offset:-4px;border-radius:10px}
 .v88-slot.locked .v88-ico{filter:saturate(.55) brightness(.9)}
 .v88-slot.pending{opacity:.65}
 .v88-slot.fashion-item:not(.open){background:#dccbe3;border:2px solid #9774ad;border-radius:8px;box-shadow:inset 0 0 0 1px #f3e4f4}

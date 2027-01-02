@@ -12,7 +12,7 @@ import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { playtestIdentity } from "../../src/rooms/mage.ts";
 import { setTrialClasses } from "../../src/trial-classes.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { ninePoints, makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts";
+import { makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts";
 
 test("Hunter Pulse in normal class selection with SQLite, no playtest starter grant", async t=>{
   assert.equal(playtestOn(),false);
@@ -51,8 +51,7 @@ test("Hunter Pulse in normal class selection with SQLite, no playtest starter gr
   };
   const observer=watch(await server.sdk.joinById(room.roomId,{playerKey:"pulse-viewer-01",name:"Watcher"}));
   const p=await join();
-  assert.equal(p.growths[0]!.skillPoints,9); // (G4.60) แต้มเท่ากับ Job Lv
-  ninePoints(room["runtimes"].get(p.sessionId)!.growth); // ชีพจรใช้ 16 แต้ม: เทสต์นี้ตรวจตัวท่า ไม่ใช่จำนวนแต้ม
+  assert.equal(p.growths[0]!.skillPoints,17); // Job 9 = 8 + 9 แต้มของอาชีพ (G5.108)
   const ranks={[VOLLEY.id]:5,[PIERCE.id]:5,[WING.id]:5,[PULSE.id]:1};
   await sendAndWait(room,p,C2S.learnSkills,{ranks,requestId:newRequestId()});
   await until(()=>p.growths.at(-1)?.skillRanks[PULSE.id]===1);
@@ -70,9 +69,8 @@ test("Hunter Pulse in normal class selection with SQLite, no playtest starter gr
   await reward(10);
   const back=await join();
   assert.equal(back.growths[0]!.skillRanks[PULSE.id],1);
-  assert.equal(back.growths[0]!.skillPoints,0); // ลงไปเกิน Job 10 แล้ว เหลือไม่ติดลบ
+  assert.equal(back.growths[0]!.skillPoints,2); // 9 + 9 − 16 ที่ลงไป
   const now=room["runtimes"].get(back.sessionId)!;
-  ninePoints(now.growth);
   assert.ok(!now.pulse);
   await fire(back);
   await sendAndWait(room,back,C2S.learnSkills,{ranks:{[PULSE.id]:3},requestId:newRequestId()});

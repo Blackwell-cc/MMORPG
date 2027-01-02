@@ -144,6 +144,8 @@ export class WarriorView {
   level = 1;
   /** (G11.85) ชื่อกิลด์จากเซิร์ฟเวอร์ "" = ไม่มี */
   guild = "";
+  /** (G11.128) กำลังประลองโดยเราเป็นคนดู */
+  duel = false;
   disconnected = false;
   starterOutfit = false;
   /** (G5.85) ยังเป็นมือใหม่ (PlayerView.novice): แสงสกิลใช้ชุดของมือใหม่ */

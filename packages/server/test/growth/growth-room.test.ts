@@ -373,7 +373,7 @@ test("G10.37 Heart learned in town persists on re-entry and retry never heals tw
  assert.equal((await learn(p,key+"-same-rank",heartRanks)).msg.ok,false);assert.equal(st.hp,12);
  await p.sdk.leave();await until(()=>!room.state.players.has(p.sessionId),"left first town");
  const next=await makeTown(),back=await enterTown(next.room,key),returned=next.room.state.players.get(back.sessionId)!;
- assert.equal(returned.maxHp,heartMax(1));assert.equal(returned.hp,returned.maxHp);await back.sdk.leave();
+ assert.equal(returned.maxHp,heartMax(1));assert.equal(returned.hp,12,"(G4.62) เข้าเมืองด้วยเลือดเท่าเดิม แล้วค่อยฟื้นในเมือง");await back.sdk.leave();
 });
 
 test("G10.37 tutorial and main quest accept/turn-in retain Heart without repeated dialogue healing; field inspection and town entry agree",async()=>{
@@ -389,7 +389,9 @@ test("G10.37 tutorial and main quest accept/turn-in retain Heart without repeate
  await services.shop!.sell({playerId:p.playerId,requestId:"fixture-sell",npcId:"town-buyer",itemTypeId:ITEM.slimeJelly,qty:1});
  await services.tutorial.apply(p.playerId,{kind:"sell",itemTypeId:ITEM.slimeJelly,qty:1,key:"fixture-sell"},TOWN_MAP_ID);
  assert.equal((await services.tutorial.view(p.playerId,TOWN_MAP_ID)).step,"report-guild");
- await heartCommand(room,p,C2S.tutorialConfirm,{requestId:"heart-tutorial-submit",step:"report-guild"});assert.equal(st.hp,20);
+ // (G4.61) เลเวลขึ้นตอนส่งเควส = เลือดเต็ม · กดซ้ำไม่ฟื้นอีก
+ let lv=st.level;const filled=()=>st.level>lv?st.maxHp:20;
+ await heartCommand(room,p,C2S.tutorialConfirm,{requestId:"heart-tutorial-submit",step:"report-guild"});assert.equal(st.hp,filled());st.hp=20;
  await heartCommand(room,p,C2S.tutorialConfirm,{requestId:"heart-tutorial-submit",step:"report-guild"});assert.equal(st.hp,20);
  let v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-accept",questId:v.questId,action:"accept"});assert.equal(st.hp,20);
@@ -398,7 +400,7 @@ test("G10.37 tutorial and main quest accept/turn-in retain Heart without repeate
  v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.objective!.target);
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-kai",questId:v.questId,action:"interact",objectiveKey:v.objective!.key});
  v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
- await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,20);
+ lv=st.level;await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,filled());st.hp=20;
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q2-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,20);
  v=await services.mainQuest!.view(p.playerId);placeHeart(room,p,v.npc);
  await heartCommand(room,p,"mainQuestAction",{requestId:"heart-q3-accept",questId:v.questId,action:"accept"});
@@ -411,5 +413,5 @@ test("G10.37 tutorial and main quest accept/turn-in retain Heart without repeate
  await f.sdk.leave();await until(()=>!field.room.state.players.has(f.sessionId),"left field");
  const backRoom=await makeTown(),back=await enterTown(backRoom.room,key);st=backRoom.room.state.players.get(back.sessionId)!;assert.equal(st.maxHp,heartMax(st.level));st.hp=20;
  v=await services.mainQuest!.view(back.playerId);placeHeart(backRoom.room,back,v.npc);
- await heartCommand(backRoom.room,back,"mainQuestAction",{requestId:"heart-q3-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,20);await back.sdk.leave();
+ lv=st.level;await heartCommand(backRoom.room,back,"mainQuestAction",{requestId:"heart-q3-submit",questId:v.questId,action:"submit"});assert.equal(st.hp,filled());await back.sdk.leave();
 });

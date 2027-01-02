@@ -12,7 +12,7 @@ import type { HudTouch } from "../ui/touch-controls.ts";
 import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, CombatStatsView, MonsterMode, StatBlock } from "@upclass/shared";
-import type { EquipSlot } from "@upclass/shared/data/equipment.ts";
+import type { AccessorySlot, EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
@@ -66,6 +66,8 @@ export interface PlayerSprite {
   setLabel(name: string, level: number): void;
   /** (G11.85) ชื่อกิลด์จากเซิร์ฟเวอร์ แสดงเป็น [ชื่อกิลด์] เหนือชื่อ · "" = ไม่มี */
   setGuild?(guild: string): void;
+  /** (G11.128) กำลังประลองและเราเป็นคนดู: หลอดเลือดใหญ่พร้อมตัวเลข */
+  setDuel?(watching: boolean): void;
   /** ผู้เล่นคนนี้หลุดอยู่และรอกลับ */
   setDisconnected(disconnected: boolean): void;
   /** ท่าล้มและลุก ไม่บังคับ ตัววาดที่ยังไม่รองรับยังใช้ setHp(0) แสดงสถานะตายแบบเดิมได้ */
@@ -570,7 +572,8 @@ export interface ShopActions {
   /** (G7.161) ทิ้งของหลังยืนยันในกล่องแล้ว · canDiscard = เซิร์ฟเวอร์นี้ทิ้งได้ */
   discard?(stackId: string, qty: number, sure: boolean): boolean;
   canDiscard?(): boolean;
-  equip?(stackId: string): boolean;
+  /** (G7.205) slot = ช่องประดับที่จะลง (1 หรือ 2) · ของอย่างอื่นไม่ต้องส่ง */
+  equip?(stackId: string, slot?: AccessorySlot): boolean;
   unequip?(slot: string): boolean;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ยืนยันแต้มสเตตัสที่จัดไว้ (C2S.allocateStats ครั้งเดียว) · add = แต้มที่เพิ่มต่อค่า */
   allocateStats?(add: Partial<StatBlock>): boolean;
@@ -670,6 +673,8 @@ export interface HudView {
   setBoosts?(state:import("@upclass/shared/boosts.ts").BoostState, claim:()=>void, refresh:()=>void, dailySend?:(action:import("@upclass/shared/boosts.ts").DailyRewardAction)=>boolean):void;
   /** (G11.118) ไอคอนบัฟปาร์ตี้ในแถบบัฟ ตามจำนวนสมาชิกที่ออนไลน์ */
   setPartyBuff?(online: number): void;
+  /** (G4.62) ไอคอนบัฟพักในเมือง (ค่าสูงสุดของเลือดและมานา) · 0, 0 = ไม่แสดง */
+  setTownRest?(maxHp: number, maxMp: number): void;
   setShopActions?(actions: ShopActions): void;
   /** (ลูกทีม ค เพิ่ม รอบ 11) ล็อกของได้ไหมตอนนี้ (ห้องเมืองเท่านั้น ทุ่งแสดงว่าใช้ไม่ได้) */
   setLockAvailable?(available: boolean): void;

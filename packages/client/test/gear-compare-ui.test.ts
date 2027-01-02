@@ -60,7 +60,7 @@ test("G7.129 วางขวาก่อน แล้วซ้าย แล้�
 
 test("G7.129 กล่องลอยตัวเดียวแสดงสองกล่องในทุกหน้าต่าง · ยาบนแถบลัดยังกล่องเดียว", () => {
   const tip = src("ui/item-hover.ts");
-  assert.match(tip, /const cmp = where === "side" \? comparer\(\)\.compare\(line\) : undefined;/);
+  assert.match(tip, /const cmp = where === "side" && !of \? comparer\(\)\.compare\(line\) : undefined;/);
   assert.match(tip, /for \(const small of \[false, true\]\) \{/, "กล่องซ้ายย่อก่อนแล้วค่อยย่อทั้งกล่อง");
   const bag = src("ui/bag-v88.ts");
   assert.match(bag, /setGearComparer\(\(\) => this\.comparer\);/);
@@ -73,7 +73,7 @@ test("G7.129 กล่องลอยตัวเดียวแสดงสอ�
   assert.match(view, /\.itip\.cmp\{width:min-content;/, "แถบข้อความยาวตัดบรรทัด ไม่ดันกล่องให้กว้างเกินสองกล่อง");
   assert.match(view, /grid-template-columns:300px 322px;/, "ความกว้างที่เทสต์ที่วางใช้ (659)");
   assert.match(view, /grid-template-rows:subgrid/, "หัว ค่า และเซตของสองกล่องอยู่แถวเดียวกัน");
-  assert.match(view, /T\.worn, worn, cmp\.rows, false/);
+  assert.match(view, /wornLabel\(cmp\.slot\), worn, cmp\.rows, false/);
   assert.match(view, /T\.pointed, pointed, cmp\.rows, true/);
   assert.doesNotMatch(view, /\.png|\.webp|url\(/, "ไม่มีภาพใหม่");
 });

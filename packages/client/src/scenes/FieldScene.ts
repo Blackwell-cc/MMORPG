@@ -105,6 +105,7 @@ import { ClickAttack, fingerGrow, monsterUnder, type ChaseStep } from "../logic/
 import { SkillQueue } from "../logic/skill-queue.ts";
 import { waterBetween } from "../logic/auto-water.ts";
 import { AwayWatch } from "../logic/away.ts";
+import { guardTyping } from "../logic/typing-guard.ts";
 import { sightFor } from "../logic/clear-target.ts";
 import { isFieldBoss } from "@upclass/shared/data/field-bosses.ts";
 import { BossFight, nearestFirst, shotTarget, swordTarget, type BossView } from "../logic/soft-target.ts";
@@ -1031,7 +1032,7 @@ export class FieldScene extends Phaser.Scene {
       hud: this.hud,
       newRequestId: () => this.newRequestId(),
       applyInventory: (s) => this.onInventory(s),
-      bagItemType: (stackId) => this.bag.get(stackId)?.itemTypeId,
+      ownItemType: (stackId) => (this.bag.get(stackId) ?? this.equipped.find((e) => e.stackId === stackId))?.itemTypeId,
       equippedType: (slot) => this.equipped.find((e) => e.slot === slot)?.itemTypeId,
       sound: (k) => this.uiSound(k),
     });
@@ -1208,6 +1209,7 @@ export class FieldScene extends Phaser.Scene {
     if (touchMode()) this.startTouch(host);
     // Use physical DOM key codes so shortcuts work in Thai and stay out of text inputs.
     window.addEventListener("keydown", this.onMenuKey);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, guardTyping()); // (G14.17) พิมพ์ในช่องได้ทุกปุ่ม
     this.awayWatch = new AwayWatch((stillSeen) => this.stopWalkAway(stillSeen), undefined, (hidden) => touchMode() || (hidden && !playsHidden()));
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
@@ -1947,7 +1949,10 @@ export class FieldScene extends Phaser.Scene {
       r.sprite.setPosition(r.rx, r.ry);
       r.sprite.setFacing(p.facing);
       const opponent=this.rivalId===key ? this.social.duel?.spar.fighters.find(f=>f.sid===key) : undefined;
-      r.sprite.setHp(opponent?.hp ?? p.hp, opponent?.maxHp ?? p.maxHp);
+      // (G11.128 เจ้าของสั่ง 2 ม.ค. 2027) คนรอบนอกเห็นเลือดในประลองของทั้งสองคนลดจริง พร้อมตัวเลข
+      const watching = !opponent && (p.duelHp ?? 0) > 0;
+      r.sprite.setHp(opponent?.hp ?? (watching ? p.duelHp! : p.hp), opponent?.maxHp ?? (watching ? p.duelMaxHp! : p.maxHp));
+      r.sprite.setDuel?.(watching);
       r.sprite.setLabel(p.name, p.level);
       r.sprite.setGuild?.(p.guild ?? "");
       r.sprite.setDisconnected(p.disconnected);
@@ -2110,6 +2115,7 @@ export class FieldScene extends Phaser.Scene {
     const duel=this.social?.duel;
     const practice=duel?.spar.fighters[duel.me];
     s.setHp(practice?.hp ?? mine.hp, practice?.maxHp ?? mine.maxHp);
+    this.hud.setTownRest?.(this.town ? mine.maxHp : 0, this.town ? this.maxMp : 0); // (G4.62)
     s.setLabel(mine.name, mine.level);
     s.setGuild?.(mine.guild ?? "");
     s.setDisconnected(false);
@@ -5849,7 +5855,7 @@ export class FieldScene extends Phaser.Scene {
       arrangeBag: () => this.bagCtl.auto(),
       discard: (stackId, qty, sure) => this.bagCtl.discard(stackId, qty, sure),
       canDiscard: () => this.bagCtl.canDiscard,
-      equip: (stackId) => this.equips.requestEquip(stackId),
+      equip: (stackId, slot) => this.equips.requestEquip(stackId, undefined, slot),
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),
       learnSkills: (ranks) => this.growthReq.requestLearn(ranks),

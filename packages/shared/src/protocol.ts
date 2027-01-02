@@ -325,10 +325,10 @@ export interface BuyCartMessage {
 // ของที่สวมออกจากกระเป๋า (คืนช่อง) รหัสกองเดิมตามไปด้วย · ขาย ล็อก ซื้อคืนไม่ได้ · ทุกอาชีพสวมได้ทุกชิ้น
 // กันซ้ำ: requestId ที่สำเร็จแล้วตอบผลเดิม ไม่สวม/ถอดซ้ำ แม้หลังปิดเปิดเซิร์ฟเวอร์ (equip และ unequip ใช้ชุด requestId เดียวกัน)
 
-/** ช่องสวม (ชุดนี้ 5 ช่อง ตรงกับรหัสช่องในหน้าต่างตัวละคร V88 · ช่องประดับยังไม่มีของ) */
-export type EquipSlot = "head" | "right-hand" | "left-hand" | "body" | "legs" | "accessory-1" | "fashion-head" | "fashion-body" | "fashion-cape" | "fashion-accessory";
+/** ช่องสวม ตรงกับรหัสช่องในหน้าต่างตัวละคร V88 · (G7.205) ประดับ 2 ช่อง ใส่ของชนิดเดียวกันได้ ใช้ fitsSlot (data/equipment.ts) ตรวจว่าของลงช่องไหนได้ */
+export type EquipSlot = "head" | "right-hand" | "left-hand" | "body" | "legs" | "accessory-1" | "accessory-2" | "fashion-head" | "fashion-body" | "fashion-cape" | "fashion-accessory";
 
-export const EQUIP_SLOTS: readonly EquipSlot[] = ["head", "right-hand", "left-hand", "body", "legs", "accessory-1", "fashion-head", "fashion-body", "fashion-cape", "fashion-accessory"];
+export const EQUIP_SLOTS: readonly EquipSlot[] = ["head", "right-hand", "left-hand", "body", "legs", "accessory-1", "accessory-2", "fashion-head", "fashion-body", "fashion-cape", "fashion-accessory"];
 
 /** ช่องนี้เป็นช่องสวมไหม (ใช้ตรวจข้อความที่ส่งมา) */
 export function isEquipSlot(value: unknown): value is EquipSlot {
@@ -342,6 +342,11 @@ export function isEquipSlot(value: unknown): value is EquipSlot {
 export interface EquipMessage {
   requestId: string;
   stackId: string;
+  /**
+   * (G7.205) เครื่องประดับเท่านั้น: ช่องที่ผู้เล่นเลือก (ของอย่างอื่นไม่อ่านค่านี้) · ไม่ส่ง = ช่องว่างก่อน เต็มแล้วแทนชิ้นที่ด้อยกว่า
+   * stackId ที่สวมอยู่ช่องประดับอีกช่อง = ย้ายหรือสลับสองช่อง
+   */
+  slot?: EquipSlot;
 }
 
 /** ถอดของในช่อง slot กลับเข้ากระเป๋า (รหัสกองเดิม) */

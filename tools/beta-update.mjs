@@ -41,6 +41,7 @@ import { wmiStart } from "./beta-win.mjs";
 import { stillSafeToClose } from "./beta-close-check.mjs";
 import { clearNotice, MINUTES_MAX, MINUTES_MIN, nextNews, releaseNews, notDue, noticeFile, readMinutes, writeNotice } from "./update-notice.mjs";
 import { builtReleases, fillCheckout, GIT_CTIME, modulesProblem, shareModules, sharingOn } from "./release-share.mjs";
+import { knowsSecondAccessory, secondAccessoryToBag } from "./second-accessory.mjs";
 import { defaultStateFile, liveOrigins, readState, rollbackSets, siteHost, stateFrom, writeState } from "./online-state.mjs";
 
 const here = fileURLToPath(new URL("..", import.meta.url));
@@ -449,6 +450,7 @@ async function rollback(old, port, restoreFile) {
     process.stdout.write(r.stdout ?? "");
     need(r.status === 0, `กู้ไม่ผ่าน: ${(r.stderr ?? "").trim()}`);
   }
+  if (!knowsSecondAccessory(oldRoot)) say(`รุ่นเดิมไม่มีช่องประดับ 2: ย้ายกลับกระเป๋า ${secondAccessoryToBag(old.saveFile)} ชิ้น`); // (G7.205)
   const pid = startServer(oldRoot, { title: `UPCLASS beta ${port} rollback ${old.version}`, overrides: old.sets });
   say(`เปิดรุ่นเดิมในหน้าต่างใหม่ (cmd PID ${pid}) รอ /health…`);
   await waitUp(port, old.version, undefined, pid);

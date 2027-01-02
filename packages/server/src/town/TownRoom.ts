@@ -85,7 +85,11 @@ import { assertNotElsewhere, getPresence, PendingWork, SETTLE_WAIT_MS, waitAtMos
 import { attachPartyRoom, type PartyRoomHandle } from "../party/party-room.ts";
 import { getTransferDesk, type RedeemResult, type TransferDesk } from "../world/transfer-desk.ts";
 import { questSnapshot, recordClassPathTalk, sendQuestSnapshot, sendVisitedMaps, worldStore } from "../world/world-services.ts";
-import { loadLastSpot, SpotKeeper, standAt } from "../world/last-spot.ts";
+import { loadLastSpot, loadLastVitals, SpotKeeper, standAt, type SpotPlayer } from "../world/last-spot.ts";
+import type { SavedVitals } from "@upclass/shared";
+import { levelFill } from "../growth/level-fill.ts";
+import { showDuel } from "../social/sparring.ts";
+import { townRest } from "./town-rest.ts";
 import { CLASS_TRAINER_ID, TRAINER_LINES, trainerStage } from "@upclass/shared/data/class-path-quest.ts";
 import { isExpansionItem } from "@upclass/shared/data/capacity.ts";
 import { LEVEL30_GIFT, LEVEL30_GIFT_TEXT } from "@upclass/shared/data/level30-gift.ts";
@@ -101,7 +105,7 @@ import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
 import { handleTutorialConfirm, tutorialFact } from "../tutorial/room-tutorial.ts";
 import { FASHION_ACTION } from "@upclass/shared/fashion.ts";
 import { changeFashion, loadFashion } from "../rooms/fashion.ts";
-import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "../rooms/gear.ts";
+import { copyGear, GearReads, loadEquipped, seatGearPower, syncGear, syncGearBonus } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
@@ -133,6 +137,8 @@ export interface TownAuth {
   equipped: EquippedItem[];
   /** (G1.30) จุดยืนล่าสุดในเมือง · null = จุดเกิด */
   spot: Point | null;
+  /** (G4.62) เลือดและมานาตอนออกจากแมพก่อน · null = เต็ม */
+  vitals: SavedVitals | null;
 }
 
 interface Answer {
@@ -153,6 +159,8 @@ interface TownRuntime {
   state: PlayerState;
   move: Point;
   reconnection: Deferred<Client> | null;
+  /** (G4.62) town-rest.ts */
+  restAt?: number;
   answers: Map<string, Promise<InteractOutcome>>;
   /** (ลูกทีม ก 13 ธ.ค.) Dash ดู rooms/dash.ts */
   dash: DashMotor;
@@ -192,6 +200,9 @@ type BuybackDecision = Omit<BuybackResult, "inventory" | "buyback">;
 type BuyDecision = Omit<BuyResult, "inventory">;
 type BrewDecision = Omit<BrewPotionResult, "inventory">;
 type BuyCartDecision = Omit<BuyCartResult, "inventory">;
+
+/** (G1.30 G4.62) จุดยืนพร้อมเลือดและมานา */
+const spotOf = (rt: TownRuntime): SpotPlayer => ({ id: rt.playerId, x: rt.state.x, y: rt.state.y, hp: rt.state.hp, mp: rt.growth.mp });
 
 export class TownRoom extends Room<{ state: FieldState }> {
   override state = new FieldState();
@@ -361,11 +372,11 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (released) progress = await getServices().save.loadOrCreatePlayer(playerKey, name);
     // (G4.35) เหมือนทุ่ง: ตัวละครที่ยังอยู่ในห้องนี้ไม่ตรวจคืนแต้มซ้ำ
     const growth=await (this.runtimeByPlayerId(progress.playerId) ? loadGrowthFor(progress.playerId) : loadEntryGrowth(progress.playerId, progress.level, "TownRoom")),job=noviceClassOf(growth.jobId);
-    return { progress, ticket, clericTrial: noviceModeOn() ? job==="cleric" : !!clericTrial, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial:noviceModeOn()?(job==="mage"||job==="cleric"):mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID) };
+    return { progress, ticket, clericTrial: noviceModeOn() ? job==="cleric" : !!clericTrial, assassinTrial: noviceModeOn() ? job==="assassin" : !!assassinTrial, mageTrial:noviceModeOn()?(job==="mage"||job==="cleric"):mageTrial, archerTrial:noviceModeOn()?job==="archer":archerTrial, growth, equipped: await loadEquipped(getServices(), progress.playerId), spot: await loadLastSpot(progress.playerId, TOWN_MAP_ID), vitals: await loadLastVitals(progress.playerId) };
   }
 
   override async onJoin(client: Client) {
-    const { progress, ticket, growth, equipped, mageTrial, archerTrial, assassinTrial, clericTrial, spot } = client.auth as TownAuth;
+    const { progress, ticket, growth, equipped, mageTrial, archerTrial, assassinTrial, clericTrial, spot, vitals } = client.auth as TownAuth;
     this.now = this.readClock();
     // ตรวจซ้ำ (ระหว่าง onAuth กับตอนนี้อาจมีห้องอื่นรับตัวละครไป) · จากบรรทัดนี้ถึง sit ห้ามมี await
     // Preserve transfer points and returning players' existing map.
@@ -395,6 +406,12 @@ export class TownRoom extends Room<{ state: FieldState }> {
       syncGearBonus(rt.state, rt.growth, true);
       // (G4.20 G4.21 ทีม H) HP สูงสุดสูตรเดียวกับห้องทุ่งเสมอ: นับหัวใจเหล็ก · สวิตช์ค่าพลังเปิด = นับ VIT และอาชีพด้วย
       rt.state.hp = rt.state.maxHp = seatCombatStats(rt.growth, rt.state.level).maxHp;
+      // (G4.62 เจ้าของสั่ง 2 ม.ค. 2027) เข้าเมืองด้วยเลือดและมานาเท่าที่มี แล้วค่อย ๆ ฟื้น (town-rest.ts)
+      if (vitals) {
+        rt.state.hp = clamp(vitals.hp, 1, rt.state.maxHp);
+        rt.growth.refreshNoviceMp(rt.state.level);
+        rt.growth.mp = clamp(vitals.mp, 0, rt.growth.maxMp);
+      }
     }
     this.runtimes.set(rt.sessionId, rt);
     rt.state.guild = guildNameOf(rt.playerId); // (G11.85) ก่อนสถานะแรก
@@ -417,7 +434,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
     await sendQuestSnapshot(client, rt.playerId, "TownRoom", TOWN_MAP_ID);
     await sendNameRequired(client, rt.playerId, "TownRoom");
-    if (!existing) await this.spots.arrive(rt.state);
+    if (!existing) await this.spots.arrive(spotOf(rt));
   }
 
   /** ยาใช้ในเมืองไม่ได้ · (G7.175) ใบวาปกลับเมือง: อยู่ในเมืองแล้ว ไม่เสียใบ */
@@ -460,7 +477,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
   override onDrop(client: Client) {
     const rt = this.runtimes.get(client.sessionId);
     if (!rt) return;
-    void this.spots.save(rt.state); // (G1.30)
+    void this.spots.save(spotOf(rt)); // (G1.30)
     getServices().boosts?.pause(rt.playerId, rt.sessionId);
     rt.state.disconnected = true;
     rt.move = { x: 0, y: 0 };
@@ -621,7 +638,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
 
   /** (G1.30) ออกจากห้อง: จดจุดยืนครั้งสุดท้าย แล้วรองานที่ค้างของคนนี้ */
   private settleLeaving(rt: TownRuntime): Promise<void> {
-    const spot = this.spots.leave(rt.state);
+    const spot = this.spots.leave(spotOf(rt));
     return Promise.all([spot, settleAnswers(rt)]).then(() => {});
   }
 
@@ -769,8 +786,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
  rt.saves=rt.saves.catch(err=>console.error("[mainQuest] previous save",err)).then(async()=>{
  await handleMainQuest(client,raw,{playerId:rt.playerId,mapId:TOWN_MAP_ID,position:{x:rt.state.x,y:rt.state.y},frozen:this.exits.isFrozen(rt.playerId,this.readClock())});
  const tutorial=getServices().tutorial;
- if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
- rt.state.maxHp=seatCombatStats(rt.growth,p.level).maxHp; /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */sendGrowth(client,rt.growth,p.level);}
+ if(tutorial){const p=await tutorial.progress(rt.playerId),up=p.level>rt.state.level;rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
+ rt.state.maxHp=seatCombatStats(rt.growth,p.level).maxHp; /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */if(up)levelFill(rt.state,rt.growth);sendGrowth(client,rt.growth,p.level);}
  }).catch(err=>console.error("[mainQuest] action save",err));
  await rt.saves;
  }
@@ -901,8 +918,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
     });
     await sendMainQuest(client,rt.playerId);
     const tutorial=getServices().tutorial;
-    if(tutorial){const p=await tutorial.progress(rt.playerId);rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
+    if(tutorial){const p=await tutorial.progress(rt.playerId),up=p.level>rt.state.level;rt.state.level=p.level;rt.state.exp=p.exp;rt.state.expToNext=expToNextLevel(p.level);rt.growth.applyJob(applyJobExpGain(p.jobLevel,p.jobExp,0,rt.growth.jobId),rt.state);
       rt.state.maxHp=seatCombatStats(rt.growth,p.level).maxHp; /* (G10.44) สูตร HP ของ main (G4.20 G4.21) หลังอัปเดต Job */
+      if(up)levelFill(rt.state,rt.growth);
       sendGrowth(client,rt.growth,p.level);
     }
   }
@@ -1157,7 +1175,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     let job = rt.equips.get(requestId);
     if (!job) {
       if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
-      const fresh = equipment.answer({ requestId, playerId: rt.playerId, role: equipmentClassOf(rt.state), kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: false });
+      const fresh = equipment.answer({ requestId, playerId: rt.playerId, role: equipmentClassOf(rt.state), kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: false, power: (worn) => seatGearPower(rt.state, rt.growth, worn) });
       job = fresh;
       rt.equips.set(requestId, fresh);
       if (rt.equips.size > ANSWER_MEMORY) rt.equips.delete(rt.equips.keys().next().value!);
@@ -1301,6 +1319,9 @@ export class TownRoom extends Room<{ state: FieldState }> {
         if (!rt.bout && this.party?.duelOf(rt.sessionId)) this.combatOf(rt);
         if (rt.bout) rt.bout.tick(this.now, dt); // (G3.12) ตีหุ่นแล้ว: เดินด้วยกติกาของทุ่ง
         else this.updatePlayer(rt, dt);
+        const duel = this.party?.duelOf(rt.sessionId);
+        showDuel(rt.state, duel);
+        townRest(rt, this.now, !!duel);
         // (14 ธ.ค.) ค่าเติบโตที่เปลี่ยนรอบนี้ ส่งให้เจ้าของไม่เกินรอบละครั้ง
         if (rt.growth.dirty) flushGrowth(this.clients.getById(rt.sessionId), rt.growth, rt.state.level);
       } catch (err) {
@@ -1309,7 +1330,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
         logRoomError("TownRoom.step.player", err);
       }
     }
-    this.spots.tick(this.now, this.state.players.values()); // (G1.30) จุดยืนของคนที่ขยับ
+    this.spots.tick(this.now, [...this.runtimes.values()].map(spotOf)); // (G1.30) จุดยืนของคนที่ขยับ
   }
 
   /** (G17.44) ข้อผิดพลาดที่หลุดจากรอบคำนวณ ตัวจับเวลา หรือข้อความของห้องนี้ ต้องไม่ปิดเซิร์ฟเวอร์ */

@@ -23,14 +23,14 @@ export function reachedClassLevel(before: number | undefined, after: number, job
 /**
  * (G5.108 เจ้าของสั่ง 27 ธ.ค. 2026) เตือนก่อนกดเปลี่ยนอาชีพ: แต้มสกิลรีเซ็ตและได้คืนครบ (เลขเดียวกับที่เซิร์ฟเวอร์ให้)
  */
-export const SKILL_RESET_NOTICE = `แต้มสกิลจะเริ่มใหม่ · อาชีพใหม่เริ่มที่ Job 1 มี ${GROWTH.skillPoints.classStart} แต้ม ขึ้น Job 1 เลเวลได้เพิ่ม ${GROWTH.skillPoints.perJobLevel} แต้ม · สกิล Novice จะหายจากแถบลัด`;
+export const SKILL_RESET_NOTICE = `แต้มสกิลจะรีเซ็ต · ได้คืนครบ ${GROWTH.skillPoints.classStart} แต้มไปลงสกิลอาชีพใหม่ · สกิล Novice จะหายจากแถบลัด`;
 /** (G5.108) ขั้นยืนยัน: บอกซ้ำสั้น ๆ */
 export function confirmClassText(name: string): string {
-  return `ยืนยันเลือก ${name} ใช่ไหม · แต้มสกิลเริ่มใหม่ที่ Job 1 มี ${GROWTH.skillPoints.classStart} แต้ม`;
+  return `ยืนยันเลือก ${name} ใช่ไหม · แต้มสกิลจะรีเซ็ต ได้คืนครบ ${GROWTH.skillPoints.classStart} แต้ม`;
 }
 /** (G5.108) หลังเปลี่ยนอาชีพ: แต้มพร้อมลง (จำนวนจากเซิร์ฟเวอร์) */
 export function classPointsReady(points: number): string {
-  return `มีแต้มสกิล ${points} แต้ม · กด K เปิดหน้าต่างสกิลเพื่อลงแต้ม`;
+  return `ได้คืน ${points} แต้มสกิลแล้ว · กด K เปิดหน้าต่างสกิลเพื่อลงแต้ม`;
 }
 
 /** (G4.42) ค่าหลักของอาชีพช่วยอะไร · อาชีพสายเวทตีด้วยพลังโจมตีเวท (Cleric ฮีลด้วยค่าเดียวกัน) */

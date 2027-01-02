@@ -67,7 +67,7 @@ function harness(opts: { connected?: boolean } = {}) {
     hud: { notice: (text: string, tone: string) => notices.push({ text, tone }) } as never,
     newRequestId: () => `r${++n}`,
     applyInventory: (s) => applied.push(s),
-    bagItemType: (id) => bag.get(id),
+    ownItemType: (id) => bag.get(id),
     equippedType: (slot) => equipped.get(slot),
     sound: (k) => sounds.push(k),
   });
@@ -86,6 +86,14 @@ test("ส่งสวม: ส่งครั้งละ 1 คำขอ (ค้�
   assert.equal(off.ctl.requestEquip("s1"), false);
   assert.equal(off.sent.length, 0);
   assert.equal(off.notices.length, 1);
+});
+
+test("G7.205 ช่องประดับที่เลือกไปกับคำขอ และไปกับการส่งซ้ำหลังหลุด", () => {
+  const h = harness();
+  assert.equal(h.ctl.requestEquip("s1", undefined, "accessory-2"), true);
+  h.ctl.resend();
+  const msg = { requestId: "r1", stackId: "s1", slot: "accessory-2" };
+  assert.deepEqual(h.sent, [{ type: "equip", msg }, { type: "equip", msg }]);
 });
 
 test("ผลสำเร็จ: แทนที่กระเป๋าทั้งใบ แจ้งครั้งเดียว · ผลซ้ำไม่แจ้งซ้ำไม่แทนที่ซ้ำ · ส่งต่อได้อีกหลังได้ผล", () => {

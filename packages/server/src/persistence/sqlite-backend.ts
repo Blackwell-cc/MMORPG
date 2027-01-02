@@ -58,7 +58,7 @@ import {
   type StatBlock,
   type StoredStack,
 } from "@upclass/shared";
-import { allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { ACCESSORY_SLOTS, allowsEquipment, equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { noviceClassOf, novicePlanCost, noviceStats } from "@upclass/shared/rules/novice.ts";
 import { bagCapacity, bagWeight, bagWeightOk, boostedCapacity, itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { carryBonusPct } from "./carry-bonus.ts";
@@ -1594,9 +1594,9 @@ class SqliteSaveBackend implements SaveBackend {
         if (!this.#q.playerById.get(playerId)) throw new Error(`ไม่พบผู้เล่น ${playerId}`);
         // หาเฉพาะในกระเป๋าของผู้เล่นนี้: ของคนอื่น ของที่สวมอยู่แล้ว กระเป๋าเงิน = not-found
         const row = this.#q.bagStackOf.get(stackId, playerId);
-        if (!row) return { reason: "not-found" };
+        if (!row) return this.#moveAccessory(input) ?? { reason: "not-found" };
         const itemTypeId = str(row, "item_type_id");
-        const verdict = judge(itemTypeId, qualityOf(row).quality);
+        const verdict = judge(itemTypeId, qualityOf(row).quality, () => this.#q.equippedOf.all(playerId).map(toEquipped));
         if (verdict === "not-equippable" || verdict === "level-too-low") return { reason: verdict };
         if (!isEquipSlot(verdict)) throw new Error(`judge คืนช่องที่ไม่รู้จัก ${String(verdict)}`);
         // อุปกรณ์กองละ 1 ชิ้น (maxStack 1) · กองหลายชิ้นสวมทั้งกองไม่ได้
@@ -1622,6 +1622,22 @@ class SqliteSaveBackend implements SaveBackend {
       if (err instanceof Abort) return err.value as EquipFail;
       throw err;
     }
+  }
+
+  /** (G7.205) ชิ้นที่สวมอยู่ช่องประดับหนึ่ง → อีกช่อง (มีของอยู่ = สลับ) · ไม่ใช่กรณีนี้ = undefined · เรียกในรายการของ commitEquip */
+  #moveAccessory({ requestId, playerId, stackId, slot }: EquipCommit): EquipRecord | undefined {
+    const from = slot && ACCESSORY_SLOTS.find((s) => s !== slot);
+    const moved = from && this.#q.equippedAt.get(playerId, from);
+    if (!slot || !from || !moved || str(moved, "stack_id") !== stackId) return undefined;
+    const other = this.#q.equippedAt.get(playerId, slot);
+    const now = Date.now();
+    for (const s of ACCESSORY_SLOTS) this.#q.deleteEquipped.run(playerId, s);
+    for (const [to, row] of [[slot, moved], [from, other]] as const) {
+      if (row) this.#q.insertEquipped.run(playerId, to, str(row, "stack_id"), str(row, "item_type_id"), int(row, "locked"), int(row, "created_at"), now, savedQuality(row));
+    }
+    const record: EquipRecord = { requestId, kind: "equip", slot, item: { stackId, itemTypeId: str(moved, "item_type_id") } };
+    this.#q.insertEquipRequest.run(playerId, requestId, "equip", slot, stackId, JSON.stringify(record), now);
+    return record;
   }
 
   async commitUnequip(input: UnequipCommit): Promise<EquipRecord | EquipFail> {
@@ -2561,8 +2577,9 @@ function prepareStatements(db: DatabaseSync): Statements {
         " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, hp = excluded.hp, mp = excluded.mp, saved_at = excluded.saved_at",
     ),
     vitalsOf: q(
-      "SELECT v.map_id AS map_id, v.hp AS hp, v.mp AS mp FROM player_vitals v JOIN player_spots s" +
-        " ON s.player_id = v.player_id AND s.map_id = v.map_id AND s.saved_at = v.saved_at WHERE v.player_id = ?",
+      // (G4.62) ไม่มีจุดยืน = ล้มแล้วแมพล่าสุดเป็นเมือง: ใช้เลือดที่จดตอนล้ม · มีจุดยืนต้องจดพร้อมกัน (กันค่าเก่าค้าง)
+      "SELECT v.map_id AS map_id, v.hp AS hp, v.mp AS mp FROM player_vitals v LEFT JOIN player_spots s ON s.player_id = v.player_id" +
+        " WHERE v.player_id = ? AND (s.player_id IS NULL OR (s.map_id = v.map_id AND s.saved_at = v.saved_at))",
     ),
     spotOf: q("SELECT map_id, x, y FROM player_spots WHERE player_id = ?"),
     coinsOf: q("SELECT coins FROM players WHERE player_id = ?"),

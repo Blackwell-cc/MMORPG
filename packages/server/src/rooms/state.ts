@@ -93,6 +93,9 @@ export const PlayerState = schema({
   /** (G3.18) PlayerView.rescueBy / rescueUntil · rooms/rescue-pull.ts ตั้ง */
   rescueBy: t.string().default(""),
   rescueUntil: t.number().default(0),
+  /** (G11.128) PlayerView.duelHp / duelMaxHp · social/sparring.ts showDuel ตั้งทุกรอบ */
+  duelHp: t.number().default(0),
+  duelMaxHp: t.number().default(0),
 });
 export type PlayerState = SchemaType<typeof PlayerState>;
 

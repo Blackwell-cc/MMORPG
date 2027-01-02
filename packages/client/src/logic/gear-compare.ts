@@ -5,15 +5,17 @@
 // - มีทั้งเพิ่มและลด: % พลังตี + % ความทน ห่างเกิน 2 = ดีกว่า/ด้อยกว่าโดยรวม · ไม่เกิน = เด่นคนละด้าน
 // - ค่าที่เซิร์ฟเวอร์ยังไม่ใช้ (novice-live.ts) ไม่ใช้ตัดสิน และแถวนั้นบอกว่า "ยังไม่มีผล"
 // ไม่มีไอเทมถือสองมือในเกม (HAND_RULES ใน data/equipment.ts: ชิ้นหนึ่งใช้ช่องเดียว) จึงเปลี่ยนทีละช่อง
+// (G7.205) เครื่องประดับมี 2 ช่อง: เทียบกับชิ้นที่จะถูกแทนจริง (accessorySlot) แล้วส่งช่องนั้นไปกับคำขอสวม
 // ตรรกะล้วน (ไม่มี DOM) · วาดที่ ui/item-compare-view.ts · คิดตอนชี้ และครั้งเดียวต่อชิ้นสำหรับเครื่องหมาย ▲
 import { SIGHT, sightBonus } from "@upclass/shared/data/archer.ts";
-import { activeEquipment, equipmentOf, holdsBow, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
+import { activeEquipment, equipmentOf, holdsBow, isAccessorySlot, type AccessorySlot, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
 import { SETS } from "@upclass/shared/data/field-catalog.ts";
 import { STAT_IDS } from "@upclass/shared/data/growth.ts";
 import type { CombatStatsView } from "@upclass/shared/rules/derived-stats.ts";
 import { activeGearTotals, emptyGearTotals, gearCombat, type GearTotals, type WornGear } from "@upclass/shared/rules/gear-stats.ts";
 import { gearSets, type SetKey } from "@upclass/shared/rules/gear-sets.ts";
-import { monsterArmorFactor, noviceClassOf } from "@upclass/shared/rules/novice.ts";
+import { accessorySlotFor, offence, powerOf, toughness } from "@upclass/shared/rules/gear-power.ts";
+import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { equipStateOf } from "./equip.ts";
 import type { ItemCardLine } from "./item-card.ts";
 import { noviceLive, noviceOptionLive } from "./novice-live.ts";
@@ -103,17 +105,6 @@ function liveValues(combat: CombatStatsView, gear: GearTotals, mage: boolean): V
   return out;
 }
 
-/** พลังตีที่คาดได้: พลังโจมตี × คริติคอล × ตีไว × เจาะเกราะ × ดาเมจ */
-function offence(v: Values, level: number): number {
-  const crit = 1 + ((v.critPct ?? 0) / 100) * (((v.critDamagePct ?? 150) - 100) / 100);
-  const speed = v.castSpeedPct && v.matk !== undefined ? ((v.attackSpeedPct ?? 100) + v.castSpeedPct) / 200 : (v.attackSpeedPct ?? 100) / 100;
-  return (v.atk ?? v.matk ?? 0) * crit * speed * monsterArmorFactor(level, v.penetrationPct ?? v.magicPenetrationPct ?? 0) * (1 + (v.damage ?? 0) / 100);
-}
-
-/** ความทน: HP × (100 + DEF) ÷ 100 แล้วหารส่วนที่หลบและลดดาเมจ */
-function toughness(v: Values): number {
-  return ((v.maxHp ?? 0) * (100 + (v.def ?? 0))) / 100 / (1 - (v.dodgePct ?? 0) / 100) / (1 - (v.guard ?? 0) / 100);
-}
 const gainPct = (after: number, before: number): number => (before > 0 ? (after / before - 1) * 100 : 0);
 
 interface Change { key: ValueKey; delta: number; size: number }
@@ -242,16 +233,16 @@ export class GearComparer {
     if (!ctx.equipmentClass) return undefined;
     const eq = equipStateOf(line.itemTypeId, ctx.level, role, !!line.quality);
     if (eq.kind !== "ok" && eq.kind !== "low") return undefined;
-    const slot = eq.slot;
+    if (ctx.equipped.some((e) => (line.stackId && line.stackId === e.stackId) || (line.quality && line.quality.instanceId === e.quality?.instanceId))) return undefined;
+    const slot = this.accessorySlot(line) ?? eq.slot;
     const worn = ctx.equipped.find((e) => e.slot === slot);
-    if (worn && ((line.stackId && line.stackId === worn.stackId) || (line.quality && line.quality.instanceId === worn.quality?.instanceId))) return undefined;
     const wornInactive = !!worn && !activeEquipment(slot, worn.itemTypeId, role);
     const next: WornGear[] = [
       ...ctx.equipped.filter((e) => e.slot !== slot),
       { slot, itemTypeId: line.itemTypeId!, ...(line.quality ? { quality: line.quality } : {}), ...(line.forgeLevel ? { forgeLevel: line.forgeLevel } : {}) },
     ];
     const base = this.now();
-    const verdict = base.values && this.verdict(base.totals, base.values, next, slot, !worn || wornInactive);
+    const verdict = base.values && judge(base.values, this.valuesWith(next, slot), ctx.source!.level, !worn || wornInactive);
     return {
       slot,
       ...(worn ? { worn } : {}),
@@ -263,8 +254,16 @@ export class GearComparer {
     };
   }
 
-  private verdict(from: GearTotals, before: Values, next: readonly WornGear[], slot: string, empty: boolean): Verdict {
-    const source = this.ctx.source!;
+  /** (G7.205) ช่องที่เครื่องประดับชิ้นนี้จะลง กติกาเดียวกับเซิร์ฟเวอร์ · ของอย่างอื่น = undefined */
+  accessorySlot(line: CompareLine): AccessorySlot | undefined {
+    const { itemTypeId, quality } = line, { source } = this.ctx;
+    if (!itemTypeId || !isAccessorySlot(equipmentOf(itemTypeId)?.slot)) return undefined;
+    return accessorySlotFor(this.ctx.equipped, { itemTypeId, quality }, (worn) => (source?.combat.live ? powerOf(this.valuesWith(worn, "accessory-1"), source.level) : [0, 0]));
+  }
+
+  /** ค่าของตัวละครเมื่อเปลี่ยนของในช่อง slot จนสวมชุด next */
+  private valuesWith(next: readonly WornGear[], slot: string): Values {
+    const source = this.ctx.source!, from = this.now().totals;
     const to = activeGearTotals(next, this.role);
     const stats = { ...source.stats };
     for (const id of STAT_IDS) stats[id] += to.stats[id] - from.stats[id];
@@ -273,7 +272,7 @@ export class GearComparer {
       const bow = next.find((w) => w.slot === slot)?.itemTypeId;
       stats.dex += (holdsBow(bow, this.role) ? sightBonus(source.skillRanks[SIGHT.id] ?? 0) : 0) - (source.sightDex ?? 0);
     }
-    return judge(before, liveValues(combatWithGear(source, stats, to), to, this.mage), source.level, empty);
+    return liveValues(combatWithGear(source, stats, to), to, this.mage);
   }
 
   /** เครื่องหมาย ▲ ในรายการของ: ใส่ได้ตอนนี้ และดีกว่าที่ใส่อยู่ (คิดครั้งเดียวต่อชิ้น) */

@@ -23,7 +23,7 @@ import { resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { CLERIC_CLOCK, CLERIC_BASIC, LIGHT_EVENT, SOLAR, VERDICT, type LightFx } from "@upclass/shared/data/cleric.ts";
 import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { bootFreePort } from "./boot-free-port.ts";
-import { jobUp, makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts";
+import { makeRoom, watch, newRequestId, sendAndWait, until } from "./helpers.ts";
 
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { MANA_BY_RANK } from "@upclass/shared/data/mana-ranks.ts";
@@ -65,7 +65,6 @@ async function setup(slimes = [{ x: 1360, y: 800 }], wall?: { x0: number; y0: nu
     });
     const player = watch(sdk);
     await (sdk as any).waitForInitialState();
-    if (job === "cleric") jobUp(room, player); // (G4.60)
     return player;
   }
   const cleric = await join("cleric");

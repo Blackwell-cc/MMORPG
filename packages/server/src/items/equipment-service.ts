@@ -5,7 +5,9 @@ import { meadowLevel } from "@upclass/shared/data/meadow-quality.ts";
 //
 // กันซ้ำ: คำขอเดิม (ผู้เล่น + requestId) ที่ยังทำอยู่ได้งานเดียวกัน · สำเร็จแล้วส่งซ้ำ = ผลเดิม แม้ปิดเปิดเซิร์ฟเวอร์ (ฐานข้อมูล)
 import { isEquipSlot, type EquipFailReason, type EquippedItem, type EquipResult } from "@upclass/shared";
-import { allowsEquipment, equipmentOf, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
+import { allowsEquipment, equipmentOf, isAccessorySlot, type EquipmentClass } from "@upclass/shared/data/equipment.ts";
+import { accessorySlotFor, type GearPower } from "@upclass/shared/rules/gear-power.ts";
+import type { WornGear } from "@upclass/shared/rules/gear-stats.ts";
 import type { LootOptions } from "../loot/loot-service.ts";
 import type { EquipJudge, EquipLedger, EquipRecord } from "../persistence/types.ts";
 import { bagRulesOf, isRequestId } from "../shop/shop-service.ts";
@@ -28,6 +30,8 @@ export interface EquipRequest {
   level: number;
   /** ล้มอยู่ (ห้องทุ่งรู้ · เมืองส่ง false) */
   dead: boolean;
+  /** (G7.205) พลังของตัวละครเมื่อสวมชุดนี้ (rooms/gear.ts seatGearPower) · เลือกว่าเครื่องประดับชิ้นไหนด้อยกว่า · ไม่ส่ง = เท่ากัน */
+  power?: (worn: readonly WornGear[]) => GearPower;
 }
 
 export interface EquipmentService {
@@ -68,12 +72,14 @@ export function createEquipmentService(ledger: EquipLedger, options: EquipmentOp
       return "reason" in outcome ? fail(outcome.reason, input.slot) : done(outcome);
     }
     if (!isRequestId(input.stackId)) return fail("not-found");
-    const judge: EquipJudge = (itemTypeId, quality) => {
+    const slot = isAccessorySlot(input.slot) ? input.slot : undefined;
+    const judge: EquipJudge = (itemTypeId, quality, worn) => {
       const def = equipmentOf(itemTypeId);
       if (!def || !allowsEquipment(def, input.role) || (quality && def.hand && input.role === "hunter-trainee")) return "not-equippable";
-      return level < (quality ? meadowLevel(itemTypeId) : def.minLevel) ? "level-too-low" : def.slot;
+      if (level < (quality ? meadowLevel(itemTypeId) : def.minLevel)) return "level-too-low";
+      return isAccessorySlot(def.slot) ? slot ?? accessorySlotFor(worn?.() ?? [], { itemTypeId, quality }, input.power ?? (() => [0, 0])) : def.slot;
     };
-    const outcome = await ledger.commitEquip({ requestId, playerId, stackId: input.stackId, judge, maxBagStacks });
+    const outcome = await ledger.commitEquip({ requestId, playerId, stackId: input.stackId, slot, judge, maxBagStacks });
     return "reason" in outcome ? fail(outcome.reason) : done(outcome);
   }
 

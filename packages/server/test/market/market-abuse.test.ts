@@ -55,7 +55,7 @@ test("1. random listing, part buying, cancelling, mail, discarding, shops, trade
     return status;
   };
   const did = (what: string, ok: boolean) => { const k = `${what}:${ok ? "ok" : "no"}`; count[k] = (count[k] ?? 0) + 1; return ok; };
-  const listings = () => L.db.prepare("SELECT id, seller_id, account_id, unit_price p, remaining q FROM market_listings WHERE status='active'").all() as { id: string; seller_id: string; account_id: string; p: number; q: number }[];
+  const listings = () => L.db.prepare("SELECT id, seller_id, account_id, unit_price p, remaining q, json_extract(item_json,'$.qty') - remaining sold FROM market_listings WHERE status='active'").all() as { id: string; seller_id: string; account_id: string; p: number; q: number; sold: number }[];
 
   const step = async (n: number) => {
     const id = r.pick(ids)!, bag = L.bag(id), stack = r.pick(bag), requestId = `r-${n}`, dieRoll = r.next();
@@ -68,7 +68,8 @@ test("1. random listing, part buying, cancelling, mail, discarding, shops, trade
       if (!l) return;
       const qty = r.next() < 0.06 ? l.q + 1 : r.int(1, l.q), unitPrice = r.next() < 0.05 ? l.p - 1 || 1 : l.p;
       if (market(id, { action: "buy", requestId, id: l.id, qty, unitPrice }) === "bought") {
-        const tax = Math.floor((qty * unitPrice * 5) / 100);
+        // (G14.17) ภาษีรวมของรายการ = 5% ของยอดที่ขายไปแล้ว ไม่ว่าซื้อกี่ครั้ง
+        const tax = Math.floor(((l.sold + qty) * unitPrice * 5) / 100) - Math.floor((l.sold * unitPrice * 5) / 100);
         taxed += tax; money -= tax;
       }
     } else if (dieRoll < 0.6) {
@@ -363,7 +364,7 @@ test("6b. old cancelled listings and old answers are cleared from the save", { t
 // ---------- 7) กติกา ----------
 // เลเวลลงขาย (Lv 30 เจ้าของเลือก 31 ธ.ค. ซื้อได้ทุกเลเวล) ตรวจที่ห้อง: market-abuse-room.test.ts ข้อ 2e
 
-test("7. buying one piece at a time pays the same tax as buying the whole stack", { todo: "ภาษีปัดลงต่อครั้ง: ราคาไม่เกิน 19 ซื้อทีละชิ้นเสียภาษี 0 · เสนอคิดจากยอดสะสมของรายการนั้น" }, async (t) => {
+test("7. buying one piece at a time pays the same tax as buying the whole stack", async (t) => {
   const L = lab(t), a = await L.player("solo-a"), b = await L.player("solo-b", "b", 5000);
   const id = L.act(a, { action: "sell", requestId: "s", stackId: L.put(a, ITEM.slimeJelly, 60), qty: 60, unitPrice: 19 }).own[0]!.id;
   for (let i = 0; i < 60; i++) assert.equal(L.act(b, { action: "buy", requestId: `b${i}`, id, qty: 1, unitPrice: 19 }).result!.status, "bought");

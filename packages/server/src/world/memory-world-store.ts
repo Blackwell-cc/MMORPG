@@ -33,10 +33,7 @@ export function createMemoryWorldStore(): WorldStore {
       lastMap.set(playerId, mapId);
       visited.set(playerId, (visited.get(playerId) ?? new Set()).add(mapId));
       if (spot) put(playerId, mapId, spot);
-      else {
-        lastSpot.delete(playerId);
-        vitals.delete(playerId);
-      }
+      else lastSpot.delete(playerId); // (G4.62) เลือดที่จดตอนล้มยังอยู่ เหมือน SQLite
     },
     async saveSpots(mapId, spots) {
       for (const s of spots) if (lastMap.get(s.playerId) === mapId) put(s.playerId, mapId, s);

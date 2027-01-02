@@ -1,6 +1,6 @@
 {
   "date": "2 ม.ค. 2570",
-  "release": "d43feb3bf",
+  "release": "de3031257",
   "branch": "main",
   "maps": [
     {
@@ -59,7 +59,7 @@
       "exits": [
         "ที่ราบอัสนีบาต"
       ],
-      "state": "balance",
+      "state": "drops",
       "species": [
         [
           "เมล็ดถ่านอัคนี",
@@ -151,7 +151,7 @@
         "ศาลาม่านเงา",
         "ธารน้ำแข็งมงกุฎขาว"
       ],
-      "state": "review",
+      "state": "balance",
       "species": [
         [
           "เหมยเคียวคู่",

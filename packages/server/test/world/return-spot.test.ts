@@ -153,6 +153,37 @@ test("G1.31 ออกจากทุ่งแล้วเข้าใหม่: 
   assert.equal(await vitalsOf("vitals-leave"), null);
 });
 
+test("G4.62 เปลี่ยนแมพเลือดและมานาเท่าเดิม · ในเมืองค่อย ๆ ฟื้นเร็วทั้งคู่ · ออกจากเมืองได้เท่าที่ฟื้นแล้ว", async () => {
+  const key = "vitals-maps", first = await field();
+  const a = await enter(first.room, key);
+  const max = me(first.room, a).maxHp, maxMp = mpOf(first.room, a).maxMp;
+  me(first.room, a).hp = 30;
+  mpOf(first.room, a).mp = 4;
+  await a.sdk.leave();
+  await gone(first.room, a);
+  await services.world.setLastMap(await idOf(key), TOWN_MAP_ID);
+  const town = await townRoom(), b = await enter(town, key);
+  const mp = () => (town as any).runtimes.get(b.sessionId).growth.mp as number;
+  const step = (n: number, full: number) => Math.min(full, n + Math.max(1, Math.ceil(full * 0.025)));
+  assert.deepEqual([me(town, b).hp, mp()], [30, 4], "ไม่เต็มทันทีที่ถึงเมือง");
+  (town as any).advance(500);
+  (town as any).advance(500);
+  assert.deepEqual([me(town, b).hp, mp()], [step(30, max), step(4, maxMp)], "จังหวะแรกครึ่งวินาทีหลังเข้า");
+  const rested = [me(town, b).hp, mp()];
+  await b.sdk.leave();
+  await gone(town, b);
+  await untilAsync(async () => (await vitalsOf(key))?.mapId === TOWN_MAP_ID, "จดตอนออกจากเมือง");
+  await services.world.setLastMap(await idOf(key), FIRST_MAP.id);
+  const second = await field(), c = await enter(second.room, key);
+  assert.deepEqual([me(second.room, c).hp, mpOf(second.room, c).mp], rested, "ออกทุ่งด้วยเลือดเท่าที่ฟื้นแล้ว");
+  await c.sdk.leave();
+  await gone(second.room, c);
+  await services.world.setLastMap(await idOf(key), TOWN_MAP_ID);
+  const again = await townRoom(), d = await enter(again, key);
+  for (let i = 0; i < 42; i++) (again as any).advance(500);
+  assert.deepEqual([me(again, d).hp, (again as any).runtimes.get(d.sessionId).growth.mp], [max, maxMp], "ราว 20 วินาทีเต็มทั้งคู่ และไม่เกินค่าสูงสุด");
+});
+
 test("G1.31 เข้าใหม่แล้วไม่มีวันเจอตัวเองล้ม และค่าที่จดเกินเพดานถูกตัดลงเท่าเพดานปัจจุบัน", async () => {
   const id = await idOf("vitals-cap");
   await services.world.setLastMap(id, FIRST_MAP.id, { ...SPOT, hp: 99_999, mp: 99_999 });

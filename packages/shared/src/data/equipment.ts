@@ -75,11 +75,19 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
   return rule.slot === def.slot && (rule.roles as readonly EquipmentClass[]).includes(role);
 }
 
+/** (G7.205) Every accessory is registered under accessory-1 and can be worn in either of these. */
+export const ACCESSORY_SLOTS = ["accessory-1", "accessory-2"] as const satisfies readonly EquipSlot[];
+export type AccessorySlot = (typeof ACCESSORY_SLOTS)[number];
+export const isAccessorySlot = (slot: unknown): slot is AccessorySlot => (ACCESSORY_SLOTS as readonly unknown[]).includes(slot);
+/** Can this piece be worn in this slot? Use it instead of comparing def.slot. */
+export const fitsSlot = (def: Pick<EquipmentDef, "slot"> | undefined, slot: string): boolean =>
+  !!def && (def.slot === slot || (isAccessorySlot(def.slot) && isAccessorySlot(slot)));
+
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
 export function activeEquipment(slot: string, id: string, role: GearRole): boolean {
   if (!RING_ROLES[id] && !PLUM_ROLES[id] && !PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
-  return !!def && def.slot === slot && allowsEquipment(def, role);
+  return !!def && fitsSlot(def, slot) && allowsEquipment(def, role);
 }
 
 /** (G5.78 แชมป์) มือหลักถือธนูที่อาชีพนี้ใช้ได้จริง (ของผิดอาชีพจากเซฟเก่าไม่นับ) · เนตรเวหานับ DEX เฉพาะตอนนี้ */

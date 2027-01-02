@@ -241,7 +241,7 @@ test("G7.113 กระเป๋าและกล่องลอยใช้ ite
   assert.match(src("ui/quest-offer.ts"), /hoverItem\(badge\.parentElement,/, "รางวัลเควส");
   const tip = src("ui/item-hover.ts");
   assert.match(tip, /\.itip\{position:fixed;[^}]*pointer-events:none/);
-  assert.match(tip, /const card = itemCardData\(line, context\(\)\);/);
+  assert.match(tip, /const card = itemCardData\(line, of \?\? context\(\)\);/);
   assert.match(src("ui/storage-window.ts"), /slot\.removeAttribute\("title"\);/);
 });
 
@@ -249,11 +249,11 @@ test("G7.114 ดับเบิลคลิก: ส่งคำขอเดี�
   const bag = src("ui/bag-v88.ts");
   assert.match(bag, /if \(e && isDoubleClick\(e\)\) return this\.quickEquip\(id\);/);
   assert.match(bag, /if \(e && isDoubleClick\(e\)\) return this\.quickUnequip\(id\);/);
-  assert.match(bag, /const blocked = this\.equipBlock\(eq\);\s*if \(blocked\) return this\.deps\.notice\(blocked, "warn"\);\s*if \(this\.actions\.equip\(stackId\)\) this\.closeDetail\(\);/);
+  assert.match(bag, /const blocked = this\.equipBlock\(eq\);\s*if \(blocked\) return this\.deps\.notice\(blocked, "warn"\);\s*if \(this\.actions\.equip\(stackId, isAccessorySlot\(slot\) \? slot : this\.comparer\.accessorySlot\(line\)\)\) this\.closeDetail\(\);/);
   assert.match(bag, /if \(this\.actions\.unequip\(slotId\)\) this\.closeDetail\(\);/);
   // ปุ่มในกล่องใช้ข้อความชุดเดียวกัน
   assert.match(bag, /const blocked = this\.equipBlock\(eq\);\s*pu\.equipBtn\.disabled/);
-  assert.match(bag, /const sent = d\.equippedSlot \? this\.actions\.unequip\?\.\(d\.equippedSlot\) : this\.actions\.equip\?\.\(d\.stackId\);/);
+  assert.match(bag, /const sent = d\.equippedSlot \? this\.actions\.unequip\?\.\(d\.equippedSlot\) : this\.actions\.equip\?\.\(d\.stackId, line && this\.comparer\.accessorySlot\(line\)\);/);
 });
 
 test("G15.32 เลือกอาชีพ: ปุ่มขึ้นเฉพาะ Novice Lv.10 ขึ้นไป · ประกาศเมื่อขึ้นถึง Lv.10 ระหว่างเล่นครั้งเดียว", () => {

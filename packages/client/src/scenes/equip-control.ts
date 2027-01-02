@@ -2,6 +2,7 @@
 // หน้าต่าง V88 เรียก ShopActions.equip / unequip → ที่นี่ส่ง C2S.equip / C2S.unequip ครั้งละ 1 คำขอ
 // ของที่สวมและกระเป๋ามาจากเซิร์ฟเวอร์เสมอ (EquipResult.inventory แทนที่ทั้งใบ) · ไม่เดาผลเอง
 import type { InventorySnapshot, RejectedEvent } from "@upclass/shared";
+import type { AccessorySlot } from "@upclass/shared/data/equipment.ts";
 import { TUNING } from "../config/tuning.ts";
 import { SeenOnce } from "../logic/dedupe.ts";
 import { PendingRequests } from "../logic/requests.ts";
@@ -15,15 +16,15 @@ export interface EquipHost {
   readonly hud: HudView;
   newRequestId(): string;
   applyInventory(s: InventorySnapshot): void;
-  /** ชนิดของกองในกระเป๋า */
-  bagItemType(stackId: string): string | undefined;
+  /** ชนิดของกองในกระเป๋าหรือที่สวมอยู่ (ย้ายช่องประดับ G7.205) */
+  ownItemType(stackId: string): string | undefined;
   /** ชนิดของที่สวมอยู่ที่ช่องนี้ */
   equippedType(slot: string): string | undefined;
   /** (G16.48) เสียงสวมหรือถอดสำเร็จ (e4) */
   sound?(kind: "equip"): void;
 }
 
-type EquipData = { kind: "equip"; stackId: string; itemTypeId: string } | { kind: "unequip"; slot: string; itemTypeId: string };
+type EquipData = { kind: "equip"; stackId: string; slot?: AccessorySlot; itemTypeId: string } | { kind: "unequip"; slot: string; itemTypeId: string };
 
 export class EquipControl {
   private readonly pending = new PendingRequests<EquipData>();
@@ -38,10 +39,10 @@ export class EquipControl {
     return this.pending.find(() => true) !== undefined;
   }
 
-  /** ส่งสวมกองนี้ · false = ไม่ได้ส่ง */
-  requestEquip(stackId: string, requestId?: string): boolean {
+  /** ส่งสวมกองนี้ · slot = ช่องประดับที่เลือก · false = ไม่ได้ส่ง */
+  requestEquip(stackId: string, requestId?: string, slot?: AccessorySlot): boolean {
     const { link, hud } = this.host;
-    const itemTypeId = this.host.bagItemType(stackId);
+    const itemTypeId = this.host.ownItemType(stackId);
     if (!itemTypeId || !link.sendEquip) return false;
     if (link.status !== "connected") {
       hud.notice(TH.notConnected, "warn");
@@ -50,8 +51,8 @@ export class EquipControl {
     const repeat = requestId !== undefined && this.pending.has(requestId);
     if (!repeat && this.busy) return false;
     const id = requestId ?? this.host.newRequestId();
-    if (!link.sendEquip({ requestId: id, stackId })) return false;
-    if (!repeat) this.pending.add(id, { kind: "equip", stackId, itemTypeId }, performance.now());
+    if (!link.sendEquip({ requestId: id, stackId, ...(slot && { slot }) })) return false;
+    if (!repeat) this.pending.add(id, { kind: "equip", stackId, ...(slot && { slot }), itemTypeId }, performance.now());
     return true;
   }
 
@@ -107,7 +108,7 @@ export class EquipControl {
   resend(): void {
     const { link } = this.host;
     for (const { requestId, data } of this.pending.resendAll(performance.now())) {
-      if (data.kind === "equip") link.sendEquip?.({ requestId, stackId: data.stackId });
+      if (data.kind === "equip") link.sendEquip?.({ requestId, stackId: data.stackId, ...(data.slot && { slot: data.slot }) });
       else link.sendUnequip?.({ requestId, slot: data.slot as never });
     }
   }

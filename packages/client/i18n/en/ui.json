@@ -289,7 +289,7 @@
  "หมวก": "Head",
  "เสื้อ": "Body",
  "กางเกง": "Legs",
- "ประดับ": "Accessory",
+ "ประดับ": "Acc.",
  "น้ำหนัก {0} WT": "Weight {0} WT",
  "น้ำหนัก {0} WT · รวม {1} WT": "Weight {0} WT · {1} WT total",
  "ใส่อยู่ตอนนี้": "Equipped now",
@@ -330,7 +330,7 @@
  "ทุบโล่มอน": "Shield break",
  "เลือดสูงสุด": "Max HP",
  "ลดโล่มอน": "Shield break",
- "ลดดาเมจที่โดน": "Damage taken reduced",
+ "ลดดาเมจที่โดน": "Damage cut",
  "น้ำหนัก {0}": "Weight {0}",
  "แฟชั่น": "Fashion",
  "ยา/ของใช้": "Supplies",
@@ -447,6 +447,7 @@
  "สวมอยู่": "Equipped",
  "เฉพาะ Warrior": "Warrior only",
  "อาชีพนี้ใช้ไม่ได้": "Your class can't use this",
+ "ช่องนี้ใส่ของชิ้นนี้ไม่ได้": "This item doesn't go in this slot",
  "ใช้ไม่ได้ · ถอดคืนได้": "Not usable · You can unequip it",
  "สวม{0}แล้ว": "Equipped {0}",
  "ถอด{0}แล้ว": "Unequipped {0}",
@@ -698,10 +699,5 @@
  "@shared/src/data/west-fields.generated.ts": {
   "ตะกร้า": "Basket"
  },
- "แต้มสกิลเท่ากันทุกอาชีพแล้ว · คืนแต้มให้จัดสกิลใหม่ได้ฟรี · มีของขวัญรอในจดหมาย": "Skill points are now equal for every class · Yours were returned, rebuild for free · A gift is in your mailbox",
- "ปรับสเตตัสและแต้มสกิลใหม่ · คืนแต้มทั้งหมดให้จัดใหม่ได้ฟรี · มีของขวัญรอในจดหมาย": "Stats and skills were updated · All points returned, rebuild for free · A gift is in your mailbox",
- "แต้มสกิลจะเริ่มใหม่ · อาชีพใหม่เริ่มที่ Job 1 มี {0} แต้ม ขึ้น Job 1 เลเวลได้เพิ่ม {1} แต้ม · สกิล Novice จะหายจากแถบลัด": "Skill points start over · Your new class starts at Job 1 with {0} point and gains {1} per Job Level · Novice skills leave the skill bar",
- "ยืนยันเลือก {0} ใช่ไหม · แต้มสกิลเริ่มใหม่ที่ Job 1 มี {1} แต้ม": "Choose {0}? · Skill points start over at Job 1 with {1} point",
- "มีแต้มสกิล {0} แต้ม · กด K เปิดหน้าต่างสกิลเพื่อลงแต้ม": "You have {0} skill point(s) · Press K to open Skills and spend them",
  "ใช้กับโจมตีปกติเท่านั้น · STR +1 → ATK +1 · สกิลใช้ MATK": "Normal attacks only · STR +1 → ATK +1 · Skills use MATK"
 }
