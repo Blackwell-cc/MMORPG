@@ -66,6 +66,8 @@ export const FOREST_HAND_FITS: Record<string,HandFit> = {
   "fg-warrior-4":{kind:"shield",size:166},
   "iq-warrior-3":{kind:"sword",hilt:[105,401],angle:44,scale:.36},
   "iq-warrior-4":{kind:"shield",size:166},
+  "jc-seal45-4":{kind:"spellbook",angle:-6,width:103,height:111},
+  "jc-seal45-3":{kind:"staff",grip:[121,286],jewel:[248,115],angle:-34,width:.92,length:1.2},
   "iq-cleric-4":{kind:"spellbook",angle:-6,width:103,height:111},
   "sw-mage-3":{kind:"staff",grip:[102,191],jewel:[211,77],angle:-42.6,width:.92,length:1.22},
   "sw-mage-4":{kind:"spellbook",angle:-7,width:103,height:111},
@@ -353,6 +355,7 @@ function fitHand(image:Image,fit:HandFit):Painters {
       if(fit===FOREST_HAND_FITS["sw-mage-3"])return staffMount(image,{
         angle:-42.6,origin:[102,191],scale:.68,split:10,top:-52,bottom:86,
         colors:["#231720","#985643","#4c2e38","#1e161e"],jewel:[211,77]},at);
+      if(fit===FOREST_HAND_FITS["jc-seal45-3"])return staffMount(image,{angle:-34,origin:[121,286],scale:.48,split:8,top:-31,bottom:83,colors:["#352029","#99705a","#57402e","#1d191c"],jewel:[248,115]},at);
       if(fit===FOREST_HAND_FITS["iq-cleric-3"])return staffMount(image,{
         angle:-42.9,origin:[187,324],scale:.414,split:9,top:-42,bottom:74,
         colors:["#291729","#87716b","#40313a","#231818"],jewel:[404,86]},at);

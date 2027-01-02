@@ -103,6 +103,11 @@
   .world-market[data-tab="buy"] .wm-list { max-height:46dvh; }
   .world-market[data-tab="buy"] .wm-levels .wm-level-select { width:95px; }
 }
+/* (G14.14) ของสวมใส่ใช้กรอบเดียวกับช่องกระเป๋า (ui/gear-quality.ts) · มุมขวาบน = ขีดระดับ ซ้ายล่าง = เลเวล ป้ายตีบวกกับกุญแจจึงย้ายไปซ้ายบน */
+.wm-slot[data-grade],.wm-bag-grid .wm-bag-slot[data-grade]{border:0;box-shadow:none}
+.wm-bag-grid .wm-bag-slot.selected[data-grade]{outline:3px solid #dba137;outline-offset:0;box-shadow:none}
+[data-grade]>:is(.wm-plus,.wm-lock){z-index:2;right:auto;bottom:auto;left:2px;top:2px}
+[data-grade]>.wm-plus~.wm-lock{top:20px}
 /* G14.15 · a compact access banner and condition notice */
 .wm-access{display:flex;gap:8px;align-items:center;padding:5px 9px;margin-bottom:8px;border:1px solid #c8aa75;border-radius:8px;background:#eee0ba;color:#345045;font-size:12px}
 .wm-access-art{width:44px;height:34px;object-fit:contain;flex:none}.wm-access-copy{flex:1;min-width:0;display:grid;gap:1px}.wm-access-title{font-size:14px;font-weight:700;color:#204c3c}.wm-access-lock{font-weight:700;color:#875b2c}.wm-access button{font-size:12px;min-height:30px;padding:4px 8px}

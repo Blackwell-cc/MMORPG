@@ -1,5 +1,5 @@
 // (G7.193 · ทีม H 1 ม.ค. 2027) เครื่องประดับ 31 ชิ้น: ข้อมูลตรงทะเบียน ทอย 5 เกรด พลังเฉพาะส้ม เซ็ต 3/4/5 ดรอปประจำแมพ ราคา น้ำหนัก และของเดิมในเซฟ
-// โอกาสทุกแถวของ 279 โปรไฟล์เทียบก่อนและหลัง: node --import tsx coord/accessory-runtime-qa/check.mjs (ตัวตรวจรับของ Codex)
+// โอกาสทุกแถวของ 319 โปรไฟล์เทียบก่อนและหลัง: node --import tsx coord/accessory-runtime-qa/check.mjs (ตัวตรวจรับของ Codex)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -190,9 +190,9 @@ test("G7.193 เซ็ตมีดคู่เก่า 6 ตระกูลย�
 const live = register.allocations.map((a) => ({ ...a, monster: MONSTER_TYPES[a.typeId]!, table: fieldDrops(a.mapId, MONSTER_TYPES[a.typeId]!) }));
 const isAccessoryRow = (d: DropChance) => !!accessoryOf(d.itemTypeId);
 
-test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 18 แมพ 300 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
-  assert.equal(live.length, 300);
-  assert.equal(new Set(live.map((a) => a.mapId)).size, 18);
+test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 19 แมพ 319 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
+  assert.equal(live.length, 319);
+  assert.equal(new Set(live.map((a) => a.mapId)).size, 19);
   for (const a of live) {
     const raw = pickOdds(a.table);
     near(1 - [...raw.values()].reduce((x, y) => x + y, 0), a.rawNoDropAfterPpm / 1e6, `${a.typeId} ส่วนที่ไม่ตก`, 1.1e-6);

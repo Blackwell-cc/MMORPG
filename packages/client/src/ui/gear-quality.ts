@@ -1,23 +1,41 @@
+import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { MEADOW_GRADES, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 
 const roman = {common:"I",uncommon:"II",rare:"III",epic:"IV",legendary:"V"};
-export function paintQuality(slot: HTMLElement, item?: {itemTypeId?: string; quality?: Quality}) {
+/** ชิ้นที่จะวาดกรอบ: รหัสชนิด และระดับของชิ้นนั้นถ้ามี */
+export interface FramedItem { itemTypeId?: string | undefined; quality?: Pick<Quality,"grade"|"options"> | undefined }
+
+/**
+ * (G7.202) ระดับและเลเวลบนกรอบ · ของสวมใส่ที่ไม่มีระดับบันทึกไว้ (ของเริ่มต้น แหวนอำพัน ของจากร้าน) = ธรรมดา
+ * เลเวล: กติกาเดียวกับกล่องรายละเอียดและปุ่มสวมใส่ (logic/item-card.ts) · ของอื่นและแฟชั่น = ไม่มีกรอบ · แสดงผลอย่างเดียว ไม่แตะเซฟ
+ */
+export function gearMark(item?: FramedItem): {grade: Quality["grade"]; level: number; options: Quality["options"]} | undefined {
+  const id = item?.itemTypeId;
+  if (!id) return;
+  if (item.quality) return {grade:item.quality.grade, level:meadowLevel(id), options:item.quality.options};
+  const def = equipmentOf(id);
+  if (!def || def.slot.startsWith("fashion-")) return;
+  return {grade:"common", level:def.minLevel, options:[]};
+}
+
+/** กรอบ ขีดระดับ และเลเวลของชิ้นนี้ลงในช่อง · ใช้ตัวเดียวทุกหน้าต่าง · ช่องต้องมี position */
+export function paintQuality(slot: HTMLElement, item?: FramedItem) {
   delete slot.dataset.grade;
   slot.removeAttribute("title");
   slot.style.removeProperty("--quality");
-  const quality = item?.quality;
-  if (!quality || !item?.itemTypeId) return;
-  const grade = MEADOW_GRADES[quality.grade];
-  slot.dataset.grade = quality.grade;
+  const mark = gearMark(item);
+  if (!mark) return;
+  const grade = MEADOW_GRADES[mark.grade];
+  slot.dataset.grade = mark.grade;
   slot.style.setProperty("--quality",grade.color);
   const frame = document.createElement("span");
   frame.className = "gear-frame";
   frame.setAttribute("aria-hidden","true");
-  const level = "Lv." + meadowLevel(item.itemTypeId);
+  const level = "Lv." + mark.level;
   frame.dataset.level = level;
-  frame.dataset.rank = roman[quality.grade];
+  frame.dataset.rank = roman[mark.grade];
   slot.appendChild(frame);
-  slot.title = [grade.name, level, ...quality.options.map(optionText)].join(" · ");
+  slot.title = [grade.name, level, ...mark.options.map(optionText)].join(" · ");
 }
 
 export const LORE: Record<string,string> = {

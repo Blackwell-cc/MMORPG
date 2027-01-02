@@ -18,7 +18,7 @@ import { createServer } from "../../src/app.ts";
 import { readBetaConfig } from "../../src/beta/config.ts";
 import { betaServerSetup } from "../../src/beta/setup.ts";
 import { MovedSite, setMovedSite } from "../../src/beta/moved-site.ts";
-import { NOTICE_FILE, parseNotice, readPageBuild, setUpdateNotice, UpdateNotice, updateNotice } from "../../src/beta/update-notice.ts";
+import { NOTICE_FILE, englishNews, parseNotice, readPageBuild, setUpdateNotice, UpdateNotice, updateNotice } from "../../src/beta/update-notice.ts";
 import { configureEntry, resetEntry } from "../../src/world/entry.ts";
 import { createMemoryServices } from "../../src/testing/memory-services.ts";
 import { freePort } from "../rooms/boot-free-port.ts";
@@ -89,7 +89,7 @@ test("ประทับรุ่นลงหน้า .html ทุกหน้�
 test("เข้าเมืองและทุ่ง: หน้าที่บอก pageBuild ได้รุ่นกับรายการล่าสุด · หน้ารุ่นเก่าได้บรรทัดแชตครั้งเดียว ไม่ได้ข้อความที่ไม่รู้จัก", async (t) => {
   for (const name of [ROOM_TOWN, ROOM_FIELD]) {
     const a = await enter(t, name, { pageBuild: "build111" });
-    assert.deepEqual(a.notices, [{ version: "ver222", build: "build222", news: UPDATE_NEWS[0], errors: true, visits: true }]);
+    assert.deepEqual(a.notices, [{ version: "ver222", build: "build222", news: englishNews(UPDATE_NEWS[0]!), errors: true, visits: true }]);
     assert.equal(a.chats.length, 0);
     await a.room.leave();
   }
@@ -271,7 +271,8 @@ test("คำสั่ง announce: เขียนไฟล์ข้างเซ
 test("(G17.55) ประกาศพร้อมรายละเอียดของรุ่นใหม่: ลงแชตครั้งเดียวต่อคน ทั้งคนที่อยู่ก่อนและเข้าทีหลัง · รายการผิดกติกา = บอกแค่เวลา", async (t) => {
   const hub = updateNotice()!;
   const next = await tool.nextNews(root);
-  assert.deepEqual(next, { ...UPDATE_NEWS[0], items: [...UPDATE_NEWS[0]!.items] });
+  assert.deepEqual(next, { ...englishNews(UPDATE_NEWS[0]!), items: [...UPDATE_NEWS[0]!.items] });
+  assert.ok(next.en, "(G15.81) คำอังกฤษไปกับประกาศ");
   const told = [`อัปเดตรอบนี้ · ${next.title}`, ...next.items.map((i) => `• ${i}`)];
   const a = await enter(t, ROOM_FIELD, { pageBuild: "build222" });
   tool.writeNotice(file, 10, Date.now(), next);
@@ -280,6 +281,7 @@ test("(G17.55) ประกาศพร้อมรายละเอียด�
   const b = await enter(t, ROOM_TOWN, { pageBuild: "build222" });
   for (const p of [a, b]) {
     assert.deepEqual(p.chats.map((c) => c.text), told);
+    assert.deepEqual(p.chats.map((c) => c.en), [`This update · ${next.en!.title}`, ...next.en!.items.map((i) => `• ${i}`)]);
     assert.ok(p.notices.at(-1)!.closing);
   }
   await a.room.leave();

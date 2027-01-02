@@ -102,7 +102,10 @@ export const MAIN_QUEST_GOALS: Readonly<Record<string, number>> = {
   "regional.frostglass-basin-01.3.goal": 30,
   "regional.shadowveil-pavilion-01.1.goal": 20,
   "regional.shadowveil-pavilion-01.2.goal": 25,
-  "regional.shadowveil-pavilion-01.3.goal": 30
+  "regional.shadowveil-pavilion-01.3.goal": 30,
+  "regional.jadecrag-valley-01.1.goal": 20,
+  "regional.jadecrag-valley-01.2.goal": 25,
+  "regional.jadecrag-valley-01.3.goal": 30
 };
 export const MAIN_QUEST_DATA = [
   {
@@ -10094,6 +10097,362 @@ export const MAIN_QUEST_DATA = [
     }
   },
   {
+    "id": "regional-jadecrag-valley-01-01",
+    "episode": 95,
+    "lane": "jadecrag-valley-01",
+    "category": "regional",
+    "displayCategory": "เควสภูมิภาค",
+    "title": "เปิดทางล่า",
+    "mapName": "หุบเขาศิลาหยก",
+    "recommendedLevel": [
+      43,
+      44
+    ],
+    "minPlayerLevel": 42,
+    "prerequisites": [
+      "main-return-06"
+    ],
+    "acceptor": "mina",
+    "submitTo": "mina",
+    "mode": "sequential-objectives",
+    "acceptCues": [
+      "RG95-01",
+      "RG95-02",
+      "RG95-03"
+    ],
+    "readyCues": [
+      "RG95-05",
+      "RG95-06"
+    ],
+    "completedCues": [
+      "RG95-07"
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": "regional-jadecrag-valley-01-02",
+      "showTutorialFlag": false,
+      "changeClass": false
+    },
+    "recommendedLevelIsGate": false,
+    "minPlayerLevelIsGate": true,
+    "replayable": false,
+    "acceptPolicy": "explicit-accept-after-prerequisites-and-min-player-level",
+    "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
+    "stepsProposedForIntegration": false,
+    "navigationSiteIds": [
+      "regional-jadecrag-valley-01-01"
+    ],
+    "about": "มีนา · หุบเขาศิลาหยก · ล่าเศษศิลาเขี้ยวทมิฬ Lv43–44 แล้วตรวจแนวล่า",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "after": [],
+        "readLevelFrom": "server-monster-definition-at-credited-kill",
+        "target": {
+          "mapId": "jadecrag-valley-01",
+          "typeId": "hollow.jc-fang.43",
+          "typeIds": [
+            "hollow.jc-fang.43",
+            "hollow.jc-fang.44"
+          ],
+          "monsterDataKey": "jc-fang",
+          "minLevel": 43,
+          "maxLevel": 44,
+          "quantity": 20,
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept",
+        "goalParameter": "regional.jadecrag-valley-01.1.goal"
+      },
+      {
+        "key": "inspect-region",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "regional-inspect-jadecrag-valley-01-1",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "scenes": [
+      {
+        "key": "inspect-region",
+        "cues": [
+          "RG95-04"
+        ],
+        "trigger": "accepted-and-hunt-complete-explicit-confirm",
+        "repeatable": true,
+        "objective": "inspect-region",
+        "requires": [
+          "hunt"
+        ]
+      }
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 11610,
+      "jobExperience": 5805,
+      "coins": 250,
+      "items": [
+        {
+          "itemTypeId": "potion.hp-l",
+          "qty": 2
+        },
+        {
+          "itemTypeId": "potion.mp-l",
+          "qty": 1
+        }
+      ],
+      "approval": {
+        "status": "owner-directed-playtest-balance",
+        "task": "G10.73"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server/quest-completion"
+    }
+  },
+  {
+    "id": "regional-jadecrag-valley-01-02",
+    "episode": 96,
+    "lane": "jadecrag-valley-01",
+    "category": "regional",
+    "displayCategory": "เควสภูมิภาค",
+    "title": "ตรวจแนวกลาง",
+    "mapName": "หุบเขาศิลาหยก",
+    "recommendedLevel": [
+      45,
+      47
+    ],
+    "minPlayerLevel": 44,
+    "prerequisites": [
+      "regional-jadecrag-valley-01-01"
+    ],
+    "acceptor": "kai-return",
+    "submitTo": "kai-return",
+    "mode": "sequential-objectives",
+    "acceptCues": [
+      "RG96-01",
+      "RG96-02",
+      "RG96-03"
+    ],
+    "readyCues": [
+      "RG96-05",
+      "RG96-06"
+    ],
+    "completedCues": [
+      "RG96-07"
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": "regional-jadecrag-valley-01-03",
+      "showTutorialFlag": false,
+      "changeClass": false
+    },
+    "recommendedLevelIsGate": false,
+    "minPlayerLevelIsGate": true,
+    "replayable": false,
+    "acceptPolicy": "explicit-accept-after-prerequisites-and-min-player-level",
+    "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
+    "stepsProposedForIntegration": false,
+    "navigationSiteIds": [
+      "regional-jadecrag-valley-01-02"
+    ],
+    "about": "ไค · หุบเขาศิลาหยก · ล่าเนตรผนึกบรรพกาล Lv45–47 แล้วตรวจแนวล่า",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "after": [],
+        "readLevelFrom": "server-monster-definition-at-credited-kill",
+        "target": {
+          "mapId": "jadecrag-valley-01",
+          "typeId": "hollow.jc-eye.45",
+          "typeIds": [
+            "hollow.jc-eye.45",
+            "hollow.jc-eye.46",
+            "hollow.jc-eye.47"
+          ],
+          "monsterDataKey": "jc-eye",
+          "minLevel": 45,
+          "maxLevel": 47,
+          "quantity": 25,
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept",
+        "goalParameter": "regional.jadecrag-valley-01.2.goal"
+      },
+      {
+        "key": "inspect-region",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "regional-inspect-jadecrag-valley-01-2",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "scenes": [
+      {
+        "key": "inspect-region",
+        "cues": [
+          "RG96-04"
+        ],
+        "trigger": "accepted-and-hunt-complete-explicit-confirm",
+        "repeatable": true,
+        "objective": "inspect-region",
+        "requires": [
+          "hunt"
+        ]
+      }
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 15675,
+      "jobExperience": 7837,
+      "coins": 275,
+      "items": [
+        {
+          "itemTypeId": "potion.hp-l",
+          "qty": 3
+        },
+        {
+          "itemTypeId": "potion.mp-l",
+          "qty": 2
+        }
+      ],
+      "approval": {
+        "status": "owner-directed-playtest-balance",
+        "task": "G10.73"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server/quest-completion"
+    }
+  },
+  {
+    "id": "regional-jadecrag-valley-01-03",
+    "episode": 97,
+    "lane": "jadecrag-valley-01",
+    "category": "regional",
+    "displayCategory": "เควสภูมิภาค",
+    "title": "สำรวจแนวลึก",
+    "mapName": "หุบเขาศิลาหยก",
+    "recommendedLevel": [
+      46,
+      48
+    ],
+    "minPlayerLevel": 45,
+    "prerequisites": [
+      "regional-jadecrag-valley-01-02"
+    ],
+    "acceptor": "luna",
+    "submitTo": "luna",
+    "mode": "sequential-objectives",
+    "acceptCues": [
+      "RG97-01",
+      "RG97-02",
+      "RG97-03"
+    ],
+    "readyCues": [
+      "RG97-05",
+      "RG97-06"
+    ],
+    "completedCues": [
+      "RG97-07"
+    ],
+    "repeatRules": [],
+    "completionEffect": {
+      "unlock": null,
+      "showTutorialFlag": false,
+      "changeClass": false
+    },
+    "recommendedLevelIsGate": false,
+    "minPlayerLevelIsGate": true,
+    "replayable": false,
+    "acceptPolicy": "explicit-accept-after-prerequisites-and-min-player-level",
+    "submitPolicy": "explicit-confirm-after-all-objectives; server-persists-before-success",
+    "stepsProposedForIntegration": false,
+    "navigationSiteIds": [
+      "regional-jadecrag-valley-01-03"
+    ],
+    "about": "ลูน่า · หุบเขาศิลาหยก · ล่าอสูรวังวนหยก Lv46–48 แล้วตรวจแนวล่า",
+    "objectives": [
+      {
+        "key": "hunt",
+        "kind": "kill",
+        "goal": null,
+        "after": [],
+        "readLevelFrom": "server-monster-definition-at-credited-kill",
+        "target": {
+          "mapId": "jadecrag-valley-01",
+          "typeId": "hollow.jc-current.46",
+          "typeIds": [
+            "hollow.jc-current.46",
+            "hollow.jc-current.47",
+            "hollow.jc-current.48"
+          ],
+          "monsterDataKey": "jc-current",
+          "minLevel": 46,
+          "maxLevel": 48,
+          "quantity": 30,
+          "enforceLevelFilter": true
+        },
+        "credit": "server-confirmed-after-accept",
+        "goalParameter": "regional.jadecrag-valley-01.3.goal"
+      },
+      {
+        "key": "inspect-region",
+        "kind": "inspect-confirm",
+        "goal": 1,
+        "after": [
+          "hunt"
+        ],
+        "target": "regional-inspect-jadecrag-valley-01-3",
+        "credit": "server-confirmed-after-accept"
+      }
+    ],
+    "scenes": [
+      {
+        "key": "inspect-region",
+        "cues": [
+          "RG97-04"
+        ],
+        "trigger": "accepted-and-hunt-complete-explicit-confirm",
+        "repeatable": true,
+        "objective": "inspect-region",
+        "requires": [
+          "hunt"
+        ]
+      }
+    ],
+    "reward": {
+      "kind": "configured",
+      "experience": 19440,
+      "jobExperience": 9720,
+      "coins": 295,
+      "items": [
+        {
+          "itemTypeId": "potion.hp-l",
+          "qty": 4
+        },
+        {
+          "itemTypeId": "potion.mp-l",
+          "qty": 3
+        }
+      ],
+      "approval": {
+        "status": "owner-directed-playtest-balance",
+        "task": "G10.73"
+      },
+      "grantOnceOnSubmit": true,
+      "authority": "server/quest-completion"
+    }
+  },
+  {
     "id": "survey-winterstorm-pass-01-01",
     "episode": 85,
     "lane": "winterstorm-pass-01",
@@ -10438,10 +10797,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจทางเข้า",
     "mapName": "หุบเขาศิลาหยก",
     "recommendedLevel": [
-      11,
-      15
+      43,
+      53
     ],
-    "minPlayerLevel": 11,
+    "minPlayerLevel": 42,
     "prerequisites": [
       "main-return-06"
     ],
@@ -10475,7 +10834,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "survey-jadecrag-valley-01-01"
     ],
-    "levelBasis": "survey access threshold from live bell-pines entry band; map monster level not assigned",
+    "levelBasis": "live native crowd band (jadecrag-population.ts)",
     "about": "ลูน่า · หุบเขาศิลาหยก · ตรวจจุดพักหน้าประตูแล้วกลับมารายงาน",
     "objectives": [
       {
@@ -10522,10 +10881,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจทางต่อ",
     "mapName": "หุบเขาศิลาหยก",
     "recommendedLevel": [
-      11,
-      15
+      43,
+      53
     ],
-    "minPlayerLevel": 11,
+    "minPlayerLevel": 42,
     "prerequisites": [
       "survey-jadecrag-valley-01-01"
     ],
@@ -10559,7 +10918,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "survey-jadecrag-valley-01-02"
     ],
-    "levelBasis": "survey access threshold from live bell-pines entry band; map monster level not assigned",
+    "levelBasis": "live native crowd band (jadecrag-population.ts)",
     "about": "มีนา · หุบเขาศิลาหยก · ตรวจจุดพักหน้าประตูแล้วกลับมารายงาน",
     "objectives": [
       {
@@ -14443,6 +14802,111 @@ export const MAIN_QUEST_CUES = [
     "text": "ขอบคุณนะ ข้อมูลพื้นที่นี้ครบแล้ว ไปเลือกงานพื้นที่อื่นต่อได้เลย"
   },
   {
+    "id": "RG95-01",
+    "speaker": "มีนา",
+    "text": "ช่วยล่าเศษศิลาเขี้ยวทมิฬ 20 ตัวที่หุบเขาศิลาหยก แล้วตรวจแนวล่าด้วยนะ"
+  },
+  {
+    "id": "RG95-02",
+    "speaker": "ผู้เล่น",
+    "text": "ได้ครับ ผมจะดูทางกลับไว้ด้วย"
+  },
+  {
+    "id": "RG95-03",
+    "speaker": "มีนา",
+    "text": "เตรียมยาให้พอ ถ้าลำบากก็กลับมาพักก่อนได้"
+  },
+  {
+    "id": "RG95-04",
+    "speaker": "ระบบ",
+    "text": "แนวทางเข้ายังผ่านได้ มีมอนอยู่ตามแนวทางเดิม"
+  },
+  {
+    "id": "RG95-05",
+    "speaker": "มีนา",
+    "text": "กลับมาแล้ว ทางแถวนั้นเป็นยังไงบ้าง"
+  },
+  {
+    "id": "RG95-06",
+    "speaker": "ผู้เล่น",
+    "text": "แนวทางเข้ายังผ่านได้ มีมอนอยู่ตามแนวทางเดิมครับ"
+  },
+  {
+    "id": "RG95-07",
+    "speaker": "มีนา",
+    "text": "ขอบคุณนะ ได้ข้อมูลแนวนี้แล้ว ถ้าพร้อมค่อยไปต่อกัน"
+  },
+  {
+    "id": "RG96-01",
+    "speaker": "ไค",
+    "text": "ช่วยล่าเนตรผนึกบรรพกาล 25 ตัวที่หุบเขาศิลาหยก แล้วตรวจแนวล่าด้วยนะ"
+  },
+  {
+    "id": "RG96-02",
+    "speaker": "ผู้เล่น",
+    "text": "ได้ครับ ผมจะดูทางกลับไว้ด้วย"
+  },
+  {
+    "id": "RG96-03",
+    "speaker": "ไค",
+    "text": "เตรียมยาให้พอ ถ้าลำบากก็กลับมาพักก่อนได้"
+  },
+  {
+    "id": "RG96-04",
+    "speaker": "ระบบ",
+    "text": "แนวกลางยังมีทางเลี่ยง กลับไปเติมยาได้"
+  },
+  {
+    "id": "RG96-05",
+    "speaker": "ไค",
+    "text": "กลับมาแล้ว ทางแถวนั้นเป็นยังไงบ้าง"
+  },
+  {
+    "id": "RG96-06",
+    "speaker": "ผู้เล่น",
+    "text": "แนวกลางยังมีทางเลี่ยง กลับไปเติมยาได้ครับ"
+  },
+  {
+    "id": "RG96-07",
+    "speaker": "ไค",
+    "text": "ขอบคุณนะ ได้ข้อมูลแนวนี้แล้ว ถ้าพร้อมค่อยไปต่อกัน"
+  },
+  {
+    "id": "RG97-01",
+    "speaker": "ลูน่า",
+    "text": "ช่วยล่าอสูรวังวนหยก 30 ตัวที่หุบเขาศิลาหยก แล้วตรวจแนวล่าด้วยนะ"
+  },
+  {
+    "id": "RG97-02",
+    "speaker": "ผู้เล่น",
+    "text": "ได้ครับ ผมจะดูทางกลับไว้ด้วย"
+  },
+  {
+    "id": "RG97-03",
+    "speaker": "ลูน่า",
+    "text": "เตรียมยาให้พอ ถ้าลำบากก็กลับมาพักก่อนได้"
+  },
+  {
+    "id": "RG97-04",
+    "speaker": "ระบบ",
+    "text": "แนวลึกยังเดินกลับทางเดิมได้ ต้องระวังมอนรอบตัว"
+  },
+  {
+    "id": "RG97-05",
+    "speaker": "ลูน่า",
+    "text": "กลับมาแล้ว ทางแถวนั้นเป็นยังไงบ้าง"
+  },
+  {
+    "id": "RG97-06",
+    "speaker": "ผู้เล่น",
+    "text": "แนวลึกยังเดินกลับทางเดิมได้ ต้องระวังมอนรอบตัวครับ"
+  },
+  {
+    "id": "RG97-07",
+    "speaker": "ลูน่า",
+    "text": "ขอบคุณนะ ข้อมูลพื้นที่นี้ครบแล้ว ไปเลือกงานพื้นที่อื่นต่อได้เลย"
+  },
+  {
     "id": "SV85-01",
     "speaker": "มีนา",
     "text": "ช่วยไปดูจุดพักหน้าประตูศาลาม่านเงาที่ช่องผาพายุเหมันต์ให้หน่อย"
@@ -14595,7 +15059,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "SV89-03",
     "speaker": "ลูน่า",
-    "text": "แถวนั้นยังไม่มีงานล่า แค่ไปดูทางแล้วกลับมารายงานก็พอ"
+    "text": "แค่ไปดูทางแล้วกลับมารายงานก็พอ ระวังมอนระหว่างทางด้วยนะ"
   },
   {
     "id": "SV89-04",
@@ -14630,7 +15094,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "SV90-03",
     "speaker": "มีนา",
-    "text": "แถวนั้นยังไม่มีงานล่า แค่ไปดูทางแล้วกลับมารายงานก็พอ"
+    "text": "แค่ไปดูทางแล้วกลับมารายงานก็พอ ระวังมอนระหว่างทางด้วยนะ"
   },
   {
     "id": "SV90-04",
@@ -15496,6 +15960,27 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
     "y": 2700,
     "label": "แนวล่าแพรคมธาร"
   },
+  "regional-inspect-jadecrag-valley-01-1": {
+    "id": "regional-inspect-jadecrag-valley-01-1",
+    "mapId": "jadecrag-valley-01",
+    "x": 1350,
+    "y": 310,
+    "label": "แนวล่าเศษศิลาเขี้ยวทมิฬ"
+  },
+  "regional-inspect-jadecrag-valley-01-2": {
+    "id": "regional-inspect-jadecrag-valley-01-2",
+    "mapId": "jadecrag-valley-01",
+    "x": 3670,
+    "y": 350,
+    "label": "แนวล่าเนตรผนึกบรรพกาล"
+  },
+  "regional-inspect-jadecrag-valley-01-3": {
+    "id": "regional-inspect-jadecrag-valley-01-3",
+    "mapId": "jadecrag-valley-01",
+    "x": 1750,
+    "y": 4310,
+    "label": "แนวล่าอสูรวังวนหยก"
+  },
   "survey-inspect-winterstorm-pass-01-1": {
     "id": "survey-inspect-winterstorm-pass-01-1",
     "mapId": "winterstorm-pass-01",
@@ -16099,6 +16584,27 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
     "x": 5560,
     "y": 2700,
     "label": "แพรคมธาร Lv49–51"
+  },
+  "regional-jadecrag-valley-01-01": {
+    "id": "hunt-regional-jadecrag-valley-01-01",
+    "mapId": "jadecrag-valley-01",
+    "x": 1350,
+    "y": 310,
+    "label": "เศษศิลาเขี้ยวทมิฬ Lv43–44"
+  },
+  "regional-jadecrag-valley-01-02": {
+    "id": "hunt-regional-jadecrag-valley-01-02",
+    "mapId": "jadecrag-valley-01",
+    "x": 3670,
+    "y": 350,
+    "label": "เนตรผนึกบรรพกาล Lv45–47"
+  },
+  "regional-jadecrag-valley-01-03": {
+    "id": "hunt-regional-jadecrag-valley-01-03",
+    "mapId": "jadecrag-valley-01",
+    "x": 1750,
+    "y": 4310,
+    "label": "อสูรวังวนหยก Lv46–48"
   },
   "survey-winterstorm-pass-01-01": {
     "id": "hunt-survey-winterstorm-pass-01-01",

@@ -47,7 +47,8 @@ function imageSize(buf: Buffer): [number, number] {
 
 test("V81 in the game: the sync record lists every file, byte for byte, and nothing else", { skip }, () => {
   const r = record();
-  const onDisk = ["idle", "portraits"].flatMap((d) => readdirSync(path.join(ROOT, d)).map((f) => `${d}/${f}`)).sort();
+  // (G6.224) ภาพหน้าเจ้าหน้าที่ตลาดโลกตัดจากภาพศาลา ไม่ได้มาจากชุด V81 จึงไม่อยู่ในบันทึกการคัด
+  const onDisk = ["idle", "portraits"].flatMap((d) => readdirSync(path.join(ROOT, d)).map((f) => `${d}/${f}`)).filter((f) => f !== "portraits/world-market.webp").sort();
   assert.deepEqual(r.files.map((f) => f.path).sort(), onDisk, "ไฟล์ในโฟลเดอร์ = ไฟล์ในบันทึก");
   assert.deepEqual(readdirSync(ROOT).sort(), [LITE_RECORD, "idle", "portraits"].sort(), "ไม่มีไฟล์อื่นข้างบันทึก");
   for (const f of r.files) {

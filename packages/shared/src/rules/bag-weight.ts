@@ -74,7 +74,7 @@ export function itemWeightOf(itemTypeId: string): number | undefined {
   if (itemTypeId.startsWith("use.") || itemTypeId.startsWith("ticket.")) return 1; // คัมภีร์และการ์ดทุกแบบ รวมใบติดตัว (G7.158)
   const known = materials.get(itemTypeId);
   if (known !== undefined) return known;
-  const w = materialWeight(ITEM_TYPES[itemTypeId]!.name, sourceLevel(itemTypeId));
+  const w = materialWeight(ITEM_TYPES[itemTypeId]!.name, sourceLevel(itemTypeId), itemTypeId);
   materials.set(itemTypeId, w);
   return w;
 }

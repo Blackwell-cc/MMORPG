@@ -1,3 +1,4 @@
+import {GEODE_COMBAT,GEODE_MOVES,GEODE_HOME,geodeBudget,ridgeRows} from "@upclass/shared/data/crystal-geode.ts";
 import {COBRA_COMBAT,COBRA_MOVES,COBRA_HOME,cobraBudget,leafFan} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_COMBAT,MARSHAL_MOVES,MARSHAL_HOME,marshalBudget,waveBand} from "@upclass/shared/data/mill-marshal.ts";
 import {BELL_COMBAT,BELL_MOVES,BELL_HOME,bellLanes,bellBudget} from "@upclass/shared/data/bell-bison.ts";
@@ -6,7 +7,7 @@ import {BOAR_COMBAT,BOAR_MOVES,boarBudget} from "@upclass/shared/data/furnace-bo
 import {DEW_HOME,DEW_COMBAT, DEW_MOVES, dewBudget} from "@upclass/shared/data/dewdrop.ts";
 import {WASP_HOME,WASP_MOVES,WASP_COMBAT,waspBudget,crossFirst,crossOther} from "@upclass/shared/data/glasswing.ts";
 import {PINE_HOME,PINE_COMBAT,PINE_MOVES,pineBudget} from "@upclass/shared/data/twinpine.ts";
-import {COBRA_ATTACKS,MARSHAL_ATTACKS,BELL_ATTACKS,BASTION_ATTACKS,PINE_ATTACKS,WASP_ATTACKS,DEW_ATTACKS, BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
+import {GEODE_ATTACKS,COBRA_ATTACKS,MARSHAL_ATTACKS,BELL_ATTACKS,BASTION_ATTACKS,PINE_ATTACKS,WASP_ATTACKS,DEW_ATTACKS, BOAR_ATTACKS} from "@upclass/shared/data/slime.ts";
 import {QUEEN_COMBAT,QUEEN_MOVES,QUEEN_SPAWN} from "@upclass/shared/data/queen.ts";
 import {QUEEN_ATTACKS} from "@upclass/shared/data/slime.ts";
 import {queenAim} from "./queen.ts";
@@ -15,7 +16,7 @@ import type { AreaShape } from "@upclass/shared";
 import {GUARDIAN_MOVES,GUARDIAN_COMBAT,guardianBudget} from "@upclass/shared/data/guardian.ts";
 import { OAK_ID, OAK_MOVES, OAK_COMBAT, oakBudget } from "@upclass/shared/data/oakheart.ts";
 import { GUARDIAN_ATTACKS, OAK_ATTACKS } from "@upclass/shared/data/slime.ts";
-import { COBRA_FIELD, MARSHAL_FIELD, BELL_FIELD, BASTION_FIELD, PINE_FIELD, WASP_FIELD, DEW_FIELD, BOAR_FIELD, BOSS_ARENA, GUARDIAN_FIELD, OAK_FIELD, QUEEN_FIELD, type FieldBossDef } from "@upclass/shared/data/field-bosses.ts";
+import { GEODE_FIELD, COBRA_FIELD, MARSHAL_FIELD, BELL_FIELD, BASTION_FIELD, PINE_FIELD, WASP_FIELD, DEW_FIELD, BOAR_FIELD, BOSS_ARENA, GUARDIAN_FIELD, OAK_FIELD, QUEEN_FIELD, type FieldBossDef } from "@upclass/shared/data/field-bosses.ts";
 import { PLAYER } from "@upclass/shared/data/player.ts";
 import { angleTo, distance, isInArea, type Point } from "@upclass/shared/rules/geometry.ts";
 import { isBlocked, moveBody, nearestFree, type CollisionWorld } from "@upclass/shared/rules/collision.ts";
@@ -26,8 +27,8 @@ export const clearings = OAK_FIELD.homes;
 type Visit = { id:string; site:number; spot?:number; arrives:number; ends:number; engaged:boolean };
 type Calendar = { next:number; rolls:number; lastSite?:number; visit?:Visit };
 export interface OakStore {
-  read(guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean,bastion?:boolean,bell?:boolean,marshal?:boolean,cobra?:boolean): Calendar | undefined;
-  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean,bastion?:boolean,bell?:boolean,marshal?:boolean,cobra?:boolean):void;
+  read(guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean,bastion?:boolean,bell?:boolean,marshal?:boolean,cobra?:boolean,geode?:boolean): Calendar | undefined;
+  write(value:Calendar,guardian?:boolean,queen?:boolean,boar?:boolean,dewdrop?:boolean,hornet?:boolean,pine?:boolean,bastion?:boolean,bell?:boolean,marshal?:boolean,cobra?:boolean,geode?:boolean):void;
   account(playerId:string):string;
 }
 
@@ -36,7 +37,8 @@ export interface OakStore {
 export class OakCalendar {
   data:Calendar;
   owner?:string;
-  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false,readonly hornet=false,readonly pine=false,readonly bastion=false,readonly bell=false,readonly marshal=false,readonly cobra=false) {
+  constructor(private store?:OakStore,readonly guardian=false,readonly queen=false,readonly boar=false,readonly dewdrop=false,readonly hornet=false,readonly pine=false,readonly bastion=false,readonly bell=false,readonly marshal=false,readonly cobra=false,readonly geode=false) {
+    if(geode && (guardian||boar||queen||dewdrop||hornet||pine||bastion||bell||marshal||cobra))throw Error("Geode requires its own calendar");
     if(cobra && (guardian||boar||queen||dewdrop||hornet||pine||bastion||bell||marshal))throw Error("Cobra requires its own calendar");
     if(marshal && (guardian||boar||queen||dewdrop||hornet||pine||bastion||bell))throw Error("Marshal requires its own calendar");
     if(bell && (guardian||boar||queen||dewdrop||hornet||pine||bastion))throw Error("Bell requires its own calendar");
@@ -45,7 +47,7 @@ export class OakCalendar {
     if(hornet && (guardian||boar||queen||dewdrop))throw Error("Glasswing requires its own calendar");
     if(dewdrop && (boar||queen||guardian))throw Error("Dewdrop requires its own calendar");
     if(boar && (queen||guardian))throw Error("Watchtower requires its own calendar");
-    const saved=store?.read(guardian,queen,boar,dewdrop,hornet,pine,bastion,bell,marshal,cobra) ?? {next:0,rolls:0};
+    const saved=store?.read(guardian,queen,boar,dewdrop,hornet,pine,bastion,bell,marshal,cobra,geode) ?? {next:0,rolls:0};
     if(saved.visit?.spot!==undefined){
       const {spot,...visit}=saved.visit;
       saved.visit={...visit,site:spot};
@@ -55,12 +57,12 @@ export class OakCalendar {
   // (G6.200 แชมป์) รุ่นก่อนหน้ารู้จักบอสรองจุดเดียว (site 0) · เก็บจุดจริงใน spot เพื่อให้ถอยรุ่นได้โดยห้องไม่ล้ม
   private persist(data:Calendar){
     const value=this.hourly && data.visit ? {...data,visit:{...data.visit,site:0,spot:data.visit.site}} : data;
-    this.store?.write(value,this.guardian,this.queen,this.boar,this.dewdrop,this.hornet,this.pine,this.bastion,this.bell,this.marshal,this.cobra);
+    this.store?.write(value,this.guardian,this.queen,this.boar,this.dewdrop,this.hornet,this.pine,this.bastion,this.bell,this.marshal,this.cobra,this.geode);
   }
   get homes():readonly Point[]{return this.boss.homes;}
-  get hourly(){return this.cobra || this.marshal || this.bell || this.bastion || this.pine || this.dewdrop || this.hornet;}
+  get hourly(){return this.geode || this.cobra || this.marshal || this.bell || this.bastion || this.pine || this.dewdrop || this.hornet;}
   /** (G12.35) แถวของบอสตัวนี้ในทะเบียนกลาง data/field-bosses.ts */
-  get boss():FieldBossDef{return this.cobra?COBRA_FIELD:this.marshal?MARSHAL_FIELD:this.bell?BELL_FIELD:this.bastion?BASTION_FIELD:this.pine?PINE_FIELD:this.hornet?WASP_FIELD:this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
+  get boss():FieldBossDef{return this.geode?GEODE_FIELD:this.cobra?COBRA_FIELD:this.marshal?MARSHAL_FIELD:this.bell?BELL_FIELD:this.bastion?BASTION_FIELD:this.pine?PINE_FIELD:this.hornet?WASP_FIELD:this.dewdrop?DEW_FIELD:this.boar?BOAR_FIELD:this.queen?QUEEN_FIELD:this.guardian?GUARDIAN_FIELD:OAK_FIELD;}
   // One visit per world, from first active room until defeat. Never reroll on a normal kill.
   tickHourly(now:number,rng=Math.random,players:Iterable<Point>=[]){
     if(!this.hourly || this.data.visit || this.data.next>now)return;
@@ -108,6 +110,10 @@ export class OakCalendar {
   }
 }
 // Injected by the local room only. No shared world store or real player rewards.
+export class GeodePracticeCalendar extends OakCalendar {
+  constructor(){super(undefined,false,false,false,false,false,false,false,false,false,false,true);}
+  override get homes(){return [GEODE_HOME];}
+}
 export class CobraPracticeCalendar extends OakCalendar {
   constructor(){super(undefined,false,false,false,false,false,false,false,false,false,true);}
   override get homes(){return [COBRA_HOME];}
@@ -134,17 +140,18 @@ export class PinePracticeCalendar extends MiniPracticeCalendar {
   constructor(){super("pine");}
 }
 
-function hourlyWorld(kind:"cobra"|"marshal"|"bell"|"bastion"|"pine"|"hornet"|"dew"){
+function hourlyWorld(kind:"geode"|"cobra"|"marshal"|"bell"|"bastion"|"pine"|"hornet"|"dew"){
   const worlds=new WeakMap<object,OakCalendar>();
   return (services:{oak?:OakStore;save:object})=>{
     let world=worlds.get(services.save);
     if(!world){
-      world=new OakCalendar(services.oak,false,false,false,kind==="dew",kind==="hornet",kind==="pine",kind==="bastion",kind==="bell",kind==="marshal",kind==="cobra");
+      world=new OakCalendar(services.oak,false,false,false,kind==="dew",kind==="hornet",kind==="pine",kind==="bastion",kind==="bell",kind==="marshal",kind==="cobra",kind==="geode");
       worlds.set(services.save,world);
     }
     return world;
   };
 }
+export const geodeFor=hourlyWorld("geode");
 export const cobraFor=hourlyWorld("cobra");
 export const marshalFor=hourlyWorld("marshal");
 export const bellFor=hourlyWorld("bell");
@@ -248,10 +255,10 @@ export class OakBrain extends MonsterBrain {
   private join(id:string){
     if(!this.calendar.queen && !this.isFighter(id) && this.alive){
       this.openedAt??=this.host.now;
-      const config=this.calendar.cobra?COBRA_COMBAT:this.calendar.marshal?MARSHAL_COMBAT:this.calendar.bell?BELL_COMBAT:this.calendar.bastion?BASTION_COMBAT:this.calendar.pine?PINE_COMBAT:this.calendar.hornet?WASP_COMBAT:this.calendar.dewdrop?DEW_COMBAT:this.calendar.boar?BOAR_COMBAT:this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
+      const config=this.calendar.geode?GEODE_COMBAT:this.calendar.cobra?COBRA_COMBAT:this.calendar.marshal?MARSHAL_COMBAT:this.calendar.bell?BELL_COMBAT:this.calendar.bastion?BASTION_COMBAT:this.calendar.pine?PINE_COMBAT:this.calendar.hornet?WASP_COMBAT:this.calendar.dewdrop?DEW_COMBAT:this.calendar.boar?BOAR_COMBAT:this.calendar.guardian?GUARDIAN_COMBAT:OAK_COMBAT;
       if(this.host.now-this.openedAt<config.openingMs){
         // Preserve percentage progress, including a fully broken shield.
-        const s=this.state, next=(this.calendar.cobra?cobraBudget:this.calendar.marshal?marshalBudget:this.calendar.bell?bellBudget:this.calendar.bastion?bastionBudget:this.calendar.pine?pineBudget:this.calendar.hornet?waspBudget:this.calendar.dewdrop?dewBudget:this.calendar.boar?boarBudget:this.calendar.guardian?guardianBudget:oakBudget)(this.fighterIds().size+1);
+        const s=this.state, next=(this.calendar.geode?geodeBudget:this.calendar.cobra?cobraBudget:this.calendar.marshal?marshalBudget:this.calendar.bell?bellBudget:this.calendar.bastion?bastionBudget:this.calendar.pine?pineBudget:this.calendar.hornet?waspBudget:this.calendar.dewdrop?dewBudget:this.calendar.boar?boarBudget:this.calendar.guardian?guardianBudget:oakBudget)(this.fighterIds().size+1);
         s.hp=Math.max(1,Math.floor(s.hp*next.maxHp/s.maxHp));
         s.shield=Math.floor(s.shield*next.shieldMax/s.shieldMax);
         Object.assign(s,next);
@@ -264,6 +271,7 @@ export class OakBrain extends MonsterBrain {
     this.phasePending=false;
     this.openedAt=undefined;
     this.returnPass=false; delete this.followPine; delete this.tunnel; this.salvo=false; this.secondFist=false;
+    if(this.calendar.geode)Object.assign(this.state,geodeBudget(1));
     if(this.calendar.cobra)Object.assign(this.state,cobraBudget(1));
     if(this.calendar.marshal)Object.assign(this.state,marshalBudget(1));
     if(this.calendar.bell)Object.assign(this.state,bellBudget(1));
@@ -288,6 +296,59 @@ export class OakBrain extends MonsterBrain {
     this.lastSkill=-1;
     this.aloneSince=undefined;
     this.spawnSeq++;
+  }
+  private updateGeode(host:MonsterHost,dt:number,targets:[string,Point][]){
+    const {now}=host,s=this.state;
+    if(this.attack){
+      const a=this.attack;
+      if(now<a.resolvesAt)return;
+      const i=this.actionIndex,def=GEODE_MOVES[i]!;
+      if(def.id==="ridges" && a.area?.shape==="rect"){
+        const sweep=a.bossSweep??={from:0,to:0,hit:new Set<string>()};
+        const rows=ridgeRows(a.area);
+        // Catch up after a slow frame, sharing the hit set for the whole skill.
+        while(sweep.to<rows.length && now>=a.resolvesAt+sweep.to*def.stepMs){
+          host.resolveMonsterAttack(this,{...a,area:rows[sweep.to++]!});
+        }
+        if(sweep.to<rows.length)return;
+      }else host.resolveMonsterAttack(this,a);
+      this.attack=null;
+      this.cooldown[i]=now+def.cooldownMs;
+      this.freeAt=now+def.recoveryMs;
+      s.mode="idle";
+      return;
+    }
+    if(now<this.freeAt || !targets.length)return;
+    const [sid,p]=targets[0]!,d=distance(s,p),angle=angleTo(s,p);
+    this.targetSession=sid;
+    s.facing=angle;
+    for(const i of this.lastSkill===1?[2,1,0]:[1,2,0]){
+      const def=GEODE_MOVES[i]!,move=GEODE_ATTACKS[i]!;
+      if(now<this.cooldown[i]! || d>def.reach)continue;
+      // Bias the warning towards the raised claw. Lock direction at cast start.
+      const area:AreaShape=def.id==="ridges"
+        ? {shape:"rect",x:s.x,y:s.y,angle,length:def.reach,width:def.width}
+        : {shape:"cone",x:s.x,y:s.y,angle:angle+(def.id==="crush"?(Math.cos(angle)>=0?-.35:.35):0),radius:def.reach,spread:def.spread};
+      const rows=area.shape==="rect"?ridgeRows(area):[area] as const;
+      if(targets.some(([,v])=>!canEscapeOak(host.collision,rows[0],v,def.windupMs,rows[1],rows[2]))){
+        this.cooldown[i]=now+400;
+        continue;
+      }
+      this.actionIndex=i;
+      if(i)this.lastSkill=i;
+      const actionId=host.newActionId(),resolvesAt=now+def.windupMs;
+      s.mode="windup";
+      this.attack={actionId,move,startedAt:now,resolvesAt,targetSession:sid,area,angle};
+      host.broadcastAction({actionId,actorId:this.id,actorKind:"monster",moveId:move.moveId,
+        startedAt:now,resolvesAt,targetId:sid,area,angle});
+      return;
+    }
+    s.mode=d>116?"chase":"idle";
+    if(d>116){
+      const step=Math.min(d-116,dt*this.def.chaseSpeed);
+      const pos=moveBody(host.collision,s.x,s.y,Math.cos(angle)*step,Math.sin(angle)*step,this.def.bodyRadius);
+      s.x=pos.x;s.y=pos.y;
+    }
   }
   private updateCobra(host:MonsterHost,dt:number,targets:[string,Point][]){
     const {now}=host,s=this.state;
@@ -597,8 +658,9 @@ export class OakBrain extends MonsterBrain {
       const targets=players.filter(([sid])=>fighters.has(sid)).sort((a,b)=>distance(s,a[1])-distance(s,b[1]));
       return this.updateQueen(host,dt,targets);
     }
-    if(this.calendar.cobra || this.calendar.marshal || this.calendar.bell || this.calendar.bastion || this.calendar.pine){
+    if(this.calendar.geode || this.calendar.cobra || this.calendar.marshal || this.calendar.bell || this.calendar.bastion || this.calendar.pine){
       const targets=players.filter(([sid])=>fighters.has(sid)).sort((a,b)=>distance(s,a[1])-distance(s,b[1]));
+      if(this.calendar.geode)return this.updateGeode(host,dt,targets);
       if(this.calendar.cobra)return this.updateCobra(host,dt,targets);
       if(this.calendar.marshal)return this.updateMarshal(host,dt,targets);
       if(this.calendar.bell)return this.updateBell(host,dt,targets);

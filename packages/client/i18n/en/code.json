@@ -1,0 +1,46 @@
+{
+ "@client/src/logic/touch-text.ts": {
+  "/กด E คุยกับครู/g": "/Press E to talk to your trainer /g",
+  "/กด E คุยกับ(\\S+?)เพื่อ/g": "/Press E to talk to (\\w+) and/g",
+  "/กด E คุยกับ/g": "/Press E to talk to/g",
+  "/กด C เปิดหน้าตัวละคร/g": "/Press C to open Character/g",
+  "/กด C แล้ว/g": "/Press C, then/g",
+  "/กด K เปิดหน้าต่างสกิล/g": "/Press K to open Skills/g",
+  "/กด K ลากกลับมาได้/g": "/Press K to drag it back/g",
+  "/ลากไอคอนที่เรียนแล้วไปวางช่องด้านล่างได้/g": "/Drag the learned icon to a slot below/g",
+  "/ลากไอคอนไปช่องด้านล่าง แล้วกดเลขช่อง/g": "/Drag the icon to a slot below, then press the slot number/g",
+  "/ลากไอคอนไปช่องด้านล่างได้/g": "/Drag the icon to a slot below(?! to)/g",
+  "/^พุ่งหลบด้วย Shift$/g": "/^Dash with Shift$/g",
+  "/^Ctrl\\+Enter ส่ง · Esc ปิด$/g": "/^Ctrl\\+Enter send · Esc close$/g",
+  "/แล้วคลิกซ้ายที่/g": "/, then left-click/g",
+  "/คลิกซ้ายที่/g": "/Left-click/g",
+  "/คลิกขวาที่/g": "/Right-click/gi",
+  "/คลิก/g": "/\\bclick/gi",
+  "แล้วแตะที่": ", then tap",
+  "แตะที่": "Tap"
+ },
+ "@client/src/logic/notice-family.ts": {
+  "/ไกล.*เกินไป/": "/too far/i"
+ },
+ "@client/src/logic/touch-notes.ts": {
+  "/(เจ้าหน้าที่กิลด์|หน้ากิลด์|กิลด์|เยลลี่สไลม์|เยลลี่)/": "/(Guild Clerk|Slime Jelly)/"
+ },
+ "@client/src/logic/quest-box.ts": {
+  "/^(มีนา|ไค|ลูน่า)(?= ·)/": "/^(Mina|Kai|Luna)(?= ·)/"
+ },
+ "@client/src/art/world/paint-village.ts": {
+  "/^ทางไป/": "/^(?:To|Gate to) /"
+ },
+ "@client/src/logic/join.ts": {
+  "ต้องตั้งชื่อใหม่": "ต้องตั้งชื่อใหม่"
+ },
+ "@client/src/logic/elements.ts": {
+  "ธรรมดา": "Normal"
+ },
+ "@client/src/ui/atlas.ts": {
+  "/[ัิ-ฺ็-๎]/": "/[ัิ-ฺ็-๎]/"
+ },
+ "@client/src/logic/qty-text.ts": {
+  "/[๐-๙]/g": "/[๐-๙]/g"
+ }
+}

@@ -8,6 +8,8 @@ export interface NextNews {
   date: string;
   title: string;
   items: string[];
+  /** (G15.81) คำอังกฤษ */
+  en?: { title: string; items: readonly string[] };
 }
 export function writeNotice(file: string, minutes: number, now?: number, next?: NextNews): { id: string; closesAt: number; writtenAt: string; next?: NextNews };
 export function nextNews(folder: string): Promise<NextNews>;

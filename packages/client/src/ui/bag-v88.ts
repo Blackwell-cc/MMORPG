@@ -1753,7 +1753,7 @@ export class V88Windows {
     slot.style.setProperty("--d2-skin", d2BorderImage(open ? "slot-selected" : "slot-item"));
     itemIcon(line.itemTypeId, slot, 52, "v88-ico", 64);
     if (line.forgeLevel) el("span", "v88-qty", slot).textContent = "+" + line.forgeLevel;
-    else if (!line.quality) el("span", "v88-qty", slot).textContent = formatCount(line.qty);
+    else if (!slot.dataset.grade) el("span", "v88-qty", slot).textContent = formatCount(line.qty);
     // (G7.126 เจ้าของสั่ง 27 ธ.ค.) ไม่มีเลขน้ำหนักบนไอคอนแล้ว อยู่ในกล่องรายละเอียด
     if (line.locked) sprite("badge-locked", slot, 49, -4, "d2-badge");
     if (better) upgradeMark(slot);
@@ -1945,7 +1945,8 @@ export function ensureStyle(): void {
 .v88-slot>.v88-qty{right:auto;left:7px;bottom:auto;top:5px;z-index:3}
 .v88-new{position:absolute;right:-4px;top:-4px;z-index:5;box-sizing:border-box;padding:0 5px;height:20px;border:2px solid #5c1d10;border-radius:9px;background:linear-gradient(#f0773f,#bf3b1d);box-shadow:inset 0 0 0 1px #ffc58f,0 1px 2px #0006;color:#fff3cf;font:600 13px/16px Prompt,Tahoma,sans-serif;letter-spacing:.03em;text-shadow:0 1px 0 #5c1d10;pointer-events:none}
 .v88-slot.is-new>.gear-frame::before{top:16px;border-radius:6px 0 0 6px}
-.v88-slot[data-grade]>.v88-qty{color:#fff;text-shadow:0 0 3px #08101c,0 0 3px #08101c}
+.v88-equip[data-grade]>.v88-qty{right:auto;bottom:auto;left:5px;top:4px;z-index:3}
+:is(.v88-slot,.v88-equip)[data-grade]>.v88-qty{color:#fff;text-shadow:0 0 3px #08101c,0 0 3px #08101c}
 .v88-pop{position:absolute;pointer-events:auto;isolation:isolate;z-index:2}
 .v88-pop.peek,.v88-pop.peek *{pointer-events:none}
 .v88-pop::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--v88-board);filter:drop-shadow(0 6px 10px #1e120a80)}

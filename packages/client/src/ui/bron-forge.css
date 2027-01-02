@@ -59,3 +59,9 @@
 .touch-ui .bf-mats:has(.bf-material-options)>div{width:100%;box-sizing:border-box}
 .touch-ui .bf-mats:has(.bf-material-options)>div>div{min-width:0;flex:1}
 .touch-ui .bf-options-list{position:static;width:100%;max-width:none;margin-top:6px;box-sizing:border-box}
+/* (G7.202) กรอบระดับ: ขวาบน = ขีด ซ้ายล่าง = เลเวล · ค่าตีบวกย้ายไปซ้ายบน หลังจุดสวมอยู่ */
+.d2 .bf-slot[data-grade]{border:0;box-shadow:none}
+.d2 .bf-slot[data-grade][aria-pressed=true]{outline:3px solid #ffa635}
+.bf-slot[data-grade]>b{z-index:2;right:auto;bottom:auto;left:4px;top:1px}
+.bf-slot[data-grade]>.bf-worn{z-index:2}
+.bf-slot[data-grade]>.bf-worn~b{left:15px}

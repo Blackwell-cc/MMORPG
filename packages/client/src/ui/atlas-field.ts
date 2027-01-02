@@ -1,56 +1,76 @@
-import {RING_TYPES} from "@upclass/shared/data/moon-storm.ts";
-import {PLUM_TYPES} from "@upclass/shared/data/plum-ridge-monsters.ts";
-import {PINE_TYPES} from "@upclass/shared/data/pine-monsters.ts";
-import {pineMonsterUrl} from "../art/world/forest-view.ts";
-import { WIND_TYPES } from "@upclass/shared/data/windward-monsters.ts";
-import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
-import { POLLEN_TYPES } from "@upclass/shared/data/pollen-monsters.generated.ts";
 import { CRYSTAL_TYPES } from "@upclass/shared/data/crystal-monsters.generated.ts";
-import { windMonsterUrl,crystalMonsterUrl,pollenMonsterUrl } from "../art/world/forest-view.ts";
-import { FOREST_TYPES,STAIRS_TYPES,TOWER_TYPES,CAMP_TYPES,MILL_TYPES,AMBER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
-import { FIELD_MONSTER_TYPE_IDS, MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
+import { equipmentOf } from "@upclass/shared/data/equipment.ts";
+import { AMBER_TYPES,CAMP_TYPES,FOREST_TYPES,MILL_TYPES,STAIRS_TYPES,TOWER_TYPES } from "@upclass/shared/data/forest-monsters.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
-import { MEADOW_LEVEL_PROFILES } from "@upclass/shared/data/meadow-levels.ts";
-import { chanceByLevel } from "../logic/bag-v88.ts";
+import { meadowLevel } from "@upclass/shared/data/meadow-quality.ts";
+import { PINE_TYPES } from "@upclass/shared/data/pine-monsters.ts";
+import { PLUM_TYPES } from "@upclass/shared/data/plum-ridge-monsters.ts";
+import { POLLEN_TYPES } from "@upclass/shared/data/pollen-monsters.generated.ts";
+import type { MonsterTypeDef } from "@upclass/shared/data/slime.ts";
+import { WIND_TYPES } from "@upclass/shared/data/windward-monsters.ts";
+import { DROP_GROUPS,mapDrops,mapMonsters,monsterChance,monsterDrops } from "../logic/map-drops.ts";
+import { TH } from "../logic/text-th.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 import { elementArt } from "../art/world/monster-mark.ts";
+import { crystalMonsterUrl,pineMonsterUrl,pollenMonsterUrl,windMonsterUrl } from "../art/world/forest-view.ts";
 import { pickItemIcon } from "../art/ui/item-art.ts";
 import { mapPicture } from "../art/ui/v71-art.ts";
 import { fieldStyle } from "./atlas-field-style.ts";
 
 const elements = {water:"น้ำ", wind:"ลม", plant:"พืช", earth:"ดิน", normal:"ปกติ", fire:"ไฟ"};
-const groups:Record<string,string> = {material:"วัตถุดิบ", herb:"สมุนไพร", trade:"ของซื้อขาย", collectible:"ของสะสม", treasure:"สมบัติ", equipment:"อุปกรณ์", mapRare:"ของหายากประจำแมป"};
+const groups:Record<string,string> = {material:"วัตถุดิบ", herb:"สมุนไพร", trade:"ของซื้อขาย", collectible:"ของสะสม", treasure:"สมบัติ", equipment:"อุปกรณ์", mapRare:"ของหายากประจำแมพ"};
 const tileOrder = ["slime.leaf","puffcap.sleepy","bun.sprout","crab.pebble","beetle.acorn","goblin.rookie"];
-const meadow = FIELD_MONSTER_TYPE_IDS.map(id => MONSTER_TYPES[id]!);
-/** (G9.113) มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล (ตารางเดียวกับที่จุดเกิดใช้) */
-const meadowLevels = (m:{codexKey?:string;level?:number}) =>
-  ((MEADOW_LEVEL_PROFILES as Record<string,readonly {level:number}[]>)[m.codexKey??""]??[{level:m.level!}]).map(l=>l.level);
+/** ภาพมอนในแผ่นรวม 3 × 2 ช่อง เรียงตามลำดับชนิดของแมพเจ้าของ */
+const sheets:readonly (readonly [readonly MonsterTypeDef[],string])[]=[
+  [FOREST_TYPES,new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href],
+  [STAIRS_TYPES,new URL("../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href],
+  [TOWER_TYPES,new URL("../../../../data/Monster/watchtower-v1/field-review/atlas.png",import.meta.url).href],
+  [CAMP_TYPES,new URL("../../../../data/Monster/caravan-camp-v1/field-review/atlas.png",import.meta.url).href],
+  [MILL_TYPES,new URL("../../../../data/Monster/windmill-bluff-v1/field-review/atlas.png",import.meta.url).href],
+  [AMBER_TYPES,new URL("../../../../data/Monster/amber-grove-v1/field-review/atlas.png",import.meta.url).href],
+];
+const art=(path:string)=>(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/${path}/${key}.png`;
+const pictures:readonly (readonly [readonly MonsterTypeDef[],(key:string)=>string])[]=[
+  [CRYSTAL_TYPES,crystalMonsterUrl],[POLLEN_TYPES,pollenMonsterUrl],[WIND_TYPES,windMonsterUrl],[PINE_TYPES,pineMonsterUrl],[PLUM_TYPES,art("plum-ridge/monsters")],
+];
+/** ภาพประจำตัวของมอน: แผ่นรวมกับช่องที่เท่าไร หรือไฟล์ของตัวเอง */
+export function portraitOf(m:MonsterTypeDef):{url?:string;tile?:number}{
+  const field=tileOrder.indexOf(m.typeId);
+  if(field>=0)return{tile:field};
+  for(const [types,url] of sheets)if(types.some(t=>t.typeId===m.typeId))
+    return{url,tile:[...new Set(types.map(t=>t.codexKey))].indexOf(m.codexKey)};
+  const own=pictures.find(([types])=>types.some(t=>t.typeId===m.typeId));
+  return{url:(own?.[1]??art("moon-storm"))(m.codexKey!)};
+}
+const portrait=(m:MonsterTypeDef)=>{
+  const {url,tile}=portraitOf(m);
+  return `<span class="portrait" style="${url?`background-image:url(${url});`:""}${tile===undefined?"background-size:contain;background-repeat:no-repeat;background-position:center":`background-position:${(tile%3)*50}% ${tile>2?100:0}%`}"></span>`;
+};
+const span=(levels:readonly number[])=>[...new Set([Math.min(...levels),Math.max(...levels)])].join("–");
 const element = (kind:keyof typeof elements) =>
   `<span class="el ${kind}"><img src="${elementArt[kind]}" alt="">${elements[kind]}</span>`;
 const crown = '<svg class="crown" viewBox="0 0 80 50" aria-hidden="true"><path d="M10 38 4 9l21 13L40 3l15 19L76 9l-6 29z" fill="#ffcf55" stroke="#673915" stroke-width="4" stroke-linejoin="round"/><path d="M10 34H70V44H10Z" fill="#d78b2f" stroke="#633817" stroke-width="3"/><path d="m40 19 7 11-7 11-7-11z" fill="#6ff8ec" stroke="#275754" stroke-width="2"/><path d="M14 36H29M51 36H66" stroke="#ffeb9e" stroke-width="3"/></svg>';
 
+/** ช่องไอเทม 1 ช่อง · kind = กลุ่มของ ใช้เป็นสีพื้น · boss = มีแต่บอสที่ให้ */
+interface Slot{itemTypeId:string;kind:string;boss?:boolean}
+
 // Display data only. This panel never requests a roll, travel or a boss spawn.
 export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:string,
-  spots:string, links:string, count:number, forest=false, stairs=false, tower=false, camp=false, mill=false, amber=false, crystal=false,pollen=false,wind=false,pine=false,plum=false,ring="") {
-  const fieldTypes=ring?RING_TYPES.filter(m=>m.codexKey?.startsWith(ring)):plum?PLUM_TYPES:pine?PINE_TYPES:wind?WIND_TYPES:pollen?POLLEN_TYPES:crystal?CRYSTAL_TYPES:amber?AMBER_TYPES:mill?MILL_TYPES:camp?CAMP_TYPES:tower?TOWER_TYPES:stairs?STAIRS_TYPES:FOREST_TYPES;
-  const monsters=forest ? fieldTypes.filter((m,j)=>fieldTypes.findIndex(x=>x.codexKey===m.codexKey)===j):meadow;
-  const atlas=ring||plum||pine||wind||pollen||crystal?"":amber?new URL("../../../../data/Monster/amber-grove-v1/field-review/atlas.png",import.meta.url).href:mill?new URL("../../../../data/Monster/windmill-bluff-v1/field-review/atlas.png",import.meta.url).href:camp?new URL("../../../../data/Monster/caravan-camp-v1/field-review/atlas.png",import.meta.url).href:tower?new URL("../../../../data/Monster/watchtower-v1/field-review/atlas.png",import.meta.url).href:stairs?new URL("../../../../data/Monster/forest-stairs-v1/field-review/atlas.png",import.meta.url).href:forest?new URL("../../../../data/Monster/hollowwood-shapes/field-review/atlas.png",import.meta.url).href:"";
+  spots:string, links:string, count:number, mapId:string) {
+  const monsters=mapMonsters(mapId);
   const get = (selector:string) => box.querySelector<HTMLElement>(selector)!;
-  const levels = forest?fieldTypes.map(m=>m.level!):monsters.flatMap(meadowLevels);
+  const levels = monsters.flatMap(m=>m.levels);
   box.innerHTML = `<style>${fieldStyle}</style><section class="ua-field">
-    <div id="hero" style="--field:url('${mapPicture(ring==="sv-"?"shadowveil-pavilion-01":ring==="fg-"?"frostglass-basin-01":ring==="sw-"?"spirit-wreck-01":ring==="iq-"?"ironwhorl-quarry-01":ring==="mm-"?"moon-mirror-01":ring==="tp-"?"thunder-plateau-01":plum?"plum-ridge-01":pine?"bell-pines-01":wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01")}')">
-      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${ring==="sv-"?"ศาลาม่านเงา":ring==="fg-"?"แอ่งเกลือเหมันต์":ring==="sw-"?"สุสานเรือวิญญาณ":ring==="iq-"?"เหมืองเกลียวเหล็ก":ring==="mm-"?"แอ่งจันทร์สะท้อน":ring==="tp-"?"ที่ราบอัสนีบาต":plum?"เนินเหมยชายสน":pine?"หุบสนระฆังเก่า":wind?"เนินรวงลม":pollen?"ทุ่งกระดิ่งเกสร":crystal?"ถ้ำผลึก":amber?"ป่ารากอำพัน":mill?"กังหันกลางผา":camp?"ค่ายกระโจม":tower?"หอคอย":stairs?"บันไดป่า":forest?"ป่าโพรงไม้":"ทุ่งใบอ่อน"}</h2></div>
-      <div class="ua-range">Lv. ${Math.min(...levels)}–${Math.max(...levels)} ${risk}</div>
+    <div id="hero" style="--field:url('${mapPicture(mapId)}')">
+      <div><small>${current?"◎ ตำแหน่งปัจจุบัน":"✓ เปิดแล้ว"}</small><h2>${TH.mapNames[mapId]}</h2></div>
+      <div class="ua-range">Lv. ${span(levels)} ${risk}</div>
     </div>
     <div id="pad">${route}
       <div class="line"><h3>มอนสเตอร์ประจำพื้นที่</h3><em>${monsters.length} ชนิด</em></div>
-      <div id="roster">${monsters.map(m=>{
-        const tile = forest?monsters.indexOf(m):tileOrder.indexOf(m.typeId);
-        const picture = ring || plum || pine || wind || crystal || pollen ? `<span class="portrait" style="background-image:url(${(ring?(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/moon-storm/${key}.png`:plum?(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/plum-ridge/monsters/${key}.png`:pine?pineMonsterUrl:wind?windMonsterUrl:pollen?pollenMonsterUrl:crystalMonsterUrl)(m.codexKey!)});background-size:contain;background-repeat:no-repeat;background-position:center"></span>` : tile < 0 ? "" : `<span class="portrait" style="${forest?"background-image:url("+atlas+");":""}background-position:${(tile%3)*50}% ${tile>2?100:0}%"></span>`;
-        return `<button type="button">${picture}<span class="copy"><b>${m.name}</b>
-          <span class="props">Lv. ${m.level}${forest&&fieldTypes.some(o=>o.codexKey===m.codexKey&&o.level!==m.level)?"–"+Math.max(...fieldTypes.filter(o=>o.codexKey===m.codexKey).map(o=>o.level!)):forest?"":"–"+Math.max(...meadowLevels(m))} ${element(m.element??"normal")}</span></span></button>`;
-      }).join("")}</div>
-      <div class="line"><h3>ไอเทมที่ดรอป</h3><em id="from"></em></div>
-      <div id="loot"></div><div id="detail" role="status"></div>
+      <div id="roster">${monsters.map(({def,levels})=>`<button type="button">${portrait(def)}<span class="copy"><b>${def.name}</b>
+          <span class="props">Lv. ${span(levels)} ${element(def.element??"normal")}</span></span></button>`).join("")}</div>
+      <div class="line"><h3>ไอเทมที่ดรอป</h3><em id="from"></em><button type="button" id="whole">ภาพรวม</button></div>
+      <div id="drops"><div id="loot"></div><div class="dock"><div id="detail" role="status"></div></div></div>
       <div class="line"><h3>บอสประจำพื้นที่</h3><em>ยังไม่เปิดในเบต้า</em></div>
       <button id="boss" aria-expanded="false" aria-controls="ua-lore">
         <span class="royal"><span class="portrait"></span>${crown}</span>
@@ -63,7 +83,7 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     </div>
   </section>`;
   const boss = get("#boss"), lore = get("#ua-lore");
-  if(forest){boss.previousElementSibling?.remove();boss.remove();lore.remove();}
+  if(mapId!=="meadow-01"){boss.previousElementSibling?.remove();boss.remove();lore.remove();}
   boss.onclick=()=>{
     lore.hidden=!lore.hidden;
     boss.setAttribute("aria-expanded",String(!lore.hidden));
@@ -71,43 +91,82 @@ export function meadowCard(box:HTMLElement, current:boolean, risk:string, route:
     if(!lore.hidden)lore.scrollIntoView({block:"nearest"});
   };
   const roster = Array.from(box.querySelectorAll<HTMLButtonElement>("#roster button"));
-  const loot = get("#loot");
-  const select = (index:number)=>{
-    const m = monsters[index]!;
-    roster.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
-    get("#from").textContent=m.name;
-    let selected=0;
-    const region=ring==="sv-"?"shadowveil-pavilion-01":ring==="fg-"?"frostglass-basin-01":ring==="sw-"?"spirit-wreck-01":ring==="iq-"?"ironwhorl-quarry-01":ring==="mm-"?"moon-mirror-01":ring==="tp-"?"thunder-plateau-01":plum?"plum-ridge-01":pine?"bell-pines-01":wind?"wind-rise-01":pollen?"pollen-bells-01":crystal?"crystal-cavern-01":amber?"amber-root-01":mill?"windmill-bluff-01":camp?"caravan-camp-01":tower?"watchtower-01":stairs?"forest-stairs-01":forest?"hollowwood-01":"meadow-01";
-    const profiles=(ring||plum||pine||wind||pollen||crystal?fieldTypes.filter(o=>o.codexKey===m.codexKey):[m]).map(o=>({...o,drops:fieldDrops(region,o)}));
-    // มอนทุ่งใบอ่อนชนิดเดียวมีหลายเลเวล (ตารางเดียวกัน) เพดานอุปกรณ์ต่างกันที่ Lv 8
-    const oddsLevels=forest?profiles:meadowLevels(m).map(level=>({level,drops:profiles[0]!.drops}));
-    const drops=profiles.flatMap(p=>p.drops.map(d=>({...d,level:p.level}))).filter((d,i,all)=>all.findIndex(o=>o.itemTypeId===d.itemTypeId)===i);
-    const choices = drops.map(({itemTypeId,pool},j)=>{
-      const el=document.createElement("button");
-      el.className=pool??"";
-      el.type="button";
-      el.setAttribute("aria-label",ITEM_TYPES[itemTypeId]!.name);
-      const icon=pickItemIcon(itemTypeId,48);
-      if(icon.kind==="art"||icon.kind==="unknown"){
-        const img=new Image();img.src=icon.url;img.alt="";el.append(img);
-      }else el.textContent="?";
-      el.onpointerenter=e=>{if(e.pointerType==="mouse")inspect(j)};
-      el.onfocus=()=>inspect(j);
-      el.onclick=()=>{selected=j;inspect(j)};
-      return el;
-    });
-    const inspect = (j:number)=>{
-      const d=drops[j]!;
+  const loot = get("#loot"), detail = get("#detail"), whole = get("#whole");
+  const tag = (kind:string,text:string)=>{const el=document.createElement("i");el.className=kind;el.textContent=text;return el;};
+  const icon = ({itemTypeId,kind,boss}:Slot,inspect:()=>void,choose:()=>void)=>{
+    const el=document.createElement("button");
+    el.className=kind;
+    el.type="button";
+    el.setAttribute("aria-label",ITEM_TYPES[itemTypeId]!.name);
+    const pick=pickItemIcon(itemTypeId,48);
+    if(pick.kind==="art"||pick.kind==="unknown"){
+      const img=new Image();img.loading="lazy";img.decoding="async";img.src=pick.url;img.alt="";el.append(img);
+    }else el.textContent="?";
+    if(equipmentOf(itemTypeId))el.append(tag("lv","Lv."+meadowLevel(itemTypeId)));
+    if(boss)el.append(tag("boss","บอส"));
+    // ขยับเมาส์จริงเท่านั้น: หน้าเลื่อนแล้วมีชิ้นอื่นมาอยู่ใต้เมาส์ที่นิ่งอยู่ ไม่เปลี่ยนชิ้นที่กำลังดู
+    el.onpointermove=e=>{if(e.pointerType==="mouse"&&el.getAttribute("aria-pressed")!=="true")inspect()};
+    el.onfocus=inspect;
+    el.onclick=choose;
+    return el;
+  };
+  /** ชุดช่องไอเทม: ชี้หรือโฟกัส = ดูรายละเอียด · กด = ค้างที่ชิ้นนั้น */
+  const fill = (items:readonly Slot[],first:number,describe:(j:number)=>void)=>{
+    let selected=first;
+    const inspect=(j:number)=>{
       choices.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===j)));
-      const qty=1;
-      get("#detail").innerHTML=`<div><strong>${ITEM_TYPES[d.itemTypeId]!.name}</strong>
-        <small>${groups[d.pool??""]??"ไอเทม"} · ${qty} ชิ้น</small></div>
-        <div class="chance"><small>โอกาสได้รับ</small><b>${chanceByLevel(oddsLevels,d.itemTypeId)}</b></div>`;
+      describe(j);
     };
+    const choices=items.map((item,j)=>icon(item,()=>inspect(j),()=>{selected=j;inspect(j);if(touchMode())detail.scrollIntoView({block:"nearest"})}));
     loot.replaceChildren(...choices);
     loot.onpointerleave=()=>inspect(selected);
-    inspect(0);
+    inspect(first);
+    return choices;
   };
-  roster.forEach((b,i)=>b.onclick=()=>select(i));
-  select(0);
+  const mode = (index:number)=>{
+    roster.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===index)));
+    whole.setAttribute("aria-pressed",String(index<0));
+    get("#drops").classList.toggle("whole",index<0);
+  };
+  /** ของของมอนตัวเดียว · item = ชิ้นที่เลือกไว้ตอนกดมาจากรายการ "ดรอปจาก" */
+  const select = (index:number,item?:string)=>{
+    const m = monsters[index]!, drops=monsterDrops(m);
+    mode(index);
+    get("#from").textContent=m.def.name;
+    fill(drops.map(d=>({itemTypeId:d.itemTypeId,kind:d.pool??""})),Math.max(0,drops.findIndex(d=>d.itemTypeId===item)),j=>{
+      const d=drops[j]!;
+      detail.innerHTML=`<div><strong>${ITEM_TYPES[d.itemTypeId]!.name}</strong>
+        <small>${groups[d.pool??""]??"ไอเทม"} · 1 ชิ้น</small></div>
+        <div class="chance"><small>โอกาสได้รับ</small><b>${monsterChance(m,d.itemTypeId)}</b></div>`;
+    });
+  };
+  /** (G9.129) ของทั้งแมพ: มอนทุกชนิดและบอส จัดเป็นกลุ่ม · รายละเอียดบอกทุกตัวที่ดรอป */
+  const overview = ()=>{
+    const drops=mapDrops(mapId,monsters);
+    mode(-1);
+    get("#from").textContent=`ทั้งแมพ · ${drops.length} ชิ้น`;
+    const choices=fill(drops.map(d=>({itemTypeId:d.itemTypeId,kind:d.pool??d.group,boss:d.sources[0]!.monster===undefined})),0,j=>{
+      const d=drops[j]!;
+      detail.innerHTML=`<div class="what"><strong>${ITEM_TYPES[d.itemTypeId]!.name}</strong>
+        <small>${groups[d.pool??d.group]??"ของจากบอส"}</small></div><small class="by">ดรอปจาก ${d.sources.length} แหล่ง</small>
+        <div class="sources">${d.sources.map(o=>{
+          const text=`<span>${o.name}${o.qty>1?" ×"+o.qty:""}</span><b>${o.chance}</b>`, kind=o.chance.startsWith("Lv.")?' class="long"':"";
+          return o.monster===undefined?`<div${kind}>${text}</div>`:`<button type="button" data-monster="${o.monster}"${kind}>${text}</button>`;
+        }).join("")}</div>`;
+      detail.querySelectorAll<HTMLButtonElement>("[data-monster]").forEach(b=>b.onclick=()=>{
+        select(Number(b.dataset.monster),d.itemTypeId);
+        whole.scrollIntoView({block:"nearest"});
+      });
+    });
+    for(const [group,title] of DROP_GROUPS){
+      const first=drops.findIndex(d=>d.group===group);
+      if(first<0)continue;
+      const head=document.createElement("h4");
+      head.textContent=`${title} · ${drops.filter(d=>d.group===group).length}`;
+      choices[first]!.before(head);
+    }
+  };
+  roster.forEach((b,i)=>b.onclick=()=>b.getAttribute("aria-pressed")==="true"?overview():select(i));
+  whole.onclick=overview;
+  overview();
 }

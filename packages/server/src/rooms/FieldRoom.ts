@@ -1,3 +1,4 @@
+import {GEODE_ID,GEODE_OPEN,GEODE_LOOT,GEODE_HANDS} from "@upclass/shared/data/crystal-geode.ts";
 import {COBRA_ID,COBRA_OPEN,COBRA_LOOT,COBRA_HANDS,leafFan,rootBand} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_LOOT,MARSHAL_HANDS} from "@upclass/shared/data/mill-marshal.ts";
 import {BELL_ID,BELL_OPEN,BELL_LOOT,bellLanes} from "@upclass/shared/data/bell-bison.ts";
@@ -9,7 +10,7 @@ import {BOAR_ID,BOAR_COMBAT} from "@upclass/shared/data/furnace-boar.ts";
 import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, bellFor, marshalFor, cobraFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, bellFor, marshalFor, cobraFor, geodeFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA, hitFromMonster } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
@@ -34,7 +35,7 @@ import { GROWTH as STAT_GROWTH } from "@upclass/shared/data/growth.ts";
 import {meadowVariants} from "@upclass/shared/data/meadow-levels.ts";
 import { meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
 import { FARM_CROWD, farmCrowdPlans, farmPackDef } from "@upclass/shared/data/farm-crowd.ts";
-import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { NATIVE_CROWD, WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { aliveMonsters, spawnClearOf } from "./respawn-spot.ts";
 import { packsOf } from "./pack-return.ts";
 import { handleMainQuest, sendMainQuest } from "../main-quest/room-main-quest.ts";
@@ -563,6 +564,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
     this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom", (err) => saveFailed(this, "spot", err));
     this.state.mapId = this.fieldLayout.id;
+    if(this.state.mapId===CRYSTAL_CAVERN.id && GEODE_OPEN){
+      if(this.cfg.crystalMiniCalendar?.geode)this.mini=this.cfg.crystalMiniCalendar;
+      else if(this.cfg.hourlyBoss!==false)this.mini=geodeFor(getServices());
+    }
     if(this.state.mapId===AMBER_ROOT.id && COBRA_OPEN){
       if(this.cfg.amberMiniCalendar?.cobra)this.mini=this.cfg.amberMiniCalendar;
       else if(this.cfg.hourlyBoss!==false)this.mini=cobraFor(getServices());
@@ -636,7 +641,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G6.79) แมพที่ไม่มีมอนของ Codex (wild-crowd.ts): ยืมชนิดที่มีอยู่ ค่ามอนเท่าเดิม เกิดใหม่ 4 วินาที ไม่ทับผู้เล่นหรือของตก
     // farmCrowd: false = ไม่มีมอนแบบก่อน G6.79 · ห้องมีเฉพาะตอนสวิตช์แมพเปิด (app.ts)
     const wild = this.cfg.farmCrowd !== false ? wildCrowdPlans(this.fieldLayout.id) : [];
-    this.packsReturnTogether = this.cfg.farmCrowd !== false && !!(farm ? FARM_CROWD[this.fieldLayout.id]!.packed : WILD_CROWD[this.fieldLayout.id]?.packed);
+    this.packsReturnTogether = this.cfg.farmCrowd !== false && !!(farm ? FARM_CROWD[this.fieldLayout.id]!.packed : (WILD_CROWD[this.fieldLayout.id] ?? NATIVE_CROWD[this.fieldLayout.id])?.packed);
     for (const plan of farm ? farmCrowdPlans(this.fieldLayout.id) : wild) {
       const home = nearestFree(this.cfg.collision, plan.home.x, plan.home.y, plan.def.bodyRadius);
       const brain = new MonsterBrain(plan.id, plan.def, home, this, giveUp, stream);
@@ -3011,13 +3016,13 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     for(const {rt} of winners.values()){
       const pid=rt.playerId;
-      const rewardId=(m.calendar.cobra?"cobra:":m.calendar.marshal?"marshal:":m.calendar.bell?"bell:":m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
+      const rewardId=(m.calendar.geode?"geode:":m.calendar.cobra?"cobra:":m.calendar.marshal?"marshal:":m.calendar.bell?"bell:":m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level);
-      const won=m.calendar.cobra?rollMiniLoot(COBRA_LOOT,this.rng,dropPct,COBRA_HANDS.length):m.calendar.marshal?rollMiniLoot(MARSHAL_LOOT,this.rng,dropPct,MARSHAL_HANDS.length):m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
+      const won=m.calendar.geode?rollMiniLoot(GEODE_LOOT,this.rng,dropPct,GEODE_HANDS.length):m.calendar.cobra?rollMiniLoot(COBRA_LOOT,this.rng,dropPct,COBRA_HANDS.length):m.calendar.marshal?rollMiniLoot(MARSHAL_LOOT,this.rng,dropPct,MARSHAL_HANDS.length):m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
       });
@@ -3914,7 +3919,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const other=attack.move.moveId==="glasswing.cross" && area.shape==="rect"?crossOther(area):undefined;
       for (const [sid, rt] of this.runtimes) {
         // Only active fighters can be hit in field encounters.
-        if(m.def.typeId===COBRA_ID || m.def.typeId===MARSHAL_ID || m.def.typeId===BELL_ID || m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
+        if(m.def.typeId===GEODE_ID || m.def.typeId===COBRA_ID || m.def.typeId===MARSHAL_ID || m.def.typeId===BELL_ID || m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
           // (G6.152) คนที่รักษาเพื่อนที่สู้อยู่ก็เป็นผู้ร่วมสู้
           if(!(m instanceof OakBrain ? m.isFighter(rt.playerId) : m.damageBy.has(rt.playerId)) || !this.isHittablePlayer(rt))continue;
           const sweep=attack.bossSweep;
@@ -3952,7 +3957,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           if(m.def.codexKey==="sw-bell" && area.shape==="circle" &&
             (distance(m.state,rt.state)<64)!==(area.radius===64))continue;
         }
-        if(/^(fg|sw|iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
+        if(/^(fg|sw|iq|wr|mm|tp|jc)-/.test(m.def.codexKey??"") && area.shape==="rect"){
           const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
           const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
           const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
@@ -3964,7 +3969,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
-        if(area.shape==="cone" && m.def.codexKey?.startsWith("iq-") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
+        if(area.shape==="cone" && /^(iq|jc)-/.test(m.def.codexKey??"") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
         if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius) && (!m.def.typeId.startsWith("hollow.") || lineOfSight(this.cfg.sight,m.state,rt.state))) this.hitPlayer(sid, rt, attack, beat.damage, m.state, m.def.codexKey, m);
       }
       return;
@@ -4033,6 +4038,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       this.knotReady.set(rt,this.now+4000);
       this.monsterSlow.set(rt,{until:this.now+1200,factor:.8});
     }
+    // (G6.223) ยางรากคำสาป: โดนซ้ำต่อเวลาใหม่ ไม่สะสมแรง
+    if(sourceKey==="jc-root")this.monsterSlow.set(rt,{until:this.now+700,factor:.7});
     if(sourceKey==="iq-hook" && (this.hookReady.get(rt)??0)<=this.now){
       this.hookReady.set(rt,this.now+3000);
       const angle=Math.atan2(from.y-p.y,from.x-p.x);

@@ -2,6 +2,7 @@ import {VEIL_SPECIES} from "./shadowveil-monsters.ts";
 import {FROST_SPECIES} from "./frostglass-monsters.ts";
 import {WRECK_SPECIES} from "./spirit-wreck-monsters.ts";
 import {QUARRY_SPECIES} from "./ironwhorl-monsters.ts";
+import {JADECRAG_ART,JADECRAG_MOVES,JADECRAG_TYPES} from "./jadecrag-monsters.ts";
 import type {MonsterTypeDef} from "./slime.ts";
 import type {MoveDef} from "./moves.ts";
 export const RING_SPECIES = [
@@ -25,7 +26,7 @@ export const RING_SPECIES = [
 
 export const RING_TYPES:MonsterTypeDef[]=[];
 export const RING_MOVES:MoveDef[]=[];
-export const RING_ART=RING_SPECIES.flatMap(m=>m.profiles.map(p=>{
+const FIELD_ART=RING_SPECIES.flatMap(m=>m.profiles.map(p=>{
   const typeId="hollow."+m.key+"."+p.level;
   const line=["fg-rift","sw-veil","iq-hook","tp-sheaf","mm-moon-harp","mm-twin-tide"].includes(m.key);
   const beat=(atMs:number,damage:number)=>({atMs,damage,reach:m.reach,push:0,hitStopMs:40,lunge:0});
@@ -41,3 +42,8 @@ export const RING_ART=RING_SPECIES.flatMap(m=>m.profiles.map(p=>{
     drops:m.drops.filter(d=>m.key!=="sv-silk"||p.level>=50||d.pool!=="equipment").map(d=>({...d}))});
   return {typeId,key:m.key,xywh:m.xywh,ratio:m.ratio,area:line?"rect":"circle",lift:["sv-lamp","sv-silk","sv-echo","fg-spark","fg-dew","fg-chime","fg-rift","sw-lamp","sw-bell","sw-veil","iq-turn","iq-hook","iq-blade","mm-ember-thief","mm-moon-harp","tp-wraith","tp-pennant"].includes(m.key)?14:0,right:false} as const;
 }));
+
+// (G6.223) Jadecrag comes with its own finished rows: its loot differs by level, so it is not part of RING_SPECIES.
+RING_TYPES.push(...JADECRAG_TYPES);
+RING_MOVES.push(...JADECRAG_MOVES);
+export const RING_ART=[...FIELD_ART,...JADECRAG_ART];

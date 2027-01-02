@@ -40,6 +40,8 @@ export interface LootRow {
   readonly itemTypeId: string;
   readonly name: string;
   readonly tier: LootTier;
+  /** (G7.202) เกรดของชิ้นนั้น ใช้สีกรอบของภาพ */
+  readonly grade?: ItemGrade | undefined;
   qty: number;
   /** เริ่มจางเมื่อไร (นาฬิกาเดียวกับ now) */
   until: number;
@@ -62,7 +64,7 @@ export class LootLog {
       this.trim(max, same);
       return same;
     }
-    const row: LootRow = { id: this.nextId++, itemTypeId: p.itemTypeId, name: p.name, tier, qty: p.qty, until };
+    const row: LootRow = { id: this.nextId++, itemTypeId: p.itemTypeId, name: p.name, tier, grade: LOOT_TIERS.find((t) => t === p.grade), qty: p.qty, until };
     this.rows.push(row);
     this.trim(max, row);
     return row;

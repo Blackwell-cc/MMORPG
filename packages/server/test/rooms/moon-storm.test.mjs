@@ -19,10 +19,10 @@ import { FIELD_TOTAL } from '@upclass/shared/data/farm-packs.ts';
 
 
 
-for(const [prefix,map,min,max] of [['sv-','shadowveil-pavilion-01',45,57],['fg-','frostglass-basin-01',42,51],['sw-','spirit-wreck-01',39,47],['iq-','ironwhorl-quarry-01',36,44],['mm-','moon-mirror-01',38,46],['tp-','thunder-plateau-01',39,48]]){
+for(const [prefix,map,min,max] of [['sv-','shadowveil-pavilion-01',45,57],['jc-','jadecrag-valley-01',43,53],['fg-','frostglass-basin-01',42,51],['sw-','spirit-wreck-01',39,47],['iq-','ironwhorl-quarry-01',36,44],['mm-','moon-mirror-01',38,46],['tp-','thunder-plateau-01',39,48]]){
  test(map+' • live spawns, levels, shield breaks and exclusive loot',()=>{
   const sites=wildCrowdPlans(map);
-  assert.equal(sites.length,FIELD_TOTAL[map]);
+  assert.equal(sites.length,map==='jadecrag-valley-01'?216:FIELD_TOTAL[map]);
   assert.equal(new Set(sites.map(s=>s.id)).size,sites.length);
   assert.equal(new Set(sites.map(s=>s.def.codexKey)).size,6);
   const defs=RING_TYPES.filter(m=>m.codexKey.startsWith(prefix));
@@ -76,6 +76,15 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
         const worn=setRows.filter((_,j)=>k&(1<<j));
         assert.deepEqual(gearSets([...worn,...worn],key,role).bonus,expected[role==='warrior'?worn.length:0]);
       }
+      continue;
+    }
+    if(key==='jadeseal'){
+      // G6.223: Cleric wears all five (both hands count once). Mage may hold the staff and book, which is one piece.
+      const rows=RING_GEAR.filter(i=>i.id.startsWith('jc-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
+      assert.equal(rows.length,5);
+      const got=gearSets(rows,key,role);
+      assert.equal(got.counts.jadeseal,role==='cleric'?4:role==='mage'?1:0);
+      assert.deepEqual(got.bonus,role==='cleric'?Object.assign({},...set.tiers.map(t=>t.bonus)):{});
       continue;
     }
     if(key==='spiritguide'&&role!=='mage')continue;

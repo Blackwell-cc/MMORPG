@@ -74,6 +74,7 @@ import { TUNING } from "../config/tuning.ts";
 import { INTERACT, INTERACTION_STATE, type InteractionRequest } from "@upclass/shared/player-interaction.ts";
 import { TH, type LinkStatus } from "../logic/text-th.ts";
 import { readInviteReject, readServerFull, type BetaJoinOptions } from "@upclass/shared/beta.ts";
+import { serverText } from "../logic/server-words.ts";
 import { INVITE_REFRESH_HINT, forgetInviteCode } from "../logic/invite-code.ts";
 import type { UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
 import { pageBuild } from "../logic/update-notice.ts";
@@ -725,12 +726,12 @@ export class ColyseusLink implements GameLink {
           const inviteReason = readInviteReject(err);
           if (inviteReason) {
             forgetInviteCode();
-            this.setStatus("stopped", `${inviteReason}\n${INVITE_REFRESH_HINT}`);
+            this.setStatus("stopped", `${serverText(inviteReason)}\n${INVITE_REFRESH_HINT}`);
             return;
           }
           const fullReason = readServerFull(err);
           if (fullReason) {
-            this.setStatus("stopped", fullReason, true);
+            this.setStatus("stopped", serverText(fullReason), true);
             return;
           }
           // (G1.48) ต้องตั้งชื่อใหม่: หยุดลองเข้าห้อง กลับหน้าเลือกตัวละคร (หน้านั้นเปิดกล่องตั้งชื่อของช่องนี้ให้)

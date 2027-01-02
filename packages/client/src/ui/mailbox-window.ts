@@ -4,6 +4,7 @@ import { HUD_ASSETS } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 import "./mailbox-window.css";
 
@@ -140,7 +141,7 @@ export class MailboxWindow {
         const rewards=el(detail,"section","mb-reward");el(rewards,"h4","","ของแนบจดหมาย");
         const attachments=el(rewards,"div","mb-attachments");
         for(const item of m.items){ const b=button(attachments,"mb-item","",()=>itemTip().show(b,{...item,name:ITEM_TYPES[item.itemTypeId]?.name??item.itemTypeId}));
-          itemIcon(item.itemTypeId,b,48);el(b,"b","mb-item-qty",`×${formatCount(item.qty)}`);b.setAttribute("aria-label",`${ITEM_TYPES[item.itemTypeId]?.name??item.itemTypeId} ×${item.qty}`);hoverItem(b,()=>({...item,name:ITEM_TYPES[item.itemTypeId]?.name??item.itemTypeId}));}
+          paintQuality(b,item);b.removeAttribute("title");itemIcon(item.itemTypeId,b,48);el(b,"b","mb-item-qty",`×${formatCount(item.qty)}`);b.setAttribute("aria-label",`${ITEM_TYPES[item.itemTypeId]?.name??item.itemTypeId} ×${item.qty}`);hoverItem(b,()=>({...item,name:ITEM_TYPES[item.itemTypeId]?.name??item.itemTypeId}));}
         if(m.coins){ const money=el(attachments,"div","mb-money");itemIcon(ITEM.coin,money,32);el(money,"b","",formatCount(m.coins));el(money,"small","","เหรียญ"); }
         const take=button(rewards,"mb-claim",m.claimed?"✓ รับของแล้ว":this.pending===m.id?"กำลังรับ…":"รับของแนบทั้งหมด",()=>this.claim(m.id));take.disabled=m.claimed||this.pending!==undefined;take.dataset.mailFocus="claim";
       }

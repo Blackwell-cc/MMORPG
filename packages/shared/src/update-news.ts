@@ -11,6 +11,8 @@ export interface UpdateNews {
   title: string;
   /** ข้อความไทยสั้น ๆ ไม่เกิน NEWS_MAX_ITEMS ข้อ */
   items: readonly string[];
+  /** (G15.81) คำอังกฤษของรายการนี้ · ไม่เขียนในคลังข้างล่าง: เซิร์ฟเวอร์เติมจาก client/i18n/en (englishNews) */
+  en?: { title: string; items: readonly string[] };
   /** ภาพประกอบจาก asset ของเกม */
   image?: string;
 }
@@ -29,7 +31,23 @@ export const UPDATE_NEWS: readonly UpdateNews[] = [
       "พบมอนสเตอร์ 6 ชนิด เลเวล 45–57 พร้อมท่าเฉพาะตัวและเควสต์ล่าประจำพื้นที่",
       "มอนสเตอร์แต่ละชนิดมีของขาย 2 แบบและวัตถุดิบอีก 2 แบบ",
       "ล่ามอนสเตอร์เลเวล 50 ขึ้นไปเพื่อตามหาชุดเขี้ยวกระจกทมิฬ มีดสองมือแยกชิ้น และกำไลม่านเงา",
-      "อุปกรณ์มี 5 เกรด สุ่มออปชันตามเกรด และรับโบนัสสะสมเมื่อสวมครบ 4, 5 และ 6 ชิ้น"
+      "อุปกรณ์มี 5 เกรด สุ่มออปชันตามเกรด และรับโบนัสสะสมเมื่อสวมครบ 4, 5 และ 6 ชิ้น",
+      "ชุดนี้สงวนให้ Shadow Fang สายพิษ เก็บไว้ได้ก่อนเปิดเปลี่ยนอาชีพ ส่วนกำไลใช้ได้ทุกอาชีพ"
+    ],
+  },
+  {
+    id: "2027-01-02-english",
+    date: "2027-01-02",
+    title: "เล่นเป็นภาษาอังกฤษได้แล้ว และแมพใหม่ หุบเขาศิลาหยก",
+    items: [
+      "เลือกภาษาไทยหรืออังกฤษได้ที่หน้าเข้าเกม หน้าเลือกตัวละคร และหน้าตั้งค่า",
+      "เกมจำภาษาที่เลือกไว้กับบัญชี เปลี่ยนเครื่องก็ยังเป็นภาษาเดิม",
+      "แมพใหม่ หุบเขาศิลาหยก Lv.43–53 มอนใหม่ 6 ชนิด เดินเข้าจากหุบสนระฆังเก่า",
+      "ชุดใหม่ของ Cleric ผู้พิทักษ์ผนึกหยก Lv.45 หาได้จากมอนในหุบเขาศิลาหยก",
+      "บอสใหม่ ปูยักษ์ก้ามจีโอด Lv.17 ที่ถ้ำผลึก เกิดใหม่ 1 ชั่วโมงหลังถูกปราบ",
+      "ท่าสันแร่ระเบิดขึ้นสามแนวสลับข้าง ยืนในช่องว่างของแต่ละแนวจะไม่โดน",
+      "ของสวมใส่ทุกชิ้นมีกรอบสี ขีดระดับ และเลเวล ทั้งในตลาดโลกและทุกหน้าต่าง",
+      "แผนที่โลกเปิดมาเห็นของดรอปทั้งแมพก่อน กดดูทีละมอนสเตอร์ได้เหมือนเดิม",
     ],
   },
   {id:"2027-01-02-world-market-plaza",date:"2027-01-02",title:"ศาลาตลาดโลกกลางลานเมือง",image:"art/v69/world-market-pavilion.png",items:[
@@ -807,6 +825,23 @@ export function newsProblems(list: readonly UpdateNews[] = UPDATE_NEWS): string[
     }
   });
   return out;
+}
+
+/** ยาวสุดของคำอังกฤษหนึ่งข้อ */
+export const NEWS_EN_MAX = 160;
+
+/** (G15.81) เติมคำอังกฤษให้รายการ · words = ไทย → อังกฤษ · ขาดแม้แต่ข้อเดียว = ไม่เติมเลย */
+export function withEnglish(news: UpdateNews, words: Readonly<Record<string, unknown>>): UpdateNews {
+  const en = readEnglish({ title: words[news.title], items: news.items.map((t) => words[t]) }, news.items.length);
+  return en ? { ...news, en } : news;
+}
+
+/** คำอังกฤษที่รูปถูกและไม่มีลิงก์หรือรหัส · ผิด = undefined */
+export function readEnglish(raw: unknown, count: number): UpdateNews["en"] {
+  const e = raw as { title?: unknown; items?: unknown } | null | undefined;
+  if (!e || !Array.isArray(e.items) || e.items.length !== count) return undefined;
+  const ok = (t: unknown): t is string => typeof t === "string" && !!t.trim() && t.length <= NEWS_EN_MAX && !/[ก-๙]|:\/\/|www\.|\.(com|net|org|io|co|dev|app)\b|@|UPC-/i.test(t);
+  return ok(e.title) && e.items.every(ok) ? { title: e.title, items: e.items } : undefined;
 }
 
 /** ประกาศล่วงหน้าว่าเกมจะปิดอัปเดต · เวลาที่เหลือ ไม่ใช่เวลานาฬิกา (นาฬิกาเครื่องผู้เล่นไม่ตรงก็ไม่เป็นไร) */

@@ -42,7 +42,7 @@ let pageSize = 0;
 let stride = 2 ** 13;
 const slotCodes = new Map<string,{stride:number;radix:number}>();
 for(const slot of fields){
-  const radix=(slot === "head" ? 3 : slot==="body" || slot==="legs" ? 3 : 1)+FOREST_GEAR.filter(i=>i.slot===slot).length;
+  const radix=(slot === "head" ? 3 : 2)+FOREST_GEAR.filter(i=>i.slot===slot).length;
   slotCodes.set(slot,{stride,radix});
   if(slot==="right-hand"){
     pageSize=Math.floor(2**32 / stride);
@@ -60,25 +60,25 @@ export const trainingOn=(bits:number,slot:"body"|"legs")=>{
   const {stride,radix}=slotCodes.get(slot)!;
   return Math.floor((bits>>>0)/stride)%radix===radix-1;
 };
-// Stock weapons without a dedicated sprite still need an occupied slot.
-// Above all mixed-radix values so decoding the forest/Novice bits stays exact.
-export const stockMain = stride;
-export const stockOff = stride * 2;
-export const hasMain = (bits:number) => !!(bits & (4|TRACKER.sword|MEADOW_HANDS.staff|MEADOW_HANDS.bow)) || Math.floor(bits/stockMain)%2===1;
+// Stock weapons without a dedicated sprite still need an occupied slot. Like the training clothes, they use the
+// last digit of their own hand (G6.223): two separate flags above the digits no longer fitted in 2^53.
+const mainCode = slotCodes.get("right-hand")!, offCode = slotCodes.get("left-hand")!;
+const mainPages = Math.ceil(mainCode.radix/pageSize);
+const mainValue = (index:number) => (index%pageSize)*mainCode.stride + Math.floor(index/pageSize)*pageUnit;
+const mainDigit = (bits:number) => Math.floor((bits>>>0)/mainCode.stride) + pageSize*(Math.floor(bits/pageUnit)%mainPages);
+const offDigit = (bits:number) => Math.floor(bits/offCode.stride)%offCode.radix;
+export const stockMain = mainValue(mainCode.radix-1);
+export const stockOff = (offCode.radix-1)*offCode.stride;
+// Off-hand digits that close the far hand on their own: the stock digit and the daggers. Shields and books carry a rig flag.
+const offClosed = new Set([offCode.radix-1, ...FOREST_GEAR.filter(i=>i.slot==="left-hand").flatMap((i,j)=>i.kind==="offDagger"?[j+1]:[])]);
+export const hasMain = (bits:number) => !!(bits & (4|TRACKER.sword|MEADOW_HANDS.staff|MEADOW_HANDS.bow)) || mainDigit(bits)>0;
 // A quiver rides on the back. It never closes the far hand.
-export const hasOff = (bits:number) => !!(bits & (8|TRACKER.shield|OUTFIT_03.shield|MEADOW_HANDS.book)) || Math.floor(bits/stockOff)%2===1;
-// A stock garment and an illustrated one cannot occupy the same slot. Reserve
-// the penultimate clothing digits for stock, leaving the last digits for training.
-function stockDigit(slot:"body"|"legs"){
-  const {stride,radix}=slotCodes.get(slot)!;
-  return (radix-2)*stride;
-}
-export const stockBody = stockDigit("body");
-export const stockLegs = stockDigit("legs");
-export function stockOn(bits:number,slot:"body"|"legs"){
-  const {stride,radix}=slotCodes.get(slot)!;
-  return Math.floor((bits>>>0)/stride)%radix===radix-2;
-}
+export const hasOff = (bits:number) => !!(bits & (8|TRACKER.shield|OUTFIT_03.shield|MEADOW_HANDS.book)) || offClosed.has(offDigit(bits));
+// (G7.120) A worn shirt or trousers without art of its own (tracker, moon alpha). The class costume shows there
+// (art/world/class-costume.ts). An empty slot has no flag and keeps Novice B (G7.98).
+export const stockBody = stride;
+export const stockLegs = stride * 2;
+export const stockOn = (bits:number,slot:"body"|"legs") => Math.floor(bits/(slot==="body"?stockBody:stockLegs))%2===1;
 if(4*stride>Number.MAX_SAFE_INTEGER)throw Error("Equipment art exceeds safe integer space");
 // Last head digit belongs to Bron's padded cap. Other slots retain their own radix.
 const headCode = slotCodes.get("head")!;
@@ -95,10 +95,7 @@ export const fieldCodes = FOREST_GEAR.map((i,j)=>{
   const {stride,radix}=slotCodes.get(i.slot)!;
   const index=1+FOREST_GEAR.slice(0,j).filter(other=>other.slot===i.slot).length;
   if(i.slot==="right-hand"){
-    const page=Math.floor(index/pageSize), low=index%pageSize;
-    const pages=Math.ceil(radix/pageSize);
-    return {value:low*stride,high:page*pageUnit, matches:(bits:number)=>
-      Math.floor((bits>>>0)/stride)===low && Math.floor(bits/pageUnit)%pages===page};
+    return {value:(index%pageSize)*stride,high:Math.floor(index/pageSize)*pageUnit,matches:(bits:number)=>mainDigit(bits)===index};
   }
   const off=i.slot==="left-hand";
   return {value:off?0:index*stride,high:off?index*stride:0, matches:(bits:number)=>
@@ -161,8 +158,8 @@ export function lookBits(gear: WornGear | undefined): number {
   if(gear.legs==="bottom.training-pants"){ bits+=OUTFIT_03.legs; bits+=trainingDigit("legs"); }
   const main = equipmentOf(gear["right-hand"] ?? "");
   const off = equipmentOf(gear["left-hand"] ?? "");
-  if(main?.slot==="right-hand" && main.hand && !hasMain(bits))extra+=stockMain;
-  if(off?.slot==="left-hand" && (off.hand==="shield" || off.hand==="offDagger") && !hasOff(bits))extra+=stockOff;
+  if(main?.slot==="right-hand" && main.hand && !hasMain(bits+high))extra+=stockMain;
+  if(off?.slot==="left-hand" && (off.hand==="shield" || off.hand==="offDagger") && !hasOff(bits+high))extra+=stockOff;
   for(const [slot,unit] of [["body",stockBody],["legs",stockLegs]] as const){
     const drawn = bits & (LOOK_BIT[slot]|OUTFIT_03[slot]) || hasNovicePiece(bits,slot);
     if(!drawn && equipmentOf(gear[slot] ?? "")?.slot===slot) extra+=unit;

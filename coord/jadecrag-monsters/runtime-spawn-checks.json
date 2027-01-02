@@ -1,0 +1,1743 @@
+{
+  "map": "jadecrag-valley-01",
+  "count": 216,
+  "bySpecies": {
+    "jc-fang": 36,
+    "jc-root": 36,
+    "jc-eye": 36,
+    "jc-current": 36,
+    "jc-executioner": 36,
+    "jc-rift": 36
+  },
+  "positions": [
+    {
+      "id": "hollow.jc-fang.43-jc1",
+      "level": 43,
+      "home": {
+        "x": 973,
+        "y": 729
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc2",
+      "level": 44,
+      "home": {
+        "x": 709,
+        "y": 1461
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc3",
+      "level": 43,
+      "home": {
+        "x": 709,
+        "y": 1217
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc4",
+      "level": 44,
+      "home": {
+        "x": 955,
+        "y": 1217
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc5",
+      "level": 43,
+      "home": {
+        "x": 973,
+        "y": 973
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc6",
+      "level": 44,
+      "home": {
+        "x": 972,
+        "y": 485
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc7",
+      "level": 43,
+      "home": {
+        "x": 729,
+        "y": 973
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc8",
+      "level": 44,
+      "home": {
+        "x": 728,
+        "y": 485
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc9",
+      "level": 43,
+      "home": {
+        "x": 1460,
+        "y": 463
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc10",
+      "level": 44,
+      "home": {
+        "x": 462,
+        "y": 1704
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc11",
+      "level": 43,
+      "home": {
+        "x": 1202,
+        "y": 1693
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc12",
+      "level": 44,
+      "home": {
+        "x": 241,
+        "y": 974
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc13",
+      "level": 43,
+      "home": {
+        "x": 485,
+        "y": 972
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc14",
+      "level": 44,
+      "home": {
+        "x": 1704,
+        "y": 462
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc15",
+      "level": 43,
+      "home": {
+        "x": 1949,
+        "y": 464
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc16",
+      "level": 44,
+      "home": {
+        "x": 1939,
+        "y": 1939
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc17",
+      "level": 43,
+      "home": {
+        "x": 1939,
+        "y": 1694
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc18",
+      "level": 44,
+      "home": {
+        "x": 1694,
+        "y": 1694
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc19",
+      "level": 43,
+      "home": {
+        "x": 1202,
+        "y": 2186
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc20",
+      "level": 44,
+      "home": {
+        "x": 1448,
+        "y": 1693
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc21",
+      "level": 43,
+      "home": {
+        "x": 466,
+        "y": 3687
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc22",
+      "level": 44,
+      "home": {
+        "x": 1446,
+        "y": 2186
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc23",
+      "level": 43,
+      "home": {
+        "x": 1449,
+        "y": 2924
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc24",
+      "level": 44,
+      "home": {
+        "x": 1691,
+        "y": 2923
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc25",
+      "level": 43,
+      "home": {
+        "x": 1694,
+        "y": 2185
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc26",
+      "level": 44,
+      "home": {
+        "x": 1203,
+        "y": 2678
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc27",
+      "level": 43,
+      "home": {
+        "x": 953,
+        "y": 3200
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc28",
+      "level": 44,
+      "home": {
+        "x": 707,
+        "y": 3200
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc29",
+      "level": 43,
+      "home": {
+        "x": 708,
+        "y": 3444
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc30",
+      "level": 44,
+      "home": {
+        "x": 1938,
+        "y": 2431
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc31",
+      "level": 43,
+      "home": {
+        "x": 1203,
+        "y": 2924
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc32",
+      "level": 44,
+      "home": {
+        "x": 1691,
+        "y": 3203
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc33",
+      "level": 43,
+      "home": {
+        "x": 2186,
+        "y": 2431
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc34",
+      "level": 44,
+      "home": {
+        "x": 2186,
+        "y": 2679
+      }
+    },
+    {
+      "id": "hollow.jc-fang.43-jc35",
+      "level": 43,
+      "home": {
+        "x": 1938,
+        "y": 3201
+      }
+    },
+    {
+      "id": "hollow.jc-fang.44-jc36",
+      "level": 44,
+      "home": {
+        "x": 2187,
+        "y": 2187
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc1",
+      "level": 44,
+      "home": {
+        "x": 3203,
+        "y": 3942
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc2",
+      "level": 45,
+      "home": {
+        "x": 3691,
+        "y": 3943
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc3",
+      "level": 46,
+      "home": {
+        "x": 3943,
+        "y": 3691
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc4",
+      "level": 44,
+      "home": {
+        "x": 3944,
+        "y": 4187
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc5",
+      "level": 45,
+      "home": {
+        "x": 3448,
+        "y": 4189
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc6",
+      "level": 46,
+      "home": {
+        "x": 4187,
+        "y": 3944
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc7",
+      "level": 44,
+      "home": {
+        "x": 4188,
+        "y": 4188
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc8",
+      "level": 45,
+      "home": {
+        "x": 3942,
+        "y": 3203
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc9",
+      "level": 46,
+      "home": {
+        "x": 3943,
+        "y": 3447
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc10",
+      "level": 44,
+      "home": {
+        "x": 3692,
+        "y": 2921
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc11",
+      "level": 45,
+      "home": {
+        "x": 3447,
+        "y": 3693
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc12",
+      "level": 46,
+      "home": {
+        "x": 3693,
+        "y": 3447
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc13",
+      "level": 44,
+      "home": {
+        "x": 3203,
+        "y": 3692
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc14",
+      "level": 45,
+      "home": {
+        "x": 3205,
+        "y": 3446
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc15",
+      "level": 46,
+      "home": {
+        "x": 2921,
+        "y": 3692
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc16",
+      "level": 44,
+      "home": {
+        "x": 3692,
+        "y": 3203
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc17",
+      "level": 45,
+      "home": {
+        "x": 2676,
+        "y": 3202
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc18",
+      "level": 46,
+      "home": {
+        "x": 3202,
+        "y": 1449
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc19",
+      "level": 44,
+      "home": {
+        "x": 3203,
+        "y": 1691
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc20",
+      "level": 45,
+      "home": {
+        "x": 3202,
+        "y": 1203
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc21",
+      "level": 46,
+      "home": {
+        "x": 2676,
+        "y": 2922
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc22",
+      "level": 44,
+      "home": {
+        "x": 3200,
+        "y": 953
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc23",
+      "level": 45,
+      "home": {
+        "x": 3201,
+        "y": 1938
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc24",
+      "level": 46,
+      "home": {
+        "x": 3201,
+        "y": 2188
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc25",
+      "level": 44,
+      "home": {
+        "x": 2921,
+        "y": 3446
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc26",
+      "level": 45,
+      "home": {
+        "x": 3449,
+        "y": 1692
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc27",
+      "level": 46,
+      "home": {
+        "x": 2434,
+        "y": 2922
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc28",
+      "level": 44,
+      "home": {
+        "x": 2677,
+        "y": 1695
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc29",
+      "level": 45,
+      "home": {
+        "x": 2922,
+        "y": 2922
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc30",
+      "level": 46,
+      "home": {
+        "x": 2923,
+        "y": 1938
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc31",
+      "level": 44,
+      "home": {
+        "x": 2924,
+        "y": 953
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc32",
+      "level": 45,
+      "home": {
+        "x": 2924,
+        "y": 1449
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc33",
+      "level": 46,
+      "home": {
+        "x": 3446,
+        "y": 2921
+      }
+    },
+    {
+      "id": "hollow.jc-root.44-jc34",
+      "level": 44,
+      "home": {
+        "x": 2678,
+        "y": 1203
+      }
+    },
+    {
+      "id": "hollow.jc-root.45-jc35",
+      "level": 45,
+      "home": {
+        "x": 3450,
+        "y": 2675
+      }
+    },
+    {
+      "id": "hollow.jc-root.46-jc36",
+      "level": 46,
+      "home": {
+        "x": 2678,
+        "y": 1447
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc1",
+      "level": 45,
+      "home": {
+        "x": 4430,
+        "y": 3448
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc2",
+      "level": 46,
+      "home": {
+        "x": 4432,
+        "y": 3692
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc3",
+      "level": 47,
+      "home": {
+        "x": 4928,
+        "y": 3936
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc4",
+      "level": 45,
+      "home": {
+        "x": 4928,
+        "y": 3698
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc5",
+      "level": 46,
+      "home": {
+        "x": 4926,
+        "y": 3452
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc6",
+      "level": 47,
+      "home": {
+        "x": 4675,
+        "y": 4182
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc7",
+      "level": 45,
+      "home": {
+        "x": 4676,
+        "y": 3698
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc8",
+      "level": 46,
+      "home": {
+        "x": 4432,
+        "y": 3944
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc9",
+      "level": 47,
+      "home": {
+        "x": 5172,
+        "y": 3937
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc10",
+      "level": 45,
+      "home": {
+        "x": 5667,
+        "y": 4181
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc11",
+      "level": 46,
+      "home": {
+        "x": 4676,
+        "y": 3936
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc12",
+      "level": 47,
+      "home": {
+        "x": 5416,
+        "y": 3937
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc13",
+      "level": 45,
+      "home": {
+        "x": 5666,
+        "y": 3937
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc14",
+      "level": 46,
+      "home": {
+        "x": 5171,
+        "y": 4183
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc15",
+      "level": 47,
+      "home": {
+        "x": 5418,
+        "y": 2183
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc16",
+      "level": 45,
+      "home": {
+        "x": 5417,
+        "y": 2427
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc17",
+      "level": 46,
+      "home": {
+        "x": 5664,
+        "y": 2183
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc18",
+      "level": 47,
+      "home": {
+        "x": 5169,
+        "y": 2427
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc19",
+      "level": 45,
+      "home": {
+        "x": 4677,
+        "y": 2920
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc20",
+      "level": 46,
+      "home": {
+        "x": 4678,
+        "y": 2182
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc21",
+      "level": 47,
+      "home": {
+        "x": 5665,
+        "y": 2427
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc22",
+      "level": 45,
+      "home": {
+        "x": 4927,
+        "y": 2920
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc23",
+      "level": 46,
+      "home": {
+        "x": 4189,
+        "y": 3448
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc24",
+      "level": 47,
+      "home": {
+        "x": 4678,
+        "y": 1944
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc25",
+      "level": 45,
+      "home": {
+        "x": 4434,
+        "y": 2188
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc26",
+      "level": 46,
+      "home": {
+        "x": 4431,
+        "y": 3204
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc27",
+      "level": 47,
+      "home": {
+        "x": 4186,
+        "y": 2432
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc28",
+      "level": 45,
+      "home": {
+        "x": 3942,
+        "y": 2921
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc29",
+      "level": 46,
+      "home": {
+        "x": 4433,
+        "y": 2432
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc30",
+      "level": 47,
+      "home": {
+        "x": 4188,
+        "y": 3204
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc31",
+      "level": 45,
+      "home": {
+        "x": 4431,
+        "y": 2920
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc32",
+      "level": 46,
+      "home": {
+        "x": 4677,
+        "y": 2428
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc33",
+      "level": 47,
+      "home": {
+        "x": 4925,
+        "y": 2428
+      }
+    },
+    {
+      "id": "hollow.jc-eye.45-jc34",
+      "level": 45,
+      "home": {
+        "x": 4926,
+        "y": 2182
+      }
+    },
+    {
+      "id": "hollow.jc-eye.46-jc35",
+      "level": 46,
+      "home": {
+        "x": 5170,
+        "y": 2181
+      }
+    },
+    {
+      "id": "hollow.jc-eye.47-jc36",
+      "level": 47,
+      "home": {
+        "x": 3443,
+        "y": 464
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc1",
+      "level": 46,
+      "home": {
+        "x": 2188,
+        "y": 4185
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc2",
+      "level": 47,
+      "home": {
+        "x": 2432,
+        "y": 4186
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc3",
+      "level": 48,
+      "home": {
+        "x": 2921,
+        "y": 3942
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc4",
+      "level": 46,
+      "home": {
+        "x": 2920,
+        "y": 4188
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc5",
+      "level": 47,
+      "home": {
+        "x": 2433,
+        "y": 3450
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc6",
+      "level": 48,
+      "home": {
+        "x": 2434,
+        "y": 3202
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc7",
+      "level": 46,
+      "home": {
+        "x": 2677,
+        "y": 3694
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc8",
+      "level": 47,
+      "home": {
+        "x": 1937,
+        "y": 3693
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc9",
+      "level": 48,
+      "home": {
+        "x": 1693,
+        "y": 4187
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc10",
+      "level": 46,
+      "home": {
+        "x": 2188,
+        "y": 2923
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc11",
+      "level": 47,
+      "home": {
+        "x": 1692,
+        "y": 3941
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc12",
+      "level": 48,
+      "home": {
+        "x": 1937,
+        "y": 3941
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc13",
+      "level": 46,
+      "home": {
+        "x": 1205,
+        "y": 4186
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc14",
+      "level": 47,
+      "home": {
+        "x": 1448,
+        "y": 3940
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc15",
+      "level": 48,
+      "home": {
+        "x": 952,
+        "y": 3932
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc16",
+      "level": 46,
+      "home": {
+        "x": 2188,
+        "y": 3201
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc17",
+      "level": 47,
+      "home": {
+        "x": 953,
+        "y": 4176
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc18",
+      "level": 48,
+      "home": {
+        "x": 1937,
+        "y": 3449
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc19",
+      "level": 46,
+      "home": {
+        "x": 708,
+        "y": 3688
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc20",
+      "level": 47,
+      "home": {
+        "x": 465,
+        "y": 4175
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc21",
+      "level": 48,
+      "home": {
+        "x": 466,
+        "y": 3931
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc22",
+      "level": 46,
+      "home": {
+        "x": 2922,
+        "y": 3204
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc23",
+      "level": 47,
+      "home": {
+        "x": 3204,
+        "y": 2922
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc24",
+      "level": 48,
+      "home": {
+        "x": 2431,
+        "y": 1938
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc25",
+      "level": 46,
+      "home": {
+        "x": 2679,
+        "y": 1938
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc26",
+      "level": 47,
+      "home": {
+        "x": 3450,
+        "y": 2433
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc27",
+      "level": 48,
+      "home": {
+        "x": 2185,
+        "y": 1694
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc28",
+      "level": 46,
+      "home": {
+        "x": 3694,
+        "y": 2677
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc29",
+      "level": 47,
+      "home": {
+        "x": 2431,
+        "y": 1695
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc30",
+      "level": 48,
+      "home": {
+        "x": 3449,
+        "y": 2187
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc31",
+      "level": 46,
+      "home": {
+        "x": 3694,
+        "y": 2433
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc32",
+      "level": 47,
+      "home": {
+        "x": 2923,
+        "y": 1691
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc33",
+      "level": 48,
+      "home": {
+        "x": 3449,
+        "y": 1937
+      }
+    },
+    {
+      "id": "hollow.jc-current.46-jc34",
+      "level": 46,
+      "home": {
+        "x": 3693,
+        "y": 1937
+      }
+    },
+    {
+      "id": "hollow.jc-current.47-jc35",
+      "level": 47,
+      "home": {
+        "x": 3941,
+        "y": 2189
+      }
+    },
+    {
+      "id": "hollow.jc-current.48-jc36",
+      "level": 48,
+      "home": {
+        "x": 3695,
+        "y": 1692
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc1",
+      "level": 48,
+      "home": {
+        "x": 7602,
+        "y": 2916
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc2",
+      "level": 49,
+      "home": {
+        "x": 7845,
+        "y": 1940
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc3",
+      "level": 50,
+      "home": {
+        "x": 7845,
+        "y": 2184
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc4",
+      "level": 51,
+      "home": {
+        "x": 7844,
+        "y": 2428
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc5",
+      "level": 48,
+      "home": {
+        "x": 7848,
+        "y": 2916
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc6",
+      "level": 49,
+      "home": {
+        "x": 7602,
+        "y": 3208
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc7",
+      "level": 50,
+      "home": {
+        "x": 7603,
+        "y": 3696
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc8",
+      "level": 51,
+      "home": {
+        "x": 7601,
+        "y": 2184
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc9",
+      "level": 48,
+      "home": {
+        "x": 7108,
+        "y": 2429
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc10",
+      "level": 49,
+      "home": {
+        "x": 7847,
+        "y": 3940
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc11",
+      "level": 50,
+      "home": {
+        "x": 7109,
+        "y": 2185
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc12",
+      "level": 51,
+      "home": {
+        "x": 7353,
+        "y": 1941
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc13",
+      "level": 48,
+      "home": {
+        "x": 7601,
+        "y": 1940
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc14",
+      "level": 49,
+      "home": {
+        "x": 7844,
+        "y": 2672
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc15",
+      "level": 50,
+      "home": {
+        "x": 6860,
+        "y": 2429
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc16",
+      "level": 51,
+      "home": {
+        "x": 6616,
+        "y": 2184
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc17",
+      "level": 48,
+      "home": {
+        "x": 6617,
+        "y": 2430
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc18",
+      "level": 49,
+      "home": {
+        "x": 6616,
+        "y": 1942
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc19",
+      "level": 50,
+      "home": {
+        "x": 6401,
+        "y": 2430
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc20",
+      "level": 51,
+      "home": {
+        "x": 6616,
+        "y": 1695
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc21",
+      "level": 48,
+      "home": {
+        "x": 6400,
+        "y": 2184
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc22",
+      "level": 49,
+      "home": {
+        "x": 6400,
+        "y": 1942
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc23",
+      "level": 50,
+      "home": {
+        "x": 6156,
+        "y": 2182
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc24",
+      "level": 51,
+      "home": {
+        "x": 6861,
+        "y": 1696
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc25",
+      "level": 48,
+      "home": {
+        "x": 6861,
+        "y": 2183
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc26",
+      "level": 49,
+      "home": {
+        "x": 7353,
+        "y": 1696
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc27",
+      "level": 50,
+      "home": {
+        "x": 6619,
+        "y": 4184
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc28",
+      "level": 51,
+      "home": {
+        "x": 6618,
+        "y": 3938
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc29",
+      "level": 48,
+      "home": {
+        "x": 5909,
+        "y": 2426
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc30",
+      "level": 49,
+      "home": {
+        "x": 7109,
+        "y": 1941
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc31",
+      "level": 50,
+      "home": {
+        "x": 7848,
+        "y": 3208
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc32",
+      "level": 51,
+      "home": {
+        "x": 7107,
+        "y": 1696
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.48-jc33",
+      "level": 48,
+      "home": {
+        "x": 6157,
+        "y": 2426
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.49-jc34",
+      "level": 49,
+      "home": {
+        "x": 6863,
+        "y": 3939
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.50-jc35",
+      "level": 50,
+      "home": {
+        "x": 6861,
+        "y": 1941
+      }
+    },
+    {
+      "id": "hollow.jc-executioner.51-jc36",
+      "level": 51,
+      "home": {
+        "x": 7601,
+        "y": 3452
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc1",
+      "level": 50,
+      "home": {
+        "x": 7867,
+        "y": 461
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc2",
+      "level": 51,
+      "home": {
+        "x": 7622,
+        "y": 949
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc3",
+      "level": 52,
+      "home": {
+        "x": 7378,
+        "y": 948
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc4",
+      "level": 53,
+      "home": {
+        "x": 7108,
+        "y": 1208
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc5",
+      "level": 50,
+      "home": {
+        "x": 7866,
+        "y": 705
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc6",
+      "level": 51,
+      "home": {
+        "x": 6862,
+        "y": 1454
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc7",
+      "level": 52,
+      "home": {
+        "x": 7108,
+        "y": 1452
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc8",
+      "level": 53,
+      "home": {
+        "x": 6370,
+        "y": 461
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc9",
+      "level": 50,
+      "home": {
+        "x": 6126,
+        "y": 459
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc10",
+      "level": 51,
+      "home": {
+        "x": 6371,
+        "y": 949
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc11",
+      "level": 52,
+      "home": {
+        "x": 6371,
+        "y": 703
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc12",
+      "level": 53,
+      "home": {
+        "x": 6646,
+        "y": 461
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc13",
+      "level": 50,
+      "home": {
+        "x": 6891,
+        "y": 460
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc14",
+      "level": 51,
+      "home": {
+        "x": 6402,
+        "y": 1695
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc15",
+      "level": 52,
+      "home": {
+        "x": 7135,
+        "y": 462
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc16",
+      "level": 53,
+      "home": {
+        "x": 6862,
+        "y": 1208
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc17",
+      "level": 50,
+      "home": {
+        "x": 6615,
+        "y": 1453
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc18",
+      "level": 51,
+      "home": {
+        "x": 7379,
+        "y": 462
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc19",
+      "level": 52,
+      "home": {
+        "x": 6647,
+        "y": 949
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc20",
+      "level": 53,
+      "home": {
+        "x": 7134,
+        "y": 948
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc21",
+      "level": 50,
+      "home": {
+        "x": 6890,
+        "y": 704
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc22",
+      "level": 51,
+      "home": {
+        "x": 6401,
+        "y": 1207
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc23",
+      "level": 52,
+      "home": {
+        "x": 6401,
+        "y": 1453
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc24",
+      "level": 53,
+      "home": {
+        "x": 7378,
+        "y": 704
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc25",
+      "level": 50,
+      "home": {
+        "x": 6615,
+        "y": 1207
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc26",
+      "level": 51,
+      "home": {
+        "x": 6890,
+        "y": 950
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc27",
+      "level": 52,
+      "home": {
+        "x": 5882,
+        "y": 459
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc28",
+      "level": 53,
+      "home": {
+        "x": 5638,
+        "y": 460
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc29",
+      "level": 50,
+      "home": {
+        "x": 5152,
+        "y": 458
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc30",
+      "level": 51,
+      "home": {
+        "x": 5396,
+        "y": 460
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc31",
+      "level": 52,
+      "home": {
+        "x": 5908,
+        "y": 2182
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc32",
+      "level": 53,
+      "home": {
+        "x": 4908,
+        "y": 459
+      }
+    },
+    {
+      "id": "hollow.jc-rift.50-jc33",
+      "level": 50,
+      "home": {
+        "x": 4679,
+        "y": 1205
+      }
+    },
+    {
+      "id": "hollow.jc-rift.51-jc34",
+      "level": 51,
+      "home": {
+        "x": 4663,
+        "y": 951
+      }
+    },
+    {
+      "id": "hollow.jc-rift.52-jc35",
+      "level": 52,
+      "home": {
+        "x": 4663,
+        "y": 705
+      }
+    },
+    {
+      "id": "hollow.jc-rift.53-jc36",
+      "level": 53,
+      "home": {
+        "x": 4419,
+        "y": 953
+      }
+    }
+  ],
+  "scope": "native roster plan on actual map layout; not yet registered in FieldRoom"
+}
