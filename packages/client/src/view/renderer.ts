@@ -669,6 +669,7 @@ export interface HudView {
   /** (G17.77) อ่านรายการล่าสุดในแผงหลังอัปเดตแล้ว: ค้างเรื่องเดียว = อ่านครบ */
   readNews?(): void;
   setMailbox?(state: import("@upclass/shared/mailbox.ts").MailboxState, send: (action: import("@upclass/shared/mailbox.ts").MailboxAction) => boolean): void;
+  setBattlePass?(state: import("@upclass/shared/battle-pass.ts").BattlePassState, send: (action:import("@upclass/shared/battle-pass.ts").BattlePassAction)=>boolean):void;
   openMarket?(access?: import("../logic/market-access.ts").MarketAccess): void;
   closeMarket?(): void;
   setMarket?(state: import("@upclass/shared/market.ts").MarketState, send: (action: import("@upclass/shared/market.ts").MarketAction) => boolean): void;
