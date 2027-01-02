@@ -1,0 +1,1 @@
+G7.207 · Monster Design 2 จอง codex/wildwood-cleric-room จาก 92000dc1d เฉพาะ previews/wildwood-cleric-room/ และเอกสารนี้ สองห้องทดสอบ Cleric II ในเครื่อง พอร์ต 5673/5674 และ 2943/2944 ไม่แก้ runtime ส่วนกลางหรือเซฟจริง
