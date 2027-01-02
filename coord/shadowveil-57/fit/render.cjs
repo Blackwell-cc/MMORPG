@@ -2,6 +2,19 @@ module.exports=async({slots,bindings,quick})=>{
  const mk=(w,h)=>Object.assign(document.createElement("canvas"),{width:w,height:h})
  const atlas=window.iqAtlas=new Image();atlas.src='/iq.png';await atlas.decode()
  window.fgHands={}
+ const fit=new Image();fit.src='/second.png';await fit.decode()
+ const layer=window.fitV2=mk(fit.width,fit.height),ct=layer.getContext('2d')
+ ct.drawImage(fit,0,0)
+ const cut=ct.getImageData(0,0,fit.width,309),a2=cut.data,edge=[]
+ const clear=n=>{
+   const i=n*4
+   if(a2[i+3]&&Math.min(a2[i],a2[i+1],a2[i+2])>173&&Math.max(a2[i],a2[i+1],a2[i+2])-Math.min(a2[i],a2[i+1],a2[i+2])<24){
+     a2[i+3]=0;edge.push(n)
+   }
+ }
+ clear(0)
+ while(edge.length){const n=edge.pop();clear(n-1);clear(n+1);clear(n-fit.width);clear(n+fit.width)}
+ ct.putImageData(cut,0,0)
  // Prepare full-size drawing surfaces at load time; only exterior ivory and the outer clear space are keyed out.
  const plate=mk(atlas.width,atlas.height),ctx=plate.getContext('2d')
  ctx.drawImage(atlas,0,0)
@@ -21,7 +34,7 @@ module.exports=async({slots,bindings,quick})=>{
    const img=new Image();img.src=c.toDataURL();await img.decode();window.fgHands[bindings[i].alias]=img
  }
  }
- const {createFang}=await import('/src/art/world/codex/assassin-ii/fang.mjs');const fang=await createFang({});window.fangIdle=()=>fang.motionAt(0,0,'idle');
+ const {createFang}=await import('/src/art/world/codex/assassin-ii/fang.mjs');const fang=await createFang({});window.fangIdle=()=>{const pose=fang.motionAt(0,0,'idle');window.fgProbe?.push({neck:pose.neck,near:pose.near?.ankle,far:pose.far?.ankle});return pose};
  const {paintCharacter}=await import('/src/ui/character-painter.ts')
  const {visibleThroat,markNeck,changedPixels}=await import('/probes.mjs')
  window.fgMark=markNeck
@@ -30,14 +43,14 @@ module.exports=async({slots,bindings,quick})=>{
  async function render(i,mask=31,omit=0,style=null,job=roles[i]){
    const ids=slots.map((slot,k)=>omit&(1<<k)?null:mask&(1<<k)?bindings[k].alias:'mm-eclipse-'+job+'-'+k)
    const gear=Object.fromEntries(slots.map((s,k)=>[s,ids[k]]).filter(x=>x[1]))
-   const canvas=mk(388,524);window.fgProbe=[]
+   const canvas=mk(388,524);canvas.getContext('2d',{willReadFrequently:true});window.fgProbe=[];window.svFeet=[]
    await paintCharacter(canvas,{job,appearance:style||styles[i],gear})
-   canvas.probe=window.fgProbe;canvas.code=lookBits(gear)
+   canvas.feet=window.svFeet;canvas.probe=window.fgProbe;canvas.code=lookBits(gear)
    return canvas
  }
  const four=async(mask,omit,styles)=>{const arr=[];for(let i=0;i<4;i++)arr.push(await render(i,mask,omit,styles?.[i]));return arr}
  const pics=await four(31)
- const coats=await four(27),legs=await four(29)
+ console.log(JSON.stringify(pics[0].feet));const coats=await four(27),legs=await four(29)
  const words=['Shadow Fang   /   ชาย','Shadow Fang   /   หญิง','Shadow Fang   /   ชาย  07','Shadow Fang   /   หญิง  03']
  async function sheet(name,caption,rows,w,h,crop=false){
   const W=w*4+84,H=(h+68)*rows.length+112,el=mk(W,H),c=el.getContext('2d')
@@ -77,19 +90,34 @@ module.exports=async({slots,bindings,quick})=>{
  const baseline=im=>{let d=im.getContext('2d').getImageData(0,0,388,524).data;for(let j=d.length-1;j>=0;j-=4)if(d[j]>127)return Math.floor(j/4/388)}
  const probes=[],errors=[],groups=[]
  for(let i=0;i<4;i++){
-  const otherCollar=changedPixels(await render(i,29),await render(i,25),[160,221,75,37])
+  const collar=[await render(i,29),await render(i,25)],region=[160,221,75,37]
+  const otherCollar=changedPixels(...collar,region)
+  const [a,b]=collar.map(im=>im.getContext('2d').getImageData(...region).data)
+  let peakRGB=0,alphaChanges=0
+  for(let j=0;j<a.length;j++){
+    if(j%4===3)alphaChanges+=Number(a[j]!==b[j])
+    else peakRGB=Math.max(peakRGB,Math.abs(a[j]-b[j]))
+  }
+  // Compare the neck silhouette separately from subpixel shading in the purple shoulder.
+  // Eclipse Assassin uses a solid closed collar. Only Mage invokes fittedNeck in eclipse-fit.ts.
+  const closedCollar=changedPixels(...collar,[180,215,97,41])
   const mixedChin=await visibleThroat(()=>render(i,27),[150,220,110,60])
   const chin=await visibleThroat(()=>render(i),[150,220,110,60])
   window.fgHide=true;const under=await render(i);window.fgHide=false
   const eyes=changedPixels(pics[i],under,[170,151,98,39])
   const hatPixels=changedPixels(pics[i],under,[95,150,210,144])
   const bare=(await render(i,0,31)).probe
-  const floor=[baseline(pics[i]),baseline(coats[i])];console.log("floor",floor);if(Math.abs(floor[0]-floor[1])>4)errors.push(["floor",i,floor]);probes.push({floor,actor:words[i],chin,mixedChin,otherCollar,eyes,hatPixels,bare,full:pics[i].probe})
-  console.log('fit',i,chin,mixedChin,otherCollar,eyes)
-  if(hatPixels<1500||otherCollar||eyes||mixedChin!==chin||!mixedChin||!chin||JSON.stringify(bare)!==JSON.stringify(pics[i].probe))errors.push(['neck',i])
+  const data=pics[i].getContext('2d').getImageData(0,0,388,524).data
+  const soleY=(x0,x1)=>{for(let y=523;y>415;y--)for(let x=x0;x<x1;x++)if(data[(388*y+x)*4+3]>180)return y;return 0}
+  const soles=[soleY(60,195),soleY(195,322)]
+  const feet=pics[i].feet
+  if(feet.length!==2||Math.abs(soles[0]-soles[1])>2||soles.some(y=>y<491||y>499))errors.push(['soles',i,soles])
+  const floor=[baseline(pics[i]),baseline(coats[i])];console.log("floor",floor);if(Math.abs(floor[0]-floor[1])>4)errors.push(["floor",i,floor]);probes.push({soles,feet:pics[i].feet,floor,actor:words[i],chin,mixedChin,otherCollar,peakRGB,alphaChanges,closedCollar,eyes,hatPixels,bare,full:pics[i].probe})
+  console.log('fit',i,chin,mixedChin,otherCollar,eyes,soles)
+  if(hatPixels<1500||otherCollar>1||peakRGB>5||alphaChanges||closedCollar||!bare[0]?.near||!bare[0]?.far||!bare[0]?.neck||eyes||mixedChin!==chin||!mixedChin||!chin||JSON.stringify(bare)!==JSON.stringify(pics[i].probe))errors.push(['neck',i])
  }
  await sheet('hands','ตรวจมือหลักและมือรอง',[['มือหลักเท่านั้น',await four(31,16)],['มือรองเท่านั้น',await four(31,8)]],265,358)
- if(quick)return
+ if(quick){console.log('warnings',JSON.stringify(errors));return}
 
  async function check(i,style,job,plans){
    const codes=new Set(),hashes=new Set()
