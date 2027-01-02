@@ -1,0 +1,54 @@
+{
+  "result": [
+    {
+      "appearance": "M01:3:0",
+      "combinations": 32,
+      "distinctImages": 32,
+      "distinctBits": 32
+    },
+    {
+      "appearance": "F01:3:0",
+      "combinations": 32,
+      "distinctImages": 32,
+      "distinctBits": 32
+    },
+    {
+      "appearance": "M07:2:2",
+      "combinations": 32,
+      "distinctImages": 32,
+      "distinctBits": 32
+    },
+    {
+      "appearance": "F03:1:1",
+      "combinations": 32,
+      "distinctImages": 32,
+      "distinctBits": 32
+    },
+    {
+      "appearance": "Mage M01:3:0",
+      "combinations": 4,
+      "distinctImages": 4,
+      "distinctBits": 4
+    },
+    {
+      "appearance": "Mage F01:3:0",
+      "combinations": 4,
+      "distinctImages": 4,
+      "distinctBits": 4
+    },
+    {
+      "appearance": "Mage M07:2:2",
+      "combinations": 4,
+      "distinctImages": 4,
+      "distinctBits": 4
+    },
+    {
+      "appearance": "Mage F03:1:1",
+      "combinations": 4,
+      "distinctImages": 4,
+      "distinctBits": 4
+    }
+  ],
+  "scope": "actual new item IDs, actual runtime fit module; central game registry routed only in offline Vite preview",
+  "errors": []
+}

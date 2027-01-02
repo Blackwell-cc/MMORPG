@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, runnerImport, type HtmlTagDescriptor, type Plugin } from "vite";
 import { chunkGroups } from "./chunk-groups.ts";
 import { characterPicker } from "./playtest/plugin.ts";
+import { englishText } from "./i18n/plugin.ts";
 import { gameFileList, PREFETCH_META, TOWN_META, type ChunkInfo } from "./src/logic/game-prefetch.ts";
 import type { EntryFileGroups } from "./src/art/world/entry-files.ts";
 
@@ -221,9 +222,12 @@ function linkedPublic(): Plugin {
 const art = artVersions();
 
 export default defineConfig({
-  plugins: [characterPicker(), gameFiles(art), art, process.env.UPCLASS_LINK_PUBLIC === "1" && linkedPublic()],
+  // (G15.79) UPCLASS_LANG=en = หน้าอังกฤษ (i18n/build-en.mjs) · ไม่ตั้ง = หน้าไทยเหมือนเดิม
+  plugins: [process.env.UPCLASS_LANG === "en" && englishText(), characterPicker(), gameFiles(art), art, process.env.UPCLASS_LINK_PUBLIC === "1" && process.env.UPCLASS_LANG !== "en" && linkedPublic()],
   define: {
     // (G12.35) AUTO เมื่อบอสตีเรา: fight หรือ leave · ไม่ตั้ง = แบบเดิม (logic/auto-boss.ts)
+    // (G15.79) 1 = เปิดให้ผู้เล่นเลือกภาษาอังกฤษ (i18n/build-en.mjs อ่านค่าเดียวกัน) · ไม่ตั้ง = มีแต่หน้าไทยเหมือนเดิม
+    "process.env.UPCLASS_ENGLISH": JSON.stringify(process.env.UPCLASS_ENGLISH === "1" ? "1" : "0"),
     "process.env.UPCLASS_DAWNSTEAM_GORGE": JSON.stringify(process.env.UPCLASS_DAWNSTEAM_GORGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_CLOUDWING_RIDGE": JSON.stringify(process.env.UPCLASS_CLOUDWING_RIDGE === "1" ? "1" : "0"),
     "process.env.UPCLASS_JADECRAG_VALLEY": JSON.stringify(process.env.UPCLASS_JADECRAG_VALLEY === "1" ? "1" : "0"),
@@ -246,6 +250,7 @@ export default defineConfig({
     "process.env.UPCLASS_FOREST_QUEEN": JSON.stringify(process.env.UPCLASS_FOREST_QUEEN === "1" ? "1" : "0"),
     "process.env.UPCLASS_HOLLOWWOOD_MINI": JSON.stringify(process.env.UPCLASS_HOLLOWWOOD_MINI !== "0" ? "1" : "0"),
     "process.env.UPCLASS_STAIRS_MINI": JSON.stringify(process.env.UPCLASS_STAIRS_MINI !== "0" ? "1" : "0"),
+    "process.env.UPCLASS_CRYSTAL_MINI": JSON.stringify(process.env.UPCLASS_CRYSTAL_MINI !== "0" ? "1" : "0"),
     "process.env.UPCLASS_AMBER_MINI": JSON.stringify(process.env.UPCLASS_AMBER_MINI !== "0" ? "1" : "0"),
     "process.env.UPCLASS_MILL_MINI": JSON.stringify(process.env.UPCLASS_MILL_MINI !== "0" ? "1" : "0"),
     "process.env.UPCLASS_CAMP_MINI": JSON.stringify(process.env.UPCLASS_CAMP_MINI !== "0" ? "1" : "0"),

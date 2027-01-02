@@ -1,3 +1,4 @@
+import {jadecrag45} from "./jadecrag-fit.ts";
 import * as frost from "./frostglass-fit.ts";
 import * as wreck from "./spirit-wreck-fit.ts";
 import * as quarry from "./ironwhorl-fit.ts";
@@ -160,6 +161,7 @@ export function forestHatBack(crown:Sprite){
   if(crown.id.startsWith("mm-eclipse-"))return (c:Ctx)=>eclipse.windHead(c,crown,true);
   if(crown.id.startsWith("sw-"))return (c:Ctx)=>wreck.windHead(c,crown,true);
   if(crown.id.startsWith("fg-"))return (c:Ctx)=>frost.windHead(c,crown,true);
+  if(crown.id.startsWith("jc-seal45-"))return (c:Ctx)=>jadecrag45.windHead(c,crown,true);
   if(crown.id.startsWith("iq-"))return (c:Ctx)=>quarry.windHead(c,crown,true);
   if(crown.id.startsWith("tp-stormseal-"))return (c:Ctx)=>storm.windHead(c,crown,true);
   if(crown.id.startsWith("bp-"))return (c:Ctx)=>pineHead(c,crown,true);
@@ -264,6 +266,7 @@ export function forestCrown(c:Ctx, crown:Sprite) {
   if(crown.id.startsWith("mm-eclipse-"))return eclipse.windHead(c,crown);
   if(crown.id.startsWith("sw-"))return wreck.windHead(c,crown);
   if(crown.id.startsWith("fg-"))return frost.windHead(c,crown);
+  if(crown.id.startsWith("jc-seal45-"))return jadecrag45.windHead(c,crown);
   if(crown.id.startsWith("iq-"))return quarry.windHead(c,crown);
   if(crown.id.startsWith("tp-stormseal-"))return storm.windHead(c,crown);
   if(crown.id.startsWith("bp-"))return pineHead(c,crown);
@@ -418,6 +421,7 @@ export function forestJacket(top:Sprite, base:Base,tone=0) {
   if(top.id.startsWith("mm-eclipse-"))return withNeck(eclipse.windJacket(top,base,tone),tone);
   if(top.id.startsWith("sw-"))return wreck.windJacket(top,base,tone);
   if(top.id.startsWith("fg-"))return frost.windJacket(top,tone);
+  if(top.id.startsWith("jc-seal45-"))return jadecrag45.windJacket(top,tone);
   if(top.id.startsWith("iq-"))return quarry.windJacket(top,tone);
   if(top.id.startsWith("tp-stormseal-"))return storm.windJacket(top,base,tone);
   if(top.id.startsWith("bp-"))return withNeck(pineJacket(top,base),tone);
@@ -485,6 +489,7 @@ export function forestTrousers(legs:Sprite,base:Base,top:boolean) {
   if(legs.id.startsWith("mm-eclipse-"))return eclipse.windLegs(legs,base,top);
   if(legs.id.startsWith("sw-"))return wreck.windLegs(legs,base,top);
   if(legs.id.startsWith("fg-"))return frost.windLegs(legs,top);
+  if(legs.id.startsWith("jc-seal45-"))return jadecrag45.windLegs(legs,top);
   if(legs.id.startsWith("iq-"))return quarry.windLegs(legs,top);
   if(legs.id.startsWith("tp-stormseal-"))return storm.windLegs(legs,base,top);
   if(legs.id.startsWith("bp-"))return pineLegs(legs,base,top);

@@ -39,7 +39,7 @@ async function finish(service:ReturnType<typeof open>,id:string,q:any){
 }
 test("G10.73 catalogue covers 24 further maps, preserves first arc, and scales actual rewards without changing level cap",()=>{
  const main=data.filter(q=>q.episode>=7&&!q.lane),regions=data.filter(q=>q.lane);
- assert.equal(main.length,36);assert.equal(regions.length,50);assert.equal(MAX_LEVEL,50);
+ assert.equal(main.length,36);assert.equal(regions.length,53);assert.equal(MAX_LEVEL,50);
  assert.equal(new Set([...main,...regions].map(q=>q.objectives[0].kind==="kill"?q.objectives[0].target.mapId:MAIN_QUEST_POINTS[q.objectives[0].target]!.mapId)).size,24);
  assert.equal(createHash("sha256").update(JSON.stringify(data.filter(q=>q.episode<=6))).digest("hex"),"4b3b37f44965951d85531a0aed19b4f79c6eb6dd7b0ede0aa23a0614681a2f20");
  let before=mainQuestReward(data.find(q=>q.episode===6));for(const q of main){
@@ -48,7 +48,7 @@ test("G10.73 catalogue covers 24 further maps, preserves first arc, and scales a
  }
  for(const q of regions.filter(q=>q.category==="survey"))assert.ok(q.objectives.every((o:any)=>o.kind!=="kill"));
 });
-test("G10.73 all 86 inspection routes and live spawn targets are collision-safe from destination-side arrival",()=>{
+test("G10.73 all 89 inspection routes and live spawn targets are collision-safe from destination-side arrival",()=>{
  const packs=["routes.json","regions-routes.json"].map(f=>JSON.parse(fs.readFileSync(new URL("../../../../data/Quest/continuation/"+f,import.meta.url),"utf8")));
  let count=0;
  for(const proof of packs){for(const route of proof.routes){
@@ -62,7 +62,7 @@ test("G10.73 all 86 inspection routes and live spawn targets are collision-safe 
   if(route.typeId)assert.ok(huntHomes(data.find(q=>q.id===route.questId)!.objectives.find((o:any)=>o.kind==="kill").target).length>0,route.questId);
   count++;
  }}
- assert.equal(count,86);
+ assert.equal(count,89);
 });
 test("G10.73 every main and regional/survey quest accepts, credits only valid kills, submits once and survives SQLite restart",async t=>{
  const db=tempSaves(t);let s=db.open(),id=await seed(s,"all"),service=open(s.save),lane="main";

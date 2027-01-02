@@ -5,6 +5,7 @@ import type { CompareRow, GearCompare, Verdict } from "../logic/gear-compare.ts"
 import type { ItemCardData } from "../logic/item-card.ts";
 import { TH } from "../logic/text-th.ts";
 import { itemCardFoot, itemCardSet, itemCardTags, itemCardUnique } from "./item-card-view.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 
 const STYLE_ID = "upclass-item-compare-style";
@@ -84,7 +85,11 @@ function box(parent: HTMLElement, cls: string, side: string, card: ItemCardData 
   add(head, "p", "cmp-side", side);
   const top = add(head, "div", "cmp-top");
   const ico = add(top, "span", "itip-ico");
-  if (card) itemIcon(card.itemTypeId, ico, 40, "", 48);
+  if (card) {
+    paintQuality(ico, card);
+    ico.removeAttribute("title");
+    itemIcon(card.itemTypeId, ico, 40, "", 48);
+  }
   const cap = add(top, "div");
   add(cap, "b", "", card?.name ?? T.nothingWorn);
   if (card) {

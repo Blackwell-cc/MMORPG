@@ -9,7 +9,7 @@ import { MEADOW_GRADES, OPTIONS, optionText, rollAccessoryQuality, type Quality 
 import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { GearComparer } from "../src/logic/gear-compare.ts";
-import { itemCardData, type ItemCardData, type ItemCardSet } from "../src/logic/item-card.ts";
+import { GRADE_INK, itemCardData, type ItemCardData, type ItemCardSet } from "../src/logic/item-card.ts";
 import { TH } from "../src/logic/text-th.ts";
 
 const FIRST = { common: 0.1, uncommon: 0.7, rare: 0.9, epic: 0.96, legendary: 0.99 } as const;
@@ -33,7 +33,7 @@ test("G7.195 ครบ 31 ชิ้น 5 เกรด: พลังเฉพา�
     assert.deepEqual(c.options!.map((o) => `${o.label} ${o.value}`), quality.options.map(optionText), at);
     assert.equal(c.options!.length, [0, 1, 2, 3, 3][i], at);
     assert.ok(c.sub.startsWith(MEADOW_GRADES[grade].name + " · "), at);
-    assert.equal(c.subColor, MEADOW_GRADES[grade].color, at);
+    assert.equal(c.subColor, GRADE_INK[grade], at);
     if (grade === "legendary") {
       assert.equal(c.unique?.name, a.orange.name, at);
       assert.deepEqual(c.unique!.lines.map((l) => `${l.label} ${l.value}`), Object.entries(a.orange.power).map(([id, value]) => optionText({ id: id as keyof typeof OPTIONS, value: value! })), at);

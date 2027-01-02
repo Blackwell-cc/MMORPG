@@ -6,7 +6,7 @@ const data=f=>'data:image/'+(f.endsWith('.jpg')?'jpeg':'png')+';base64,'+read(f)
  try{
  const p=await b.newPage()
  const pics=await p.evaluate(async({images,groups,gear})=>{
- const [art,war,icons,acc,ground]=await Promise.all(images.map(async src=>{let i=new Image;i.src=src;await i.decode();return i}))
+ const [art,war,icons,acc,ground,extra]=await Promise.all(images.map(async src=>{let i=new Image;i.src=src;await i.decode();return i}))
  const cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
  function sprite(im,x,y,w,h,monster=false){
   const cn=cv(w,h),ct=cn.getContext('2d');ct.drawImage(im,-x,-y)
@@ -42,13 +42,18 @@ const data=f=>'data:image/'+(f.endsWith('.jpg')?'jpeg':'png')+';base64,'+read(f)
    return sprite(source,0,0,w,h,i+1)
  })
  const items=Array.from({length:16},(_,i)=>sprite(icons,Math.round(i%4*313.5),Math.round(Math.floor(i/4)*313.5),313,313))
- const scale=cv(1500,889),loot=cv(1500,1124)
+ const ys=[0,310,640,929,1254]
+ for(let k=4;k<16;k++){
+   const row=Math.floor(k/4)
+   items.push(sprite(extra,Math.round(k%4*313.5),ys[row],313,ys[row+1]-ys[row]))
+ }
+ const scale=cv(1500,889),loot=cv(1500,1315)
  let c=scale.getContext('2d')
  const rect=(x,y,w,h,color,r=0)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
  const txt=(t,x,y,n,color='#f9edda',align='left',bold=true)=>{c.font=(bold?'bold ':'')+n+'px Tahoma';c.fillStyle=color;c.textAlign=align;c.fillText(t,x,y)}
  const gold='#f0c584',mint='#90e2c8'
  const header=(title,subtitle)=>{
-  c.imageSmoothingQuality='high';rect(0,0,1500,1200,'#121123')
+  c.imageSmoothingQuality='high';rect(0,0,1500,c.canvas.height,'#121123')
   txt('UPCLASS    /    E-03     •     SHADOWVEIL PAVILION',34,42,18,gold)
   txt(title,32,95,36);txt(subtitle,1467,90,22,mint,'right')
  }
@@ -81,22 +86,25 @@ const data=f=>'data:image/'+(f.endsWith('.jpg')?'jpeg':'png')+';base64,'+read(f)
  }
  rect(28,440,1440,68,'#43304a',13)
  txt('โบนัสสะสม',53,483,21,gold);txt('4   HP +45  MP +10',231,483,20);txt('5   คริติคอล +1.20%   ทำลายโล่ +1.50%',528,483,20);txt('6   ดาเมจ +0.80%   คริติคอล +0.30%',1026,483,20)
- txt('ของขาย   18.92%',367,560,24,gold);txt('วัตถุดิบคราฟต์   16.77%',820,560,24,gold);txt('แหล่งดรอป',54,560,24,gold)
+ const cols=[[0,316,'ของขาย'],[2,603,'ของขายเพิ่ม'],[1,890,'วัตถุดิบ'],[3,1177,'วัตถุดิบเพิ่ม']]
+ txt('แหล่งดรอป',54,560,22,gold)
+ for(const [k,x,title] of cols)txt(title+'   '+(groups[0].variants[0].rows[k].rate*100).toFixed(2)+'%',x+10,560,21,gold)
  for(let i=0;i<6;i++){
-   let m=groups[i],y=580+i*87
-   rect(28,y,1440,80,i%2?'#211f33':'#29243e',10)
-   c.drawImage(mobs[i],44,y+5,70*mobs[i].width/mobs[i].height,70)
-   txt(m.name,165,y+49,20)
-   for(const [k,x]of [[0,362],[1,817]]){
-    const a=m.variants[0].rows[k]
-    c.drawImage(items[a.icon],x,y+6,68,68)
-    txt(a.name,x+88,y+49,20)
-    txt(a.price+' เหรียญ',x+(k?620:415),y+49,17,mint,'right')
-    if(k)txt(a.use,x+315,y+49,16,'#c0b4d4','left',false)
+   const m=groups[i],y=580+i*114
+   rect(28,y,1440,106,i%2?'#211f33':'#29243e',10)
+   const h=Math.min(90,102*mobs[i].height/mobs[i].width),w=h*mobs[i].width/mobs[i].height
+   c.drawImage(mobs[i],94-w/2,y+53-h/2,w,h)
+   txt(m.name,152,y+60,18)
+   for(const [k,x] of cols){
+     const a=m.variants[0].rows[k],im=items[a.icon],s=86/Math.max(im.width,im.height)
+     c.drawImage(im,x+43-im.width*s/2,y+53-im.height*s/2,im.width*s,im.height*s)
+     txt(a.name,x+93,y+45,17)
+     txt(a.price+' เหรียญ',x+93,y+74,16,mint,'left',false)
    }
  }
+ txt('ของทั่วไป 4 ชนิดต่อมอนสเตอร์   •   โอกาสรวม 38.70%   •   ได้ครั้งละ 1 ชิ้นก่อนบัฟ',750,1295,19,gold,'center')
  return [scale.toDataURL(),loot.toDataURL()]
- },{images:['concept-v1.png','fit/warrior.png','gear-loot.png','../../art/final/accessories-v1/icons/acc-shadow-veil.png','../../previews/shadowveil-ground-detail/scene-grove.jpg'].map(data),...JSON.parse(read('drops.json'))})
+ },{images:['concept-v1.png','fit/warrior.png','gear-loot.png','../../art/final/accessories-v1/icons/acc-shadow-veil.png','../../previews/shadowveil-ground-detail/scene-grove.jpg','fit-loot-v2.png'].map(data),...JSON.parse(read('drops.json'))})
  pics.forEach((im,i)=>fs.writeFileSync(path.join(__dirname,i?'loot.png':'scale.png'),Buffer.from(im.split(',')[1],'base64')))
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

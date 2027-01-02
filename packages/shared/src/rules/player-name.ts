@@ -157,7 +157,7 @@ const STAFF_WHOLE = new Set(["ทีมเกม", "เดฟ", "ม็อด", 
 const UNLEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t" };
 const unleet = (word: string) => (/[a-z]/u.test(word) ? word.replace(/[013457]/gu, (ch) => UNLEET[ch]!) : word);
 /** NPC ที่ไม่มีชื่อตัว (data/npcs.ts · ไม่ import ทั้งไฟล์เพราะหน้าสร้างตัวละครจะโหลดข้อมูลเมืองไปด้วย เทสต์คุมให้ครบ) */
-const PLAIN_NPC_NAMES = ["กระดานภารกิจ", "ยามหน้ากิลด์", "ยามประตูเมือง"];
+const PLAIN_NPC_NAMES = ["กระดานภารกิจ", "ยามหน้ากิลด์", "ยามประตูเมือง", "ตลาดโลก"];
 const NPC_NAMES = new Set(
   [
     ...PLAIN_NPC_NAMES,

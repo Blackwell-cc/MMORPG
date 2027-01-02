@@ -12,6 +12,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
 import { accountCookie } from "../auth/cookie.ts";
+import { pageFor } from "./language.ts";
 import { fileGate, PAGE_NAMES, SIGN_IN_PATH, type GateAnswer } from "./file-gate.ts";
 import { movedSite } from "./moved-site.ts";
 import { inviteGate } from "./invite.ts";
@@ -348,7 +349,9 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
         return;
       }
       if (dist && (method === "GET" || method === "HEAD")) {
-        const file = resolveStatic(dist, PAGE_NAMES.get(path) ?? path);
+        const found = resolveStatic(dist, PAGE_NAMES.get(path) ?? path);
+        // (G15.79) หน้าเดียวกันสองภาษา ที่อยู่เดียวกัน: คุกกี้ภาษาเลือกไฟล์
+        const file = found && pageFor(dist, found, req.headers.cookie);
         if (file) {
           // (G17.72) ลิงก์เดิมของเกม: หน้าทุกหน้าพาไปชื่อใหม่ · ไฟล์อื่นและห้องเกมยังตอบ แท็บที่เปิดค้างจึงรู้ว่ามีรุ่นใหม่
           const moved = movedSite();

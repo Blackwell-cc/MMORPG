@@ -21,6 +21,7 @@ export const SETTING_KEYS: Readonly<Record<SettingName, string>> = {
   auto: AUTO_KEY_PREFIX,
   newsRead: "upclass.newsRead",
   signSeen: "upclass.signSeen",
+  language: "upclass.language",
   soldSeen: "upclass.soldSeen.",
   guildQuestSeen: "upclass.guildQuestSeen.",
 };
@@ -33,6 +34,7 @@ export const OWNER_KEY = "upclass.settings.owner";
 export const DEVICE_KEYS: Readonly<Record<string, string>> = {
   [OWNER_KEY]: "ป้ายเจ้าของของค่าในเครื่อง",
   "upclass.auto.v1.": "ค่า AUTO แบบเก่า อ่านอย่างเดียว",
+  "upclass.entry.language": "ภาษาของหน้าเลือกตัวละครเดิม (G1.27)",
   "upclass.hotbar": "แถบลัดและหน้าแถบ เซิร์ฟเวอร์จำแล้วใน player_hotbars (G2.26)",
   "upclass.camera.decodeScale": "ขนาดภาพที่ถอดของจอนี้",
   "upclass.touch.fold": "การพับแถบเล็กบนมือถือ",

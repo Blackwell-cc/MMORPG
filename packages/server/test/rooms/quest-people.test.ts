@@ -9,14 +9,14 @@ import * as MAPS from "@upclass/shared/data/maps.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import { MAIN_QUEST_REACH } from "@upclass/shared/data/main-quests.ts";
 import { REGIONAL_QUEST_NPCS } from "@upclass/shared/data/regional-quest-npcs.ts";
-import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { NATIVE_CROWD, WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
 import { havensOf } from "../../src/rooms/monster-pack.ts";
 
 const layoutOf = (mapId: string): MapLayout => (Object.values(MAPS) as unknown as MapLayout[]).find((m) => m?.id === mapId && Array.isArray(m.props))!;
 const far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 function homesOf(mapId: string): { id: string; x: number; y: number; wander: number }[] {
-  const plans = FARM_CROWD[mapId] ? farmCrowdPlans(mapId) : WILD_CROWD[mapId] ? wildCrowdPlans(mapId) : [];
+  const plans = FARM_CROWD[mapId] ? farmCrowdPlans(mapId) : wildCrowdPlans(mapId);
   const packed = (FARM_PACKS[mapId] ?? []).flatMap((p) => p.members).map((m) => ({ id: m.id, x: m.x, y: m.y, wander: FARM_PACK_WANDER }));
   return [...plans.map((p) => ({ id: p.id, x: p.home.x, y: p.home.y, wander: p.def.wanderRadius })), ...packed];
 }
@@ -38,7 +38,7 @@ test("คนรับส่งเควสทุกคนยืนในเข�
 
 test("เดินจากประตูของแมพถึงคนรับส่งเควสทุกคนได้", () => {
   for (const n of REGIONAL_QUEST_NPCS) {
-    const layout = layoutOf(n.mapId), link = (layout.links ?? []).find((l) => l.id === (FARM_CROWD[n.mapId] ?? WILD_CROWD[n.mapId])?.entrance) ?? layout.links![0]!;
+    const layout = layoutOf(n.mapId), link = (layout.links ?? []).find((l) => l.id === (FARM_CROWD[n.mapId] ?? WILD_CROWD[n.mapId] ?? NATIVE_CROWD[n.mapId])?.entrance) ?? layout.links![0]!;
     assert.ok(reachFrom(compileCollision(layout), link.arrive, 20, 60)(n.x, n.y), `${n.mapId}: เดินไม่ถึง ${n.speaker}`);
   }
 });

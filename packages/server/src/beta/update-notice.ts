@@ -7,9 +7,10 @@
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Client, Room } from "colyseus";
 import { S2C, type ChatEvent } from "@upclass/shared";
-import { closingDue, closingText, newsProblems, OLD_PAGE_TEXT, PAGE_BUILD_META, UPDATE_NEWS, type UpdateClosing, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
+import { closingDue, closingText, newsProblems, OLD_PAGE_TEXT, PAGE_BUILD_META, readEnglish, UPDATE_NEWS, withEnglish, type UpdateClosing, type UpdateNews, type UpdateNoticeEvent } from "@upclass/shared/update-news.ts";
 import { betaLog } from "./log.ts";
 import { movedSite } from "./moved-site.ts";
 
@@ -35,7 +36,8 @@ function readNext(raw: unknown): UpdateNews | undefined {
   if (!n || typeof n !== "object" || typeof n.id !== "string" || typeof n.date !== "string" || typeof n.title !== "string") return undefined;
   if (!Array.isArray(n.items) || !n.items.every((i): i is string => typeof i === "string")) return undefined;
   const next: UpdateNews = { id: n.id, date: n.date, title: n.title, items: n.items };
-  return newsProblems([next]).length === 0 ? next : undefined;
+  const en = readEnglish((raw as { en?: unknown }).en, next.items.length); // (G15.81) ผิดรูป = ไม่มีคำอังกฤษ ข้อความไทยยังบอก
+  return newsProblems([next]).length === 0 ? { ...next, ...(en ? { en } : {}) } : undefined;
 }
 
 /** ไฟล์ประกาศ → ประกาศ · ผิดรูปหรือเลยเวลา = undefined */
@@ -206,8 +208,9 @@ export class UpdateNotice {
     if (!plan?.next || !this.closing() || page.toldNext === plan.id) return;
     page.toldNext = plan.id;
     this.nextTold.add(`${plan.id}|${page.reader ?? client.sessionId}`);
-    this.chat(client, `อัปเดตรอบนี้ · ${plan.next.title}`);
-    for (const item of plan.next.items) this.chat(client, `• ${item}`);
+    const { title, items, en } = plan.next;
+    this.chat(client, `อัปเดตรอบนี้ · ${title}`, en && `This update · ${en.title}`);
+    items.forEach((item, i) => this.chat(client, `• ${item}`, en && `• ${en.items[i]}`));
   }
 
   private sayClosing(client: Client, page: Page): void {
@@ -222,8 +225,8 @@ export class UpdateNotice {
     this.chat(client, closingText(minutes));
   }
 
-  private chat(client: Client, text: string): void {
-    const line: ChatEvent = { id: `update-${++this.lines}`, channel: "world", fromId: "upclass-update", fromName: "ประกาศ", text, at: this.now() };
+  private chat(client: Client, text: string, en?: string): void {
+    const line: ChatEvent = { id: `update-${++this.lines}`, channel: "world", fromId: "upclass-update", fromName: "ประกาศ", text, at: this.now(), ...(en ? { en } : {}) };
     client.send(S2C.chat, line);
   }
 }
@@ -239,5 +242,17 @@ export function setUpdateNotice(next: UpdateNotice | undefined): void {
 }
 
 export function latestNews(): UpdateNews | undefined {
-  return UPDATE_NEWS[0];
+  return UPDATE_NEWS[0] && englishNews(UPDATE_NEWS[0]);
+}
+
+/** คำแปลของหน้าอังกฤษที่มากับรุ่นนี้ */
+export const NEWS_WORDS = new URL("../../../client/i18n/en/news.json", import.meta.url);
+
+/** (G15.81) หน้าเก่าที่เป็นภาษาอังกฤษไม่มีคำแปลของข่าวรุ่นใหม่ เซิร์ฟเวอร์จึงส่งไปด้วย · ไม่มีไฟล์ = ส่งไทยอย่างเดียว */
+export function englishNews(news: UpdateNews, file = fileURLToPath(NEWS_WORDS)): UpdateNews {
+  try {
+    return withEnglish(news, JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>);
+  } catch {
+    return news;
+  }
 }

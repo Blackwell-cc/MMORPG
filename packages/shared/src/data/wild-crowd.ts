@@ -1,4 +1,5 @@
 import {RING_TYPES,RING_SPECIES} from "./moon-storm.ts";
+import { jadecragPopulation } from "./jadecrag-population.ts";
 import { PLUM_SPECIES, plumPopulation } from "./plum-ridge-monsters.ts";
 import {PINE_TYPES,PINE_SPECIES} from "./pine-monsters.ts";
 import { WIND_SPECIES, WIND_TYPES } from "./windward-monsters.ts";
@@ -2039,7 +2040,18 @@ function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[])
   return mapId==="plum-ridge-01" ? withExtras([...map.sites,...loose], PLUM_BASE, plumPopulation) : mapId==="wind-rise-01" || mapId==="bell-pines-01" ? fieldPopulation([...map.sites,...loose],mapId==="bell-pines-01") : mapId === "crystal-cavern-01" ? crystalPopulation([...map.sites,...loose],map.low) : undefined;
 }
 
+/**
+ * (G6.223) แมพที่ไฟล์มอนของแมพวางจุดเกิดมาครบแล้ว ไม่ผ่านตัววางจุดของไฟล์นี้
+ * packed = วางเป็นฝูงแล้ว: ทั้งฝูงกลับมาพร้อมกัน ตัวเดี่ยวและคู่ (def.loose) กลับมาเอง (pack-return.ts)
+ * band = ป้ายเลเวลของแมพ · entrance = ประตูที่ใช้นับ "เดินถึง" เหมือน WildCrowdMap
+ */
+export const NATIVE_CROWD: Readonly<Record<string, { band: readonly [number, number]; entrance: string; packed?: boolean; plans: () => { id: string; def: MonsterTypeDef; home: Point }[] }>> = {
+  "jadecrag-valley-01": { band: [43, 53], entrance: "bell-pines-west", packed: true, plans: jadecragPopulation },
+};
+
 export function wildCrowdPlans(mapId: string): { id: string; def: MonsterTypeDef; home: Point }[] {
+  const native = NATIVE_CROWD[mapId];
+  if (native) return native.plans().map((p) => ({ ...p, def: { ...p.def, respawnMs: FARM_CROWD_RESPAWN_MS } }));
   const map = WILD_CROWD[mapId];
   if (!map) return [];
   // (G6.100) แมพที่จัดฝูงแล้ว: ต่อด้วยตัวเดี่ยวและคู่ของ field-loose-data.ts (รหัส <typeId>-l1 … · looseDef)

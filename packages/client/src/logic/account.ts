@@ -1,5 +1,6 @@
 import {defaultEndpoint} from "../net/endpoint.ts";
 import {PAGES} from "./pages.ts";
+import {loadAccountWords,serverText} from "./server-words.ts";
 import {SettingsSendError,type SettingsPost} from "./player-storage.ts";
 export interface AccountStatus{enabled:boolean;authenticated:boolean;username?:string;characterEntry?:boolean;
  /** (G1.42) mail = เซิร์ฟเวอร์ส่งเมลได้ · email = เมลที่ผูกแล้ว ปิดบางส่วน */
@@ -22,7 +23,7 @@ export async function accountStatus():Promise<AccountStatus|undefined>{
 export async function accountPost<T={username?:string;ticket?:string}>(path:string,body:unknown={}):Promise<T>{
  const res=await fetch(defaultEndpoint()+"/account-api/"+path,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
  let data;try{data=await res.json()}catch{throw new Error("ติดต่อระบบบัญชีไม่ได้ กรุณาลองใหม่")}
- if(!res.ok)throw Object.assign(new Error(data.message??"กรุณาลองใหม่"),{status:res.status});
+ if(!res.ok){await loadAccountWords();throw Object.assign(new Error(data.message?serverText(data.message):"กรุณาลองใหม่"),{status:res.status});}
  return data as T;
 }
 /** (G15.70) การตั้งค่าของผู้เล่น · keepalive = ไปถึงแม้หน้าปิดแล้ว · ออกจากระบบแล้วหรือเป็นของบัญชีอื่น = ไม่ส่งซ้ำ */

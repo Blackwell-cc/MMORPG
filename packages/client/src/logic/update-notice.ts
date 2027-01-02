@@ -2,7 +2,8 @@
 // ข้อความทั้งหมดที่แสดงมาจากเซิร์ฟเวอร์ (หน้าเก่าไม่รู้ว่ารุ่นใหม่มีอะไร) ที่นี่จึงใช้แค่ชนิดข้อมูลของ update-news.ts
 import { PLAYER_SETTINGS, readJson } from "@upclass/shared/player-settings.ts";
 import { playerStorage, SETTING_KEYS } from "./player-storage.ts";
-import { closingDue, GRAND_NEWS, PAGE_BUILD_META, UPDATE_NEWS, type UpdateClosing, type UpdateNews } from "@upclass/shared/update-news.ts";
+import { closingDue, GRAND_NEWS, PAGE_BUILD_META, UPDATE_NEWS, readEnglish, type UpdateClosing, type UpdateNews } from "@upclass/shared/update-news.ts";
+import { LANGUAGE } from "./language.ts";
 
 /** รุ่นของหน้าที่เปิดอยู่ จาก <meta> ที่เครื่องมือ build ประทับ · "" = ไม่รู้ (โหมดพัฒนา) */
 export function pageBuild(doc: Pick<Document, "querySelector"> | undefined = typeof document === "undefined" ? undefined : document): string {
@@ -100,11 +101,12 @@ export function grandShown(store: Store = playerStorage): void {
 }
 
 /** รายการจากเซิร์ฟเวอร์รูปถูกไหม (ข้อมูลจากเน็ต) */
-export function readNews(raw: unknown): UpdateNews | undefined {
+export function readNews(raw: unknown, language: string = LANGUAGE): UpdateNews | undefined {
   const n = raw as Partial<UpdateNews> | null | undefined;
   if (typeof n?.id !== "string" || typeof n.title !== "string" || !Array.isArray(n.items)) return undefined;
   const items = n.items.filter((t): t is string => typeof t === "string" && t.length > 0).slice(0, 12);
-  return items.length ? { id: n.id, date: typeof n.date === "string" ? n.date : "", title: n.title, items } : undefined;
+  const en = language === "en" ? readEnglish(n.en, n.items.length) : undefined; // (G15.81) ข่าวของรุ่นใหม่กว่า หน้านี้ไม่มีคำแปล
+  return items.length ? { id: n.id, date: typeof n.date === "string" ? n.date : "", title: en?.title ?? n.title, items: en ? [...en.items].slice(0, 12) : items } : undefined;
 }
 
 export function readClosing(raw: unknown): UpdateClosing | undefined {

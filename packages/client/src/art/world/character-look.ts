@@ -36,8 +36,8 @@ export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: 
   if(id!=="mm-eclipse-archer-0" && id!=="mm-eclipse-mage-0")return fitted.front(c);
   c.save();c.clip(new Path2D(id==="mm-eclipse-archer-0"?"M-53 -33 Q-27 -111 54 -116 Q94 -102 84 -23 L46 13 L-28 9Z":"M-94 -43 L26 -119 L78 -106 L108 -83 L97 12 L-126 13Z"));fitted.front(c);c.restore();
  }, back(c: Context) { rear(c); fitted.back(c); } };
-  if(id==="sw-mage-0"||id?.startsWith("tp-stormseal-")||id?.startsWith("fg-")||id?.startsWith("iq-"))return { ...fitted, front(c:Context) {
-  if(id==="tp-stormseal-cleric-0"||id==="iq-cleric-0"){c.save();c.clip(new Path2D("M-165 -71 Q29 -166 159 -72 L158 80 H-160Z"));fitted.front(c);c.restore();return;}
+  if(id==="jc-seal45-0"||id==="sw-mage-0"||id?.startsWith("tp-stormseal-")||id?.startsWith("fg-")||id?.startsWith("iq-"))return { ...fitted, front(c:Context) {
+  if(id==="jc-seal45-0"||id==="tp-stormseal-cleric-0"||id==="iq-cleric-0"){c.save();c.clip(new Path2D("M-165 -71 Q29 -166 159 -72 L158 80 H-160Z"));fitted.front(c);c.restore();return;}
   if((id==="iq-warrior-0"||id==="fg-warrior-0")){
    c.save();c.clip(new Path2D("M-65 -70 Q-51 -138 7 -140 Q80 -140 74 -44 L75 24 L-42 24 Z"));fitted.front(c);c.restore();return;
   }

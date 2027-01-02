@@ -25,7 +25,7 @@ test("every stored key is either a listed player setting or a listed device valu
 });
 
 test("only device values touch localStorage directly", () => {
-  const direct = ["logic/player-storage.ts", "logic/boot-start.ts", "logic/hotbar-items.ts", "logic/invite-code.ts", "logic/last-visit.ts", "logic/update-notice.ts",
+  const direct = ["logic/player-storage.ts", "logic/boot-start.ts", "logic/hotbar-items.ts", "logic/language.ts", "logic/invite-code.ts", "logic/last-visit.ts", "logic/update-notice.ts",
     "net/endpoint.ts", "ui/account-page.ts", "ui/party-ui.ts", "ui/touch-hud-bar.ts"];
   const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   assert.deepEqual(files.filter((f) => /localStorage/.test(code(f.text)) && !direct.includes(f.name)).map((f) => f.name), [], HOW);

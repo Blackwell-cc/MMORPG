@@ -1,5 +1,6 @@
 import logo from "../src/art/brand/upclass-online.webp";
 import { accountHref, accountPost } from "../src/logic/account.ts";
+import { chooseEntryLanguage, entryEnglish } from "../src/logic/language.ts";
 import { NameScreen } from "../src/ui/name-screen.ts";
 import { NameFlow, randomName } from "../src/logic/player-name.ts";
 import { JOB_NAMES as labels } from "@upclass/shared/avatar.ts";
@@ -45,7 +46,7 @@ export async function showCharacterStages() {
   const root = document.querySelector<HTMLElement>(".character-stages")!;
   const q = <T extends HTMLElement=HTMLElement>(selector:string)=>root.querySelector<T>(selector)!;
   const enter=q<HTMLButtonElement>(".stage-enter"), message=q(".stage-message");
-  let english=localStorage.getItem("upclass.entry.language")==="en";
+  let english=entryEnglish();
   let slots:Slot[]=[];
   let selected=0;
   let busy=false;
@@ -135,6 +136,8 @@ export async function showCharacterStages() {
       const en=screen.creator.en;
       back.textContent=en?"← Back":"← ย้อนกลับ";
     };
+    // (G15.79) ผู้เล่นกดเปลี่ยนภาษาในหน้าสร้าง: ทั้งเกมเปลี่ยน กลับมาที่หน้าเลือกตัวละคร
+    screen.el.querySelectorAll<HTMLElement>("[data-lang]").forEach(b=>b.addEventListener("click",e=>{if(e.isTrusted&&chooseEntryLanguage(b.dataset.lang==="en"?"en":"th"))e.stopImmediatePropagation();},true));
     screen.el.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",applyLanguage));
     screen.render();
     if(english)screen.el.querySelector<HTMLButtonElement>('[data-lang="en"]')?.click();
@@ -224,7 +227,10 @@ export async function showCharacterStages() {
   };
   const activate=()=>{const slot=slots[selected];if(!slot||busy)return;if(slot.character)enterGame(slot);else create(slot);};
   enter.onclick=activate;
-  root.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach(b=>b.onclick=()=>{english=b.dataset.lang==="en";localStorage.setItem("upclass.entry.language",english?"en":"th");update();});
+  root.querySelectorAll<HTMLButtonElement>("[data-lang]").forEach(b=>b.onclick=()=>{
+    // (G15.79) หน้าจริง: ทั้งเกมเปลี่ยนภาษา (โหลดหน้าใหม่) · ตอนพัฒนา: เฉพาะหน้านี้เหมือนเดิม
+    const picked=b.dataset.lang==="en";if(chooseEntryLanguage(picked?"en":"th"))return;
+    english=picked;update();});
   q<HTMLButtonElement>(".stage-logout").onclick=async()=>{if(busy)return;busy=true;update();try{await accountPost("logout");location.assign(accountHref());}catch{busy=false;update();message.textContent=t("ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง","Sign out failed. Try again.");}};
   update();message.textContent=t("กำลังโหลดตัวละคร…","Loading characters…");
   try {

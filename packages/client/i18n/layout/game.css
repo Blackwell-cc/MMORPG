@@ -1,0 +1,33 @@
+/* (G15.81) จัดวางเฉพาะหน้าอังกฤษ: คำอังกฤษยาวกว่าไทย · ปลั๊กอินใส่ไฟล์นี้ให้ตอน build อังกฤษเท่านั้น หน้าไทยไม่โหลด
+   ทุกกฎขึ้นต้นด้วย html[lang="en"] เพื่อชนะกฎเดิมที่ใส่ทีหลังด้วย <style> · แก้คำให้สั้นก่อน แล้วค่อยเพิ่มกฎ */
+
+/* หน้าต่างสกิลบนคอม: คำอธิบายสองบรรทัดในช่องเดิม (จอสัมผัสเรียงต่อกันเองอยู่แล้ว) */
+html[lang="en"]:not(.touch-ui) .skw:not([data-tree="novice"]) .skw-detail > .skw-status:not(.skw-tip) {
+  top: 73px !important;
+  height: 29px !important;
+  font-size: 13px;
+  line-height: 14.5px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+html[lang="en"]:not(.touch-ui) .skw-detail-name { line-height: 30px; }
+
+/* หน้าตัวละคร */
+html[lang="en"] .v88-equip-label { font-size: 14px; }
+
+/* หน้าเส้นทางอาชีพ: ชื่ออังกฤษซ้ำกับชื่ออาชีพอยู่แล้ว */
+html[lang="en"] .ac-label > strong,
+html[lang="en"] .cp-hero-heading strong { display: none; }
+
+/* มือถือ: ชื่อแมพบนแผนที่ย่อ แถวจำนวนช่องในกระเป๋า แผงมอนสเตอร์ */
+html[lang="en"].touch-ui .ahud.touch .ahud-mini-title { font-size: 25px; letter-spacing: -0.3px; line-height: 1.4; }
+html[lang="en"].touch-ui .v88-capacity { font-size: 14.5px; letter-spacing: -0.2px; }
+/* แผงมอนสเตอร์: ใช้ลูกศรแทนคำ แพ้/ต้าน แบบเดียวกับที่หน้าไทยใช้ตอนชื่อยาว (mobile.css data-long) */
+html[lang="en"].touch-ui .mpanel .mp-w { font-size: 0; }
+html[lang="en"].touch-ui .mpanel .mp-w::before { font-size: 10px; }
+html[lang="en"].touch-ui .mpanel .mp-weak .mp-w::before { content: "▲"; }
+html[lang="en"].touch-ui .mpanel .mp-resist .mp-w::before { content: "▼"; }
+html[lang="en"].touch-ui .mpanel .mp-me { display: none; }
+html[lang="en"].touch-ui .d2-tab[data-tab="buyback"] { letter-spacing: -0.4px; padding-inline: 0; }

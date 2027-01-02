@@ -6,10 +6,15 @@ import {watchUpdates} from "./update-notice.ts";
 import {checkUsername,nextPage,passwordProblem,readArrival} from "./account-rules.ts";
 import {PAGES} from "../logic/pages.ts";
 import {initForgot} from "./account-forgot.ts";
+import {startLanguage,TWO_LANGUAGES} from "../logic/language.ts";
+import {languageSwitch} from "./language-switch.ts";
 // (G17.42) หน้านี้เปิดค้างไว้แล้วเกมอัปเดต: ขึ้นแผงให้รีเฟรช
 initTouchPage();
 if(import.meta.env?.PROD)watchUpdates(()=>fetchBetaInfo(defaultEndpoint()));
 const q=<T extends HTMLElement>(s:string)=>document.querySelector<T>(s)!;
+// (G15.79) ครั้งแรกเลือกภาษาตามเบราว์เซอร์ให้ก่อน · ปุ่มอยู่บนการ์ด เปลี่ยนได้ทุกเมื่อ
+startLanguage();
+if(TWO_LANGUAGES)q(".account-card").before(languageSwitch(q("main"),"account-language"));
 const form=q<HTMLFormElement>("form"),username=q<HTMLInputElement>("#username"),password=q<HTMLInputElement>("#password"),confirm=q<HTMLInputElement>("#confirm"),submit=q<HTMLButtonElement>("#submit"),message=q("#message");
 const params=new URLSearchParams(location.search);
 const pickerTarget=PAGES.characters+(params.has("port")?"?port="+encodeURIComponent(params.get("port")!):"");

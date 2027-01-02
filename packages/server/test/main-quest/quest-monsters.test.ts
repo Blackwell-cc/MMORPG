@@ -28,7 +28,7 @@ const homes = (t: any) =>
 const far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 test("ทุกเควสล่ามอน: มอนชนิดและเลเวลที่เควสขอยืนอยู่ในแมพจริง ครบทุกรหัสที่เควสนับ", () => {
-  assert.equal(hunts.length, 84);
+  assert.equal(hunts.length, 87);
   for (const { q, t } of hunts) {
     const here = homes(t);
     assert.ok(here.length >= 8, `${q.id} มี ${here.length} ตัว`);
@@ -40,7 +40,7 @@ test("ทุกเควสล่ามอน: มอนชนิดและเ
 
 test("เควสของแมพ: บทพูด เป้าหมาย และป้ายจุดสำรวจเรียกชื่อมอนและแมพถูก · นำทางไปถึงตัวมอน", () => {
   const regional = hunts.filter((h) => h.q.category === "regional");
-  assert.equal(regional.length, 42);
+  assert.equal(regional.length, 45);
   for (const { q, t } of regional) {
     const name = MONSTER_TYPES[t.typeId]!.name, at = MAIN_QUEST_REGIONAL_TARGETS[q.id]!;
     assert.ok(q.about.includes(`ล่า${name} Lv${t.minLevel}`) && q.about.includes(q.mapName), q.about);

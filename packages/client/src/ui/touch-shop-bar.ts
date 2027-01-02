@@ -2,8 +2,10 @@
 // ของที่เลือก · − ช่องจำนวน + +10 · ยอดเงิน (แตะ = กางรายละเอียดเหนือแถบ) · ปุ่มเดียวที่ยืนยัน
 // ชิ้นในแถบสร้างครั้งเดียวแล้วแก้ค่า: ข้อมูลร้านเปลี่ยนระหว่างนิ้วแตะอยู่ ปุ่มไม่หาย · หน้าตาอยู่ใน ui/mobile.css (.tf-bar)
 import { ITEM } from "@upclass/shared/data/items.ts";
+import type { Quality } from "@upclass/shared/data/meadow-quality.ts";
 import { plusTen } from "../logic/shop-bar.ts";
 import { TH } from "../logic/text-th.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 import { qtyInput, type QtyInputOptions } from "./qty-input.ts";
 import { el } from "./town-panels.ts";
@@ -11,6 +13,8 @@ import { el } from "./town-panels.ts";
 export interface BarState {
   /** ของที่เลือก (ไม่มี = ยังไม่ได้เลือก แสดงคำบอกแทน) */
   itemTypeId?: string | undefined;
+  /** (G7.202) ระดับของชิ้นที่เลือก (ขาย ซื้อคืน) ใช้วาดกรอบ */
+  quality?: Quality | undefined;
   name: string;
   sub?: string;
   qty: number;
@@ -126,9 +130,12 @@ export class TouchShopBar {
 
   show(s: BarState): void {
     const has = s.itemTypeId !== undefined;
-    if (this.item !== s.itemTypeId) {
-      this.item = s.itemTypeId;
+    const piece = s.itemTypeId && `${s.itemTypeId}|${s.quality?.instanceId ?? ""}`;
+    if (this.item !== piece) {
+      this.item = piece;
       this.icon.replaceChildren();
+      paintQuality(this.icon, s);
+      this.icon.removeAttribute("title");
       if (s.itemTypeId) itemIcon(s.itemTypeId, this.icon, 40, "", 48);
     }
     this.icon.hidden = !has;

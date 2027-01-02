@@ -13,14 +13,14 @@ import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import { PACK_HAVEN, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { SURVEY_POINTS } from "@upclass/shared/data/survey.ts";
 import { SURVEY_PLACES, SURVEY_QUIET } from "@upclass/shared/data/survey-places.ts";
-import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { NATIVE_CROWD, WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
 import { havensOf } from "../../src/rooms/monster-pack.ts";
 
 interface Home { id: string; x: number; y: number; wander: number }
 /** บ้านมอนทุกตัวของแมพ: ตัวเพิ่ม ตัวเดี่ยว และจุดเดิมของ Codex ที่อยู่ในฝูง */
 function homesOf(mapId: string): Home[] {
-  const plans = FARM_CROWD[mapId] ? farmCrowdPlans(mapId) : WILD_CROWD[mapId] ? wildCrowdPlans(mapId) : [];
+  const plans = FARM_CROWD[mapId] ? farmCrowdPlans(mapId) : wildCrowdPlans(mapId);
   const packed = (FARM_PACKS[mapId] ?? []).flatMap((p) => p.members).map((m) => ({ id: m.id, x: m.x, y: m.y, wander: FARM_PACK_WANDER }));
   return [...plans.map((p) => ({ id: p.id, x: p.home.x, y: p.home.y, wander: p.def.wanderRadius })), ...packed];
 }
@@ -45,7 +45,7 @@ test("ทุกจุดในตารางเป็นจุดสำรว�
     const old = (MAIN_QUEST_REGIONAL_POINTS as Record<string, { id: string; mapId: string; label: string }>)[ref]!, now = mainQuestPoint(ref);
     assert.deepEqual([now.id, now.mapId, now.label, now.x, now.y], [old.id, old.mapId, old.label, at.x, at.y]);
     const layout = layoutOf(now.mapId);
-    const entrance = layout.links!.find((l) => l.id === (FARM_CROWD[now.mapId] ?? WILD_CROWD[now.mapId])!.entrance)!;
+    const entrance = layout.links!.find((l) => l.id === (FARM_CROWD[now.mapId] ?? WILD_CROWD[now.mapId] ?? NATIVE_CROWD[now.mapId])!.entrance)!;
     const reach = reachOf.get(now.mapId) ?? reachFrom(compileCollision(layout), entrance.arrive, 20, 22);
     reachOf.set(now.mapId, reach);
     assert.ok(reach(at.x, at.y), `${ref} เดินไม่ถึง`);

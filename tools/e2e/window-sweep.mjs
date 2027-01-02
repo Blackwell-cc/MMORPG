@@ -6,6 +6,7 @@
 //     clickable-blocked  กลางปุ่มมีของอื่นบัง (กดไม่ได้) เช่น HUD ทับปุ่มของหน้าต่าง
 //     text-cut           scrollWidth > clientWidth + 1 ในกล่องที่ซ่อนส่วนเกินโดยไม่มี "…"
 //     text-cut-height    ข้อความสูงเกินกล่องที่ซ่อนส่วนเกิน (ไม่ใช่กล่องเลื่อน)
+//     text-over-text     (--english) ตัวอักษรของสองชิ้นทับกัน · text-clipped (--english) ตัวอักษรถูกขอบของกล่องรอบนอกตัด
 //     text-spills        ข้อความยาวเกินกล่องของมันแล้วไหลออกไปทับของข้าง ๆ
 //   ข้อมูล (ไม่ถือเป็นปัญหา): popover-covers (กล่องลอย .d2-popover ที่เปิดอยู่บังของข้างใต้ ตั้งใจ) · text-ellipsis (ตัดด้วย … ตั้งใจ) · text-hscroll (กล่องเลื่อนแนวนอน) · decor-outside (ลวดลายไม่มีข้อความ กดไม่ได้ ยื่นนอกกรอบ)
 // ภาพ: เฉพาะหน้าต่างที่มีปัญหา (กรอบชมพูรอบชิ้นที่ติด) + หน้าต่างละ 1 ภาพที่ 1920×1080 HUD 100% (ไม่มีกรอบ)
@@ -40,6 +41,9 @@ const SIZES = opt("sizes", "1366x768,1626x865,1920x1080").split(",").map((s) => 
 // (G15.51 แชมป์ 28 ธ.ค.) --mobile: จอสัมผัสจำลอง (DPR 2) หน้าเดียวหมุน/เปลี่ยนขนาดระหว่างเล่นจริง ตาม --sizes · HUD 85 (ค่าเริ่ม) · ภาพทุกบานทุกขนาด
 //   เพิ่มปัญหา small-text (ตัวหนังสือที่เห็นเล็กกว่า 12 px) และ small-target (ปุ่มแตะเล็กกว่า 44 px ด้านใดด้านหนึ่ง)
 const MOBILE = args.includes("--mobile");
+// (G15.79) --english: หน้าเกมภาษาอังกฤษ (เปิด Vite ด้วย UPCLASS_LANG=en) ปุ่มที่หาด้วยข้อความใช้คำอังกฤษ
+const ENGLISH = args.includes("--english");
+const CHOOSE = ENGLISH ? "Choose this class" : "เลือกอาชีพนี้", CANCEL = ENGLISH ? "Cancel" : "ยกเลิก", CAREER = ENGLISH ? "Career path" : "เส้นทางอาชีพ";
 const HUDS = MOBILE ? [85] : opt("huds", "50,100,110").split(",").map(Number);
 const ONLY = opt("only", "").split(",").map((s) => s.trim()).filter(Boolean);
 const OUT = path.resolve(opt("out", path.join(os.tmpdir(), `upclass-window-sweep-${Date.now()}`)));
@@ -50,7 +54,7 @@ const GL_FLAGS = { d3d11: ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--ena
 const SHOT_ALL = { sizes: opt("shot-sizes", "1920x1080").split(","), huds: opt("shot-huds", "100").split(",").map(Number) };
 /** ระยะที่ยอมให้ล้น (px CSS): ขอบมนและการปัดเศษ */
 const TOL = 1.5;
-const PROBLEMS = new Set([...(MOBILE ? ["small-text", "small-target"] : []), "outside-frame", "off-screen", "clickables-overlap", "clickable-blocked", "text-cut", "text-cut-height", "text-spills"]);
+const PROBLEMS = new Set([...(MOBILE ? ["small-text", "small-target"] : []), "outside-frame", "off-screen", "clickables-overlap", "clickable-blocked", "text-cut", "text-cut-height", "text-spills", ...(ENGLISH ? ["text-over-text", "text-clipped"] : [])]);
 
 const FORBIDDEN = new Set([2567, 5173, 8080, 8096, 8097]);
 if (FORBIDDEN.has(GAME_PORT) || FORBIDDEN.has(Number(new URL(CLIENT).port || 80))) {
@@ -181,6 +185,39 @@ const MEASURE = String.raw`((frameSel, TOL, MOBILE) => {
       }
     }
     out.push({ frame: fname, box: box(f), items: items.length, clickables: nClick });
+    // (G15.79) ข้อความอังกฤษยาวกว่าไทย: หาตัวอักษรที่ทับกันจริง (ชิ้นที่ถูกบังมิดไม่นับ) และที่ถูกกล่องรอบนอกตัด
+    const lines = [];
+    const tw = document.createTreeWalker(frame, NodeFilter.SHOW_TEXT);
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const el = n.parentElement;
+      if (!n.textContent.trim() || !el || !vis(el) || /^(STYLE|SCRIPT|OPTION)$/.test(el.tagName)) continue;
+      const rg = document.createRange();
+      rg.selectNodeContents(n);
+      for (const q of rg.getClientRects()) {
+        if (q.width < 3 || q.height < 3) continue;
+        let c = { left: q.left, right: q.right, top: q.top + q.height * 0.2, bottom: q.bottom - q.height * 0.2 }, cut = 0, scrolls = false, dots = false;
+        for (let p = el; p && p !== frame.parentElement; p = p.parentElement) {
+          const cs = getComputedStyle(p);
+          if (cs.overflowX === "visible" && cs.overflowY === "visible") continue;
+          const r = p.getBoundingClientRect();
+          if (/auto|scroll/.test(cs.overflowX + cs.overflowY)) scrolls = true;
+          if (cs.textOverflow === "ellipsis" || cs.webkitLineClamp !== "none") dots = true;
+          if (!scrolls && !dots) cut = Math.max(cut, c.right - r.right, r.left - c.left);
+          c = { left: Math.max(c.left, r.left), right: Math.min(c.right, r.right), top: Math.max(c.top, r.top), bottom: Math.min(c.bottom, r.bottom) };
+        }
+        if (cut > 3) issues.push({ kind: "text-clipped", what: "text", frame: fname, el: label(el), box: box(q), detail: "ถูกตัด " + Math.round(cut) + " px" });
+        if (c.right - c.left > 2 && c.bottom - c.top > 2) lines.push({ el, ...c });
+      }
+    }
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) {
+      const a = lines[i], b = lines[j], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (a.el === b.el || w < 4 || h < 3) continue;
+      const top = document.elementsFromPoint(Math.max(a.left, b.left) + w / 2, Math.max(a.top, b.top) + h / 2);
+      const ia = top.findIndex((e) => e === a.el || a.el.contains(e)), ib = top.findIndex((e) => e === b.el || b.el.contains(e));
+      // ชิ้นบนมีพื้นทึบของตัวเอง = บังกันตั้งใจ (กล่องลอย)
+      const solid = top.slice(0, Math.max(ia, ib) < 0 ? 0 : Math.max(ia, ib)).some((e) => !e.contains(a.el) !== !e.contains(b.el) && /rgb\(|, 1\)/.test(getComputedStyle(e).backgroundColor));
+      if (!solid) issues.push({ kind: "text-over-text", what: "text", frame: fname, el: label(a.el) + "  ×  " + label(b.el), box: box({ left: a.left, top: a.top, right: b.right, bottom: b.bottom }), detail: "ทับกัน " + Math.round(w) + "×" + Math.round(h) + " px" });
+    }
   }
   // ปุ่มทับกัน (ทุกกรอบของหน้าต่างนี้รวมกัน · ไม่นับชิ้นที่ซ้อนอยู่ในอีกชิ้น) และปุ่มที่กลางปุ่มมีของอื่นบัง
   for (let i = 0; i < clicks.length; i++) {
@@ -530,9 +567,9 @@ async function careerPages(page, measure, base, ready = false) {
       await waitOpen(page, ".wc-choosing .wc-map", `Esc กลับแผนผัง ${job}`);
     }
     if (ready) {
-      if (!(await page.clickEl(F.career + " .cp-go", "เลือกอาชีพนี้"))) throw new Error(`${job} ไม่มีปุ่มเลือกอาชีพนี้`);
+      if (!(await page.clickEl(F.career + " .cp-go", CHOOSE))) throw new Error(`${job} ไม่มีปุ่มเลือกอาชีพนี้`);
       await measure(`${base}-${job}-confirm`, F.career);
-      if (!(await page.clickEl(F.career + " button", "ยกเลิก"))) throw new Error(`${job} ไม่มีปุ่มยกเลิก`);
+      if (!(await page.clickEl(F.career + " button", CANCEL))) throw new Error(`${job} ไม่มีปุ่มยกเลิก`);
     }
     if (!(await page.clickEl(F.career + " footer > button"))) throw new Error("ไม่พบปุ่มกลับ");
     await waitOpen(page, ".cp-map", "หน้าเลือก 3 อาชีพ");
@@ -577,7 +614,7 @@ const STEPS = [
     run: async (page, measure) => {
       await key(page, "K");
       await waitOpen(page, F.skills, "หน้าต่างสกิล");
-      if (!(await page.clickEl(".skw .skw-nav", "เส้นทางอาชีพ"))) throw new Error("ไม่พบปุ่ม เส้นทางอาชีพ");
+      if (!(await page.clickEl(".skw .skw-nav", CAREER))) throw new Error("ไม่พบปุ่ม เส้นทางอาชีพ");
       await waitOpen(page, F.career, "หน้าเส้นทางอาชีพ");
       await measure("class-path", F.career);
       await careerPages(page, measure, "class-path");
@@ -586,7 +623,7 @@ const STEPS = [
     run: async (page, measure) => {
       await key(page, "K");
       await waitOpen(page, F.skills, "หน้าต่างสกิล");
-      if (!(await page.clickEl(".skw .skw-nav", "เส้นทางอาชีพ"))) throw new Error("ไม่พบปุ่ม เส้นทางอาชีพ");
+      if (!(await page.clickEl(".skw .skw-nav", CAREER))) throw new Error("ไม่พบปุ่ม เส้นทางอาชีพ");
       await waitOpen(page, F.career, "หน้าเส้นทางอาชีพ");
       await measure("career", F.career);
     } },

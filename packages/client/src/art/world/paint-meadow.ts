@@ -4,7 +4,7 @@ import { drawGateSign, type SignFace, type SignHooks } from "./gate-sign.ts";
 
 // Training recommendations only. Server links govern travel.
 export const suggested: Record<string,Range | undefined> = {
-  "winterstorm-pass-01":[44,49], "shadowveil-pavilion-01":[39,42], "embercliff-flats-01":[30,35], "frostglass-basin-01":[42,51], "spirit-wreck-01":[39,47], "ironwhorl-quarry-01":[36,44], "thunder-plateau-01":[39,48], "moon-mirror-01":[38,46], "wind-rise-01":[36,42], "pollen-bells-01":[8,12], "wildwood-01":[16,20], "sun-ruins-01":[14,18], "plum-ridge-01":[40,49], "bell-pines-01":[36,43],
+  "winterstorm-pass-01":[44,49], "shadowveil-pavilion-01":[39,42], "embercliff-flats-01":[30,35], "frostglass-basin-01":[42,51], "jadecrag-valley-01":[43,53], "spirit-wreck-01":[39,47], "ironwhorl-quarry-01":[36,44], "thunder-plateau-01":[39,48], "moon-mirror-01":[38,46], "wind-rise-01":[36,42], "pollen-bells-01":[8,12], "wildwood-01":[16,20], "sun-ruins-01":[14,18], "plum-ridge-01":[40,49], "bell-pines-01":[36,43],
   "windmill-bluff-01":[31,37], "amber-root-01":[36,42], "crystal-cavern-01":[10,17],
   "forest-stairs-01":[16,22], "watchtower-01":[21,27], "caravan-camp-01":[26,32], "hollowwood-01":[10,17],
 };

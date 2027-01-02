@@ -91,6 +91,8 @@ export interface PendingAttack {
   ringPass?:number;
   rootStrike?:boolean;
   locked?:Point;
+  /** (G6.223) jc-rift: สองแนวกรงเล็บที่ล็อกตอนเริ่มง้าง ฮิตละแนว */
+  lanes?:readonly [AreaShape,AreaShape];
   pullDone?:number;
   bossSweep?:{from:number;to:number;hit:Set<string>};
   actionId: string;
@@ -182,6 +184,8 @@ export class MonsterBrain {
       const elapsed=now-attack.startedAt;
       if((this.def.codexKey==="sw-anchor"||this.def.codexKey==="fg-rift") && elapsed<550 && source &&
         Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .8;
+      if(this.def.codexKey==="jc-executioner" && elapsed<600 && source &&
+        Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5-1e-9)return .8;
       if(this.def.codexKey==="iq-spiral" && elapsed<600)return .8;
       if(this.def.codexKey==="iq-bloom" && elapsed<550 && source &&
         Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .75;
@@ -223,6 +227,8 @@ export class MonsterBrain {
   /** เป้าเดินตอนนี้คือบ้าน (เดินกลับ) ใช้เลือกว่าจะเลี้ยงหลบหรือไม่ */
   private frostCycle=0;
   private dewReadyAt=0;
+  /** (G6.223) jc-eye ถอยตั้งระยะไปแล้วก่อนท่าที่เท่านี้ (attackCount) */
+  private eyeBackAt=-1;
   private lampRushUntil:number | undefined;
   private goingHome = false;
   /** ช่วงวัดความคืบหน้าตอนไล่ (ยาว STUCK_MS): เวลาที่ผ่าน ระยะที่เข้าใกล้ได้จริงรวม และระยะที่ควรเข้าใกล้ได้รวม */
@@ -351,6 +357,7 @@ export class MonsterBrain {
 
   shieldBroke(until: number) {
     this.stun(until);
+    if (this.def.codexKey === "jc-fang") this.lampRushUntil = 0;
     if (this.def.boss) this.controlReadyAt = until + BOSS_CONTROL.immunityAfterStunMs;
     this.shieldRefillAt = until + SHIELD_FLOW.refillAfterStunMs;
   }
@@ -474,6 +481,7 @@ export class MonsterBrain {
     this.lampRushUntil=undefined;
     this.frostCycle=0;
     this.dewReadyAt=0;
+    this.eyeBackAt=-1;
     this.chaseWindow = { ms: 0, gained: 0, expected: 0 };
     this.passiveUntilHit = false;
     this.shieldUntil = 0;
@@ -695,13 +703,14 @@ export class MonsterBrain {
         flight.moved+=delta;
       }
       if (now >= this.attack.resolvesAt) {
+        if(this.attack.lanes)this.attack.area=this.attack.lanes[this.attack.ringPass?1:0];
         if(flight || this.def.codexKey==="bp-bell-tortoise"){
           const contact=attackArea(this.attack.move,this.state,flight?.angle??this.state.facing);
           if(contact)this.attack.area=contact;
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill==="fg-salt"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
@@ -732,6 +741,9 @@ export class MonsterBrain {
             if(back>0)this.startCharge({kind:"charge",distance:back,ms:550},Math.atan2(this.home.y-this.state.y,this.home.x-this.state.x),now);
           }
         }
+        // (G6.223) ร่างน้ำไหล: คลื่นย้อนจบแล้วลอยเฉียงถอยในช่วงพัก สลับข้างทุกรอบ ชนของแล้วหยุด (runCharge)
+        if(key==="jc-current" && !rooted)
+          this.startCharge({kind:"charge",distance:45,ms:400},(attack.angle??this.state.facing)+(this.attackCount%2?.75:-.75)*Math.PI,now);
         const first=attack.move!==this.def.followup?.move;
         if(key==="stairs-ringtail-civet" && attack.landed)
           this.startCharge({kind:"charge",distance:55,ms:280},this.state.facing+Math.PI,now);
@@ -765,7 +777,7 @@ export class MonsterBrain {
         this.returnDive=false;
         this.startCharge({kind:"charge",distance:65,ms:320},angle+Math.PI,now);
       }
-      if(this.charge && (this.def.codexKey==="tower-pennant-bat" || this.def.codexKey==="mm-ember-thief" || this.def.codexKey==="tp-pennant" || this.def.codexKey?.startsWith("bp-")))return;
+      if(this.charge && (this.def.codexKey==="tower-pennant-bat" || this.def.codexKey==="mm-ember-thief" || this.def.codexKey==="tp-pennant" || this.def.codexKey==="jc-eye" || this.def.codexKey?.startsWith("bp-")))return;
     }
 
     if (this.shieldUntil > 0 && (now >= this.shieldUntil || distance(this.home, this.state) <= this.def.wanderRadius)) {
@@ -792,6 +804,17 @@ export class MonsterBrain {
         this.lampRushUntil??=now+(spark?600:650);
         if(d<=(spark?55:60))this.lampRushUntil=0;
       }
+      // (G6.223) แรงผลึกสะสม: เร่ง 35% ครั้งแรกที่ไล่ ไม่เกิน 0.75 วิ · เริ่มง้างหรือโล่แตก = จบ
+      if(this.def.codexKey==="jc-fang")this.lampRushUntil??=now+750;
+      // (G6.223) วงผนึกตั้งระยะ: เป้าชิดตอนใกล้ถึงรอบโจมตี ถอยรอบละครั้งก่อน แล้วค่อยล็อกแนว
+      if(this.def.codexKey==="jc-eye" && !rooted && !this.holdGround && d<=JADE_EYE.near &&
+        this.eyeBackAt!==this.attackCount && now>=this.attackReadyAt-JADE_EYE.ms){
+        this.eyeBackAt=this.attackCount;
+        this.wanderTo=null;
+        this.startCharge({kind:"charge",distance:JADE_EYE.back,ms:JADE_EYE.ms},this.state.facing+Math.PI,now);
+        this.setMode("chase");
+        return;
+      }
       const ready = this.def.codexKey!=="tp-wraith" && d <= next.triggerRange && now >= this.attackReadyAt;
       // (G6.96) ผู้เล่นเลเวลต่ำ: ตาตีเต็มแล้วยืนรอใกล้ ๆ (ไล่ต่อด้านล่าง ไม่ตี) · ได้ตาแล้วเลิกรอ
       const waiting = ready && !!this.turns && !this.turns.mayStrike(this, sessionId, p.level, now);
@@ -809,7 +832,7 @@ export class MonsterBrain {
       if (d > stopAt) {
         // ไล่ตรงเข้าหา ทางตรงตันแล้วเลี้ยงหลบ (ไม่หาเส้นทาง)
         const run = this.def.chaseSpeed;
-        const speed = (this.def.codexKey==="sw-lamp"||this.def.codexKey==="fg-spark") ? (now<(this.lampRushUntil??0)?1.6:1)*run : this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
+        const speed = (this.def.codexKey==="sw-lamp"||this.def.codexKey==="fg-spark") ? (now<(this.lampRushUntil??0)?1.6:1)*run : this.def.codexKey==="jc-fang" ? (now<(this.lampRushUntil??0)?1.35:1)*run : this.rushing ? Math.max(run, Math.min(RUSH_SPEED_CAP, run * (this.pack?.rush ?? 1))) : run;
         const step = Math.min(speed * this.tauntSpeed * dt * this.frostSpeed(now), d - stopAt);
         const progress = this.moveToward(host, p, step, d, true);
         // (G6.82) อยู่ในระยะเริ่มท่าแล้ว = ถึงเป้าแล้ว รอคูลดาวน์อยู่: ยังขยับเข้าใกล้ได้ แต่ไม่นับว่าไล่ไม่คืบ
@@ -949,6 +972,13 @@ export class MonsterBrain {
       this.frostCycle++;
       if(species==="fg-pine")attack.rootStrike=this.frostCycle%2===0;
       if(species==="fg-chime")attack.area={shape:"circle",...attack.origin,radius:this.frostCycle%2?74:166};
+    }
+    // (G6.223) หุบเขาศิลาหยก: ทุกท่าล็อกแนวตอนเริ่มง้าง ไม่หมุนตามผู้เล่น
+    if(species?.startsWith("jc-")){
+      attack.angle=this.state.facing;
+      attack.origin={x:this.state.x,y:this.state.y};
+      if(species==="jc-fang")this.lampRushUntil=0;
+      if(species==="jc-rift" && area?.shape==="rect")attack.lanes=[riftLane(area,-1),riftLane(area,1)];
     }
     if(target && species?.startsWith("sw-")){
       attack.angle=angleTo(this.state,target);
@@ -1280,6 +1310,15 @@ export class MonsterBrain {
     this.push.x -= sx;
     this.push.y -= sy;
   }
+}
+
+/** (G6.223) jc-eye: ชิดกว่า near ถอย back หน่วยใน ms ก่อนเริ่มรอบโจมตี */
+const JADE_EYE = { near: 96, back: 60, ms: 300 } as const;
+
+/** (G6.223) jc-rift: แนวเตือนกว้าง 68 แบ่งเป็นสองแนวกรงเล็บกว้าง 40 ซ้อนกันกลาง 12 (ยืนกลางโดนทั้งสอง เบี่ยงข้างโดนแนวเดียว) */
+function riftLane(area: Extract<AreaShape, { shape: "rect" }>, side: -1 | 1): AreaShape {
+  const width = 40, off = side * (area.width - width) / 2;
+  return { ...area, width, x: area.x - off * Math.sin(area.angle), y: area.y + off * Math.cos(area.angle) };
 }
 
 /**

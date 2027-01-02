@@ -13,7 +13,7 @@ import { MEADOW_GRADES, optionText } from "@upclass/shared/data/meadow-quality.t
 import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
 import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { V88_GRID, V88_PANELS, V88_POPUP, placePopup, v88Fit } from "../src/logic/bag-v88.ts";
-import { itemCardData, setCard } from "../src/logic/item-card.ts";
+import { GRADE_INK, itemCardData, setCard } from "../src/logic/item-card.ts";
 import { TH } from "../src/logic/text-th.ts";
 
 const src = (p: string) => readFileSync(new URL("../src/" + p, import.meta.url), "utf8");
@@ -58,7 +58,10 @@ test("G7.126 ออปชั่นเสริม: เขียนชื่อ�
   const quality = { grade: "rare", options: [{ id: "crit", value: 55 }, { id: "hp", value: 8 }] } as any;
   const card = itemCardData({ itemTypeId: id, name: id, quality }, { equipped: [] });
   assert.deepEqual(card.options!.map((o) => `${o.label} ${o.value}`), quality.options.map((o: any) => optionText(o)));
-  assert.equal(card.subColor, MEADOW_GRADES.rare.color);
+  assert.equal(card.subColor, GRADE_INK.rare);
+  // (G7.203) อ่านออกบนพื้นครีมของกล่องทุกเกรด
+  const light = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i]!, 0);
+  for (const [g, ink] of Object.entries(GRADE_INK)) assert.ok((light("#fff5de") + 0.05) / (light(ink) + 0.05) >= 4.5, g);
   assert.ok(card.sub.startsWith(MEADOW_GRADES.rare.name + " · "));
   assert.equal(itemCardData({ itemTypeId: id, name: id }, { equipped: [] }).optionNote, T.noOption);
 });
@@ -73,10 +76,11 @@ test("G7.126 เซต: ข้อความโบนัสมาจาก SETS
     const mine = Object.keys(catalog).filter((i) => catalog[i] === family && allowsEquipment(equipmentOf(i)!, role));
     // (G6.105) ชุดผู้พิทักษ์เตาเกลียวมีของ Warrior กับ Cleric (Mage ใช้คทาและตำราร่วมได้)
     // ชุดผู้นำทางวิญญาณมีของ Mage (Cleric ใช้คทาและตำราร่วมได้)
-    const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"] };
+    const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"], jadeseal: ["mage"] };
+    // ชุดผู้พิทักษ์ผนึกหยกมีของ Cleric (Mage ใช้คทาและคัมภีร์ร่วมได้) และไม่มีเครื่องประดับในเซต (G6.223)
     // (G7.193) สายที่ไม่มีของเซ็ตนี้เหลือแค่เครื่องประดับที่สวมได้ทุกอาชีพ
     const shared: Record<string, string> = { coilguard: "acc-iron-spiral", spiritguide: "acc-spirit-anchor" };
-    if (owners[family] && !owners[family]!.includes(role)) { assert.deepEqual(mine, [shared[family]], `${family} ${role}`); continue; }
+    if (owners[family] && !owners[family]!.includes(role)) { assert.deepEqual(mine, shared[family] ? [shared[family]] : [], `${family} ${role}`); continue; }
     assert.ok(mine.length > 0, `${family} ${role}`);
     // ใส่ทีละช่องจนครบ
     const equipped: { slot: string; itemTypeId: string }[] = [];

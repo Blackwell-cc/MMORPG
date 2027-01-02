@@ -144,7 +144,7 @@ test("(G6.102) จุดคุยเควสในทุ่งเป็นเ�
 test("(G10.76 G10.95) จุดสำรวจหลังล่าเป็นเขตพักเฉพาะจุดที่ย้ายออกจากฝูงแล้ว: ไม่มีวงปลอดภัยกลางฝูงให้ยืนตีฟรี", () => {
   const spots = MAIN_QUEST_DATA.filter((q) => q.episode > 6 && q.objectives.some((o) => o.kind === "kill"))
     .flatMap((q) => q.objectives.flatMap((o) => (typeof o.target === "string" ? [MAIN_QUEST_POINTS[o.target]!] : [])));
-  assert.equal(spots.length, 78);
+  assert.equal(spots.length, 81);
   for (const p of spots) {
     const havens = havensOf({ id: p.mapId, spawn: { x: -9999, y: -9999, clearRadius: 0 }, links: [] });
     assert.equal(havens.some((h) => Math.hypot(h.x - p.x, h.y - p.y) <= h.r), !!SURVEY_PLACES[p.id], p.id);

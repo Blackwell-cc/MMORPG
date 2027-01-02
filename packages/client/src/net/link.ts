@@ -3,6 +3,7 @@ import type { InteractionEvent as PlayerInteractionEvent, InteractionRequest } f
 import type { ForgeResult, ForgeMessage } from "@upclass/shared/data/forge.ts";
 import type { MapsSeenEvent } from "@upclass/shared";
 import type { WarpMessage, WarpResult } from "@upclass/shared/data/warp.ts";
+import { serverEvent } from "../logic/server-words.ts";
 // ช่องทางคุยกับเซิร์ฟเวอร์ที่ฉากใช้ มีสองตัว: ColyseusLink (ของจริง) และ FakeLink (โหมดจำลอง ?fake=1)
 // ฉากอ่านสถานะผ่าน state เท่านั้น และอ่านใหม่ทุกเฟรมด้วยรหัส ไม่เก็บอ้างอิงวัตถุในสถานะไว้ข้ามเฟรม
 // จึงไม่วาดซ้ำแม้สถานะถูกส่งมาใหม่ทั้งก้อนตอนต่อใหม่
@@ -346,9 +347,10 @@ export class LinkEmitter {
     return () => set.delete(cb as (...args: never[]) => void);
   }
 
-  emit<K extends keyof LinkEvents>(event: K, ...args: Parameters<LinkEvents[K]>): void {
+  emit<K extends keyof LinkEvents>(event: K, ...sent: Parameters<LinkEvents[K]>): void {
     const set = this.handlers.get(event);
     if (!set) return;
+    const args = serverEvent(event, sent); // (G15.81) หน้าอังกฤษแปลข้อความไทยของเซิร์ฟเวอร์ · หน้าไทยได้ก้อนเดิม
     for (const cb of set) {
       try {
         (cb as (...a: Parameters<LinkEvents[K]>) => void)(...args);
