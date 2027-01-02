@@ -1,5 +1,5 @@
 import { DEFAULT_FASHION, FASHION_SLOTS, FASHION_SLOT_LABELS, fashionGear, fashionItem, fashionToggle, fashionVisible, isFashionPresetUnlocked, type FashionSettings, type FashionPreset } from "@upclass/shared/fashion.ts";
-import { DEFAULT_LOOK, JOB_NAMES, type AvatarJob } from "@upclass/shared/avatar.ts";
+import { JOB_NAMES, lookFor, type AvatarJob } from "@upclass/shared/avatar.ts";
 import type { EquippedLine, PlayerStats } from "../view/renderer.ts";
 import { gearOfEquipped } from "../logic/warrior-look.ts";
 import { itemIcon } from "./item-icon.ts";
@@ -72,7 +72,7 @@ export class FashionPanel {
     if(!this.open)return;
     const role=this.stats?.equipmentClass??"novice";
     const job=(role==="hunter-trainee"?"novice":role) as AvatarJob;
-    const appearance=this.stats?.appearance??DEFAULT_LOOK;
+    const appearance=lookFor(job,this.stats?.appearance); // (G7.224) ไม่มีทรงในเซฟ = ทรงเดียวกับในฉาก
     const key=JSON.stringify([this.draft,this.equipped.map(e=>[e.slot,e.stackId,e.itemTypeId]),role,appearance,this.stats?.name]);
     if(this.last===key)return;
     this.last=key;

@@ -1,4 +1,4 @@
-import { type Portrait, alignHead, type Slot } from "../../ui/creator-art.ts";
+import { type Portrait, alignHead, dyes, type Slot } from "../../ui/creator-art.ts";
 import type { CharacterHead } from "./character-look.ts";
 import url from "./headwear.png?url";
 import { afterCover, onPicturesPaused } from "../ui/board-picture.ts";
@@ -173,6 +173,32 @@ function bake(draw: Pass): Pass {
   };
 }
 
+/**
+ * (G7.223 แชมป์ 3 ม.ค. 2027 · เจ้าของสั่งให้ยึดทรงผมผู้เล่น) หัวตอนหันหลัง: รูปหัวเดิมเติมด้วยสีผมของผู้เล่นและเส้นผม
+ * ไม่มีภาพใหม่ · ผมด้านหลัง ด้านบน และด้านข้างยังเป็นชิ้นของทรงที่ผู้เล่นเลือก
+ */
+function nape(face: Pass, dye: string): Pass {
+  const tone = (k: number) => "rgb(" + [0, 2, 4].map((n) => Math.min(255, Math.round(parseInt(dye.slice(n, n + 2), 16) * k))).join() + ")";
+  let head: HTMLCanvasElement | undefined;
+  return (c) => {
+    head ??= surface((x) => {
+      face(x);
+      x.globalCompositeOperation = "source-atop";
+      const fill = x.createLinearGradient(0, -150, 0, 10);
+      fill.addColorStop(0, tone(0.95));
+      fill.addColorStop(0.55, tone(0.78));
+      fill.addColorStop(1, tone(0.5));
+      x.fillStyle = fill;
+      x.fillRect(-200, -230, 400, 320);
+      x.lineCap = "round";
+      const lock = (path: string, k: number, width: number) => { x.strokeStyle = tone(k); x.lineWidth = width; x.stroke(new Path2D(path)); };
+      lock("M-62 -104 Q-58 -42 -34 -4 M-34 -128 Q-28 -56 -12 2 M4 -138 Q6 -60 10 4 M40 -130 Q40 -56 30 2 M66 -104 Q66 -46 48 -8", 0.42, 5);
+      lock("M-48 -116 Q-44 -66 -30 -34 M-14 -134 Q-10 -76 -4 -40 M22 -134 Q24 -78 22 -42 M54 -116 Q54 -70 44 -36", 1.25, 4);
+    });
+    c.drawImage(head, -200, -230, 400, 320);
+  };
+}
+
 // Keep a bounded cache across actors, not a single last hat per hair style.
 // Two players with the same appearance can wear different covers every frame.
 const worn = new Map<string, CharacterHead>();
@@ -281,21 +307,22 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
       hair(c, "side");
       c.restore();
     };
-    type Layer = { pass: Pass; joint: "behind" | "above" };
+    type Layer = { pass: Pass; joint: "behind" | "above"; turned?: Pass };
     const layers: Layer[] = [];
-    function add(pass: Pass, joint: Layer["joint"] = "above") {
-      layers.push({ pass, joint });
+    function add(pass: Pass, joint: Layer["joint"] = "above", turned?: Pass) {
+      layers.push({ pass, joint, turned });
     }
     if (item) add(item.back, "behind");
     if (hat !== "hood") add(rearHair, "behind");
     if (hat === "hood" && !long) add(tucked);
-    add((c) => {
+    const face = (draw: Pass): Pass => (c) => {
       c.save();
       if (external && bounds && hat!=="hat.iq" && hat!=="hat.fg") c.clip(bounds);
       else if (item || hat === "wt-crest") { c.beginPath(); c.rect(-150,-120,300,190); c.clip(); }
-      hair(c, "face");
+      draw(c);
       c.restore();
-    });
+    };
+    add(face((c) => hair(c, "face")), "above", face(nape((c) => hair(c, "face"), dyes[Number(key[4])]!)));
     add(fringe);
     if (hat !== "hood" && base.has("side")) add(side);
     if (item)
@@ -314,7 +341,12 @@ export async function createFitting(key: string, base: Portrait): Promise<Charac
       });
     const back = group("behind"),
       front = group("above");
-    const result = { key, back, front, fit, hatSheet };
+    // (G7.223) อบเมื่อหันหลังครั้งแรกเท่านั้น: มีแค่ท่าหมุนสองรอบของ Assassin ที่ใช้
+    let turned: Pass | undefined;
+    const behind: Pass = (c) => (turned ??= bake((x) => {
+      for (const joint of ["behind", "above"] as const) for (const layer of layers) if (layer.joint === joint) (layer.turned ?? layer.pass)(x);
+    }))(c);
+    const result = { key, back, front, behind, fit, hatSheet };
     if (hat === "bare") bare = result;
     else {
       worn.set(cacheKey, result);

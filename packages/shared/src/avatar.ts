@@ -17,11 +17,18 @@ export interface Avatar {
 /** ทรงเริ่มต้นเมื่อไม่มีทรงที่บันทึก (เหมือนหน้าเลือกตัวละคร) */
 export const DEFAULT_LOOK = "M01:3:0";
 /** (G1.41) หน้าที่เกมแสดงให้ตัวละครเก่าที่ไม่มีหน้าในเซฟ ตามอาชีพ · ค่าเดียวกับ syncLook ใน client art/world/world.ts */
-export const legacyLook = (job: AvatarJob): string => (job === "archer" ? "F05:3:0" : job === "mage" || job === "cleric" ? "M08:9:0" : DEFAULT_LOOK);
+// (G7.224) Cleric = ทรงเริ่มต้น: ค่าที่ในฉากใช้อยู่แล้ว (เดิมตารางนี้บอก M08 หน้าต่างกับในฉากจึงไม่ตรงกัน)
+export const legacyLook = (job: AvatarJob): string => (job === "archer" ? "F05:3:0" : job === "mage" ? "M08:9:0" : DEFAULT_LOOK);
+/**
+ * (G7.224 แชมป์ 3 ม.ค. 2027) ทรงที่ต้องวาดของตัวละครหนึ่งตัว: ทรงที่ผู้เล่นเลือก · ไม่มีในเซฟ = ทรงของตัวละครเก่าตามอาชีพ
+ * ทุกที่ที่วาดตัวละครใช้ค่านี้ (ในฉาก หน้าแฟชั่น หน้าเลือกตัวละคร เพื่อน โปรไฟล์) จึงเห็นเหมือนกัน
+ * ห้องส่ง "" เมื่อไม่มีทรงในเซฟ: ใช้ ?? แทนฟังก์ชันนี้ไม่ได้
+ */
+export const lookFor = (job: AvatarJob, saved: unknown): string => (isAppearance(saved) ? saved : legacyLook(job));
 export const JOB_NAMES: Readonly<Record<AvatarJob, string>> = { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", cleric: "Cleric", "soul-binder":"Soul Binder", assassin: "Assassin" };
 
 export function avatarText(job: AvatarJob, look: unknown, worn: (slot: AvatarSlot) => string | undefined): string {
-  return [job, isAppearance(look) ? look : DEFAULT_LOOK, ...AVATAR_SLOTS.map((slot) => worn(slot) ?? "")].join("|");
+  return [job, lookFor(job, look), ...AVATAR_SLOTS.map((slot) => worn(slot) ?? "")].join("|");
 }
 
 /** สถานะผู้เล่นในห้อง (PlayerState) → หน้าตา */
