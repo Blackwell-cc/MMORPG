@@ -1,8 +1,11 @@
 {
+  "handPairs": 696,
+  "wristPx": 0,
+  "wristDegrees": 0,
   "frames": 1440,
   "full": 480,
   "mixed": 960,
-  "throatMin": 45,
+  "throatMin": 9,
   "throatMax": 358,
   "clipped": 0,
   "empty": 0,

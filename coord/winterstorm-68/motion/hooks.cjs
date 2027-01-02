@@ -1,11 +1,11 @@
 const {execFileSync}=require('node:child_process');
 const path=require('node:path');
 const pin='6db8b930e664d99adae8f37e3913a2778df10910';
-// The crescent limbs are taller than the training crossbow. Move both grips
-// together through the original IK solver, fading the correction out at rest.
+// Reproduce the previous height correction only in the before column.
 exports.aim=(src,patch)=>patch(src,'aimWeapon(r,pose.elevation||0,t)',`aimWeapon(r,pose.elevation||0,t)
+    if(window.gripStudy==="before"){
     const lower=(32+10*ramp(t,196,220))*ramp(t,0,145)*(1-ramp(t,240,385))
-    for(const b of [r.right,r.left])solve(b,{...b.hand,y:b.hand.y+lower})`);
+    for(const b of [r.right,r.left])solve(b,{...b.hand,y:b.hand.y+lower})}`);
 exports.routes=async(page,read,patch)=>{
  const serve=(url,body)=>page.route('**/'+url,r=>r.fulfill({body,contentType:'text/javascript'}));
  for(const file of ['rig.mjs','attack.mjs']){

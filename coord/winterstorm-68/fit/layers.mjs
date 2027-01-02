@@ -175,6 +175,33 @@ const gear={
 };
 const shape=(c,p,v,w=0)=>{const d=new Path2D(p);c.fillStyle=v;c.fill(d);if(w){c.strokeStyle='#231929';c.lineWidth=w;c.stroke(d)}};
 const joint=(c,j,f,a=0)=>{c.save();c.translate(j.x,j.y);c.rotate((j.a-a)*Math.PI/180);f();c.restore()};
+// Attach the approved crescent limbs to the front of the Nightstalker stock.
+// Use the native trigger, supporting palm, bolt, slide and draw order.
+const edge = [
+ new Path2D('M29 86 Q45 8 110 2 L154 1L151 13Q112 22 147 40L201 55L210 65L176 94L122 56L118 77Q87 35 29 86Z'),
+ new Path2D('M180 101L210 72L249 81Q267 100 273 120L279 106Q318 180 230 224L244 190Q250 150 215 151L217 131L196 123Z')
+];
+const crest=new Path2D('M44 172L81 139L106 124L124 130L141 153L116 177L113 217L91 190L81 198L65 179Z');
+function overlay(c,part,x,y,angle,scale,u,v,clip){
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,scale);
+ c.translate(-u,-v);c.clip(clip);c.drawImage(part,0,0);c.restore();
+}
+function decorate(c,bow,limb){
+ if(limb===2){
+  overlay(c,bow,53,-5,.815,.38,102,154,crest);
+ }else{
+  c.save();
+  c.beginPath();c.moveTo(163,-4);c.lineTo(165,5);
+  if(limb===0)c.quadraticCurveTo(167,-24,151,-45);
+  else c.quadraticCurveTo(177,14,160,31);
+  c.lineCap='round';
+  for(const [paint,width] of [['#281522',10],['#965433',7],['#eeb57a',2]]){
+   c.lineWidth=width;c.strokeStyle=paint;c.stroke();
+  }
+  c.restore();
+  overlay(c,bow,166,0,.82,.45,192,94,edge[limb]);
+ }
+}
 export async function init(atlas){
  const cuts={};
  for(const [i,d] of designs.entries()){
@@ -213,7 +240,9 @@ export async function init(atlas){
  const [rx,ry]=boxes.rod;
  const staff=staffMount(parts.rod,{angle:0,origin:[1360-rx,358-ry],scale:.423,split:8,top:-12,bottom:108,colors:['#101635','#4064bc','#253472','#161a49'],jewel:[1405-rx,150-ry]},at);
  const book=makeBook({book:parts.book},c=>{c.rotate(-.12);c.drawImage(parts.book,-44,-55,90,110)});
- window.wsGrip=(c,r,fist)=>{
+ window.winterTrim=(c,limb)=>decorate(c,parts.bow,limb);
+ // Only used for the before column of the grip study.
+ window.previousGrip=(c,r,fist)=>{
   joint(c,r.right.hand,()=>{c.save();c.rotate(.821);draw(c,'bow',82,444,.60,.503);c.restore();fist(c,{hand:{x:0,y:0,a:-57}},'dusk',true,false)});
   joint(c,r.left.hand,()=>fist(c,{hand:{x:0,y:1,a:-76}},'dusk',true,true));
  };
