@@ -197,6 +197,39 @@ function hitsRect(b: RectObstacle, x: number, y: number, r: number): boolean {
   return Math.hypot(x - px, y - py) < r - 1e-6;
 }
 
+/**
+ * (G18.171 แชมป์ ทีม E 2 ม.ค. 2027) มีชิ้นไหนซ้อนวงกลมนี้ลึกเกิน slack ไหม · ดูทีละช่องแล้วหยุดที่ชิ้นแรก
+ * ไม่ต้องรวมรายการและไม่ต้องเรียงลำดับเพราะถามแค่ "มีหรือไม่มี" · ชิ้นที่ไกลชัดเจนตัดด้วยระยะยกกำลังสองก่อน
+ * (เผื่อ 1 พิกเซล) ชิ้นที่เหลือตัดสินด้วยสูตรเดิมตรงตัว คำตอบจึงเท่ากับการไล่ทุกชิ้นเสมอ
+ */
+function touching(world: CollisionWorld, g: CollisionGrid, x: number, y: number, r: number, slack: number): boolean {
+  const e = r + GRID_SLACK;
+  const c0 = cellOf(x - e, g.cols);
+  const c1 = cellOf(x + e, g.cols);
+  const r0 = cellOf(y - e, g.rows);
+  const r1 = cellOf(y + e, g.rows);
+  for (let row = r0; row <= r1; row++)
+    for (let col = c0; col <= c1; col++) {
+      const k = col + row * g.cols;
+      const circles = g.circleCells[k]!;
+      for (let n = 0; n < circles.length; n++) {
+        const c = world.circles[circles[n]!]!;
+        const dx = x - c.x;
+        const dy = y - c.y;
+        const need = c.r + r;
+        if (dx * dx + dy * dy > (need + 1) * (need + 1)) continue;
+        if (Math.hypot(dx, dy) < need - slack) return true;
+      }
+      const rects = g.rectCells[k]!;
+      for (let n = 0; n < rects.length; n++) {
+        const b = world.rects[rects[n]!]!;
+        if (x < b.x0 - e || x > b.x1 + e || y < b.y0 - e || y > b.y1 + e) continue;
+        if (Math.hypot(x - clampTo(x, b.x0, b.x1), y - clampTo(y, b.y0, b.y1)) < r - slack) return true;
+      }
+    }
+  return false;
+}
+
 /** วงกลม (x, y, r) ซ้อนกับของกีดขวางชิ้นไหนหรือไม่ (แตะขอบพอดีไม่นับว่าซ้อน) */
 export function isBlocked(world: CollisionWorld, x: number, y: number, r: number): boolean {
   const g = gridFor(world, x, y, r);
@@ -205,11 +238,7 @@ export function isBlocked(world: CollisionWorld, x: number, y: number, r: number
     for (const b of world.rects) if (hitsRect(b, x, y, r)) return true;
     return false;
   }
-  const e = r + GRID_SLACK;
-  const s = query(g, x - e, y - e, x + e, y + e);
-  for (const i of s.outC) if (hitsCircle(world.circles[i]!, x, y, r)) return true;
-  for (const i of s.outR) if (hitsRect(world.rects[i]!, x, y, r)) return true;
-  return false;
+  return touching(world, g, x, y, r, 1e-6);
 }
 
 /** จุดที่กำลังดัน (แก้ค่าในที่) */
@@ -274,6 +303,8 @@ function passAll(world: CollisionWorld, p: Cursor, r: number): boolean {
 function passGrid(world: CollisionWorld, g: CollisionGrid, p: Cursor, r: number): boolean {
   const sx = p.x;
   const sy = p.y;
+  // (G18.171) ที่โล่ง (ก้าวเดินส่วนใหญ่): ไม่ซ้อนชิ้นไหนเลยก็ไม่มีชิ้นไหนดัน รอบนี้ไม่ขยับ
+  if (!touching(world, g, sx, sy, r, 0)) return false;
   const e = r + GRID_MARGIN + GRID_SLACK;
   const s = query(g, sx - e, sy - e, sx + e, sy + e);
   const escaped = () => Math.abs(p.x - sx) > GRID_MARGIN || Math.abs(p.y - sy) > GRID_MARGIN;

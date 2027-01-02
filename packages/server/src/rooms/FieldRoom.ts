@@ -172,7 +172,7 @@ import { PULSE, PULSE_MOVES, MARK, ROOTS, ROOT_GUARD, rootShieldPct, DEW, DEW_RE
 import { AIM_HEIGHT, MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { mageBonus, isEarthCast, ICE_LANCE, FROST_NOVA, CHAIN_LIGHTNING, CHAIN_LIMIT, CHAIN_INTERVAL, THUNDER_SPEAR, FIRE_BALL, FLAME_PILLAR, PILLAR_BURN_BONUS, trialMageAttack, trialMageCooldownId, trialMageTargets, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
-import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, type MageFlight } from "./mage.ts";
+import { playtestIdentity, airShot, canCast, canShootAir, releaseAir, releaseArrow, releaseBolt, advanceBolt, mageMayReach, type MageFlight } from "./mage.ts";
 import { BLOCK_PART, firstOnPath, flyAir, launchAir, part, type AirFlight } from "./shot-path.ts";
 import { DashMotor } from "./dash.ts";
 import { streamRuleFor, MonsterBrain, layoutSpawns, moveBodyNoSink, type MonsterHost, type PendingAttack } from "./monsters.ts";
@@ -375,6 +375,7 @@ const requestIdOf = (raw: unknown): string | undefined =>
     : undefined;
 
 /** (G18.69) ผู้เล่นในรูปที่ rooms/near-monsters.ts ใช้ */
+const NOBODY_NEAR: readonly [string, PlayerState][] = [];
 const nearPlayerOf = (rt: PlayerRuntime): NearPlayer => ({ sessionId: rt.sessionId, x: rt.state.x, y: rt.state.y, markTargetId: rt.state.markTargetId });
 
 /** (G1.30 G1.31) สิ่งที่จดของคนในห้องนี้: จุดยืน เลือด มานา */
@@ -677,6 +678,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const turns = turnSenseFor(turnBands, () => this.monsterBrains.values());
       for (const m of this.monsterBrains.values()) m.turns = turns;
     }
+    // (G18.171) ข้อความที่รอบเดียวกันส่งให้คนเดียวกัน ออกไปด้วยการเขียนครั้งเดียว: ลำดับและเวลาเท่าเดิม
+    this.autoBatchMessages = true;
     if (!this.cfg.manualClock) this.setFixedTimestep((ctx) => this.step(ctx.dtMs), 1000 / SERVER_TICK_MS);
     // (G11.2) รับข้อความ C2S.party* และลงทะเบียนห้องกับบริการปาร์ตี้ · มานาอยู่ใน GrowthSeat
     this.party = attachPartyRoom(this, { mpOf: (id) => this.mpOf(id), fightingOf: (id) => warpCalmLeft(this.runtimeByPlayerId(id)?.monsterAt ?? -Infinity, this.readClock()) > 0,
@@ -1874,9 +1877,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const faceNearest = move.targeting === "cone" || move.targeting === "disk" || move.moveId === WARRIOR_CLEAVE.moveId;
       const alive = [...this.targets(rt).values()].filter((m) => m.alive).map((m) => m.state);
       const bash = move.moveId === WARRIOR_BASH.moveId;
-      const candidates = bash ? alive.filter(m => lineOfSight(this.cfg.sight,p,m)) : alive;
-      const target = faceNearest ? pickNearestInReach(p, candidates,
-        skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0), msg.targetId,
+      const reach = skillReach(move) + (bash ? SHIELD_ADVANCE.distance : 0);
+      // (G18.171) กระแทกโล่: ดูระยะก่อนลากเส้นสายตา (pickNearestInReach ไม่เลือกตัวที่ไกลกว่า reach อยู่แล้ว)
+      const candidates = bash ? alive.filter(m => distance(p,m) <= reach && lineOfSight(this.cfg.sight,p,m)) : alive;
+      const target = faceNearest ? pickNearestInReach(p, candidates, reach, msg.targetId,
         bash ? 0 : WARRIOR_COMBAT.reachTolerance) : undefined;
       const angle = target ? angleTo(p, target) : aimAngle;
       const novice = starter ? noviceSkillForMove(move.moveId) : undefined;
@@ -2019,8 +2023,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       cast.focus={x:lock.state.x,y:lock.state.y};
     }
     const focus = id===FROST_NOVA || id===CHAIN_LIGHTNING ? cast.focus : cast.line?.focus ?? cast.pillar?.center ?? current;
+    // (G18.171) ตัวที่ไกลเกินรูปของท่าโดนไม่ได้อยู่แล้ว: ตัดด้วยระยะก่อนลากเส้นสายตา (เดิมลากหามอนทั้งแมพทุกจังหวะ)
     const candidates = [...this.targets(rt).values()].filter(m =>
-      m.alive && !m.shieldedFrom(p) && lineOfSight(this.cfg.sight,cast.origin,m.state));
+      m.alive && mageMayReach(cast.attack,cast.origin,focus,m.state) && !m.shieldedFrom(p) && lineOfSight(this.cfg.sight,cast.origin,m.state));
     const passive=id.slice(0,id.lastIndexOf("."))+".passive";
     const affinity=mageBonus(passive,rt.growth.mageSkillRank(passive))/100;
     const boost = (m: MonsterBrain) => {
@@ -2991,6 +2996,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     });
     const current=this.monsterBrains.get(bossId);
     if(current && !current.alive && this.now-current.diedAt>=(world.queen?3200:1600)){
+      this.nearCache=undefined;
       this.monsterBrains.delete(bossId);
       this.state.monsters.delete(bossId);
     }
@@ -2998,6 +3004,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if(!v || (world.owner && world.owner!==this.roomId))return;
     if(this.now>=v.ends){
       world.finish(v.ends);
+      this.nearCache=undefined;
       this.monsterBrains.delete(bossId);
       this.state.monsters.delete(bossId);
       this.broadcast(S2C.oakNotice,world.boar?"ราชันสี่เขี้ยวเตาเพลิงกลับสู่ลานใบสนิมแล้ว":world.queen?"ราชินีเคียวเมเปิลชาดหายไปจากลานนาฬิกาแดดแล้ว":world.guardian?"อสูรโพรงไม้บรรพกาลกลับสู่ตอไม้แล้ว":"ราชันรากโอ๊กกลับลงสู่ใต้ดินแล้ว");
@@ -3006,6 +3013,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if(this.now<v.arrives || current)return;
     world.owner=this.roomId;
     const boss=new OakBrain(this,world,v);
+    this.nearCache=undefined;
     this.monsterBrains.set(bossId,boss);
     this.state.monsters.set(bossId,boss.state);
     if(world.hourly && !respawning)return;
@@ -3396,9 +3404,15 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   }
 
   /** (G18.69) มอนทุกตัวที่อยู่ในสถานะห้อง (สไลม์ซ่อนของ Mage เข้าเมื่อเผยตัว) */
-  private nearList() {
-    return [...this.monsterBrains.values()].filter((b) => this.state.monsters.get(b.id) === b.state);
+  private nearList(): readonly MonsterBrain[] {
+    // (G18.171) รายการเปลี่ยนเฉพาะตอนบอสมาหรือไป (ที่นั่นล้าง nearCache) หรือจำนวนเปลี่ยน · เดิมสร้างใหม่ทุกรอบ
+    const held = this.nearCache;
+    if (held && held.brains === this.monsterBrains.size && held.states === this.state.monsters.size) return held.list;
+    const list = [...this.monsterBrains.values()].filter((b) => this.state.monsters.get(b.id) === b.state);
+    this.nearCache = { list, brains: this.monsterBrains.size, states: this.state.monsters.size };
+    return list;
   }
+  private nearCache: { list: readonly MonsterBrain[]; brains: number; states: number } | undefined;
 
   private *nearPlayers(): Iterable<NearPlayer> {
     for (const rt of this.runtimes.values()) yield nearPlayerOf(rt);
@@ -3792,6 +3806,17 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
 
   *targetablePlayers(): Iterable<[string, PlayerState]> {
     for (const [sid, rt] of this.runtimes) if (this.isHittablePlayer(rt)) yield [sid, rt.state];
+  }
+
+  /** (G18.171) มอนทุกตัวถามทุก 200 ms: ส่วนใหญ่ไม่มีใครใกล้ จึงคืนรายการว่างอันเดิม */
+  playersNear(at: Point, reach: number): Iterable<[string, PlayerState]> {
+    const ax = at.x, ay = at.y, far = (reach + 1) ** 2;
+    let near: [string, PlayerState][] | undefined;
+    for (const rt of this.runtimes.values()) {
+      const dx = rt.state.x - ax, dy = rt.state.y - ay;
+      if (dx * dx + dy * dy <= far && this.isHittablePlayer(rt)) (near ??= []).push([rt.sessionId, rt.state]);
+    }
+    return near ?? NOBODY_NEAR;
   }
 
   sessionOfPlayer(playerId: string): string | undefined {

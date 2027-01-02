@@ -1,5 +1,6 @@
 import { archerRange, ARCHER_RANGE, ARCHER_SPEED, ARCHER_SCALE, SHAFT } from "@upclass/shared/data/archer.ts";
 import { createHash } from "node:crypto";
+import { CHAIN_LIMIT, type TrialMageAttack } from "@upclass/shared/data/mage-541.ts";
 import { AIM_HEIGHT, MAGE_RANGE, MAGE_SPEED, MAGE_TIP } from "@upclass/shared/data/mage.ts";
 import { distance, type Point } from "@upclass/shared/rules/geometry.ts";
 import { lineOfSight } from "@upclass/shared/rules/skill-area.ts";
@@ -42,6 +43,15 @@ export function canCast(p: PlayerState, m: MonsterBrain | undefined, sight: Coll
     // (G7.64) ถืออาวุธของอาชีพตัวเองได้ (คทา ตำรา ธนู) · ของอาชีพอื่นในมือ = ร่าย/ยิงไม่ได้
     p.dashUntil <= now && handsAllowCast(p, p.gear) &&
     distance(p, m.state) <= (p.archerTrial ? archerRange(p, now) : MAGE_RANGE) && lineOfSight(sight, p, m.state);
+}
+
+/**
+ * (G18.171) ท่านี้มีทางโดนตัวที่ยืนตรง at ไหม ดูจากระยะอย่างเดียว (กว้างกว่ารูปจริงของ trialMageTargets เสมอ)
+ * ใช้ตัดตัวไกลทิ้งก่อนลากเส้นสายตา · เส้น = จากจุดปล่อย · วงและโซ่ = จากจุดเล็ง โซ่ต่อได้ไม่เกิน CHAIN_LIMIT ช่วง
+ */
+export function mageMayReach(spell: Pick<TrialMageAttack, "shape" | "size">, origin: Point, focus: Point, at: Point): boolean {
+  if (spell.shape === "line") return distance(origin, at) <= MAGE_RANGE + spell.size + 1;
+  return distance(focus, at) <= spell.size * (spell.shape === "chain" ? CHAIN_LIMIT : 1) + 1;
 }
 
 /** (G2.17) ยิงปกติที่ไม่ได้ส่งเป้ามา = ยิงลมไปทางเมาส์ */
