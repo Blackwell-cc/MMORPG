@@ -561,8 +561,8 @@ export class ArtWorld implements WorldRenderer {
   }
 
   destroy(): void {
-    this.setAdventurers(undefined);
     this.neighbours.stop();
+    this.setAdventurers(undefined);
     this.scene.game.events.off(Phaser.Core.Events.POST_RENDER, this.onRender);
     window.removeEventListener("keydown", this.onKey);
     this.offFonts();

@@ -25,7 +25,7 @@ export const QUIET_UNDER = 10;
 /** ตัดสินครั้งเดียวตอนเข้าเมือง · ยังไม่รู้จำนวนคน = ใช้จำนวนน้อย (ไม่โหลดเกินจำเป็น) */
 export function adventurerCount(online: number | undefined, touch: boolean): number {
   const quiet = online !== undefined && online < QUIET_UNDER;
-  return touch ? (quiet ? 4 : 2) : quiet ? 6 : 3;
+  return touch ? 2 : quiet ? 6 : 3;
 }
 
 export type AdventurerLook = "swordsman" | "mage" | "novice";

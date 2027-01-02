@@ -70,7 +70,7 @@ test("เวลาเดียวกันได้ที่เดียวก�
 
 test("จำนวน: คนน้อย 6 คน คนเยอะ 3 คน · จอสัมผัส 4 และ 2", () => {
   assert.deepEqual([0, 9, 10, 50, undefined].map((n) => adventurerCount(n, false)), [6, 6, 3, 3, 3]);
-  assert.deepEqual([0, 9, 10, 50, undefined].map((n) => adventurerCount(n, true)), [4, 4, 2, 2, 2]);
+  assert.deepEqual([0, 9, 10, 50, undefined].map((n) => adventurerCount(n, true)), [2, 2, 2, 2, 2]);
 });
 
 test("ป้ายเป็นบทบาทและมีคำว่า NPC ไม่มีเลเวล ไม่ซ้ำกัน", () => {
