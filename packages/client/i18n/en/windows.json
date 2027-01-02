@@ -1905,5 +1905,10 @@
  "{0} · 1 ชิ้น": "{0} · 1 pc",
  "ทั้งแมพ · {0} ชิ้น": "Whole map · {0} {0#item|items}",
  "ดรอปจาก {0} แหล่ง": "{0} {0#source|sources}",
- "ของจากบอส": "Boss drop"
+ "ของจากบอส": "Boss drop",
+ "เปิดหีบ": "Open Chest",
+ "STR +1 → +1 · ใช้กับโจมตีปกติเท่านั้น": "STR +1 → +1 · Normal attacks only",
+ "INT +1 → +1 · ใช้กับสกิลทั้งหมดและฮีล": "INT +1 → +1 · Used by all skills and healing",
+ "INT +1 → +1 · ใช้กับสกิลทั้งหมด": "INT +1 → +1 · Used by all skills",
+ "ใช้กับโจมตีปกติเท่านั้น · สกิลใช้เจาะเกราะเวท": "Normal attacks only · Skills use magic penetration"
 }

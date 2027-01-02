@@ -51,12 +51,11 @@ async function learn(room:FieldRoom,p:Awaited<ReturnType<typeof enter>>,ranks:Re
   return p.learned[i]!;
 }
 
-// (G5.108) 18 แต้ม = 9 ตอนเปลี่ยนอาชีพ + 9 จาก Job · ลงท่าแรก 3 แต้มก่อน แล้วใช้ 15 แต้มที่เหลือให้หมดในคำขอเดียว
+// (G4.60) 10 แต้มที่ Job 10 = 1 ตอนเปลี่ยนอาชีพ + 9 จาก Job · ลงห่าธนู 1 แต้มก่อน แล้วใช้ 9 แต้มที่เหลือให้หมด
 // ข้ามสายลม (ต้องการ volley 2/3) และสายไฟ (ต้องการ brand 2/3)
-// (G5.111) ทุกขั้นใช้เลเวล 5: 18 แต้มที่ Job 10 พอดีกับสายลมจนถึงศรพายุเวหา
-const SPEND={[VOLLEY.id]:5,[PIERCE.id]:5,[WING.id]:5,[TEMPEST.id]:1};
+const SPEND={[VOLLEY.id]:5,[PIERCE.id]:5};
 
-test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10 from real kills, spends all 18 points once and keeps them after relog",async()=>{
+test("Novice Lv10 becomes Archer with 1 point and nothing learned, earns Job 10 from real kills, spends all 10 points once and keeps them after relog",async()=>{
   const {room,clock}=await makeRoom(server,{slimes,spawn:{x:1000,y:800},sight:emptyCollisionWorld(FIRST_MAP.width,FIRST_MAP.height)});
   const key="archer-path-"+newRequestId();
   const p=await enter(room,key);
@@ -70,16 +69,16 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
   const chosen=p.jobs[0]!;
   assert.equal(chosen.ok,true,JSON.stringify(chosen));
   assert.equal(chosen.growth.jobId,"archer");assert.equal(chosen.growth.jobLevel,1);
-  assert.equal(chosen.growth.skillPoints,GROWTH.skillPoints.classStart,"(G5.108) 9 แต้มตอนเปลี่ยนอาชีพ");
+  assert.equal(chosen.growth.skillPoints,1,"(G4.60) 1 แต้มตอนเปลี่ยนอาชีพ");
   assert.equal(room.state.players.get(p.sessionId)!.archerTrial,true);
   assert.equal(Object.keys(chosen.growth.skillRanks).length,ARCHER_SKILL_BOOK.size,"หน้าต่างได้ตำรา Archer ครบ 15 ท่า");
   assert.equal(ARCHER_SKILL_BOOK.size,15);
   assert.deepEqual(Object.values(chosen.growth.skillRanks).filter(r=>r>0),[],"(G5.92) ไม่มีท่าไหนเรียนไว้ก่อน");
   assert.equal((await learn(room,p,{[PIERCE.id]:1})).reason,"needs-prerequisite","ลูกศรทะลุต้องเรียนห่าธนูก่อน");
-  assert.equal((await learn(room,p,{[VOLLEY.id]:10})).reason,"not-enough-points","Job 1 มีแค่ 9 แต้ม");
-  await learnStarters(room,p,"archer");
-  assert.equal(p.growths.at(-1)!.skillPoints,6);
-  assert.equal((await learn(room,p,{[VOLLEY.id]:7,[PIERCE.id]:1})).reason,"not-enough-points","เหลือ 6 แต้ม");
+  assert.equal((await learn(room,p,{[VOLLEY.id]:2})).reason,"not-enough-points","Job 1 มีแค่ 1 แต้ม");
+  const first=await learn(room,p,{[VOLLEY.id]:1});
+  assert.equal(first.ok,true,JSON.stringify(first));assert.equal(first.growth.skillPoints,0);
+  assert.equal((await learn(room,p,{[SEED.id]:1})).reason,"not-enough-points","แต้มหมดแล้ว");
 
   // 2) เก็บ Job EXP จากการฆ่ามอนจริง (ทางรางวัล grantKillExp เดียวกับในเกม)
   //    สไลม์จริงให้ Job EXP 6 ต่อตัว ต้องฆ่า 1,850 ตัว (ตาราง Job ของคลาส) จึงตั้ง EXP ของแต่ละตัวให้พอดี 1 Job Lv ต่อการฆ่า
@@ -102,25 +101,25 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
   const top=p.growths.at(-1)!;
   assert.deepEqual([top.jobMaxLevel,top.jobExpToNext],[50,GROWTH.job.classExpToNext[9]],"(G4.34) Job 10 ยังไปต่อได้");
   assert.equal(skillPointsEarned(JOB_10,"archer"),9,"แต้มจาก Job 9 แต้ม (G5.76)");
-  assert.equal(top.skillPoints,9+GROWTH.skillPoints.classStart-3,"9 จาก Job + 9 ตอนเปลี่ยนอาชีพ − 3 ที่ลงแล้ว (G5.108)");
+  assert.equal(top.skillPoints,9,"9 จาก Job + 1 ตอนเปลี่ยนอาชีพ − 1 ที่ลงแล้ว (G4.60)");
 
-  // 3) ใช้แต้มที่เหลือหมด 15 แต้มในคำขอเดียว · ส่งรหัสเดิมซ้ำต้องไม่หักซ้ำ
+  // 3) ใช้แต้มที่เหลือหมด 9 แต้มในคำขอเดียว · ส่งรหัสเดิมซ้ำต้องไม่หักซ้ำ
   const id=newRequestId();
   const spent=await learn(room,p,SPEND,id);
   assert.equal(spent.ok,true,JSON.stringify(spent));
-  assert.equal(spent.spent,15);assert.equal(spent.growth.skillPoints,0);
+  assert.equal(spent.spent,9);assert.equal(spent.growth.skillPoints,0);
   const again=await learn(room,p,SPEND,id);
   assert.equal(again.repeated,true);assert.equal(again.growth.skillPoints,0);
   assert.deepEqual(again.growth.skillRanks,spent.growth.skillRanks);
-  const more=await learn(room,p,{...SPEND,[SEED.id]:2});
+  const more=await learn(room,p,{...SPEND,[SEED.id]:1});
   assert.equal(more.ok,false,"หมดแต้มแล้วเรียนเพิ่มไม่ได้");
-  assert.equal(more.growth.skillPoints,0);assert.equal(more.growth.skillRanks[SEED.id],1);
+  assert.equal(more.growth.skillPoints,0);assert.equal(more.growth.skillRanks[SEED.id],0);
   const ranks=spent.growth.skillRanks;
   for(const [skill,rank] of Object.entries(SPEND))assert.equal(ranks[skill],rank,skill);
 
   // 4) ท่าที่ AUTO ส่งมา: ท่าโจมตีที่เรียนแล้วต้องผ่าน ท่าที่ยังไม่เรียนและติดตัวต้องถูกปฏิเสธ
   const rt=seat(room,p),slime=room.monster(target)!;
-  for(const skillId of [PIERCE.id,VOLLEY.id,TEMPEST.id,BRAND.id,SEED.id]){
+  for(const skillId of [PIERCE.id,VOLLEY.id]){
     clock.t+=20_000;rt.growth.mp=rt.growth.maxMp;slime.state.hp=slime.state.maxHp;
     const rejected=p.rejected.length,acted=p.actions.length;
     await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId,targetId:target,aimX:slime.state.x,aimY:slime.state.y});
@@ -128,7 +127,7 @@ test("Novice Lv10 becomes Archer with 9 points and nothing learned, earns Job 10
     assert.equal(p.rejected.length,rejected,`${skillId} ${JSON.stringify(p.rejected.at(-1))}`);
     assert.ok(p.actions.slice(acted).some(a=>a.actorId===p.sessionId),skillId);
   }
-  for(const [skillId,reason] of [[THORNS.id,"not-learned"],[RAIN.id,"not-learned"],[EMBER.id,"unknown-skill"]] as const){
+  for(const [skillId,reason] of [[TEMPEST.id,"not-learned"],[BRAND.id,"not-learned"],[SEED.id,"not-learned"],[THORNS.id,"not-learned"],[RAIN.id,"not-learned"],[EMBER.id,"unknown-skill"]] as const){
     clock.t+=20_000;rt.growth.mp=rt.growth.maxMp;
     const rejected=p.rejected.length;
     await sendAndWait(room,p,C2S.attack,{requestId:newRequestId(),kind:"skill",skillId,targetId:target,aimX:slime.state.x,aimY:slime.state.y});

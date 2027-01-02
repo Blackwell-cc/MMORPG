@@ -80,14 +80,14 @@ test("G5.90 the map pictures load quietly once the class quest can open, after t
   assert.match(src("ui/archer-career.ts"), /ARCHER_CAREER_PICTURES = \[scenery\(1\), scenery\(2\), \.\.\.jobs\.map/);
 });
 
-test("G5.108 before the change both windows say skill points reset and come back in full, with the server's number; the change itself says how to spend them", async () => {
+test("G5.108 G4.60 before the change both windows say skill points start again at Job 1, with the server's number; the change itself says how to spend them", async () => {
   const { SKILL_RESET_NOTICE, confirmClassText, classPointsReady, classStatsReady, choicePreview } = await import("../src/logic/novice-choice.ts");
   const { GROWTH } = await import("@upclass/shared/data/growth.ts");
   const { skillPointsEarned } = await import("@upclass/shared/rules/growth.ts");
-  assert.equal(GROWTH.skillPoints.classStart, skillPointsEarned(GROWTH.job.expToNext.length + 1), "คืนครบเท่าที่ Novice เก็บได้");
-  assert.equal(SKILL_RESET_NOTICE, "แต้มสกิลจะรีเซ็ต · ได้คืนครบ 9 แต้มไปลงสกิลอาชีพใหม่ · สกิล Novice จะหายจากแถบลัด");
-  assert.equal(confirmClassText("นักรบ"), "ยืนยันเลือก นักรบ ใช่ไหม · แต้มสกิลจะรีเซ็ต ได้คืนครบ 9 แต้ม");
-  assert.equal(classPointsReady(9), "ได้คืน 9 แต้มสกิลแล้ว · กด K เปิดหน้าต่างสกิลเพื่อลงแต้ม");
+  assert.equal(GROWTH.skillPoints.classStart + skillPointsEarned(1, "warrior"), 1, "Job 1 มี 1 แต้ม");
+  assert.equal(SKILL_RESET_NOTICE, "แต้มสกิลจะเริ่มใหม่ · อาชีพใหม่เริ่มที่ Job 1 มี 1 แต้ม ขึ้น Job 1 เลเวลได้เพิ่ม 1 แต้ม · สกิล Novice จะหายจากแถบลัด");
+  assert.equal(confirmClassText("นักรบ"), "ยืนยันเลือก นักรบ ใช่ไหม · แต้มสกิลเริ่มใหม่ที่ Job 1 มี 1 แต้ม");
+  assert.equal(classPointsReady(1), "มีแต้มสกิล 1 แต้ม · กด K เปิดหน้าต่างสกิลเพื่อลงแต้ม");
   // (G4.42) แต้มสเตตัสคืนทั้งหมด บอกก่อนกด และหลังเปลี่ยนบอกจำนวน ค่าหลัก และทางไปอัปแต้ม
   assert.match(choicePreview("mage", 10), /แต้มสเตตัสที่ลงไว้ได้คืนทั้งหมด · ค่าหลักของอาชีพนี้คือ INT$/);
   assert.equal(classStatsReady("cleric", 28, 28), "คืนแต้มสเตตัส 28 แต้มแล้ว · Cleric อัป INT เพิ่มพลังโจมตีเวทและฮีล · กด C เปิดหน้าตัวละครเพื่ออัปแต้ม");

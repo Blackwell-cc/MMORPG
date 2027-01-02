@@ -34,6 +34,11 @@ export const NOVICE = {
    * INT above 5 adds a fifth of a percent, so a caster's own stat and INT gear help too. Same cap.
    */
   magicPenetrationPerInt: .2,
+  /**
+   * (G4.59 owner 2 Jan 2027: the Mage's and Cleric's normal attack was far too strong and must not grow with INT) Power of a caster's normal
+   * attack before ATK / 10. It uses ATK and physical penetration like every other class; MATK is for skills only. It was 93 with MATK.
+   */
+  casterBasic: 70,
 } as const;
 export const FIRST_CLASSES: readonly FirstClass[] = ["warrior", "mage", "archer", "assassin", "cleric"];
 export interface ClassProfile {

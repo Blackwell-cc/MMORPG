@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { BOOST_KINDS, BOOST_MS, BOOST_DURATION, boostOf, type BoostKind, type BoostState, type BoostTimes } from "@upclass/shared/boosts.ts";
+import { GIFT_CHEST_ITEMS, isGiftChest } from "@upclass/shared/data/gift-chest.ts";
 import { isRequestId } from "../shop/shop-service.ts";
 import type { DailyRewardLedger } from "./daily-reward-ledger.ts";
 
@@ -116,14 +117,20 @@ export class BoostLedger {
         const row = this.db
           .prepare("SELECT item_type_id,qty FROM item_stacks WHERE player_id=? AND stack_id=? AND locked=0 AND qty>0")
           .get(id, stackId);
+        // (G7.204) หีบของขวัญ: หักหีบแล้วให้ของในหีบในรายการเดียวกัน กระเป๋าไม่มีที่ = ไม่หักอะไรเลย
+        const chest = isGiftChest(String(row?.item_type_id));
         const item = boostOf(String(row?.item_type_id));
-        if (!row || !item) return "ไม่พบไอเทมหรือไอเทมถูกล็อก";
+        if (!row || (!item && !chest)) return "ไม่พบไอเทมหรือไอเทมถูกล็อก";
         if (!this.db.prepare("INSERT OR IGNORE INTO boost_receipts VALUES(?,?)").run(id, requestId).changes) return;
         this.db
           .prepare(
             row.qty === 1 ? "DELETE FROM item_stacks WHERE stack_id=?" : "UPDATE item_stacks SET qty=qty-1 WHERE stack_id=?",
           )
           .run(stackId);
+        if (!item) {
+          this.grant(id);
+          return `เปิดหีบของขวัญแล้ว · ได้การ์ดติดตัว ${GIFT_CHEST_ITEMS.length} ใบ ดูได้ในกระเป๋า`;
+        }
         next.ends[item.kind] = Math.max(this.now(), s.ends[item.kind] ?? 0) + BOOST_MS;
         this.save(id, next);
         return item.name + " · " + item.effect + " (+" + BOOST_DURATION + ")";
@@ -131,7 +138,7 @@ export class BoostLedger {
       this.online.set(id, next);
     } catch (err) {
       if (!(err instanceof GiftFull)) throw err;
-      notice = "กระเป๋าเต็ม · เคลียร์พื้นที่แล้วกดรับอีกครั้ง";
+      notice = action === "use" ? "กระเป๋าเต็ม · เคลียร์ให้ว่าง 4 ช่องแล้วเปิดหีบอีกครั้ง" : "กระเป๋าเต็ม · เคลียร์พื้นที่แล้วกดรับอีกครั้ง";
     }
     return { ...this.view(id, this.online.get(id)!), ...(notice ? { notice } : {}) };
   }

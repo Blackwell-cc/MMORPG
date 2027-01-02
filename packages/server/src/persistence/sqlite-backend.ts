@@ -7,7 +7,8 @@ import { BoostLedger, GiftFull } from "./boost-ledger.ts";
 import { DailyRewardLedger, DailyRewardFull } from "./daily-reward-ledger.ts";
 import { MailboxLedger, MailBagFull, insertMail } from "./mailbox-ledger.ts";
 import { MarketLedger } from "./market-ledger.ts";
-import { BOOST_KINDS, boostId, boostOf } from "@upclass/shared/boosts.ts";
+import { boostOf } from "@upclass/shared/boosts.ts";
+import { GIFT_CHEST_ITEMS } from "@upclass/shared/data/gift-chest.ts";
 import { BagLedger } from "../bag/bag-ledger.ts";
 import { bagRulesOf as boostRules } from "../shop/shop-service.ts";
 import { GEAR_RECIPES } from "@upclass/shared/data/workshop.ts";
@@ -320,7 +321,7 @@ class SqliteSaveBackend implements SaveBackend {
     });
     this.boosts = new BoostLedger(db, fn=>this.#transaction("boost",fn), id=>{
       const rules=options.giftRules ?? boostRules();
-      const gift=BOOST_KINDS.map(k=>({itemTypeId:boostId(k,true),qty:1}));
+      const gift=GIFT_CHEST_ITEMS; // (G7.204) ชุดเดียวกับในหีบของขวัญ
       if(this.#tooHeavy(id,gift,rules(gift[0]!.itemTypeId)))throw new GiftFull();
       for(const {itemTypeId} of gift)if(!this.#addManyToBag(id,itemTypeId,1,rules(itemTypeId)))throw new GiftFull();
     }, Date.now, daily);

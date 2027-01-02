@@ -48,7 +48,7 @@ test("(G4.32) เกมออนไลน์ (Novice): ช่องที่เ�
   assert.match(archer["stat-atk"]!.hint, /DEX \+1 → \+1 · STR \+1 → \+0\.5/);
   assert.match(byId(combatRows(noviceCombat(10, "archer", { str: 2 }), 100, "archer"))["stat-atk"]!.value, /^\d+$/);
   const mage = byId(combatRows(noviceCombat(10, "mage", {}), 100, "mage"));
-  assert.match(mage["stat-atk"]!.hint, /ไม่มีผล/);
+  assert.match(mage["stat-atk"]!.hint, /ใช้กับโจมตีปกติเท่านั้น.*สกิลใช้ MATK/); // (G4.59)
   assert.doesNotMatch(mage["stat-matk"]!.hint, /ไม่มีผล/);
   assert.match(byId(combatRows(noviceCombat(10, "warrior", {}), 100, "warrior"))["stat-matk"]!.hint, /ไม่มีผล/);
   // (G4.53) อาชีพเวทเห็นเจาะเกราะเวทในช่องเดียวกัน

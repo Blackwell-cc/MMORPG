@@ -260,7 +260,7 @@ test("G4.29 details sheet: new rows with a one-line note and planned values; Mag
   assert.deepEqual(by["ความแรงคริติคอล"], live("critDamagePct") ? ["ความแรงคริติคอล", "155%", "156%", "LUK +1 → +1% · ดาเมจตอนติดคริติคอล"]
     : ["ความแรงคริติคอล", "150%", undefined, "ตอนนี้คงที่ 150% · LUK เพิ่มความแรง ยังไม่มีผลในเกม"], "switch off = the ×1.5 the game uses");
   // penetration: no damage percentage promised (a monster's DEF equals its level)
-  assert.deepEqual(by["เจาะเกราะ"], ["เจาะเกราะ", "4%", "4.5%", `DEX +1 → +0.5% (สูงสุด 50%) · ${note("penetrationPct", "อาชีพนี้ตีด้วยเวท ใช้เจาะเกราะเวทแทน")}`]);
+  assert.deepEqual(by["เจาะเกราะ"], ["เจาะเกราะ", "4%", "4.5%", `DEX +1 → +0.5% (สูงสุด 50%) · ${note("penetrationPct", "ใช้กับโจมตีปกติเท่านั้น · สกิลใช้เจาะเกราะเวท")}`]);
   // (G4.53) Mage: INT 5 + 5 + 3 = 13 → 1.6% on top of DEX 4% · one more DEX and INT = +0.7%
   assert.deepEqual(by["เจาะเกราะเวท"], ["เจาะเกราะเวท", "5.6%", "6.3%", "DEX +1 → +0.5% · INT +1 → +0.2% (สูงสุด 50%) · ไม่นับเกราะเวทมอนส่วนนี้ · มอนเลเวลสูงและบอสเกราะหนา ยิ่งได้ผลมาก"]);
   const novice = Object.fromEntries(detailRows(previewOf({ dex: 4, int: 5 }, 10, "novice"), emptyPlan(), "warrior", 40).rows.map((r) => [r[0], r]));

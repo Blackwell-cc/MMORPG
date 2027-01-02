@@ -399,5 +399,13 @@
  "ศาลาอยู่กลางวงลานหมู่บ้านนักผจญภัย ใกล้น้ำพุ": "The pavilion stands in the middle of Adventurers' Village, near the fountain",
  "เปิดดูและค้นหาตลาดโลกได้ตามปกติทุกที่จากปุ่มตลาด": "You can still browse and search the World Market anywhere with the Market button",
  "ซื้อ ลงขาย หรือยกเลิกรายการ ต้องมาที่ศาลาตลาด · ลงขายตั้งแต่ Lv. 30": "Buying, selling and cancelling happen at the pavilion · Selling opens at Lv. 30",
- "ในเมืองกดเดินไปที่ร้านได้จากหน้าต่างตลาดโลก": "In town, press Walk there in the World Market window to go to it"
+ "ในเมืองกดเดินไปที่ร้านได้จากหน้าต่างตลาดโลก": "In town, press Walk there in the World Market window to go to it",
+ "แต้มสกิลเท่ากันทุกอาชีพ จัดสกิลใหม่ฟรี พร้อมของขวัญขอบคุณ": "Equal skill points for every class, a free skill rebuild and thank-you gifts",
+ "แต้มสกิลเท่ากันทุกอาชีพ ขึ้น Job 1 เลเวล ได้ 1 แต้ม ถึง Job 50 มีครบ 50 แต้ม": "Every class now earns the same skill points: 1 per Job Level, 50 in total at Job 50",
+ "คืนแต้มสกิลให้ทุกตัวละคร เข้าเกมแล้วจัดสกิลชุดใหม่ที่ถูกใจได้เลยฟรี": "Skill points were returned to every character. Log in and build the skill set you like, free",
+ "ของขวัญขอบคุณถึงทุกตัวละคร รับได้ในจดหมาย": "A thank-you gift for every character is waiting in the mailbox",
+ "หีบของขวัญ เปิดแล้วได้การ์ดคูณ Base EXP, Job EXP, อัตราดรอป และน้ำหนักกระเป๋า": "Open the Gift Chest for 4 boost cards: Base EXP, Job EXP, drop rate and bag weight",
+ "แถมการ์ดรีสเตตัสและการ์ดรีแต้มสกิลอย่างละ 1 ใบ ของทุกชิ้นติดตัวละคร": "Plus 1 Stat Reset Card and 1 Skill Reset Card. All gifts are bound to the character",
+ "โจมตีปกติของ Mage และ Cleric ใช้พลังโจมตี ไม่ใช้ INT แล้ว ดาเมจจึงเบาลง": "Mage and Cleric normal attacks now use ATK instead of INT, so they hit lighter",
+ "ดาเมจสกิลของ Mage และ Cleric ยังคิดจาก INT เหมือนเดิม ใช้สกิลเป็นท่าหลักได้เลย": "Mage and Cleric skill damage still comes from INT, so make skills your main attack"
 }

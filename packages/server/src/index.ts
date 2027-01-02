@@ -8,6 +8,7 @@ import { CharacterEntry } from "./auth/character-entry.ts";
 import { PlayerSettings } from "./auth/player-settings.ts";
 import { startRedeemCodes } from "./auth/redeem-start.ts";
 import { startNewYearGifts } from "./auth/new-year-gifts.ts";
+import { startThanksGift } from "./mail/thanks-gift.ts";
 import { GAME_PORT } from "@upclass/shared";
 import { createServer } from "./app.ts";
 import { createDurableServices, resolveSaveFile } from "./persistence/index.ts";
@@ -87,6 +88,8 @@ const recovery = accounts ? new AccountRecovery(accounts, new FileMailer(process
 // (G11.103 G11.104) กรอกโค้ดและชวนเพื่อน
 const codes = accounts ? startRedeemCodes(accounts) : undefined;
 const stopNewYearGifts = accounts && beta.production && !playtest ? startNewYearGifts(accounts.db) : () => {};
+// (G7.204) จดหมายขอบคุณพร้อมหีบของขวัญ ครั้งเดียวต่อตัวละคร
+if (accounts && beta.production && !playtest) startThanksGift(accounts.db);
 // (G15.70) การตั้งค่าของผู้เล่นอยู่กับบัญชี
 const settings = accounts ? new PlayerSettings(accounts) : undefined;
 // (G17.75) ประกาศใหญ่ขึ้นครั้งเดียวต่อบัญชี: คนที่เข้าผ่านชื่อใหม่มาแล้วไม่เห็นซ้ำ

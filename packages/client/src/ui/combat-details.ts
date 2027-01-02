@@ -74,8 +74,9 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
     // คำอธิบาย: แต้มไหนเพิ่มเท่าไร · ค่านี้ทำอะไรในเกม (สวิตช์ปิด = บอกว่ายังไม่มีผล)
     const note = (how: string, key: string, what: string) => `${how} · ${noviceLive(key) ? what : NOT_YET}`;
     rows.push(["การโจมตีปกติ", ""]);
-    line(mage ? "พลังโจมตีเวท" : "พลังโจมตี", mage ? c.matk : c.atk, mage ? next.matk : next.atk, "",
-      cleric ? "INT +1 → +1 · เพิ่มดาเมจแสงและฮีลเท่ากัน" : mage ? "INT +1 → +1" : atkHint(source.jobId));
+    // (G4.59) Mage และ Cleric: โจมตีปกติใช้พลังโจมตี · สกิลใช้พลังโจมตีเวท จึงแสดงทั้งสองค่า
+    line("พลังโจมตี", c.atk, next.atk, "", mage ? "STR +1 → +1 · ใช้กับโจมตีปกติเท่านั้น" : atkHint(source.jobId));
+    if (mage) line("พลังโจมตีเวท", c.matk, next.matk, "", cleric ? "INT +1 → +1 · ใช้กับสกิลทั้งหมดและฮีล" : "INT +1 → +1 · ใช้กับสกิลทั้งหมด");
     // ความเร็วโจมตีเป็นครั้งต่อวินาที: รอบท่าตีธรรมดา × ตีไว (สวิตช์ปิด = รอบท่าเดิม)
     const rate = (v: typeof c) => noviceLive("attackSpeedPct") ? (v.attackSpeedPct ?? 100) / 100 : 1;
     const perSecond = (v: typeof c) => (cycle.perSecond * rate(v)).toFixed(2);
@@ -98,7 +99,7 @@ export function detailRows(source: PreviewSource, add: StatPlan, role: OpeningCl
       return part > 0 ? ` · จากไอเทม +${part}%` : "";
     };
     pct("เจาะเกราะ", c.penetrationPct, next.penetrationPct, note(by("DEX", NOVICE.penetrationPerDex, `${NOVICE.penetrationCap}%`), "penetrationPct",
-      mage ? "อาชีพนี้ตีด้วยเวท ใช้เจาะเกราะเวทแทน" : "ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย") + fromGear("physical"));
+      mage ? "ใช้กับโจมตีปกติเท่านั้น · สกิลใช้เจาะเกราะเวท" : "ไม่นับเกราะมอนส่วนนี้ · มอนเลเวลต่ำเกราะน้อย จึงได้ผลน้อย") + fromGear("physical"));
     pct("เจาะเกราะเวท", c.magicPenetrationPct, next.magicPenetrationPct, note(MAGIC_PENETRATION_BY, "magicPenetrationPct",
       mage ? "ไม่นับเกราะเวทมอนส่วนนี้ · มอนเลเวลสูงและบอสเกราะหนา ยิ่งได้ผลมาก" : "ใช้กับการโจมตีเวทของ Mage และ Cleric") + fromGear("magic"));
     rows.push(["การป้องกันและการฟื้นตัว",""]);

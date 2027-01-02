@@ -50,7 +50,12 @@ async function enter(room:TownRoom,key:string){
  const become=async(jobId:string)=>{
   sdk.send(C2S.noviceLab,{requestId:newRequestId(),action:"to10"});await until(()=>rt().state.level===10,"Lv 10");
   await metTrainer(room,sdk);
-  const done=await ask(C2S.changeJob,{jobId});assert.equal(done.ok,true,JSON.stringify(done));return done;
+  const done=await ask(C2S.changeJob,{jobId});assert.equal(done.ok,true,JSON.stringify(done));
+  // (G4.60) อาชีพใหม่มี 1 แต้มที่ Job 1 · ข้อทดสอบด้านล่างใช้ 9 แต้ม จึงให้ Job 9 ทั้งในเซฟและในห้อง
+  assert.deepEqual([done.growth!.jobLevel,done.growth!.skillPoints],[1,1],jobId);
+  await services.save.applyKillReward({rewardId:newRequestId(),playerId:rt().playerId,expGained:1,newLevel:10,newExp:0,newJobLevel:9,newJobExp:0,rewardJobId:jobId});
+  rt().growth.jobLevel=9;
+  return done;
  };
  return {sdk,rt,ask,learn,become,bagAtChange};
 }
@@ -58,7 +63,7 @@ async function enter(room:TownRoom,key:string){
 test("G5.92 a new Mage beside the trainer learns Mage skills in town, and the town room saves them",async()=>{
  const key="town-mage-"+newRequestId(),room=await town(),p=await enter(room,key);
  const changed=await p.become("mage");
- assert.equal(changed.growth!.skillPoints,9);assert.equal(changed.growth!.skillRanks["mage541.fire.1"]??0,0);
+ assert.equal(changed.growth!.skillPoints,1);assert.equal(changed.growth!.skillRanks["mage541.fire.1"]??0,0);
  const first=await p.learn({"mage541.fire.1":2,"mage541.mana":1});
  assert.equal(first.ok,true,JSON.stringify(first));
  assert.equal(first.growth!.skillRanks["mage541.fire.1"],2);assert.equal(first.growth!.skillPoints,6);
@@ -188,7 +193,7 @@ test("Assassin job comes from the saved choice, spends real points and survives 
  const key="town-knife-"+newRequestId(),room=await town(),p=await enter(room,key);
  const first=await p.become("assassin");
  assert.equal(first.growth!.skillTree,"assassin");
- assert.equal(first.growth!.skillPoints,9);
+ assert.equal(first.growth!.skillPoints,1);
  assert.equal(p.rt().state.assassinTrial,true);
  assert.equal((await p.learn({"assassin.gust":10})).ok,false);
  assert.equal((await p.learn({"assassin.spin":1})).ok,false);

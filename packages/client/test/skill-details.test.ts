@@ -73,9 +73,9 @@ test("all skills distinguish plans from active bonuses", () => {
   }
 });
 
-test("(G5.111) คืนแต้มสกิล: ข้อความบอกจำนวนแต้ม และโชว์หลังจอโหลดเหมือนการคืนแต้มสเตตัส", () => {
-  assert.equal(TH.v88.skillRefunded(24), "ผังสกิลใหม่ · คืนแต้มสกิล 24 แต้มให้แล้ว ลงใหม่ได้ที่หน้าต่างสกิล");
-  assert.match(TH.v88.bothRefunded(24), /สเตตัส.*แต้มสกิล 24 แต้ม/);
+test("(G5.111 G4.60) คืนแต้มสกิล: บอกว่าจัดใหม่ได้ฟรีและมีของขวัญในจดหมาย โชว์หลังจอโหลดเหมือนการคืนแต้มสเตตัส", () => {
+  for (const text of [TH.v88.skillRefunded, TH.v88.bothRefunded]) assert.match(text, /แต้มสกิล.*ฟรี.*ของขวัญรอในจดหมาย/);
+  assert.match(TH.v88.bothRefunded, /สเตตัส/);
   const hud = readFileSync(new URL("../src/art/hud/art-hud.ts", import.meta.url), "utf8");
-  assert.match(hud, /if \(g\.skillsRefunded\) this\.afterLoading = g\.statsRefunded \? TH\.v88\.bothRefunded\(g\.skillsRefunded\) : TH\.v88\.skillRefunded\(g\.skillsRefunded\);/);
+  assert.match(hud, /if \(g\.skillsRefunded\) this\.afterLoading = g\.statsRefunded \? TH\.v88\.bothRefunded : TH\.v88\.skillRefunded;/);
 });

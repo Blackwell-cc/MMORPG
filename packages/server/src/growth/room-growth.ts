@@ -114,11 +114,12 @@ async function refundAssassin(load: EntryGrowth, playerId: string, level: number
 }
 
 /**
- * (G5.111 เจ้าของสั่ง 28 ธ.ค. 2026) ผังสกิลใหม่ทุกอาชีพ: ตัวละครเดิมได้แต้มสกิลคืนทั้งหมดฟรี 1 ครั้งต่อตัว
+ * (G4.60 เจ้าของสั่ง 2 ม.ค. 2027) แต้มสกิลเท่ากับ Job Lv ทุกอาชีพ: ทุกตัวละครได้แต้มสกิลคืนทั้งหมดฟรี 1 ครั้ง แล้วจัดใหม่ตามแต้มจริง
+ * เปลี่ยนรหัสจากรอบก่อน (G5.111 "skill-refund:tree-5-10:v1" · 28 ธ.ค.) ทุกคนที่เคยได้คืนรอบนั้นจึงได้รอบนี้ด้วย
  * ใช้รายการรีเซ็ตสกิลเดิม (skill_reset_requests) ด้วยรหัสคงที่ จึงไม่เปลี่ยนรุ่นฐานข้อมูล ไม่ใช้ตั๋ว และทำซ้ำไม่ได้ทั้งเข้าใหม่ ย้ายแมพ และสองหน้าพร้อมกัน
  * ยังไม่ได้ลงแต้ม = จดไว้เฉย ๆ ไม่บอกอะไร (ตัวละครใหม่จึงไม่ถูกคืนแต้มทีหลัง) · บันทึกไม่ได้ = เข้าเกมด้วยผังเดิม แล้วลองใหม่ครั้งหน้า
  */
-export const SKILL_TREE_REFUND = "skill-refund:tree-5-10:v1";
+export const SKILL_TREE_REFUND = "skill-refund:one-per-job:v1";
 async function refundSkills(load: EntryGrowth, playerId: string, room: string): Promise<EntryGrowth> {
   const ledger = growthLedger();
   if (!ledger.resetSkills) return load;
@@ -201,13 +202,12 @@ export class GrowthSeat {
     return this.mageSkills && process.env.UPCLASS_ENV !== "production" && process.env.UPCLASS_MAGE_TEST_POINTS === "1";
   }
   get mageBonusPoints(): number {
-    if(!this.mageSkills) return 0;
-    // (G4.34) สองเท่าถึง Job 10 เท่านั้น (แต้มที่มีอยู่ไม่ลด) หลังจากนั้น Job ละ 1 แต้มเท่าอาชีพอื่น
-    if(!this.mageSkillTesting) return skillPointsEarned(Math.min(this.jobLevel, GROWTH.skillPoints.mageExtraUntilJob), this.jobId);
+    // (G4.60) ทุกอาชีพได้แต้มเท่ากัน · เหลือเฉพาะแต้มทดสอบในเครื่อง
+    if(!this.mageSkillTesting) return 0;
     const maxSpend=[...MAGE_SKILL_BOOK.values()].reduce((sum,skill)=>sum+skill.maxRank-skill.startRank,0);
     return Math.max(0,maxSpend-skillPointsEarned(this.jobLevel, this.jobId)-this.classPoints);
   }
-  /** (G5.92) แต้มตั้งต้นของผังอาชีพ (9 · G5.108) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
+  /** (G5.92) แต้มตั้งต้นของผังอาชีพ (1 ที่ Job 1 · G4.60) · ผัง Novice 0 · คิดทุกครั้งจากผังปัจจุบัน ไม่บันทึก */
   get classPoints(): number { if(this.clericFull && !this.noviceProfile)return clericLimit-skillPointsEarned(this.jobLevel,this.jobId); return this.assassinTrial && !this.noviceProfile ? TRIAL_POINTS - skillPointsEarned(this.jobLevel) : classStartPoints(this.noviceTree); }
   mageSkillRank(id: string): number {
     const skill=MAGE_SKILL_BOOK.get(id);

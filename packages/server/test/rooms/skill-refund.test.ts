@@ -54,7 +54,8 @@ async function saved(key: string, jobId: string, learned: Record<string, number>
   if (jobId !== "novice") {
     const changed = await services.growth.changeFirstClass!({ playerId, requestId: `${key}-job`, level: 10, jobId } as never);
     assert.equal(changed.ok, true, JSON.stringify(changed));
-    await services.save.applyKillReward({ rewardId: `${key}-up`, playerId, expGained: 1, newLevel: level, newExp: 0 });
+    // (G4.60) Job 10 = 10 แต้ม
+    await services.save.applyKillReward({ rewardId: `${key}-up`, playerId, expGained: 1, newLevel: level, newExp: 0, newJobLevel: 10, newJobExp: 0, rewardJobId: jobId });
   }
   if (Object.keys(learned).length) await services.growth.commitSkills({ playerId, requestId: `${key}-old`,
     decide: () => ({ ok: true, skillsLearned: learned, ranks: learned, spent: OLD_POINTS }) });
@@ -140,6 +141,24 @@ test("G5.111 the town gives them back too, for every class, with no ticket above
     const b = await enter(key, "town");
     assert.equal(b.growths[0]!.skillsRefunded, undefined, `${job}: no second notice`);
     assert.equal(b.growths[0]!.skillPoints, a.growths[0]!.skillPoints, `${job}: all points still there`);
+    await b.leave();
+  }
+});
+
+test("G4.60 a character already refunded by the 28 Dec round gets everything back once more, whatever the class", async () => {
+  for (const job of ["warrior", "archer", "mage", "assassin", "cleric", "novice"]) {
+    const key = `srefund-again-${job}`, playerId = await saved(key, job, {});
+    await services.growth.resetSkills!({ playerId, requestId: "skill-refund:tree-5-10:v1", decide: () => ({ ok: true, refunded: 0 }) as never });
+    const learned = { warrior: { "warrior.thrust": 10, "warrior.skill1": 8 }, archer: { "archer.volley": 10, "archer.pierce": 8 }, mage: { "mage541.fire.1": 10, "mage541.mana": 10 },
+      assassin: { "assassin.gust": 10, "assassin.spin": 8 }, cleric: { "cleric.lance": 10, "cleric.verdict": 8 }, novice: { "novice.push": 3, "novice.body": 3 } }[job]! as Record<string, number>;
+    await services.growth.commitSkills({ playerId, requestId: `${key}-spent`, decide: () => ({ ok: true, skillsLearned: learned, ranks: learned, spent: 18 }) });
+    const a = await enter(key), g = a.growths[0]!;
+    assert.equal(g.skillsRefunded, Object.values(learned).reduce((n, r) => n + r, 0), job);
+    assert.equal(g.skillPoints, job === "novice" ? g.jobLevel - 1 : g.jobLevel, `${job}: 1 แต้มต่อ Job Lv`);
+    assert.deepEqual(await stored(playerId), {}, job);
+    await a.leave();
+    const b = await enter(key);
+    assert.equal(b.growths[0]!.skillsRefunded, undefined, `${job}: ครั้งเดียว`);
     await b.leave();
   }
 });

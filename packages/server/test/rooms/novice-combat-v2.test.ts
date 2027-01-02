@@ -13,6 +13,7 @@ import { ARCHER_BASIC, ARCHER_SEED, ARCHER_VOLLEY, SEED, VOLLEY } from "@upclass
 import { MAGE_BASIC } from "@upclass/shared/data/mage.ts";
 import { trialMageAttack, trialMageCooldownId } from "@upclass/shared/data/mage-541.ts";
 import { monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
+import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { emptyGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { higherMonsterDamagePct } from "@upclass/shared/data/group-combat.ts";
 import { SKILL_STUN_FALLBACK_MS } from "@upclass/shared/data/warrior.ts";
@@ -229,21 +230,43 @@ test("G4.28 a Novice-line character dodges at its dodge chance (same event as th
 
 const setLevel = (m: { def: { level?: number } }, level: number) => { (m as { def: object }).def = { ...m.def, level }; };
 
-test("G4.53 magic hits read magic penetration, physical hits do not: INT cuts armor for Mage and Cleric only", async () => {
+test("G4.59 the normal attack of Mage and Cleric uses ATK, never INT or magic penetration; their skills still use MATK", async () => {
+  const hit = async (job: Job, added: Partial<StatBlock>, shot: Record<string, unknown>, skills: Record<string, number> = {}) => {
+    const h = await hero(job, { added, skills });
+    const damage = (await oneHit(h.room, h.p, { targetId: "slime-1", ...shot }))[0]!.damage;
+    const c = h.combat();
+    await server.cleanup();
+    return { damage, c };
+  };
+  const basic = { kind: "basic" };
+  for (const [job, skillId] of [["mage", "mage541.fire.1"], ["cleric", "cleric.lance"]] as const) {
+    const plain = await hit(job, {}, basic), smart = await hit(job, { int: 60 }, basic), strong = await hit(job, { str: 20 }, basic);
+    assert.equal(plain.damage, Math.round(NOVICE.casterBasic * plain.c.atk / 10), job);
+    assert.equal(smart.damage, plain.damage, `${job}: INT ไม่เพิ่มโจมตีปกติ`);
+    assert.ok(smart.c.matk >= plain.c.matk + 60);
+    assert.ok(strong.damage > plain.damage, `${job}: STR เพิ่มโจมตีปกติ`);
+    const skill = { kind: "skill", skillId }, one = { [skillId]: 1 };
+    const s0 = await hit(job, {}, skill, one), s60 = await hit(job, { int: 60 }, skill, one);
+    assert.ok(s60.damage > s0.damage * 1.5, `${job} ${skillId}: ${s0.damage} → ${s60.damage}`);
+  }
+});
+
+test("G4.53 G4.59 skills of Mage and Cleric read magic penetration, normal attacks of every class do not", async () => {
   // INT +60 and no DEX put in: 60 × 0.2 = 12% magic penetration, physical stays at the class's own DEX.
-  const run = async (job: Job, level: number) => {
-    const h = await hero(job, { added: { int: 60, str: 40 } });
+  const SHOT = { mage: "mage541.fire.1", cleric: "cleric.lance", warrior: undefined } as const;
+  const run = async (job: keyof typeof SHOT, level: number, skillId: string | undefined) => {
+    const h = await hero(job, { added: { int: 60, str: 40 }, skills: skillId ? { [skillId]: 1 } : {} });
     setLevel(h.m, level);
-    const damage = (await oneHit(h.room, h.p, { kind: "basic", targetId: "slime-1" }))[0]!.damage;
+    const damage = (await oneHit(h.room, h.p, { ...(skillId ? { kind: "skill", skillId } : { kind: "basic" }), targetId: "slime-1" }))[0]!.damage;
     const c = h.combat();
     await server.cleanup();
     return { damage, physical: c.penetrationPct!, magic: c.magicPenetrationPct! };
   };
   const over = higherMonsterDamagePct(10, 90) / 100;
-  for (const job of ["mage", "cleric", "warrior"] as const) {
-    const bare = await run(job, 0), armored = await run(job, 90);
+  for (const [job, skillId] of [["mage", SHOT.mage], ["cleric", SHOT.cleric], ["mage", undefined], ["cleric", undefined], ["warrior", undefined]] as const) {
+    const bare = await run(job, 0, skillId), armored = await run(job, 90, skillId);
     assert.ok(armored.magic >= 12 && armored.magic > armored.physical + 11, `${job} ${JSON.stringify(armored)}`);
-    const used = job === "warrior" ? armored.physical : armored.magic, other = job === "warrior" ? armored.magic : armored.physical;
+    const used = skillId ? armored.magic : armored.physical, other = skillId ? armored.physical : armored.magic;
     const want = (pen: number) => Math.max(1, Math.round(Math.round(bare.damage * monsterArmorFactor(90, pen)) * over));
     assert.ok(Math.abs(armored.damage - want(used)) <= 1, `${job}: ${armored.damage}, expected ${want(used)}`);
     assert.ok(Math.abs(want(used) - want(other)) > 1, `${job}: the numbers can tell the two apart (${want(used)}, ${want(other)})`);
@@ -259,8 +282,7 @@ test("G4.28 monster armor and penetration apply exactly once per hit (basic, vol
     const h = await hero(job, { added, skills: { [VOLLEY.id]: 1, [SEED.id]: 1 } });
     setLevel(h.m, level);
     const hits = (await oneHit(h.room, h.p, shot)).map((x) => [x.hitIndex, x.damage] as const).sort((a, b) => a[0] - b[0]);
-    // (G4.53) a Mage hits with MATK, so magic penetration is the one that counts
-    const pen = job === "mage" ? h.combat().magicPenetrationPct! : h.combat().penetrationPct!;
+    const pen = h.combat().penetrationPct!; // (G4.59) a Mage's normal attack is physical too
     await server.cleanup();
     return { hits, pen };
   };

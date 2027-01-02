@@ -65,6 +65,7 @@ export const EXTRA_ITEM_ICONS: Readonly<Record<string, string>> = {
   [ITEM.storageExpansion]: `${import.meta.env?.BASE_URL ?? "/"}art/capacity/storage-expansion.png`,
   [ITEM.bagExpansion]: `${import.meta.env?.BASE_URL ?? "/"}art/capacity/bag-expansion.png`,
   [ITEM.townScroll]: `${import.meta.env?.BASE_URL ?? "/"}art/town-scroll/map-button.png`,
+  [ITEM.giftChest]: `${import.meta.env?.BASE_URL ?? "/"}art/daily-reward/chest.png`, // (G7.204) ภาพหีบของ Codex ที่ใช้ในรางวัลล็อกอิน
   [ITEM.dawnDrop]: `${import.meta.env?.BASE_URL ?? "/"}art/revive/dawn-drop.webp?v=316`,
   // ชุด 03 ใช้ PNG ที่รับแล้วในทางเดินใหม่เพื่อหลีกเลี่ยงแคช V93
   ...Object.fromEntries(
@@ -131,6 +132,7 @@ export const EXTRA_ITEM_CONTENT: Readonly<Record<string, number>> = {
   "rename-card": 0.922, // (G1.41)
   "storage-expansion": 0.93, "bag-expansion": 0.82, // (G8.49) วัดจากไฟล์จริง
   "map-button": 0.746, // (G7.175) วัดจากไฟล์จริง
+  "chest": 1, // (G7.204) วัดจากไฟล์จริง
   "skill-reset-card": 0.934, "stat-reset-card": 0.934, // (G7.155)
   "oak-guard": 0.927, "spore-sage": 0.854, "ranger-leaf": 0.729, "oakwing-quiver": 0.935,
   "novice-b-shirt":0.688,"novice-b-pants":0.824,

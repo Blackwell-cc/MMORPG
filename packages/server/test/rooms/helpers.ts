@@ -159,6 +159,22 @@ export async function learnStarters(room: FieldRoom, player: TestPlayer, job: Fi
 }
 
 /**
+ * (G4.60) แต้มสกิลของอาชีพเท่ากับ Job Lv แล้ว (เดิมได้ 9 แต้มตั้งแต่ Job 1): ยก Job ในห้องให้มีแต้มเท่าที่เทสต์ใช้ ไม่บันทึกลงเซฟ
+ */
+export function jobUp(room: FieldRoom, player: { sessionId: string }, levels = 8): void {
+  const rt = (room as unknown as { runtimes: Map<string, { growth: { jobLevel: number } }> }).runtimes.get(player.sessionId);
+  if (!rt) throw new Error("jobUp: ไม่พบผู้เล่นในห้อง");
+  rt.growth.jobLevel += levels;
+}
+
+/**
+ * (G4.60) ห้องทดลองเดิม (ไม่ใช่อาชีพจริง Job ตันที่ 10): ให้แต้มตั้งต้น 9 เท่าเดิมสำหรับเทสต์ที่ตรวจเงื่อนไขของท่า ไม่ใช่จำนวนแต้ม
+ */
+export function ninePoints<T extends object>(growth: T): T {
+  return Object.defineProperty(growth, "classPoints", { configurable: true, get: () => 9 });
+}
+
+/**
  * (G5.111 แชมป์ ทีม H) วางระดับสกิลลงบันทึกตรง ๆ ข้ามเงื่อนไขและแต้ม แล้วให้ห้องโหลดผ่านทางเดินจริงของคำขอซ้ำ (requestId เดิม)
  * ใช้กับเทสต์ที่ตรวจตัวท่า ไม่ใช่การเรียน: ระดับที่ท่าใช้จึงเลือกได้อิสระเหมือนเดิม
  */

@@ -11,7 +11,7 @@ const PACKAGES = fileURLToPath(new URL("../../", import.meta.url));
 /** ไฟล์ที่ข้อความไปถึงผู้เล่น */
 export const SERVER_FILES = [
   "auth/accounts.ts", "auth/character-entry.ts", "auth/new-year-gifts.ts", "auth/player-settings.ts", "auth/recovery.ts", "auth/redeem.ts", "auth/setup.ts",
-  "beta/update-notice.ts", "main-quest/main-quest-service.ts", "market/market-gate.ts", "persistence/boost-ledger.ts", "persistence/mailbox-ledger.ts",
+  "beta/update-notice.ts", "mail/thanks-gift.ts", "main-quest/main-quest-service.ts", "market/market-gate.ts", "persistence/boost-ledger.ts", "persistence/mailbox-ledger.ts",
   "persistence/sqlite-backend.ts", "rooms/FieldRoom.ts", "rooms/assassin-ii/combat.mjs", "rooms/cleric-light.ts", "rooms/room-safety.ts", "social/player-interaction.ts",
 ].map((f) => `server/src/${f}`);
 /** ข้อมูลที่เซิร์ฟเวอร์อ่านแล้วส่งเป็นข้อความ (เควส) */

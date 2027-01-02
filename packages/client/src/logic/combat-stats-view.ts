@@ -88,7 +88,8 @@ export function combatRows(combat: CombatStatsView | undefined, maxHp?: number, 
     label: novice && id === "stat-hit" ? mage ? MAGIC_PENETRATION_LABEL : PENETRATION_LABEL : COMBAT_ROW_LABELS[id],
     value: values[id],
     hint: !combat ? "" : novice ? ({
-      "stat-atk":mage ? "อาชีพนี้ตีด้วยพลังโจมตีเวท ค่านี้จึงไม่มีผล" : atkHint(jobId),
+      // (G4.59) โจมตีปกติของ Mage และ Cleric ใช้พลังโจมตี · สกิลใช้พลังโจมตีเวท
+      "stat-atk":mage ? "ใช้กับโจมตีปกติเท่านั้น · STR +1 → ATK +1 · สกิลใช้ MATK" : atkHint(jobId),
       "stat-def":"คะแนนลดดาเมจตามสัดส่วน · VIT +1 → DEF +1",
       "stat-matk":jobId === "cleric" ? "INT +1 → MATK +1 และ MP สูงสุด +2 · เพิ่มทั้งดาเมจแสง ฮีล และโล่" : mage || !jobId ? "INT +1 → MATK +1 และ MP สูงสุด +2" : "อาชีพนี้ตีด้วยพลังโจมตี ค่านี้จึงไม่มีผล · INT เพิ่ม MP สูงสุด +2",
       "stat-hit":mage ? `${MAGIC_PENETRATION_BY} · ไม่นับเกราะเวทมอนส่วนนี้ ตีแรงขึ้น` : `DEX +1 → +${NOVICE.penetrationPerDex}% (สูงสุด ${NOVICE.penetrationCap}%) · ไม่นับเกราะมอนส่วนนี้ ตีแรงขึ้น`,

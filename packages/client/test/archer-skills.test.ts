@@ -76,9 +76,9 @@ test("ชีพจรนักล่า • all nine pairs, mixing paths and ret
     assert.ok(!available(plan,"quiver"));
     add(passive,5); add("quiver",1);
     const ranks = Object.fromEntries(ARCHER_IDS.filter(id=>plan[id]>0).map(id=>["archer."+id,plan[id]]));
-    assert.ok(decideLearn(13,{},ranks,ARCHER_SKILL_BOOK,classStartPoints(false),"archer").ok);
+    assert.ok(decideLearn(21,{},ranks,ARCHER_SKILL_BOOK,classStartPoints(false),"archer").ok);
     for (const [id,value] of [[area,4],[passive,4]] as const) {
-      const bad = decideLearn(13,{},{...ranks,["archer."+id]:value},ARCHER_SKILL_BOOK,classStartPoints(false),"archer");
+      const bad = decideLearn(21,{},{...ranks,["archer."+id]:value},ARCHER_SKILL_BOOK,classStartPoints(false),"archer");
       assert.ok(!bad.ok && bad.reason==="needs-prerequisite" && bad.skillId===PULSE.id);
     }
     assert.equal(spent(plan), first === other ? 16 : 21, "(G5.92) ท่าหลักไม่มี Lv 1 ฟรี");

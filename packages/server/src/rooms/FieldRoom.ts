@@ -115,6 +115,7 @@ import { attackFactor, defenseFactor, referenceCombatStats } from "@upclass/shar
 import { applyExpGain } from "@upclass/shared/rules/progression.ts";
 import { noviceModeOn } from "../growth/novice-mode.ts";
 import { noviceDefenseFactor, noviceClassOf, monsterArmorFactor } from "@upclass/shared/rules/novice.ts";
+import { NOVICE } from "@upclass/shared/data/novice.ts";
 import { attackRate, castTimeFactor, speedsUp } from "@upclass/shared/rules/attack-speed.ts";
 import { changeFirstClass } from "../growth/change-job.ts";
 import { resetSkillPoints } from "../growth/skill-reset.ts";
@@ -2535,8 +2536,11 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // Use one class-balance decision for normal arrows, skill shares and passive bonuses.
     // The released environment enables it; legacy rooms keep their original reference damage.
     const ranged = role ?? (rt.growth.noviceProfile ? (rt.state.archerTrial ? "archer" : rt.state.mageTrial ? "mage" : undefined) : undefined);
-    const basePower = (h.baseDamage ?? (ranged ? basicPower(ranged, h.move.moveId, h.beat.damage) : h.beat.damage)) * (ranged ? rangedSkillScale(h.move.moveId) : 1);
-    const power = rt.growth.noviceProfile ? (rt.state.mageTrial ? stats.matk : stats.atk) / 10
+    // (G4.59 เจ้าของสั่ง 2 ม.ค. 2027) โจมตีปกติของ Mage และ Cleric ใช้พลังโจมตี (ATK) กับเจาะเกราะ ไม่ใช้ INT · สกิลใช้พลังโจมตีเวทเหมือนเดิม
+    const wand = rt.growth.noviceProfile && rt.state.mageTrial && h.move.moveId === MAGE_BASIC.moveId && h.baseDamage === undefined && !h.sourceSkillId; // สกิลของ Cleric ใช้รหัสท่าเดียวกันแต่มีดาเมจของตัวเอง
+    const magic = rt.state.mageTrial && !wand;
+    const basePower = wand ? NOVICE.casterBasic : (h.baseDamage ?? (ranged ? basicPower(ranged, h.move.moveId, h.beat.damage) : h.beat.damage)) * (ranged ? rangedSkillScale(h.move.moveId) : 1);
+    const power = rt.growth.noviceProfile ? (magic ? stats.matk : stats.atk) / 10
       : role ? openingFactor(role,rt.state.level,stats) : rt.growth.combatLive ? attackFactor(stats.atk)
       : effects ? meadowAttackFactor(rt.state.level,rt.state.mageTrial,{atk:stats.atk-baseline.atk,matk:stats.matk-baseline.matk})
       : playerAttackMultiplier(rt.state.level) + (rt.state.mageTrial ? rt.growth.gearBonus.matk : rt.growth.gearBonus.atk) / referenceCombatStats().atk;
@@ -2602,8 +2606,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G4.28) เกราะมอนและเจาะเกราะของสาย Novice: คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK
     // ส่วนที่มาจากการโดนนี้ (ฝน หนาม เมล็ด ระเบิด ถ่าน ล่า ผลอุปกรณ์ เวท 541 และไฟไหม้แต่ละจังหวะที่เข้าทางนี้) รวมอยู่ใน damage แล้ว
     if (!(m instanceof DuelTarget) && (rt.growth.noviceProfile || m instanceof OakBrain) && damage > 0) {
-      // (G4.53) ตีด้วย MATK (Mage และ Cleric) ใช้เจาะเกราะเวท · อาชีพอื่นใช้เจาะเกราะ
-      const pen = (rt.state.mageTrial ? stats.magicPenetrationPct : stats.penetrationPct) ?? 0;
+      // (G4.53) ตีด้วย MATK (สกิลของ Mage และ Cleric) ใช้เจาะเกราะเวท · อาชีพอื่นใช้เจาะเกราะ · (G4.59) โจมตีปกติของสองอาชีพนี้ใช้เจาะเกราะ
+      const pen = (magic ? stats.magicPenetrationPct : stats.penetrationPct) ?? 0;
       const armor = monsterArmorFactor(m.def.level ?? 1, pen+(pathRoll?.pen??0), m instanceof OakBrain ? m.calendar.boss.defense : undefined);
       if (armor !== 1) damage = Math.max(1, Math.round(damage * armor));
       // (G3.10) มอนเลเวลสูงกว่าผู้เล่นเกิน HIGHER_MONSTER.freeLevels: ดาเมจลดตามระยะห่างเลเวล คูณครั้งเดียวต่อการโดน ก่อนโล่และ BREAK

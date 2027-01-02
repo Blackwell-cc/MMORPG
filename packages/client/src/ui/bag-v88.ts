@@ -5,6 +5,7 @@ import { FashionPanel } from "./fashion-panel.ts";
 import { fashionItem, type FashionSettings } from "@upclass/shared/fashion.ts";
 import { ITEM, isCharacterBound, isSkillResetCard, isStatResetCard } from "@upclass/shared/data/items.ts";
 import { boostOf } from "@upclass/shared/boosts.ts";
+import { isGiftChest } from "@upclass/shared/data/gift-chest.ts";
 import { canDiscardType } from "@upclass/shared/bag-layout.ts";
 import { smoothPanels } from "./panel-surface.ts";
 import { touchMode } from "../logic/touch-mode.ts";
@@ -1188,7 +1189,8 @@ export class V88Windows {
     const skillReset = isSkillResetCard(line.itemTypeId);
     const scroll = line.itemTypeId === ITEM.townScroll; // (G7.175)
     const expansion = isExpansionItem(line.itemTypeId);
-    const showEquip = expansion || scroll || statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
+    const chest = isGiftChest(line.itemTypeId); // (G7.204)
+    const showEquip = chest || expansion || scroll || statReset || skillReset || remake || !!boost || worn !== undefined || eq.kind !== "none";
     pu.lockBtn.style.display = worn ? "none" : "";
     pu.discardBtn.hidden = !!worn || !this.actions?.canDiscard?.() || !canDiscardType(line.itemTypeId ?? "");
     pu.discardBtn.disabled = !!line.locked;
@@ -1196,7 +1198,12 @@ export class V88Windows {
     if (worn) pu.lockNote.textContent = "";
     pu.equipBtn.hidden = !showEquip;
     pu.equipNote.hidden = !showEquip;
-    if (expansion) {
+    if (chest) {
+      pu.equipBtn.textContent = "เปิดหีบ";
+      pu.equipBtn.disabled = !!line.locked || !this.actions?.useBoost;
+      pu.equipBtn.title = "";
+      pu.equipNote.textContent = "ติดตัวละคร · ขาย แลก หรือฝากไม่ได้";
+    } else if (expansion) {
       pu.equipBtn.textContent = "ใช้ใบขยาย";
       pu.equipBtn.disabled = !!line.locked || !this.actions?.useExpansion;
       pu.equipNote.textContent = "เพิ่มถาวร +5 ช่อง · ใช้ 1 ใบ";
@@ -1363,7 +1370,7 @@ export class V88Windows {
       if (!line.locked && this.actions?.openRemake?.()) this.closeDetail();
       return;
     }
-    if (boostOf(line.itemTypeId)) {
+    if (boostOf(line.itemTypeId) || isGiftChest(line.itemTypeId)) {
       if (!line.locked && this.actions?.useBoost?.(stackId)) this.closeDetail();
       return;
     }
@@ -1403,7 +1410,7 @@ export class V88Windows {
       if (this.actions.useTownScroll?.()) this.close(); // ถึงเมืองแล้วกระเป๋าไม่บังจอ (มือถือบังทั้งจอ)
       return;
     }
-    if (isSkillResetCard(used) || used === ITEM.renameCard || boostOf(used)) return this.quickEquip(d.stackId);
+    if (isSkillResetCard(used) || used === ITEM.renameCard || boostOf(used) || isGiftChest(used)) return this.quickEquip(d.stackId);
     const sent = d.equippedSlot ? this.actions.unequip?.(d.equippedSlot) : this.actions.equip?.(d.stackId);
     if (sent) this.closeDetail();
   }

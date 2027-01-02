@@ -1,8 +1,7 @@
 // (G11.98 แชมป์ 31 ธ.ค. 2026) คู่ซ้อมอัตโนมัติสำหรับวัดเวลาจบประลอง · ใช้โดย tools/duel-time.mts และ duel-time.test.ts
 import { CLASS_SKILLS, SKILL_CLASSES, castableSkills, SUPPORT_SKILLS, HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import type { NoviceClass } from "@upclass/shared/data/novice.ts";
-import { GROWTH } from "@upclass/shared/data/growth.ts";
-import { classStartPoints, decideLearn, skillPointsEarned } from "@upclass/shared/rules/growth.ts";
+import { classStartPoints, decideLearn } from "@upclass/shared/rules/growth.ts";
 import { distance } from "@upclass/shared/rules/geometry.ts";
 import { Bench, STEP, statsAt, type Hero } from "./duel-bench.ts";
 
@@ -32,7 +31,7 @@ function gearAt(job: NoviceClass, level: number): readonly string[] {
 
 function learn(job: NoviceClass, level: number, build: Build): Record<string, number> {
   const { book } = CLASS_SKILLS[job];
-  const bonus = job === "novice" ? 0 : classStartPoints(false) + (job === "mage" ? skillPointsEarned(Math.min(level, GROWTH.skillPoints.mageExtraUntilJob), job) : 0);
+  const bonus = job === "novice" ? 0 : classStartPoints(false); // (G4.60) เท่ากันทุกอาชีพ
   const order = [...castableSkills(job), ...[...book.values()].filter((s) => s.kind === "passive")];
   let learned: Record<string, number> = {};
   const raise = (id: string) => {

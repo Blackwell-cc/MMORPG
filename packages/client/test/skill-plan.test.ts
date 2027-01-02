@@ -7,7 +7,7 @@ import { changeRank, dependent, previewPlan, validPlan, type SkillPlan } from ".
 // (G5.92) ทุกท่าเริ่ม 0: ตัวตั้งต้นเรียนระดับเท่าระดับฟรีเดิมไว้แล้ว (ดาบกวาด 2 แทงเปิดทาง กระแทกโล่ ตั้งหลัก 1)
 // (G5.111) เงื่อนไขทุกขั้นเป็นระดับ 5: ตัวอย่างนี้เรียนแทงเปิดทางและกระแทกโล่ 5 ไว้แล้ว ดาบกวาด 4
 const START = { ...FREE_RANKS_BEFORE_G592.warrior!, "warrior.thrust": 5, "warrior.bash": 5, "warrior.skill1": 4 };
-const JOB = 1 + Object.values(START).reduce((a, b) => a + b, 0);
+const JOB = 9 + Object.values(START).reduce((a, b) => a + b, 0); // (G4.60) แต้มเท่ากับ Job Lv: ลงไว้แล้วตาม START เหลือ 9
 const base = { skillRanks: skillRanksOf(START), skillPoints: 9, jobLevel: JOB };
 const sweep = "warrior.skill1", cleave = "warrior.cleave", guard = "warrior.guard", rally = "warrior.rally";
 const add = (plan: SkillPlan, id: string) => changeRank(base, plan, id, 1);

@@ -6,8 +6,9 @@ import { duel, heroAt, JOBS, median } from "./duel-sim.ts";
 test("every class pair fights 10 s or more, the median is 15 to 30 s and nobody runs out of time", () => {
   for (const level of [10, 30, 50]) {
     const jobs = JOBS.filter((j) => j !== "novice" || level === 10), times: number[] = [];
-    jobs.forEach((a, i) => jobs.slice(i).forEach((b) => {
-      const build = i % 2 ? "focus" : "spread", r = duel(heroAt(a, level, build), heroAt(b, level, build), 1);
+    // (G4.60) วัดสามรอบสุ่ม: ค่ากลางของรอบเดียวแกว่งราวครึ่งวินาที
+    for (const seed of [1, 2, 3]) jobs.forEach((a, i) => jobs.slice(i).forEach((b) => {
+      const build = i % 2 ? "focus" : "spread", r = duel(heroAt(a, level, build), heroAt(b, level, build), seed);
       assert.equal(r.by, "ko", `${a}-${b} Lv ${level}`);
       assert.ok(r.seconds >= 10, `${a}-${b} Lv ${level}: ${r.seconds} s`);
       times.push(r.seconds);

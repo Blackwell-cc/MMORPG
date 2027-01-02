@@ -145,7 +145,7 @@ export function statPreview(src: PreviewSource | undefined, add: StatAdd, planne
   const before = calc(src, from);
   const after = calc(src, plus(from, add));
   const novice = src.combat.profile === "novice";
-  // (G4.53) อาชีพเวทไม่ใช้พลังโจมตีกับเจาะเกราะ อาชีพอื่นไม่ใช้พลังโจมตีเวทกับเจาะเกราะเวท
+  // (G4.53) อาชีพอื่นไม่ใช้พลังโจมตีเวทกับเจาะเกราะเวท · (G4.59) อาชีพเวทใช้พลังโจมตีกับเจาะเกราะเฉพาะโจมตีปกติ จึงไม่ใช่ค่าที่เน้น
   const other: readonly PreviewKey[] = noviceClassOf(src.jobId) === "mage" || src.jobId === "cleric" ? ["atk", "penetrationPct"] : ["matk", "magicPenetrationPct"];
   const lines = KEYS.flatMap((key) => {
     const a=after[key], b=before[key];
