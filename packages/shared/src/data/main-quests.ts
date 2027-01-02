@@ -8326,10 +8326,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "ลานผาอัคนี",
     "recommendedLevel": [
-      30,
-      31
+      47,
+      48
     ],
-    "minPlayerLevel": 29,
+    "minPlayerLevel": 46,
     "prerequisites": [
       "main-return-06"
     ],
@@ -8363,7 +8363,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-embercliff-flats-01-01"
     ],
-    "about": "มีนา · ลานผาอัคนี · ล่ากระทิงผาแดง Lv30–31 แล้วตรวจแนวล่า",
+    "about": "มีนา · ลานผาอัคนี · ล่าเมล็ดถ่านอัคนี Lv47–48 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8373,14 +8373,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "embercliff-flats-01",
-          "typeId": "hollow.camp-red-bluff-bison.30",
+          "typeId": "hollow.ec-seed.47",
           "typeIds": [
-            "hollow.camp-red-bluff-bison.30",
-            "hollow.camp-red-bluff-bison.31"
+            "hollow.ec-seed.47",
+            "hollow.ec-seed.48"
           ],
-          "monsterDataKey": "camp-red-bluff-bison",
-          "minLevel": 30,
-          "maxLevel": 31,
+          "monsterDataKey": "ec-seed",
+          "minLevel": 47,
+          "maxLevel": 48,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -8414,16 +8414,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 5880,
-      "jobExperience": 2940,
-      "coins": 185,
+      "experience": 13380,
+      "jobExperience": 6690,
+      "coins": 270,
       "items": [
         {
-          "itemTypeId": "potion.hp-m",
+          "itemTypeId": "potion.hp-l",
           "qty": 2
         },
         {
-          "itemTypeId": "potion.mp-m",
+          "itemTypeId": "potion.mp-l",
           "qty": 1
         }
       ],
@@ -8444,10 +8444,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "ลานผาอัคนี",
     "recommendedLevel": [
-      32,
-      33
+      48,
+      50
     ],
-    "minPlayerLevel": 31,
+    "minPlayerLevel": 47,
     "prerequisites": [
       "regional-embercliff-flats-01-01"
     ],
@@ -8481,7 +8481,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-embercliff-flats-01-02"
     ],
-    "about": "ไค · ลานผาอัคนี · ล่าตุ๊กแกหางผา Lv32–33 แล้วตรวจแนวล่า",
+    "about": "ไค · ลานผาอัคนี · ล่าบุปผาเถ้าร้อน Lv48–50 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8491,14 +8491,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "embercliff-flats-01",
-          "typeId": "hollow.mill-shale-gecko.32",
+          "typeId": "hollow.ec-bloom.48",
           "typeIds": [
-            "hollow.mill-shale-gecko.32",
-            "hollow.mill-shale-gecko.33"
+            "hollow.ec-bloom.48",
+            "hollow.ec-bloom.49",
+            "hollow.ec-bloom.50"
           ],
-          "monsterDataKey": "mill-shale-gecko",
-          "minLevel": 32,
-          "maxLevel": 33,
+          "monsterDataKey": "ec-bloom",
+          "minLevel": 48,
+          "maxLevel": 50,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -8532,9 +8533,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 8250,
-      "jobExperience": 4125,
-      "coins": 210,
+      "experience": 17250,
+      "jobExperience": 8625,
+      "coins": 290,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -8562,10 +8563,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "ลานผาอัคนี",
     "recommendedLevel": [
-      35,
-      35
+      50,
+      52
     ],
-    "minPlayerLevel": 34,
+    "minPlayerLevel": 49,
     "prerequisites": [
       "regional-embercliff-flats-01-02"
     ],
@@ -8599,7 +8600,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-embercliff-flats-01-03"
     ],
-    "about": "ลูน่า · ลานผาอัคนี · ล่าแมวป่าหยาดหมอก Lv35 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · ลานผาอัคนี · ล่าภูตไอน้ำเดือด Lv50–52 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -8609,13 +8610,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "embercliff-flats-01",
-          "typeId": "hollow.mill-dew-lynx.35",
+          "typeId": "hollow.ec-steam.50",
           "typeIds": [
-            "hollow.mill-dew-lynx.35"
+            "hollow.ec-steam.50",
+            "hollow.ec-steam.51",
+            "hollow.ec-steam.52"
           ],
-          "monsterDataKey": "mill-dew-lynx",
-          "minLevel": 35,
-          "maxLevel": 35,
+          "monsterDataKey": "ec-steam",
+          "minLevel": 50,
+          "maxLevel": 52,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -8649,9 +8652,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 11970,
-      "jobExperience": 5985,
-      "coins": 240,
+      "experience": 21330,
+      "jobExperience": 10665,
+      "coins": 315,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -14279,7 +14282,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG70-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่ากระทิงผาแดง 20 ตัวที่ลานผาอัคนี แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าเมล็ดถ่านอัคนี 20 ตัวที่ลานผาอัคนี แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG70-02",
@@ -14314,7 +14317,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG71-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าตุ๊กแกหางผา 25 ตัวที่ลานผาอัคนี แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าบุปผาเถ้าร้อน 25 ตัวที่ลานผาอัคนี แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG71-02",
@@ -14349,7 +14352,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG72-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าแมวป่าหยาดหมอก 30 ตัวที่ลานผาอัคนี แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าภูตไอน้ำเดือด 30 ตัวที่ลานผาอัคนี แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG72-02",
@@ -15858,23 +15861,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-embercliff-flats-01-1": {
     "id": "regional-inspect-embercliff-flats-01-1",
     "mapId": "embercliff-flats-01",
-    "x": 5900,
-    "y": 370,
-    "label": "แนวล่ากระทิงผาแดง"
+    "x": 7270,
+    "y": 410,
+    "label": "แนวล่าเมล็ดถ่านอัคนี"
   },
   "regional-inspect-embercliff-flats-01-2": {
     "id": "regional-inspect-embercliff-flats-01-2",
     "mapId": "embercliff-flats-01",
-    "x": 5060,
+    "x": 5110,
     "y": 330,
-    "label": "แนวล่าตุ๊กแกหางผา"
+    "label": "แนวล่าบุปผาเถ้าร้อน"
   },
   "regional-inspect-embercliff-flats-01-3": {
     "id": "regional-inspect-embercliff-flats-01-3",
     "mapId": "embercliff-flats-01",
-    "x": 460,
-    "y": 1690,
-    "label": "แนวล่าแมวป่าหยาดหมอก"
+    "x": 1390,
+    "y": 3450,
+    "label": "แนวล่าภูตไอน้ำเดือด"
   },
   "regional-inspect-ironwhorl-quarry-01-1": {
     "id": "regional-inspect-ironwhorl-quarry-01-1",
@@ -16483,23 +16486,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-embercliff-flats-01-01": {
     "id": "hunt-regional-embercliff-flats-01-01",
     "mapId": "embercliff-flats-01",
-    "x": 5900,
-    "y": 370,
-    "label": "กระทิงผาแดง Lv30–31"
+    "x": 7270,
+    "y": 410,
+    "label": "เมล็ดถ่านอัคนี Lv47–48"
   },
   "regional-embercliff-flats-01-02": {
     "id": "hunt-regional-embercliff-flats-01-02",
     "mapId": "embercliff-flats-01",
-    "x": 5060,
+    "x": 5110,
     "y": 330,
-    "label": "ตุ๊กแกหางผา Lv32–33"
+    "label": "บุปผาเถ้าร้อน Lv48–50"
   },
   "regional-embercliff-flats-01-03": {
     "id": "hunt-regional-embercliff-flats-01-03",
     "mapId": "embercliff-flats-01",
-    "x": 460,
-    "y": 1690,
-    "label": "แมวป่าหยาดหมอก Lv35"
+    "x": 1390,
+    "y": 3450,
+    "label": "ภูตไอน้ำเดือด Lv50–52"
   },
   "regional-ironwhorl-quarry-01-01": {
     "id": "hunt-regional-ironwhorl-quarry-01-01",

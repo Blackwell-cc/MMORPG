@@ -1470,5 +1470,17 @@
  "ทุกครั้งที่สามเล็งจุดที่เหยื่อยืนก่อนหน้า 0.6 วิแทนตำแหน่งปัจจุบัน เปลี่ยนทางเดินเพื่อหลบ โจมตีครั้งเดียว ไม่สะท้อนดาเมจกลับผู้เล่น": "Every third attack targets your position from 0.6s ago. Change direction to dodge. Hits once and never reflects damage.",
  "เสาสลับข้าง": "Alternating Pillars",
  "ลงเสาซ้ายและขวาต่อกันห่าง 0.45 วิ ล็อกทิศเมื่อเริ่มง้าง ย้ายไปฝั่งที่ลงแล้วได้ โดนสูงสุดหนึ่งครั้งต่อรอบ แตกโล่ตัดท่าที่เหลือ เป็นมอนปกติขนาดใหญ่": "The left and right pillars fall 0.45s apart. Direction locks at windup. Move to the side already struck. Hits at most once per cycle. Break its shield to interrupt. Large normal monster.",
- "Shadow Fang · สายพิษ": "Shadow Fang · Venom"
+ "Shadow Fang · สายพิษ": "Shadow Fang · Venom",
+ "เมล็ดถ่านอัคนี": "Ember Seed",
+ "หน่อถ่านพุ่งกัด": "Ember Sprout Lunge",
+ "บุปผาเถ้าร้อน": "Cinderbloom",
+ "กลีบหนามกวาดพื้น": "Thornpetal Sweep",
+ "ภูตไอน้ำเดือด": "Boiling Steam Wraith",
+ "กรงเล็บไอเดือดย้อน": "Boiling Claw Echo",
+ "อสูรเกราะลาวา": "Lava Carapace",
+ "เกราะผาฉีกพื้น": "Cliff-Rending Carapace",
+ "อิมป์ขวานผลึกไฟ": "Flame Crystal Axe Imp",
+ "ขวานผลึกกวาดผา": "Crystal Axe Sweep",
+ "โทรลล์หินหลอม": "Molten Stone Troll",
+ "กำปั้นภูอัคคี": "Volcanic Fists"
 }

@@ -1489,7 +1489,7 @@
       "mapId": "embercliff-flats-01",
       "category": "bracelet",
       "level": 50,
-      "setId": null,
+      "setId": "moltenfury",
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
@@ -1521,14 +1521,34 @@
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.ec-bloom.50",
+          "hollow.ec-steam.50",
+          "hollow.ec-steam.51",
+          "hollow.ec-steam.52",
+          "hollow.ec-carapace.51",
+          "hollow.ec-carapace.52",
+          "hollow.ec-carapace.53",
+          "hollow.ec-carapace.54",
+          "hollow.ec-imp.53",
+          "hollow.ec-imp.54",
+          "hollow.ec-imp.55",
+          "hollow.ec-imp.56",
+          "hollow.ec-troll.56",
+          "hollow.ec-troll.57",
+          "hollow.ec-troll.58"
+        ],
+        "monsterNames": [
+          "บุปผาเถ้าร้อน",
+          "ภูตไอน้ำเดือด",
+          "อสูรเกราะลาวา",
+          "อิมป์ขวานผลึกไฟ",
+          "โทรลล์หินหลอม"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
-      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
-      "futureSetDecision": true
+      "stage": "new"
     },
     {
       "id": "acc-iron-spiral",
@@ -2742,6 +2762,34 @@
           "bonus": {
             "damage": 80,
             "crit": 30
+          }
+        }
+      ]
+    },
+    {
+      "id": "moltenfury",
+      "name": "เพลิงคลั่งบะซอลต์",
+      "accessoryId": "acc-ember-core",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 55,
+            "mp": 10
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "damage": 85,
+            "break": 175
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 45,
+            "crit": 95
           }
         }
       ]
@@ -6901,6 +6949,233 @@
       ],
       "rawNoDropBeforePpm": 98800,
       "rawNoDropAfterPpm": 98700
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-seed.47",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-seed.48",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-bloom.48",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-bloom.49",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-bloom.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-steam.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-steam.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-steam.52",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-carapace.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-carapace.52",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-carapace.53",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-carapace.54",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-imp.53",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-imp.54",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-imp.55",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-imp.56",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-troll.56",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-troll.57",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "embercliff-flats-01",
+      "typeId": "hollow.ec-troll.58",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-ember-core",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99400,
+      "rawNoDropAfterPpm": 99300
     }
   ]
 }
