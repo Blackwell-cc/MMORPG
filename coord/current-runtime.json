@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2027-01-02T14:30:18Z",
+  "updatedAt": "2027-01-02T14:50:20Z",
   "canonicalBranch": "main",
-  "codeCommit": "0f930e750",
-  "releasedAt": "2027-01-02T21:30:18+07:00",
-  "rollbackCommit": "85fe841a5",
+  "codeCommit": "7cf217555",
+  "releasedAt": "2027-01-02T21:50:20+07:00",
+  "rollbackCommit": "27851965b",
   "saveSchema": 14,
   "mapCount": 21,
   "details": "coord/online-version.md",
@@ -72,6 +72,6 @@
   },
   "levelCap": 49,
   "sourceBranch": "main",
-  "releaseBranch": "codex/embercliff-runtime",
+  "releaseBranch": "codex/soul-binder-hands-fix",
   "integrationPending": true
 }

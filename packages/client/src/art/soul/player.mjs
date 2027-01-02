@@ -1,5 +1,5 @@
 import { createSoulBoard } from "./board.mjs";
-import { byId, manaCost, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
+import { byId, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
 import { soulCastNow, soulReady } from "../../logic/soul-cast.ts";
 import atlas from "./atlas.png?url";
 import { portal, soldier } from "./paint.mjs";

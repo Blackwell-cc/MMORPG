@@ -20,3 +20,7 @@ G5.243 · 2 ม.ค. 2027 · เจ้าของอนุมัติเป้
 Codex · codex/soul-binder-launch · เฉพาะ packages/client/src/scenes/FieldScene.ts, art/world/world.ts, view/renderer.ts, ui/combat-details.ts และเทสต์ภาพ Soul Binder กับข่าวรุ่นแก้ไข ต่อจากรุ่นออนไลน์โดยคงชุดซากนครหากเปิดก่อน ห้ามเปลี่ยนสิทธิ์หรือแจกไอเทมซ้ำ
 
 สาขาแก้เป็น codex/soul-binder-hands-fix เก็บ 27851965b ของ G6.104 ครบ ปล่อยหลังการอัปเดตที่ประกาศก่อนหน้าเสร็จเท่านั้น
+
+G5-c108–110 เปิด 7cf217555 เวลา 21:50:20 น. เซฟ 221 ตัว รุ่น 14 หน้าล็อกอินและลิงก์เบต้าผ่าน แก้ตัววาดอ่านรหัสชุดจากชิ้นที่สวม ภาพห้องทดสอบแสดงสองมือกับป้ายคลาสถูกต้อง ทดสอบโค้ด 43 รายการผ่าน
+
+G5-c111–112 · codex/soul-binder-hands-fix จองชุด sb-gear-requiem-* และไอคอนใน art/soul, shared/data/soul-gear.ts, items.ts, sqlite-backend.ts เทียบใบรับ CLASS_KIT_REWARD, แถบลัดและ AUTO ของ Soul Binder ใน FieldScene, auto-control, auto-hunt, auto-skill-face และเทสต์ ไม่เพิ่ม schema หรือข้อความเครือข่าย
