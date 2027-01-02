@@ -34,7 +34,9 @@ function routing(m:any,raw:Point,step=64){
  const result={at,entry,raw,reachableCells:queue.length,step};routeCache.set(cacheKey,result);return result;
 }
 // A map whose monster file places its own spawns (NATIVE_CROWD) joined after the survey tasks: its hunts are appended, so older episode and cue ids stay.
-const CROWD:Record<string,{entrance:string}>={...WILD_CROWD,...NATIVE_CROWD};
+// (G10.99) A native map whose whole band is above the level cap (Whitecrown Lv60+) gets no hunts yet: nobody could accept them. Its survey stays as it is.
+const LIVE_NATIVE:typeof NATIVE_CROWD=Object.fromEntries(Object.entries(NATIVE_CROWD).filter(([,c])=>c.band[0]<=MAX_LEVEL));
+const CROWD:Record<string,{entrance:string}>={...WILD_CROWD,...LIVE_NATIVE};
 const HUNT_MAPS=Object.keys(CROWD).length,FIRST_LATE=95;
 const huntEpisode=(a:number,stage:number)=>a<14?43+a*3+stage:FIRST_LATE+(a-14)*3+stage;
 // Graph paths start at the existing meadow; each hop must have a destination-side reciprocal link.
@@ -57,7 +59,7 @@ for(let a=0;a<design.hunting.length;a++){
  for(let stage=0;stage<3;stage++){
   const episode=huntEpisode(a,stage),id='regional-'+arc.map+'-'+String(stage+1).padStart(2,'0'),key=arc.keys[stage],actor=actors[stage]!,name=names[actor]!;
   const species=plans.filter(p=>p.def.codexKey===key),types=[...new Map(species.map(p=>[p.def.typeId,p.def])).values()].sort((x,y)=>x.level!-y.level!||x.typeId.localeCompare(y.typeId));assert.ok(types.length,'actual species '+id);
-  const min=types[0]!.level!,max=types.at(-1)!.level!,monster=types[0]!.name;assert.ok(min>=lastLevel&&min<=MAX_LEVEL&&max<=(arc.map==="shadowveil-pavilion-01"?57:arc.map==="embercliff-flats-01"?58:MAX_LEVEL),id+' level sequence');lastLevel=min;
+  const min=types[0]!.level!,max=types.at(-1)!.level!,monster=types[0]!.name;assert.ok(min>=lastLevel&&min<=MAX_LEVEL&&max<=(arc.map==="shadowveil-pavilion-01"?57:arc.map==="embercliff-flats-01"?58:arc.map==="sun-ruins-01"?52:MAX_LEVEL),id+' level sequence');lastLevel=min;
   let bound:any;for(const p of species.filter(p=>p.def.level===min)){const hit=route.at(p.home);if(hit){bound={...hit,home:p.home,typeId:p.def.typeId};break;}}
   if(!bound){route=routing(m,entrance.arrive,32);for(const p of species.filter(p=>p.def.level===min)){const hit=route.at(p.home);if(hit){bound={...hit,home:p.home,typeId:p.def.typeId};break;}}}assert.ok(bound,'reachable actual habitat '+id);
   const goal=design.balance.huntGoals[stage],parameter='regional.'+arc.map+'.'+(stage+1)+'.goal';assert.equal(parameters[parameter],undefined);parameters[parameter]=goal;
@@ -71,7 +73,7 @@ for(let a=0;a<design.hunting.length;a++){
 }
 for(let a=0;a<design.survey.length;a++){
  const arc=design.survey[a],m=map(arc.map),entrance=m.links.find((l:any)=>l.to===arc.entryFrom);assert.ok(entrance?.arrive,'survey entry '+arc.map);
- const live=NATIVE_CROWD[arc.map];assert.equal(wildCrowdPlans(arc.map).length+farmCrowdPlans(arc.map).length>0,!!live,'survey crowd '+arc.map);if(live){assert.deepEqual(arc.recommendedLevel,[...live.band]);assert.equal(arc.minPlayerLevel,live.band[0]-1);}
+ const live=LIVE_NATIVE[arc.map];assert.equal(wildCrowdPlans(arc.map).length+farmCrowdPlans(arc.map).length>0,!!NATIVE_CROWD[arc.map],'survey crowd '+arc.map);if(live){assert.deepEqual(arc.recommendedLevel,[...live.band]);assert.equal(arc.minPlayerLevel,live.band[0]-1);}
  let route=routing(m,entrance.arrive);
  for(let stage=0;stage<2;stage++){
   const episode=85+a*2+stage,id='survey-'+arc.map+'-'+String(stage+1).padStart(2,'0'),actor=actors[(a+stage)%3]!,name=names[actor]!,gate=m.links.find((l:any)=>l.id===arc.links[stage]);assert.ok(gate?.arrive,'visible gate '+id);
@@ -107,7 +109,7 @@ for(const q of quests){
  else{const target=q.objectives[0].target;assert.equal(target.quantity,parameters[q.objectives[0].goalParameter]);assert.ok(target.typeIds.includes(target.typeId));}
 }
 for(const cue of cues){assert.ok(md[cue.source.line-1]!.includes(cue.id));assert.ok(md[cue.source.line-1]!.includes(cue.text));}
-const coverage={layoutConstants:byId.size,playableMapIds:[...byId.keys()].sort(),huntingMapIds:allHunting.sort(),existingMainHuntingMapIds:Object.keys(FARM_CROWD).sort(),regionalHuntingMapIds:design.hunting.map((a:any)=>a.map),surveyMapIds:design.survey.map((a:any)=>a.map),noMonsterSurvey:true,surveyMapsWithCrowd:design.survey.map((a:any)=>a.map).filter((id:string)=>NATIVE_CROWD[id]),graphReachableFromMeadow:paths.size};
+const coverage={layoutConstants:byId.size,playableMapIds:[...byId.keys()].sort(),huntingMapIds:allHunting.sort(),existingMainHuntingMapIds:Object.keys(FARM_CROWD).sort(),regionalHuntingMapIds:design.hunting.map((a:any)=>a.map),surveyMapIds:design.survey.map((a:any)=>a.map),noMonsterSurvey:true,surveyMapsWithCrowd:design.survey.map((a:any)=>a.map).filter((id:string)=>LIVE_NATIVE[id]),graphReachableFromMeadow:paths.size};
 const out:Record<string,string>={
  'data/Quest/continuation/regions.json':JSON.stringify({formatVersion:1,task:'G10.73',status:'implemented-pending-head-review',runtimeEnabled:true,scope:'45 regional hunts in 15 live-crowd maps; 8 surveys in 4 maps, one of them (jadecrag-valley-01) with a live crowd; main1–42 unchanged',levelCap:MAX_LEVEL,coverage,parameters,quests,points,targets,cues},null,2)+'\n',
  'data/Quest/continuation/regions-dialogue.md':md.join('\n')+'\n',

@@ -7265,7 +7265,7 @@ export const MAIN_QUEST_DATA = [
     "mapName": "ซากนครสุริยศิลา",
     "recommendedLevel": [
       42,
-      43
+      44
     ],
     "minPlayerLevel": 41,
     "prerequisites": [
@@ -7301,7 +7301,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-sun-ruins-01-01"
     ],
-    "about": "มีนา · ซากนครสุริยศิลา · ล่าผนึกอัคนีตื่น Lv42–43 แล้วตรวจแนวล่า",
+    "about": "มีนา · ซากนครสุริยศิลา · ล่าผนึกอัคนีตื่น Lv42–44 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -7314,11 +7314,12 @@ export const MAIN_QUEST_DATA = [
           "typeId": "hollow.sr-seal.42",
           "typeIds": [
             "hollow.sr-seal.42",
-            "hollow.sr-seal.43"
+            "hollow.sr-seal.43",
+            "hollow.sr-seal.44"
           ],
           "monsterDataKey": "sr-seal",
           "minLevel": 42,
-          "maxLevel": 43,
+          "maxLevel": 44,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -7352,16 +7353,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 1170,
-      "jobExperience": 585,
-      "coins": 105,
+      "experience": 11100,
+      "jobExperience": 5550,
+      "coins": 245,
       "items": [
         {
-          "itemTypeId": "potion.hp-s",
+          "itemTypeId": "potion.hp-l",
           "qty": 2
         },
         {
-          "itemTypeId": "potion.mp-s",
+          "itemTypeId": "potion.mp-l",
           "qty": 1
         }
       ],
@@ -7383,7 +7384,7 @@ export const MAIN_QUEST_DATA = [
     "mapName": "ซากนครสุริยศิลา",
     "recommendedLevel": [
       46,
-      47
+      48
     ],
     "minPlayerLevel": 45,
     "prerequisites": [
@@ -7419,7 +7420,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-sun-ruins-01-02"
     ],
-    "about": "ไค · ซากนครสุริยศิลา · ล่ามีมิคคัมภีร์ต้องห้าม Lv46–47 แล้วตรวจแนวล่า",
+    "about": "ไค · ซากนครสุริยศิลา · ล่ามีมิคคัมภีร์ต้องห้าม Lv46–48 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -7432,11 +7433,12 @@ export const MAIN_QUEST_DATA = [
           "typeId": "hollow.sr-codex.46",
           "typeIds": [
             "hollow.sr-codex.46",
-            "hollow.sr-codex.47"
+            "hollow.sr-codex.47",
+            "hollow.sr-codex.48"
           ],
           "monsterDataKey": "sr-codex",
           "minLevel": 46,
-          "maxLevel": 47,
+          "maxLevel": 48,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -7470,16 +7472,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 2100,
-      "jobExperience": 1050,
-      "coins": 130,
+      "experience": 16200,
+      "jobExperience": 8100,
+      "coins": 280,
       "items": [
         {
-          "itemTypeId": "potion.hp-m",
+          "itemTypeId": "potion.hp-l",
           "qty": 3
         },
         {
-          "itemTypeId": "potion.mp-m",
+          "itemTypeId": "potion.mp-l",
           "qty": 2
         }
       ],
@@ -7500,10 +7502,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "ซากนครสุริยศิลา",
     "recommendedLevel": [
-      52,
+      50,
       52
     ],
-    "minPlayerLevel": 51,
+    "minPlayerLevel": 49,
     "prerequisites": [
       "regional-sun-ruins-01-02"
     ],
@@ -7537,7 +7539,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-sun-ruins-01-03"
     ],
-    "about": "ลูน่า · ซากนครสุริยศิลา · ล่าจักรพิทักษ์สุริยะ Lv52 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · ซากนครสุริยศิลา · ล่าจักรพิทักษ์สุริยะ Lv50–52 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -7547,12 +7549,14 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "sun-ruins-01",
-          "typeId": "hollow.sr-dial.52",
+          "typeId": "hollow.sr-dial.50",
           "typeIds": [
+            "hollow.sr-dial.50",
+            "hollow.sr-dial.51",
             "hollow.sr-dial.52"
           ],
           "monsterDataKey": "sr-dial",
-          "minLevel": 52,
+          "minLevel": 50,
           "maxLevel": 52,
           "quantity": 30,
           "enforceLevelFilter": true
@@ -7587,16 +7591,16 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 2880,
-      "jobExperience": 1440,
-      "coins": 155,
+      "experience": 21330,
+      "jobExperience": 10665,
+      "coins": 315,
       "items": [
         {
-          "itemTypeId": "potion.hp-m",
+          "itemTypeId": "potion.hp-l",
           "qty": 4
         },
         {
-          "itemTypeId": "potion.mp-m",
+          "itemTypeId": "potion.mp-l",
           "qty": 3
         }
       ],
@@ -13967,7 +13971,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG61-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าหนอนขอนไม้ 20 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าผนึกอัคนีตื่น 20 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG61-02",
@@ -14002,7 +14006,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG62-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าเขี้ยวเมเปิล 25 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่ามีมิคคัมภีร์ต้องห้าม 25 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG62-02",
@@ -14037,7 +14041,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG63-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าเหยี่ยวปีกวายุ 30 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าจักรพิทักษ์สุริยะ 30 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG63-02",
@@ -15798,23 +15802,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-sun-ruins-01-1": {
     "id": "regional-inspect-sun-ruins-01-1",
     "mapId": "sun-ruins-01",
-    "x": 6660,
-    "y": 1440,
-    "label": "แนวล่าหนอนขอนไม้"
+    "x": 6120,
+    "y": 900,
+    "label": "แนวล่าผนึกอัคนีตื่น"
   },
   "regional-inspect-sun-ruins-01-2": {
     "id": "regional-inspect-sun-ruins-01-2",
     "mapId": "sun-ruins-01",
-    "x": 4180,
-    "y": 1040,
-    "label": "แนวล่าเขี้ยวเมเปิล"
+    "x": 1940,
+    "y": 1180,
+    "label": "แนวล่ามีมิคคัมภีร์ต้องห้าม"
   },
   "regional-inspect-sun-ruins-01-3": {
     "id": "regional-inspect-sun-ruins-01-3",
     "mapId": "sun-ruins-01",
-    "x": 1860,
-    "y": 1240,
-    "label": "แนวล่าเหยี่ยวปีกวายุ"
+    "x": 2640,
+    "y": 1800,
+    "label": "แนวล่าจักรพิทักษ์สุริยะ"
   },
   "regional-inspect-wildwood-01-1": {
     "id": "regional-inspect-wildwood-01-1",
@@ -16423,23 +16427,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-sun-ruins-01-01": {
     "id": "hunt-regional-sun-ruins-01-01",
     "mapId": "sun-ruins-01",
-    "x": 6560,
-    "y": 1420,
-    "label": "ผนึกอัคนีตื่น Lv42–43"
+    "x": 6120,
+    "y": 900,
+    "label": "ผนึกอัคนีตื่น Lv42–44"
   },
   "regional-sun-ruins-01-02": {
     "id": "hunt-regional-sun-ruins-01-02",
     "mapId": "sun-ruins-01",
-    "x": 1980,
-    "y": 720,
-    "label": "มีมิคคัมภีร์ต้องห้าม Lv46–47"
+    "x": 1940,
+    "y": 1180,
+    "label": "มีมิคคัมภีร์ต้องห้าม Lv46–48"
   },
   "regional-sun-ruins-01-03": {
     "id": "hunt-regional-sun-ruins-01-03",
     "mapId": "sun-ruins-01",
-    "x": 2280,
-    "y": 1980,
-    "label": "จักรพิทักษ์สุริยะ Lv52"
+    "x": 2640,
+    "y": 1800,
+    "label": "จักรพิทักษ์สุริยะ Lv50–52"
   },
   "regional-wildwood-01-01": {
     "id": "hunt-regional-wildwood-01-01",
