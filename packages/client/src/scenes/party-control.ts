@@ -212,6 +212,12 @@ export class PartyControl {
     if (this.followingId()) this.stopFollow();
   }
 
+  /** (G12.49) กลับมาหลังอัปเดต: ติดตามคนเดิมต่อเมื่อเขาอยู่ในแมพแล้ว */
+  followAgain(id: string): void {
+    if (this.followingId() || !this.isMember(id) || !this.host.posOf(id) || this.busyWith("follow")) return;
+    this.send("follow", { targetId: id });
+  }
+
   stopFollow(): void {
     if (!this.followingId() || this.busyWith("follow")) return;
     this.send("follow", { targetId: null });

@@ -33,6 +33,8 @@ import { waterBetween } from "../logic/auto-water.ts";
 import { huntRing, ringOnView, type HuntRing } from "../logic/hunt-ring.ts";
 import { STEP_BACK, STEP_BACK_ID, stepBackDone, stepReachable } from "../logic/auto-step-back.ts";
 import { autoKey, loadAuto, saveAuto, savedTargets } from "../logic/auto-save.ts";
+import { UPDATE_TEXT } from "../ui/update-notice.ts";
+import { FARM_BACK_MS, FARM_LOST_MS, type Farm } from "../logic/farm-resume.ts";
 import { playerStorage, settingsSync } from "../logic/player-storage.ts";
 import { playerSlot } from "../logic/player-slot.ts";
 import { handWords } from "../logic/touch-mode.ts";
@@ -97,7 +99,7 @@ interface Host {
   act(order:HuntOrder,now:number):boolean;
 }
 /** origin ตั้งตอนกดเริ่มเท่านั้น: เปลี่ยนรัศมีระหว่างล่าใช้จุดเริ่มเดิม · lostAt = เวลาที่สัญญาณ/สถานะห้องเริ่มหาย (G12.15) */
-type Run = { mapId:string; origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number; lostAt?:number; paused?:string;
+type Run = { mapId:string; /** (G12.49) ชื่อตัวละครที่กำลังล่า */ name:string; origin:Point; party:string|undefined; following:string|undefined; focus?:string; next:number; lostAt?:number; paused?:string;
   /** (G18.69) จุดเกิดที่กำลังเดินไปหรือยืนรอ (เดินอิสระแล้วไม่เห็นเป้า) */
   site?:string;
   /** (G18.73) เริ่มยืนรอที่จุดเกิดนั้นเมื่อไร (ไม่มีอะไรให้ตี) */
@@ -204,6 +206,26 @@ export class AutoControl {
     ];
   }
   get active() { return !!this.run; }
+  /** (G12.49) AUTO ที่หยุดเพราะหลุดจากเซิร์ฟเวอร์ ไม่ใช่เพราะผู้เล่น · back = ต่อได้อีกครั้งเมื่อไร */
+  private lost:{farm:Farm; at:number; back?:number}|undefined;
+  /** (G12.49) กำลังฟาร์มที่ไหน · ผู้เล่นหยุดเอง หรือกำลังจะหยุดเอง = ไม่มี */
+  get farm():Farm|undefined {
+    const r = this.run;
+    if (!r) return this.lost && performance.now() - this.lost.at < FARM_LOST_MS ? this.lost.farm : undefined;
+    return r.ending || !r.name ? undefined : {name:r.name, map:r.mapId, x:r.origin.x, y:r.origin.y,
+      ...(r.hunt || r.questId ? {quest:true as const} : {}), ...(r.following ? {friend:r.following} : {})};
+  }
+  /** (G12.49) รีเฟรชหลังอัปเดตแล้ว: ล่าต่อรอบจุดเดิมด้วยค่าตั้งเดิม · false = ยังไม่พร้อมหรือเริ่มไม่ได้ */
+  resume(farm:Farm, hunt?:QuestHunt):boolean {
+    if (this.run) return true;
+    const s = this.host.read();
+    if (!s.connected || !s.me || s.me.hp <= 0 || s.state?.mapId !== farm.map) return false;
+    const types = this.typesOf(farm.map, s.state);
+    this.load(farm.map, types, true);
+    if (huntSupplies(this.config, s.me, s.mp, s.maxMp, s.bag).stop || this.begin(farm.map, types, hunt, UPDATE_TEXT.farmBack)) return false;
+    this.run!.origin = {x:farm.x, y:farm.y};
+    return true;
+  }
   /** (G2.15) ปุ่ม Z = กดปุ่ม AUTO (เริ่ม/หยุด ไม่เปิดหน้าตั้งค่า) */
   press() { this.toggle(false); }
   /** (G12.37) รอบนี้ล่าให้เควสครบแล้ว และบอกผู้เล่นว่ากด E ไปต่อได้ */
@@ -359,7 +381,7 @@ export class AutoControl {
   }
 
   /** เริ่มล่า ทางเดียวของปุ่ม AUTO ปุ่มเริ่มล่าในหน้าตั้งค่า และ (G12.31) เปิดเองที่จุดล่าของเควส (hunt) · คืนเหตุผลถ้าเริ่มไม่ได้ */
-  private begin(mapId:string, types:readonly string[], hunt?:QuestHunt):string|undefined {
+  private begin(mapId:string, types:readonly string[], hunt?:QuestHunt, said?:string):string|undefined {
     const h = this.host;
     const cur = h.read();
     const { me } = cur;
@@ -374,13 +396,14 @@ export class AutoControl {
     if (rangedTrial(me) && !handsAllowCast(me, me.gear)) return me.archerTrial ? "ถอดของที่ Archer ใช้ไม่ได้ออกจากมือก่อนใช้ธนู" : "ถอดของที่ Mage ใช้ไม่ได้ออกจากมือก่อนใช้คทา";
     h.cancel();
     this.away.clear();
-    this.run = {mapId,origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0,...(hunt && {hunt})};
+    this.lost = undefined;
+    this.run = {mapId,name:me.name ?? "",origin:{x:me.x,y:me.y},party:h.party.partyId(),following:h.party.followingId(),next:0,...(hunt && {hunt})};
     this.avoid.clear();
     this.stalled.clear();
     this.stall.clear();
     this.coins.start(performance.now());
     h.hud.setAuto?.(true);
-    h.hud.notice(hunt ? "ถึงจุดล่าแล้ว เปิด AUTO ให้" + (this.config.hold ? " · ยืนอยู่กับที่ตามที่ตั้งไว้" : "") : "AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด", "info");
+    h.hud.notice(said ?? (hunt ? "ถึงจุดล่าแล้ว เปิด AUTO ให้" + (this.config.hold ? " · ยืนอยู่กับที่ตามที่ตั้งไว้" : "") : "AUTO เริ่มล่า · เดินเองหรือกด AUTO เพื่อหยุด"), "info");
     return undefined;
   }
 
@@ -429,7 +452,15 @@ export class AutoControl {
     if (this.run) this.run.ending ??= {why, since:now};
   }
 
+  /** (G12.49) หยุดเพราะหลุดจากเซิร์ฟเวอร์: จำไว้ว่าฟาร์มที่ไหน เผื่อเป็นการปิดอัปเดต */
+  private lose(reason:string) {
+    const farm = this.farm;
+    this.stop(reason);
+    if (farm) this.lost = {farm, at:performance.now()};
+  }
+
   stop(reason:string) {
+    this.lost = undefined;
     if (!this.run) return;
     this.run = undefined;
     this.syncArea(undefined, performance.now());
@@ -452,11 +483,11 @@ export class AutoControl {
       return;
     }
     if (status === "connected") {
-      if (r.lostAt !== undefined && autoBlip(r.lostAt, false, now).stop) return this.stop("ขาดการเชื่อมต่อ");
+      if (r.lostAt !== undefined && autoBlip(r.lostAt, false, now).stop) return this.lose("ขาดการเชื่อมต่อ");
       delete r.lostAt;
       return;
     }
-    this.stop("ขาดการเชื่อมต่อ");
+    this.lose("ขาดการเชื่อมต่อ");
   }
   private readonly offs: readonly (() => void)[];
   destroy() {
@@ -499,6 +530,11 @@ export class AutoControl {
     const r = this.run;
     if (!r) {
       if (this.area.on) this.syncArea(undefined, now);
+      // (G12.49) ต่อเกมได้แล้วและไม่ใช่การอัปเดต: ผู้เล่นเล่นต่อเอง
+      if (this.lost && this.host.read().connected) {
+        this.lost.back ??= now;
+        if (now - this.lost.back > FARM_BACK_MS) this.lost = undefined;
+      }
       return;
     }
     const h = this.host, cur = h.read(), live = this.live;
@@ -508,7 +544,7 @@ export class AutoControl {
     if (!state || !me || !connected) {
       const blip = autoBlip(r.lostAt, false, now);
       if (blip.lostAt !== undefined) r.lostAt = blip.lostAt;
-      if (blip.stop) this.stop(connected ? "ออกจากพื้นที่ล่า" : "ขาดการเชื่อมต่อ");
+      if (blip.stop) this.lose(connected ? "ออกจากพื้นที่ล่า" : "ขาดการเชื่อมต่อ");
       return;
     }
     delete r.lostAt;
