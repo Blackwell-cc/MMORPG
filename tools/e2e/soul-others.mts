@@ -104,6 +104,36 @@ try {
   const plain = await walk(false), fast = await walk(true);
   check("Cycle walks further", fast.px > plain.px * 1.04, { plain, fast });
   check("the owner's page is not pulled back", fast.worst <= Math.max(12, plain.worst * 2), { plain: plain.worst, fast: fast.worst });
+  // (G6.231) เพื่อนเห็นทุกท่า และเห็นมอนรุมโครงกระดูกแทนเรา: มอน 3 ตัวรอบทหาร เจ้าของยืนห่าง
+  const pack = [...x.room.monsterBrains.values()].filter((m: any) => !m.def.boss).slice(0, 3) as any[], me = x.rt.state;
+  for (const m of pack) m.state.maxHp = m.state.hp = 1_000_000;
+  const hold = setInterval(() => pack.forEach((m) => { m.state.hp = m.state.maxHp; }), 60);
+  const gather = (d: number) => pack.forEach((m, i) => { m.home = { x: me.x + d + 30, y: me.y }; Object.assign(m.state, { x: me.x + d + 34 * i, y: me.y - 36 + 36 * i, stunUntil: 0 }); });
+  for (const id of ["grasp", "crescent", "hook", "seeker", "rend", "recall", "edge"]) {
+    gather(150);
+    for (const m of pack) m.state.stunUntil = x.room.now + 3000;
+    await cast("soul." + id, id === "edge" ? 1500 : id === "rend" ? 700 : 380);
+    const o = order(x.rt) as any;
+    check(id + " was cast", id === "edge" ? !!o.edge : o.events.some((e: any) => e.id === id));
+    await shot(b, "5-friend-" + id);
+    await sleep(1600);
+  }
+  // เจ้าของตีก่อน มอนจึงเล็งเจ้าของ แล้วทหารเข้าไปฟัน
+  (order(x.rt) as any).units = [];
+  gather(170);
+  for (const m of pack) m.damageBy.set(binder.playerId, 1);
+  let onUs = 0, onBone = 0;
+  const strike = x.room.hitPlayer.bind(x.room); x.room.hitPlayer = (...all: any[]) => { if (all[0] === x.rt.sessionId) onUs++; return strike(...all); };
+  await cast("soul.keeper", 300);
+  const unit = (order(x.rt) as any).units[0], full = unit.hp, at = { x: me.x, y: me.y };
+  for (let i = 0; i < 60; i++) {
+    await sleep(100);
+    if (Math.min(...pack.map((m) => Math.hypot(m.state.x - me.x, m.state.y - me.y))) < 110) onUs = Math.max(0, onUs);
+    onBone = Math.max(onBone, full - unit.hp); if (unit.hp < 20) unit.hp = 20;
+    if (i === 25) { await shot(a, "6-owner-pack-on-soldier"); await shot(b, "6-friend-pack-on-soldier"); }
+  }
+  check("the pack fights the bone soldier, not its owner", onBone > 0 && onUs <= 1, { onBone, onUs, full, moved: Math.round(Math.hypot(me.x - at.x, me.y - at.y)) });
+  clearInterval(hold);
   clearInterval(keep);
   check("no page errors", errors.length === 0, errors.slice(0, 4));
 } catch (e) { failed++; console.log("FAIL", String(e).slice(0, 500)); }

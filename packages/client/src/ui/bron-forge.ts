@@ -156,7 +156,8 @@ export class BronForge {
         if (r) draw(motion!.FORGE_MOTION_SECONDS, r.success, r.before, r.after, true);
         else draw(0, true, lv, lv, true);
       };
-      if (!icon.complete) icon.addEventListener("load", preview, { once: true });
+      // (G7.218) ภาพเคียวและตะเกียงใส่ที่อยู่ภาพทีหลัง: ตอนนี้ยังว่างแต่นับว่าโหลดครบ จึงต้องรอด้วย ไม่งั้นค้างเป็น ?
+      if (!icon.complete || !icon.naturalWidth) icon.addEventListener("load", preview, { once: true });
       preview();
     } else {
       const el = add(stage, "div", "bf-disc bf-next");
