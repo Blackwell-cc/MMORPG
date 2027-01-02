@@ -26,7 +26,7 @@ const contacts: readonly [string, string, string, number, number, RegionalNpcArt
   ["shadowveil-pavilion-01", "นิล", "ยามศาลา", 4710, 4403, "gate-guard"],
   ["winterstorm-pass-01","วิน","ผู้นำทาง",5028,4132,"hunter"],
   ["cloudwing-ridge-01","ฟ้า","นักสำรวจสันเขา",6371,6124,"traveler"],
-  ["jadecrag-valley-01","หยก","เจ้าหน้าที่สำรวจ",868,2228,"merchant"],
+  ["jadecrag-valley-01","หยก","เจ้าหน้าที่สำรวจ",672,2228,"merchant"],
   ["whitecrown-glacier-01","ไอวี่","นักสำรวจธารน้ำแข็ง",6559,6269,"healer"],
 ];
 export const REGIONAL_QUEST_NPCS: readonly RegionalQuestNpc[] = contacts.map(([mapId, speaker, job, x, y, art]) => ({

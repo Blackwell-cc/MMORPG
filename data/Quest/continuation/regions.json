@@ -6441,22 +6441,22 @@
     "regional-inspect-jadecrag-valley-01-1": {
       "id": "regional-inspect-jadecrag-valley-01-1",
       "mapId": "jadecrag-valley-01",
-      "x": 973,
-      "y": 729,
+      "x": 1350,
+      "y": 310,
       "label": "แนวล่าเศษศิลาเขี้ยวทมิฬ"
     },
     "regional-inspect-jadecrag-valley-01-2": {
       "id": "regional-inspect-jadecrag-valley-01-2",
       "mapId": "jadecrag-valley-01",
-      "x": 4430,
-      "y": 3448,
+      "x": 3670,
+      "y": 350,
       "label": "แนวล่าเนตรผนึกบรรพกาล"
     },
     "regional-inspect-jadecrag-valley-01-3": {
       "id": "regional-inspect-jadecrag-valley-01-3",
       "mapId": "jadecrag-valley-01",
-      "x": 2188,
-      "y": 4185,
+      "x": 1750,
+      "y": 4310,
       "label": "แนวล่าอสูรวังวนหยก"
     },
     "survey-inspect-winterstorm-pass-01-1": {
@@ -6814,22 +6814,22 @@
     "regional-jadecrag-valley-01-01": {
       "id": "hunt-regional-jadecrag-valley-01-01",
       "mapId": "jadecrag-valley-01",
-      "x": 973,
-      "y": 729,
+      "x": 1350,
+      "y": 310,
       "label": "เศษศิลาเขี้ยวทมิฬ Lv43–44"
     },
     "regional-jadecrag-valley-01-02": {
       "id": "hunt-regional-jadecrag-valley-01-02",
       "mapId": "jadecrag-valley-01",
-      "x": 4430,
-      "y": 3448,
+      "x": 3670,
+      "y": 350,
       "label": "เนตรผนึกบรรพกาล Lv45–47"
     },
     "regional-jadecrag-valley-01-03": {
       "id": "hunt-regional-jadecrag-valley-01-03",
       "mapId": "jadecrag-valley-01",
-      "x": 2188,
-      "y": 4185,
+      "x": 1750,
+      "y": 4310,
       "label": "อสูรวังวนหยก Lv46–48"
     },
     "survey-winterstorm-pass-01-01": {
