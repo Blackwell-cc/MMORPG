@@ -1,3 +1,4 @@
+import {skillMpCost} from '../rules/mana.ts'
 export const paths = [
  {label:'ศาสตร์มรณะ',tone:'#753e99',ids:['grasp','keeper','curse','ward']},
  {label:'ศาสตร์โลหิต',tone:'#b4321e',ids:['crescent','hook','scent','edge']},
@@ -15,7 +16,8 @@ function skill(id,name,kind,max,mp,cd,cost,effect,value,hint){
  const index=ids.indexOf(id)
  return {id,name,kind,max,mp,cd,cost,souls:cost?cost+' ดวง':'ไม่ใช้',effect,value,hint,index,element:elements[Math.floor(index/4)]}
 }
-export const manaCost=(s,r)=>s.mp?Math.round(scale(Math.max(1,r),...s.mp,s.max)):0
+// (G4.64) หน้าสกิลอ่านมานาจากที่เดียวกับเซิร์ฟเวอร์ (data/mana-ranks.ts) · s.mp คือค่าเดิมที่ใช้ออกแบบ
+export const manaCost=(s,r)=>skillMpCost('soul.'+s.id,r)
 export const skills=[
  skill('grasp','มือจากสุสาน','active',10,[8,14],2,0,
  'เรียกมือกระดูกใต้เท้าศัตรูสูงสุด 4 ตัว ลดความเร็วเดิน 25% นาน 1.5 วิ',
