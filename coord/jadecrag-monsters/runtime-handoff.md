@@ -40,3 +40,15 @@
 - ไฟล์แทนรุ่นเก่า: packages/shared/src/data/jadecrag-population.ts และ jadecrag-groups.generated.ts, generator coord/jadecrag-monsters/runtime-spawn-groups.mjs, เทสต์ shared/test/rules/jadecrag-runtime.test.ts · [ผังใหม่](https://github.com/Blackwell-cc/MMORPG/blob/codex/jadecrag-runtime/coord/jadecrag-monsters/runtime-spawn-map.jpg)
 - ขอหัวหน้า/ทีม A ให้ NATIVE_CROWD ของ Jadecrag ระบุ packed: true หรือส่งสถานะเดียวกันเข้าการคำนวณ packsReturnTogether ใน FieldRoom เพื่อใช้ packsOf และเกิดใหม่พร้อมฝูง 20 วิ ตาม G6.106/G6.156; def.loose ของตัวเดี่ยว/คู่กันไม่ให้กลับพร้อมฝูง · ระยะเชื่อมของแต่ละฝูงไม่เกิน 150 ตาม PACK_RETURN · อย่าเปลี่ยนสวิตช์เปิดจากฝั่งเดโมนี้
 - จำลองการสวมชุดที่ผ่านแล้วผ่าน paintCharacter และรหัส jc-seal45-0 ถึง jc-seal45-4 ใช้ lookBits ที่ทีม A แก้ f623845ff แบบ offline adapter · [ชุดเต็มชายหญิงเทียบฐาน](https://github.com/Blackwell-cc/MMORPG/blob/codex/jadecrag-runtime/coord/jadecrag-monsters/runtime-equip-review.png) · [แยกสวมทีละชิ้น](https://github.com/Blackwell-cc/MMORPG/blob/codex/jadecrag-runtime/coord/jadecrag-monsters/runtime-equip-slots.png) · 144 รูปแบบผ่าน ครบ 4 รูปลักษณ์ คลาส 2 Lv.50 ยังล็อกในเกมจริง รูปฟิต V3 ที่รับแล้วเป็นภาพตรวจเท่านั้น
+
+## เจ้าของรับผังฝูงและภาพสวมแล้ว · 2 ม.ค. 2027
+
+เจ้าของตอบผ่านและให้เดินหน้าขั้นถัดไป ขอบเขตคือผังใหม่ 216 ตัว (25 ฝูง, 73 เดี่ยว, 24 คู่) และภาพชุด Lv.45 บนตัววาดเกม 144 แบบที่ส่งล่าสุด คงคำสั่งข้าม FX/งานแอนิเมชันเพิ่ม
+
+- ให้หัวหน้านำ commit 084a84490 (ผังฝูงและภาพสวม) กับ cba9689e4 (โบนัสเซ็ตตามกติกา G7.193 ที่เจ้าของรับ และแก้ชนิดในเทสต์) จาก codex/jadecrag-runtime ไปประกอบกับงาน G6.223 ที่หัวหน้า merge ไว้ใน claude/lead-merge-g1 แล้ว
+- ชุดหยก 45 และข้อมูลเกราะ 50 ที่รอเปิด เปลี่ยนขั้น 2/3 เป็น 3/4 ตามกติกาชุดไม่มีเครื่องประดับตรงเซ็ต กลุ่มมือรวมหนึ่งครั้ง คงค่าพลังและเรททุกชิ้น
+- ในสาขาเกมจริง NATIVE_CROWD ของ Jadecrag ต้องเข้า packsReturnTogether เพื่อให้ฝูงเกิดใหม่ร่วมกันและ loose เดี่ยว/คู่เกิดใหม่เอง ตรวจห้องจริงก่อนเปิดสวิตช์ ไม่เปิดคลาส 2 หรือปล่อยเกราะ Lv.50 ที่ยังล็อกจากงานนี้
+
+## เจ้าของอนุญาตเปิดแมพจริง · 2 ม.ค. 2027
+
+เจ้าของสั่งทดสอบให้เรียบร้อยแล้วเปิดแมพจริงได้เลย ทีม A/หัวหน้า G6.223 ได้รับอนุญาตให้ลง beta หลังรวมผังฝูง 084a84490 และเซ็ต cba9689e4 ตรวจห้องจริง/ต่อสู้/ดรอป/เซฟ/ค่า packed และสำรองเซฟครบ ตามขั้นตอนอัปเดตในเกมและแจ้งผู้เล่นล่วงหน้า 5 นาที ตรวจ /health และทางเข้าออก N-06 หลังเปิด บันทึกรุ่นใน current-runtime.json และ online-version.md ไม่มีการอนุญาตเปิดคลาส 2/เกราะ Lv.50 เพิ่มในคำสั่งนี้
