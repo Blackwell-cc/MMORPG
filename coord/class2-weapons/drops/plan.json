@@ -492,7 +492,8 @@
       "designFamily": "ผนึกอัสนีเมฆา",
       "art": {
         "file": "equipment-v1.png",
-        "label": 8
+        "label": 8,
+        "icon": "../fit/icons/8.png"
       },
       "status": "pending-design-review",
       "reference": "mm-eclipse-mage-3"
@@ -1898,7 +1899,8 @@
               "designFamily": "ผนึกอัสนีเมฆา",
               "art": {
                 "file": "equipment-v1.png",
-                "label": 8
+                "label": 8,
+                "icon": "../fit/icons/8.png"
               },
               "status": "pending-design-review",
               "reference": "mm-eclipse-mage-3",
