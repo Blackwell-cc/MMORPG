@@ -9987,7 +9987,7 @@ export const MAIN_QUEST_DATA = [
     "mapName": "ศาลาม่านเงา",
     "recommendedLevel": [
       49,
-      51
+      49
     ],
     "minPlayerLevel": 48,
     "prerequisites": [

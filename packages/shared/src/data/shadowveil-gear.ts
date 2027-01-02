@@ -34,7 +34,7 @@ export const VEIL_GEAR = [
   {"id":"sv-assassin-1","slot":"body","kind":null,"level":50,"stats":{"str":0,"agi":4,"vit":6,"int":0,"dex":1,"luk":1},"bonus":{"def":17}},
   {"id":"sv-assassin-2","slot":"legs","kind":null,"level":50,"stats":{"str":0,"agi":5,"vit":3,"int":0,"dex":3,"luk":1},"bonus":{"def":9}},
   {"id":"sv-assassin-3","slot":"right-hand","kind":"dagger","level":50,"stats":{"str":0,"agi":8,"vit":0,"int":0,"dex":0,"luk":1},"bonus":{"atk":30}},
-  {"id":"sv-assassin-4","slot":"left-hand","kind":"offDagger","level":50,"stats":{"str":0,"agi":2,"vit":0,"int":0,"dex":0,"luk":4},"bonus":{"def":19}}
+  {"id":"sv-assassin-4","slot":"left-hand","kind":"offDagger","level":50,"stats":{"str":0,"agi":0,"vit":2,"int":0,"dex":0,"luk":4},"bonus":{"def":19}}
 ] as const;
 export const VEIL_ROLES = {
   "sv-assassin-0": [
