@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { EQUIP_SLOTS } from "@upclass/shared";
 import { MEADOW_GRADES, type Grade } from "@upclass/shared/data/meadow-quality.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
@@ -43,6 +44,8 @@ async function person(name: string): Promise<Person> {
   return { key, name, playerId };
 }
 let made = 0;
+/** (G7.205) เซิร์ฟเวอร์มีช่องประดับ 2 แล้ว: ใส่ของลงช่องนั้นด้วย */
+const TWO = (EQUIP_SLOTS as readonly string[]).includes("accessory-2");
 const OPTIONS = [{ id: "crit", value: 38 }, { id: "damage", value: 53 }, { id: "hp", value: 9 }];
 function wear(who: Person, slot: string, type: string, grade?: Grade, forge = 0): void {
   const id = `secret-stack-${++made}`, quality = grade ? JSON.stringify({ version: 1, instanceId: `secret-piece-${made}`, grade, options: OPTIONS.slice(0, MEADOW_GRADES[grade].count) }) : null;
@@ -52,6 +55,7 @@ function wear(who: Person, slot: string, type: string, grade?: Grade, forge = 0)
 /** ชุด Warrior: เซตเดียวกัน 3 ชิ้น หมวกไม่มีเกรด มือรองว่าง */
 function dress(who: Person): void {
   wear(who, "head", "hat.leather-cap"); wear(who, "right-hand", "ag-saber", "epic", 7); wear(who, "body", "ag-coat", "rare", 3); wear(who, "legs", "ag-legs", "uncommon"); wear(who, "accessory-1", "acc-frost-salt", "legendary");
+  if (TWO) wear(who, "accessory-2", "acc-amber-root", "uncommon");
 }
 
 const grab = () => { try { mkdirSync(LOCK); return true; } catch { return false; } };
@@ -87,9 +91,9 @@ async function play([width, height, touch]: (typeof SIZES)[number]) {
   await profile(mate);
   const seen = await slots();
   check(`${tag} 7 ช่อง`, seen.length === 7, seen);
-  check(`${tag} กรอบ ขีด ตีบวก`, ["head|hat.leather-cap|common|I|", "right-hand|ag-saber|epic|IV|", "body|ag-coat|rare|III|", "legs|ag-legs|uncommon|II|", "accessory-1|acc-frost-salt|legendary|V|"].every((w) => seen.some((s) => s.startsWith(w))) && seen.some((s) => s.startsWith("right-hand") && s.endsWith("+7")) && seen.includes("left-hand|||||") && seen.includes("accessory-2|||||"), seen);
+  check(`${tag} กรอบ ขีด ตีบวก`, ["head|hat.leather-cap|common|I|", "right-hand|ag-saber|epic|IV|", "body|ag-coat|rare|III|", "legs|ag-legs|uncommon|II|", "accessory-1|acc-frost-salt|legendary|V|"].every((w) => seen.some((s) => s.startsWith(w))) && seen.some((s) => s.startsWith("right-hand") && s.endsWith("+7")) && seen.includes("left-hand|||||") && (TWO ? seen.some((s) => s.startsWith("accessory-2|acc-amber-root|uncommon|II|")) : seen.includes("accessory-2|||||")), seen);
   const set = await page.locator(".frd-gear-set").innerText();
-  check(`${tag} บรรทัดเซต`, /3\/5/.test(set), set);
+  check(`${tag} บรรทัดเซต`, (TWO ? /4\/5/ : /3\/5/).test(set), set);
   // ทุกชิ้นอยู่ในหน้าต่าง หน้าต่างอยู่ในจอ ตัวหนังสือไม่ถูกตัด ไม่ต้องเลื่อน
   const fit = await page.evaluate(() => {
     const r = (e: Element) => e.getBoundingClientRect(), box = document.querySelector(".frd-profile")!, body = document.querySelector<HTMLElement>(".frd-profile-body")!, b = r(box);
@@ -110,7 +114,7 @@ async function play([width, height, touch]: (typeof SIZES)[number]) {
   if (touch) await body.tap(); else await body.hover();
   await page.waitForTimeout(500);
   const text = (await tip().innerText().catch(() => "")) as string;
-  check(`${tag} กล่องรายละเอียดนับเซตของเขา (3/5) ไม่เทียบกับของเรา`, /3\/5/.test(text) && !(await page.locator(".itip.cmp:not([hidden])").count()), text);
+  check(`${tag} กล่องรายละเอียดนับเซตของเขา ไม่เทียบกับของเรา`, (TWO ? /4\/5/ : /3\/5/).test(text) && !(await page.locator(".itip.cmp:not([hidden])").count()), text);
   if (ALL) await shot("-tip");
   // จอสัมผัส: แตะปุ่มเชิญขณะกล่องเปิด = ปิดกล่องอย่างเดียว
   if (touch) await page.locator(".frd-profile-foot .yes").tap(); else await page.mouse.move(3, 3);
