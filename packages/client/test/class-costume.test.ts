@@ -144,5 +144,5 @@ test("G7.120 เสื้อกางเกงทุกชิ้นในเก�
     if (stockOn(bits, def.slot)) stock.push(id);
   }
   assert.deepEqual(stock.sort(), [ITEM.moonAlphaPants, ITEM.trackerPants, ITEM.moonAlphaOutfit, ITEM.trackerOutfit].sort());
-  assert.equal(soul.length, 24);
+  assert.equal(soul.length, 26); // 12 sets and the starter set
 });
