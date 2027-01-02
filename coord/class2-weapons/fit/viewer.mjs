@@ -54,7 +54,7 @@ async function init(){
  const mage=createRig([images.fire,images.stone],{grip:images.mageGrip,face:images.mageFace,parts:images.mageParts});
  const worn=roleDefs.map(full);
  let mode='idle',side=1,paused=false,manualTime=0,last=0,clock=0;
- const iconFiles=iconImages(images.icons);
+ const iconFiles=iconImages(images.icons,images.fist);
  const thumbs=Object.fromEntries(items.map(item=>[item.itemTypeId,item===plan.earring?window.ASSETS.earring:iconFiles[item.art.label-1]]));
  const cards=roleDefs.map((def,i)=>{
   const card=document.createElement('section');card.className='card';
@@ -101,7 +101,7 @@ async function init(){
    const c=can.getContext('2d');c.clearRect(0,0,can.width,can.height);
    const g=c.createRadialGradient(250,220,10,250,205,330);g.addColorStop(0,'#485b6c');g.addColorStop(1,'#152432');c.fillStyle=g;c.fillRect(0,0,500,510);
    c.fillStyle='#c8d6df25';c.beginPath();c.ellipse(250,464,100,15,0,0,2*Math.PI);c.fill();
-   actor(c,i,worn[i],250,464,.86,t,side,mode);
+   actor(c,i,worn[i],250-(i===1?15*side:0),464,.86,t,side,mode);
   });
   const map=$('field'),ctx=map.getContext('2d');
   ctx.clearRect(0,0,map.width,map.height);ctx.drawImage(images.field,0,0,map.width,map.height);
@@ -121,6 +121,65 @@ async function init(){
  requestAnimationFrame(frame);
  window.review={
   exportIcons:()=>iconFiles,
+  handAudit(){
+   const oldState=full(roleDefs[1]),newState=full(roleDefs[1]);oldState['right-hand']='starter';
+   const canvas=document.createElement('canvas');canvas.width=600;canvas.height=540;
+   const ctx=canvas.getContext('2d');
+   function sample(state,face,mode,ms){
+    ctx.clearRect(0,0,600,540);
+    actor(ctx,1,state,300,470,1,ms,face,mode);
+    return ctx.getImageData(0,0,600,540).data;
+   }
+   const results=[];
+   for(const face of [1,-1])for(const [mode,ms] of [['idle',0],['walk',300],['attack',350],['attack',470],['attack',838]]){
+    mage.advance(.18,mode==='walk'?face:0,mode==='walk'?40:0);
+    const before=sample(oldState,face,mode,ms),after=sample(newState,face,mode,ms);
+    let x0=600,y0=540,x1=0,y1=0,pixels=0;
+    for(let y=0;y<540;y++)for(let x=0;x<600;x++){
+     const i=(y*600+x)*4;
+     const difference=Math.max(Math.abs(before[i]-after[i]),Math.abs(before[i+1]-after[i+1]),Math.abs(before[i+2]-after[i+2]),Math.abs(before[i+3]-after[i+3]));
+     if(difference<16)continue;
+     x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);pixels++;
+    }
+    const width=x1-x0+1,height=y1-y0+1;
+    if(!pixels||width>130||height>130)throw Error('Hand-only comparison changed outside the glove: '+mode+' '+face+' '+width+'x'+height);
+    results.push({face,mode,ms,pixels,width,height,bounds:[x0,y0,x1,y1]});
+   }
+   return results;
+  },
+  // Compare the approved original posture with old and redesigned gloves on the new outfit.
+  referencePose(action='idle',time=0){
+   const canvas=document.createElement('canvas');canvas.width=1620;canvas.height=580;
+   const c=canvas.getContext('2d');
+   const original=empty(),oldGlove=full(roleDefs[1]),newGlove=full(roleDefs[1]);
+   oldGlove['right-hand']='starter';
+   const labels=['Thunderstone Mage ต้นแบบ','ชุด Lv.60 + หมัดต้นแบบ','ชุด Lv.60 + หมัดใหม่ V3'];
+   for(const [i,state] of [original,oldGlove,newGlove].entries()){
+    const x=i*540;
+    c.fillStyle=i===1?'#293c4b':'#192a36';c.fillRect(x,0,540,580);
+    c.save();c.beginPath();c.rect(x,0,540,580);c.clip();
+    actor(c,1,state,x+270,495,.86,time,1,action);
+    c.restore();
+    c.fillStyle='#eef2f5';c.font='bold 19px Tahoma';c.textAlign='center';c.fillText(labels[i],x+270,45);
+   }
+   return canvas.toDataURL('image/png');
+  },
+  // Fixed-camera views for inspecting edges over dark and light backgrounds.
+  proof(){
+   const canvas=document.createElement('canvas');canvas.width=1680;canvas.height=570;
+   const c=canvas.getContext('2d');
+   for(let i=0;i<4;i++){
+    const x=420*i;
+    c.fillStyle=i%2?'#edf0ee':'#172833';c.fillRect(x,0,420,570);
+    c.save();c.beginPath();c.rect(x,0,420,570);c.clip();
+    actor(c,i<2?0:1,full(roleDefs[i<2?0:1]),x+210,500,.78,0,i%2?-1:1,'idle');
+    c.restore();
+    c.fillStyle=i%2?'#21313e':'#ecf4f8';c.font='bold 16px Tahoma';c.textAlign='center';
+    c.fillText(i<2?'Gale Dancer':'Thunderstone Mage',x+210,42);
+    c.font='13px Tahoma';c.fillText(i%2?'หันซ้าย · พื้นสว่าง':'หันขวา · พื้นเข้ม',x+210,65);
+   }
+   return canvas.toDataURL('image/png');
+  },
   set(i,slot,id){const ok=equip(worn[i],id,slot,roleDefs[i].role,roleDefs[i].level);update(i);return ok;},
   frame(action,dir,time){paused=true;mode=action;side=dir;draw(time,action==='walk'?.08:0);},
   reset(i){worn[i]=full(roleDefs[i]);update(i);},

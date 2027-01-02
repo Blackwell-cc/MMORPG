@@ -28,7 +28,7 @@ const LEGACY_EQUIPMENT_VALUES: Readonly<Record<string, number>> = {
  * **ไม่ขึ้นราคาส่วนผสมยาของพริม** (ชบา ดอกระฆัง เยลลี่ เห็ดม่วง): ถ้าขึ้น ขายส่วนผสมแล้วซื้อยาจะถูกกว่าปรุงเอง
  */
 export function lootPrice(itemTypeId: string, pool: string, price: number): number {
-  return COMMON_POOLS.includes(pool) && !BREW_INGREDIENTS.has(itemTypeId) ? Math.round(price * COMMON_PRICE_RATE) : price;
+  return COMMON_POOLS.includes(pool) && !BREW_INGREDIENTS.has(itemTypeId) && !RAISED_ALREADY.has(itemTypeId) ? Math.round(price * COMMON_PRICE_RATE) : price;
 }
 const BREW_INGREDIENTS: ReadonlySet<string> = new Set(POTION_RECIPES.flatMap((r) => r.ingredients.map((i) => i.itemTypeId)));
 /** (G4.65) ของซากนครสุริยศิลา: ตารางที่รับไว้ (coord/sun-ruins-52/drops/plan.json ช่อง price) คูณ 2.3 มาแล้ว ใช้ตามนั้น ไม่คูณซ้ำ */
@@ -43,7 +43,7 @@ const raised = (pool: string, prices: Readonly<Record<string, number>>) =>
  */
 export const SELL_PRICES: Readonly<Record<string, number>> = {
   // (G7.193) sell 0 = เครื่องประดับของแมพที่ยังไม่เปิด ยังไม่มีราคา
-  ...Object.fromEntries(FOREST_ITEMS.filter((i) => i.sell > 0).map((i) => [i.id, RAISED_ALREADY.has(i.id) ? i.sell : lootPrice(i.id, i.pool, i.sell)])),
+  ...Object.fromEntries(FOREST_ITEMS.filter((i) => i.sell > 0).map((i) => [i.id, lootPrice(i.id, i.pool, i.sell)])),
   ...Object.fromEntries(TRAINING.map(({ id, price }) => [id, Math.floor(price / 2)])),
   [ITEM.leafStaff]: 30, [ITEM.acornBow]: 50,
   [ITEM.slimeJelly]: 2,

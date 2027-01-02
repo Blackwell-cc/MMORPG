@@ -212,6 +212,6 @@
  "กำลังร่ายบัฟ": "Casting a buff",
  "รอสกิลพร้อมอีกครั้ง": "Wait for the skill to be ready again",
  "รอจังหวะจบท่าก่อน": "Wait for your current move to finish",
- "ต้องใช้ {0} วิญญาณ · ใช้มือจากสุสานหรือเคียวสังหารมอนก่อน": "Needs {0} {0#soul|souls} · Kill monsters with Grave Grasp or your scythe first",
+ "ต้องใช้ {0} วิญญาณ · ตีปกติครบ 3 จังหวะหรือสังหารมอนก่อน": "Needs {0} {0#soul|souls} · Land a full 3-hit combo or defeat monsters first",
  "ไม่มีเป้าหมายในระยะ · ลองขยับเข้าใกล้": "No target in range · Try moving closer"
 }

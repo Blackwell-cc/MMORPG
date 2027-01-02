@@ -1,4 +1,4 @@
-import {byId,empty,vesselCapacity,vesselBonus} from "@upclass/shared/data/soul-plan.mjs"
+import {byId,empty,vesselCapacity,vesselBonus,power as strength,COMBO_SOUL_MS} from "@upclass/shared/data/soul-plan.mjs"
 import {skillMpCost} from "@upclass/shared/rules/mana.ts"
 const manaCost=(s,rank)=>skillMpCost("soul."+s.id,rank)
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -43,11 +43,11 @@ export function landed(o,p,m,h,t,random){
   return
  }
  // (G11.131) คู่ประลอง (m.seat) ไม่มีวันตาย จึงได้วิญญาณด้วยกฎเดียวกับบอส
- if(h.finish&&(m.def.boss||m.seat)&&h.actionId!==o.lastFinisher){
+ // (G5.252) ตีปกติครบชุดโดนเป้าใดก็ได้ ได้ 1 ดวงทุก 4 วิ (เดิมเฉพาะบอส 3 ชุด ทุก 6 วิ) สายที่ใช้วิญญาณจึงมีให้ใช้ต่อเนื่อง
+ if(h.finish&&h.actionId!==o.lastFinisher){
   o.lastFinisher=h.actionId
-  o.combo=(o.combo??0)+1
-  if(o.combo>=3&&!(o.bossReady>t)){
-   o.combo=0;o.bossReady=t+6000
+  if(!(o.bossReady>t)){
+   o.bossReady=t+COMBO_SOUL_MS
    if(o.souls<cap){o.souls++;alert(o,t,'soul',1,m.state.x,m.state.y)}
   }
  }
@@ -99,7 +99,7 @@ export function begin(room,rt,o,id,target,los,free,aim){
  if(chanting(o))return 'กำลังร่ายบัฟ'
  if(o.ready[id]>t)return 'รอสกิลพร้อมอีกครั้ง'
  if(p.hp<=0||stunned(room,rt,t)||p.dashUntil>t||rt.actionEndsAt>t)return 'รอจังหวะจบท่าก่อน'
- if(s.cost>o.souls)return 'ต้องใช้ '+s.cost+' วิญญาณ · ใช้มือจากสุสานหรือเคียวสังหารมอนก่อน'
+ if(s.cost>o.souls)return 'ต้องใช้ '+s.cost+' วิญญาณ · ตีปกติครบ 3 จังหวะหรือสังหารมอนก่อน'
  if(g.mp<manaCost(s,r))return 'มานาไม่พอ'
  const actionId=room.newActionId()
  let list=[]
@@ -127,8 +127,8 @@ export function begin(room,rt,o,id,target,los,free,aim){
  o.events.push(e);o.next=0
  rt.actionEndsAt=t+recoveryMs(id)
  if(id==='keeper'){
-  const a=free(room.cfg.collision,p.x+face*94,p.y+46,12),max=Math.round(p.maxHp*pct(r,30,45)/100)
-  o.units=[{...pos(a),face,slot:0,id:++o.serial,hp:max,max,born:t+100,ready:0,power:pct(r,45,75),until:t+pct(r,20,35)*1000}]
+  const a=free(room.cfg.collision,p.x+face*94,p.y+46,12),max=Math.round(p.maxHp*pct(r,60,100)/100)
+  o.units=[{...pos(a),face,slot:0,id:++o.serial,hp:max,max,born:t+100,ready:0,power:strength.keeper(r),until:t+pct(r,20,35)*1000}]
   o.mode='auto'
  }
  if(id==='seeker')e.shots=Array.from({length:3},(_,i)=>{
@@ -184,13 +184,17 @@ export function advance(room,rt,o,los,slow,deal){
    }
    Object.assign(l,pos(m.state))
    if(e.shots){
-    if(t>=l.due){l.end=t;l.hit=deal(e,m,i,pct(r,55,85)*(l.repeat?.6:1))}
+    if(t>=l.due){
+     l.end=t;l.hit=deal(e,m,i,strength.seeker(r))
+     // (G5.252) ภูตโดนเป้าแล้วนำวิญญาณกลับมาครั้งละ 1 ดวงต่อการร่าย
+     if(l.hit&&!e.fed){e.fed=true;if(o.souls<vesselCapacity(o.r.vessel)){o.souls++;alert(o,t,'soul',1,m.state.x,m.state.y)}}
+    }
     continue
    }
    const beats=times[k]
    for(let j=e.phase;j<beats.length&&age>=beats[j]&&m.alive;j++){
     if(k==='crescent'&&Math.cos(dir(p,m.state)-e.angle)<.1)continue
-    const power={grasp:pct(r,105,165),crescent:pct(r,120,185),hook:pct(r,130,210),rend:pct(r,50,75),recall:j?85+15*r:77.5+12.5*r,break:65+15*r}[k]
+    const power=strength[k==='recall'&&j?'back':k](r)
     if(!deal(e,m,i+6*j,power))continue
     l.beats.push(t)
     if(!m.alive){l.lost=t;continue}

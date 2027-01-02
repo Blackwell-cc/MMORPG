@@ -1,4 +1,5 @@
 import * as soul from "./soul/index.mjs";
+import { soldierFor, strike as strikeSoldiers } from "./soul/guard.mjs";
 import {GEODE_ID,GEODE_OPEN,GEODE_LOOT,GEODE_HANDS} from "@upclass/shared/data/crystal-geode.ts";
 import {COBRA_ID,COBRA_OPEN,COBRA_LOOT,COBRA_HANDS,leafFan,rootBand} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_LOOT,MARSHAL_HANDS} from "@upclass/shared/data/mill-marshal.ts";
@@ -1681,7 +1682,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const p = rt.state;
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
     const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
-    const speed = attackRate(speedStats) * stepFactor(p,this.now) * (archerIIPlayable&&p.archerPath&&!this.duels.get(rt)?Path.speed(rt,this.now):1);
+    const speed = attackRate(speedStats) * stepFactor(p,this.now) * (p.soulBinder ? soul.attackRate(rt,this.now) : 1) * (archerIIPlayable&&p.archerPath&&!this.duels.get(rt)?Path.speed(rt,this.now):1);
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
     const event: ActionEvent = {
@@ -2705,7 +2706,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         const defender=m.defender;
         if (!m.seat.ready(this.now) || !m.seat.inside(defender.state) || !m.seat.inside(rt.state)) return;
         hit.targetKind="player";
-        if(this.evades(defender,damage)) hit.dodged=true;
+        if(this.evades(defender,damage,rt.state.soulBinder && h.necroSource!=="summon" ? soul.sight(rt) : 0)) hit.dodged=true;
         else {
           const keeper=this.keeperOf(defender.sessionId);
           keeper.now=this.now;
@@ -3502,7 +3503,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const pace = rt.growth.record.skillsLearned["warrior.pace"] ?? 0;
       const factor = guardSpeed(this.now, p.guardUntil, p.paceUntil, this.skillRank(rt, "warrior.guard"));
       const slow = this.monsterSlow.get(rt);
-      const speed = PLAYER.walkSpeed * (duel && duel.slowUntil>this.now ? .65 : 1) * (slow && slow.until > this.now ? slow.factor : 1) * factor * stepFactor(p,this.now) * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
+      const speed = PLAYER.walkSpeed * (duel ? duel.walk(this.now) : 1) * (p.soulBinder ? soul.walkRate(rt,this.now) : 1) * (slow && slow.until > this.now ? slow.factor : 1) * factor * stepFactor(p,this.now) * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
       const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
@@ -3839,6 +3840,16 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return this.runtimeByPlayerId(playerId)?.sessionId;
   }
 
+  /** (G6.231) มอนธรรมดาสู้ทหารกระดูกที่ใกล้กว่าหรือเพิ่งตีมันก่อน · บอสเลือกเป้าเอง */
+  soldierFor(m: MonsterBrain, p: PlayerState) {
+    return m instanceof OakBrain ? undefined : soldierFor(this, m, p);
+  }
+
+  /** ทหารกระดูกของคนนี้โดนตี: ส่งเลือดใหม่ให้เห็นทันที */
+  soldierHurt(rt: PlayerRuntime) {
+    soul.order(rt).next = 0;
+  }
+
   newActionId(): string {
     this.actionSeq += 1;
     return `${this.actionSalt}${this.actionSeq.toString(36)}`;
@@ -3871,6 +3882,14 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const except = farFrom(this.clients, (sid) => this.runtimes.get(sid)?.state, this.fieldLayout, reach());
     if (except.length) this.broadcast(type, msg, { except });
     else this.broadcast(type, msg);
+  }
+
+  /** (G5.249) ทหารและท่าของ Soul Binder ให้คนที่อยู่ใกล้จอ · เจ้าของใช้ soul:state ของตัวเอง */
+  protected showSoul(rt:PlayerRuntime,view:unknown):void {
+    const except = farFrom(this.clients, (sid) => sid===rt.sessionId ? undefined : this.runtimes.get(sid)?.state, this.fieldLayout, { at: [rt.state], always: () => false });
+    const own = this.clients.getById(rt.sessionId);
+    if (own) except.push(own);
+    if (except.length < this.clients.length) this.broadcast("soul:view", view, { except });
   }
 
   /** คนที่อยู่ปาร์ตี้เดียวกับผู้เล่นใน players (ผู้ทำ หรือคนที่โดน) */
@@ -3977,6 +3996,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   resolveMonsterAttack(m: MonsterBrain, attack: PendingAttack) {
     const beat = attack.move.beats[attack.ringPass??0];
     if (!beat) return;
+    if (!(m instanceof OakBrain)) strikeSoldiers(this, m, attack, beat, (area, u) => isInArea(area, u.x, u.y, 12), (rt: PlayerRuntime, damage) =>
+      Math.max(1, Math.round(hitFromMonster(damage, m.def.typeId) * noviceDefenseFactor(seatCombatStats(rt.growth, rt.state.level).def))));
     if(m.def.codexKey==="iq-cart"){
       const sid=attack.cartContact,rt=sid && this.runtimes.get(sid);
       if(sid && rt && this.isHittablePlayer(rt) && distance(m.state,rt.state)<=beat.reach &&
@@ -4052,6 +4073,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       }
       return;
     }
+    if (attack.soldier) return;
     const rt = this.runtimes.get(attack.targetSession);
     if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage, m.state, m.def.codexKey, m);
   }
@@ -4066,11 +4088,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return !this.duelOf(rt.sessionId) && rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) && !isSafe(rt, this.now);
   }
 
-  private evades(rt:PlayerRuntime,damage:number){
+  /** aim = ความแม่นยำของคนตี (เปอร์เซ็นต์) หักจากโอกาสหลบ */
+  private evades(rt:PlayerRuntime,damage:number,aim=0){
     const p=rt.state;
     const noviceDodge = damage > 0 && rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level).dodgePct ?? 0 : 0;
-    return (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)
-      || (noviceDodge > 0 && this.rng() < noviceDodge / 100));
+    return (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < (dodgePct(equippedStats(rt.growth).agi) - aim) / 100)
+      || (noviceDodge > aim && this.rng() < (noviceDodge - aim) / 100));
   }
 
   private defend(rt:PlayerRuntime,damage:number,health:number){

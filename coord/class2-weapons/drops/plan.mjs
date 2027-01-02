@@ -38,7 +38,8 @@ const gear=sets.flatMap((set,index)=>set.items.map(([key,name,slot,kind,stats,bo
   const ref=RING_GEAR.find(g=>g.id===`${set.reference}-${i}`), refItem=RING_ITEMS.find(g=>g.id===ref.id);
   assert.ok(ref&&refItem&&ref.level===45);
   const price=Math.round(refItem.sell*(index===0?1.10:1.30));
-  return item(`draft-cw-${index===0?'gale':'thunder'}-${key}`,name,'equipment',bp,price,{level:set.level,requiredClassTier:2,allowedClasses:[set.role],slot,kind,stats,bonus,source,minMonster,designFamily:set.name,art:{file:'equipment-v1.png',label:art},status:'pending-design-review',reference:ref.id});
+  const artSpec={file:'equipment-v1.png',label:art,...(key==='gauntlet'?{icon:'../fit/icons/8.png'}:{})};
+  return item(`draft-cw-${index===0?'gale':'thunder'}-${key}`,name,'equipment',bp,price,{level:set.level,requiredClassTier:2,allowedClasses:[set.role],slot,kind,stats,bonus,source,minMonster,designFamily:set.name,art:artSpec,status:'pending-design-review',reference:ref.id});
 }));
 assert.equal(gear.length,10);
 assert.equal(new Set(gear.flatMap(g=>g.allowedClasses)).size,2);

@@ -211,6 +211,7 @@ test("G7.155 stat card resets allocated stats only, respects exact unlocked stac
  await p.become("mage");
  assert.equal((await p.learn({"mage541.fire.1":2})).ok,true);
  assert.equal((await p.ask(C2S.allocateStats,{add:{int:2,vit:1}})).ok,true);
+ p.rt().state.level=31; // (G4.66) ถึงเลเวล 30 ฟรี ไม่ใช้การ์ด
  const previous=p.rt().growth.snapshot(p.rt().state.level) as GrowthSnapshot;
  const playerId=p.rt().playerId;
  const db=new DatabaseSync(join(dir,"save.sqlite"));
@@ -239,5 +240,42 @@ test("G7.155 stat card resets allocated stats only, respects exact unlocked stac
    assert.equal(repeated.growth!.statPoints,after);
    assert.equal(db.prepare("SELECT qty FROM item_stacks WHERE stack_id=?").get(stackId)!.qty,1);
    assert.equal(db.prepare("SELECT qty FROM item_stacks WHERE stack_id=?").get(ticketId)!.qty,1);
+ } finally { db.close(); }
+});
+
+// (G4.66 เจ้าของสั่ง 2 ม.ค. 2027) "ก่อนเลเวล 30 ต้องรีสเตตัสฟรี ไม่ต้องใช้การ์ด กดได้ที่หน้าโปรไฟล์"
+test("G4.66 stats reset free up to level 30 away from the trainer, keeps the card and the skills, never pays twice; level 31 needs a card", async () => {
+ const p=await enter(await town(),"free-stats-"+newRequestId());
+ await p.become("mage");
+ assert.equal((await p.learn({"mage541.fire.1":2})).ok,true);
+ const playerId=p.rt().playerId;
+ const db=new DatabaseSync(join(dir,"save.sqlite"));
+ try {
+   const stackId="free-card-"+playerId,cards=()=>db.prepare("SELECT qty FROM item_stacks WHERE stack_id=?").get(stackId)!.qty;
+   db.prepare("INSERT INTO item_stacks (stack_id, player_id, item_type_id, qty, created_at, locked) VALUES (?, ?, ?, ?, 1, 0)").run(stackId,playerId,ITEM.statResetCard,2);
+   const st=p.rt().state;st.level=30;st.x=60;st.y=60; // ไกลครูนาเดีย
+   assert.equal((await p.ask(C2S.resetSkills,{})).reason,"not-at-trainer","แต้มสกิลยังต้องไปหาครู");
+   const ranks=()=>p.rt().growth.snapshot(st.level).skillRanks;
+   const before=ranks();
+   assert.equal((await p.ask(C2S.allocateStats,{add:{int:2,vit:1}})).ok,true);
+   const left=p.rt().growth.snapshot(30).statPoints,requestId=newRequestId();
+   const free=await p.ask(C2S.resetSkills,{requestId,stats:true}) as Answer & {statReset?:true;ticketUsed?:boolean};
+   assert.deepEqual([free.ok,free.statReset,free.ticketUsed,cards()],[true,true,false,2],JSON.stringify(free));
+   assert.ok(free.refunded!>0);
+   assert.equal(free.growth!.statPoints,left+free.refunded!);
+   assert.deepEqual(ranks(),before);
+   const again=await p.ask(C2S.resetSkills,{requestId,stats:true});
+   assert.deepEqual([again.ok,again.growth!.statPoints],[true,left+free.refunded!]);
+   assert.equal((await p.ask(C2S.resetSkills,{stats:true})).reason,"nothing-to-reset");
+   // กดจากการ์ดในกระเป๋าตอนยังฟรี: ไม่เสียการ์ด
+   assert.equal((await p.ask(C2S.allocateStats,{add:{int:1}})).ok,true);
+   assert.equal((await p.ask(C2S.resetSkills,{statStackId:stackId})).ok,true);
+   assert.equal(cards(),2);
+   // เลยเลเวล 30: ไม่มีการ์ดที่เลือก = ไม่คืน · มีการ์ด = หัก 1 ใบเหมือนเดิม
+   st.level=31;
+   assert.equal((await p.ask(C2S.allocateStats,{add:{int:1}})).ok,true);
+   assert.equal((await p.ask(C2S.resetSkills,{stats:true})).reason,"no-ticket");
+   assert.equal((await p.ask(C2S.resetSkills,{statStackId:stackId})).ok,true);
+   assert.equal(cards(),1);
  } finally { db.close(); }
 });

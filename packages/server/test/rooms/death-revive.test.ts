@@ -360,12 +360,11 @@ test("town: ได้ตั๋วไปเมือง ถึงจุดเก�
   await a.sdk.leave();
   const b = await enter(town, "key-dawn-town", { transferTicket: a.transfers[0]!.ticket });
   const there = town.state.players.get(b.sessionId)!;
-  assert.deepEqual([there.hp, there.downAt], [1, 0], "(G4.62) ลุกในเมืองด้วยเลือด 1 แล้วค่อยฟื้นเร็วในเมือง");
+  assert.deepEqual([there.hp, there.downAt], [there.maxHp, 0], "(G4.67) เกิดในเมืองเลือดเต็มทันที");
   assert.ok(Math.hypot(there.x - TOWN_01.spawn.x, there.y - TOWN_01.spawn.y) < 60, "จุดเกิดเมือง");
   const rt = [...(town as any).runtimes.values()][0];
-  assert.equal(rt.growth.mp, 3, "มานาเท่าตอนล้ม");
-  for (let i = 0; i < 41; i++) (town as any).advance(500);
-  assert.deepEqual([there.hp, rt.growth.mp], [there.maxHp, rt.growth.maxMp], "พัก ~20 วินาทีแล้วเต็มทั้งคู่");
+  assert.ok(rt.growth.maxMp > 3);
+  assert.equal(rt.growth.mp, rt.growth.maxMp, "ล้มตอนมานาเหลือ 3 · เกิดในเมืองมานาเต็มทันที");
   assert.deepEqual([room.state.players.size, await mapOf(playerId), await dropsOf(playerId)], [0, TOWN_MAP_ID, 1]);
   assert.equal((await answer(town, b, "in-town", "here")).reason, "not-down", "เมืองไม่มีการล้ม");
 });
@@ -420,7 +419,7 @@ test("EXP: มีน้อยกว่า 2% เหลือ 0 ในเลเ�
 
 // ---------- ออกเกม หลุด เปิดหน้าใหม่ ----------
 
-test("ออกเกมตอนล้ม: เข้าทุ่งไม่ได้ ต้องเข้าเมือง HP 1 · EXP หักเหมือนเลือกกลับเมือง", async () => {
+test("ออกเกมตอนล้ม: เข้าทุ่งไม่ได้ ต้องเข้าเมือง เลือดและมานาเต็ม (G4.67) · EXP หักเหมือนเลือกกลับเมือง", async () => {
   const { room, clock, a, playerId } = await field("key-dawn-quit", 1);
   await setLevel(room, a, playerId, 55, 4_000, 10_000);
   fall(room, a);
@@ -431,7 +430,9 @@ test("ออกเกมตอนล้ม: เข้าทุ่งไม่ไ
   const town = await openTown(clock);
   const b = await enter(town, "key-dawn-quit");
   const there = town.state.players.get(b.sessionId)!;
-  assert.equal(there.hp, 1);
+  const rt = [...(town as any).runtimes.values()][0];
+  assert.deepEqual([there.hp, rt.growth.mp], [there.maxHp, rt.growth.maxMp]);
+  assert.ok(there.maxHp > 1 && there.maxHp < 100_000 && rt.growth.maxMp > 0);
 });
 
 test("หลุดสั้น ๆ ตอนล้มแล้วที่นั่งเดิมต่อกลับ: เวลาที่เหลือเดินต่อ ไม่เริ่มนับใหม่ และยังเลือกลุกตรงนั้นได้", async () => {

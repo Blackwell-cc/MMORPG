@@ -1,12 +1,12 @@
 {
- "Soul Binder ใช้สกิลได้เต็มที่": "Soul Binder can use its full skill set",
- "AUTO ของ Soul Binder ใช้สกิลที่ติ๊กไว้ครบทุกท่า": "Soul Binder's AUTO now uses every skill you tick",
- "แถบสกิลของ Soul Binder วางยาและลากจัดช่องได้ จำไว้กับตัวละคร เปลี่ยนเครื่องก็เหมือนเดิม": "Soul Binder's skill bar takes potions and lets you drag slots around. It is saved with your character, on any device",
- "บนมือถือ ปุ่มสกิลของ Soul Binder ใช้ท่าตรงกับภาพที่เห็น": "On phones, Soul Binder's skill buttons use the skill shown in the picture",
- "Soul Binder ใช้สกิลในการประลองได้แล้ว เริ่มด้วยวิญญาณ 2 ดวงทุกครั้ง": "Soul Binder can now use skills in duels, starting each one with 2 souls",
- "สกิล Soul Binder ที่เล็งบอสเป็นท่าแรก สร้างความเสียหายได้แล้ว": "Soul Binder skills aimed at a boss as the first move now deal damage",
- "หน้าผังสกิล Soul Binder ไม่ปิดเองหลังยืนยัน และลงแต้มบนมือถือได้ครบ": "The Soul Binder skill page stays open after you confirm, and its points can be spent on phones",
- "ตีบวกเคียวและตะเกียงเพิ่มพลังโจมตีเวท · สกิลระดับสูงของ Soul Binder ใช้มานาน้อยลง": "Forging the scythe and lantern raises magic attack · High-rank Soul Binder skills cost less mana",
+ "Soul Binder เก่งขึ้นทุกสาย": "Soul Binder gets stronger on every path",
+ "Soul Binder แรงขึ้นทั้งสามสาย ใช้สกิลได้ถี่ขึ้นและไกลขึ้น · สกิลระดับสูงใช้มานาน้อยลง": "All three Soul Binder paths hit harder, recharge faster and reach further · High-rank skills use less mana",
+ "วิญญาณไล่ล่าไม่เสียวิญญาณ และโดนเป้าได้เพิ่ม 1 ดวง · ตีปกติช้าลงแต่แรงขึ้น": "Seeking Souls costs no soul and gives 1 back when it hits · Normal attacks are slower but stronger",
+ "มอนสเตอร์ตีโครงกระดูกก่อนตีเราเมื่ออยู่ใกล้กว่า · เพื่อนเห็นสกิลและโครงกระดูกของเราแล้ว": "Monsters fight your skeleton first when it is closer · Friends can now see your skills and skeleton",
+ "ล้มแล้วเกิดใหม่ที่เมือง เลือดและมานาเต็ม 100% ทันที ไม่ต้องรอฟื้น": "Fall and wake up in town with full HP and mana right away, no waiting",
+ "รีสเตตัสฟรีถึงเลเวล 30 กดที่หน้าตัวละครได้เลย · รีแต้มสกิลฟรีที่ครูนาเดีย": "Free stat reset up to Lv. 30 on your character page · Free skill reset at Trainer Nadia",
+ "AUTO ของ Soul Binder ใช้สกิลครบทุกท่า ใช้ในประลองได้ · แถบสกิลวางยาและลากจัดช่องได้": "Soul Binder AUTO uses every skill, skills work in duels · The skill bar takes potions and lets you drag slots",
+ "หน้าตีบวกมีปุ่มข้ามแอนิเมชัน · ตีบวกเคียวและตะเกียงเพิ่มพลังโจมตีเวท": "Skip button for the forge animation · Forging a scythe or lantern raises magic attack",
  "เควสซากนครสุริยศิลามีมอนครบ แจกยาตรงเลเวล · ราคาขายของเท่าแมพระดับใกล้กัน": "Sun Ruins quests have enough monsters and potions for your level · Its loot now sells like nearby maps' loot",
  "ชุดเริ่มต้นและ AUTO ของ Soul Binder": "Soul Binder starter set and AUTO",
  "เคียวกระดูก ตะเกียงม่วงและชุดตามผัง พร้อมไอคอนทั้ง 5 ชิ้น": "A bone scythe, a violet lantern and the outfit as designed, with icons for all 5 pieces",
@@ -469,5 +469,11 @@
  "เปิดแผนที่ลานผาอัคนี Lv.47–58 เชื่อมจากที่ราบอัสนีบาต": "Explore Embercliff Flats, Lv. 47–58, from Thunder Plateau.",
  "มอนสเตอร์ประจำถิ่น 6 ชนิด เกิดเป็นฝูง คู่ และเดี่ยวทั่วพื้นที่": "Six native monsters roam in packs, pairs and alone.",
  "เพิ่มวัตถุดิบและของดรอปพร้อมกำไลแก่นอัคนีและชุดเพลิงคลั่งบะซอลต์ Lv.50": "Find materials, the Ember Core Bracelet and Lv. 50 Molten Fury Basalt gear.",
- "อุปกรณ์ Berserker เก็บไว้ก่อนได้ ใช้ได้เมื่อเปิดเปลี่ยนอาชีพขั้นสอง": "Store Berserker equipment until the second-class advancement opens."
+ "อุปกรณ์ Berserker เก็บไว้ก่อนได้ ใช้ได้เมื่อเปิดเปลี่ยนอาชีพขั้นสอง": "Store Berserker equipment until the second-class advancement opens.",
+ "กรอบใหม่สำหรับไอเทมแฟชั่น": "New frames for fashion items",
+ "มองหาไอเทมแฟชั่นได้จากกรอบม่วงชมพูเหลือบมิ้นต์และตราไม้แขวนเสื้อสีทอง": "Spot fashion items by their violet-pink frame with a mint sheen and a golden hanger badge",
+ "ของที่มีอยู่แล้วใช้กรอบใหม่ทันที ภาพตอนสวมและค่าสเตตัสยังเหมือนเดิม": "Items you already own get the new frame at once. Their look when worn and their stats stay the same",
+ "ไอคอนอุปกรณ์ Soul Binder": "Soul Binder gear icons",
+ "แสดงรูปอุปกรณ์ครบ 65 ชิ้นในเกม รวมรายการดรอปบนแผนที่และของบนพื้น": "All 65 pieces now show their picture in game, including the map drop list and items on the ground",
+ "แก้ส่วนของผ้าสีอ่อนที่หายไปจากไอคอนเสื้อและกางเกง": "Fixed the pale cloth missing from the top and trouser icons"
 }

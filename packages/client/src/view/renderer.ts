@@ -565,6 +565,8 @@ export interface ShopActions {
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมกองนี้ / ถอดช่องนี้ · false = ไม่ได้ส่ง (มีคำขอค้าง ไม่ได้เชื่อมต่อ เซิร์ฟเวอร์ไม่รองรับ) · ไม่มี = ไม่มีปุ่มสวม/ถอด */
   useBoost?(stackId:string):boolean;
   useStatResetCard?(stackId: string): boolean;
+  /** (G4.66) คืนแต้มสเตตัสฟรีถึงเลเวล 30 · ไม่ใช้การ์ด */
+  resetStatsFree?(): boolean;
   openSkillResetCard?(): boolean;
   /** (G7.175) ใช้ใบวาปกลับเมือง 1 ใบ · false = ไม่ได้ส่ง (ฉากบอกเหตุผลแล้ว) */
   useTownScroll?(): boolean;

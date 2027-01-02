@@ -19,6 +19,7 @@ import { knockbackProgress } from "@upclass/shared/rules/skill-area.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
+import type { Soldier } from "./soul/guard.mjs";
 import { compileStreamBanks, type StreamBanks } from "./stream-banks.ts";
 import { RESPAWN_RETRY_MS, respawnSpot } from "./respawn-spot.ts";
 import { packMayReturn } from "./pack-return.ts";
@@ -54,6 +55,8 @@ export interface MonsterHost {
   targetablePlayers(): Iterable<[string, PlayerState]>;
   /** (G18.171) เหมือน targetablePlayers ลำดับเดียวกัน แต่ตัดคนที่ไกลเกิน reach ออกก่อน (เผื่อ 1 พิกเซล ผู้เรียกวัดระยะเองอีกครั้ง) */
   playersNear?(at: Point, reach: number): Iterable<[string, PlayerState]>;
+  /** (G6.231) ทหารกระดูกที่มอนตัวนี้ควรตีแทนผู้เล่นคนนี้ · undefined = ตีคน */
+  soldierFor?(monster: MonsterBrain, player: PlayerState): Soldier | undefined;
   /** หา sessionId ปัจจุบันของผู้เล่นจากรหัสถาวร */
   sessionOfPlayer(playerId: string): string | undefined;
   newActionId(): string;
@@ -90,6 +93,8 @@ export interface TurnSense {
 }
 
 export interface PendingAttack {
+  /** (G6.231) ท่านี้เล็งทหารกระดูก ไม่ใช่ผู้เล่น */
+  soldier?: Soldier;
   cartContact?:string;
   cartTravel?:number;
   pillarHits?:Set<string>;
@@ -135,6 +140,10 @@ const KNOCK_STEP = 5;
 const REST_MS = 500;
 let restSlots = 0;
 
+/** ผู้เล่นคนเดิมแต่ยืนตรงที่ทหารอยู่: สมองมอนใช้แค่ตำแหน่ง */
+const inPlaceOf = (p: PlayerState, s: Soldier): PlayerState =>
+  Object.create(p, { x: { get: () => s.x }, y: { get: () => s.y } }) as PlayerState;
+
 export class MonsterBrain {
   readonly state = new MonsterState();
   /** (G6.76) จุดเกิดตามข้อมูล ทุกชีวิตใหม่เริ่มหาจุดเกิดจากตรงนี้ */
@@ -152,6 +161,8 @@ export class MonsterBrain {
   turns: TurnSense | undefined = undefined;
   /** (G6.96) ตาตีที่ถืออยู่: ผู้เล่นและเวลาที่คูลดาวน์ของท่าล่าสุดหมด */
   private turnFor: string | null = null;
+  /** (G6.231) ทหารกระดูกที่กำลังสู้ด้วยแทนผู้เล่น (targetSession ยังเป็นเจ้าของเป้าเดิม) */
+  soldier: Soldier | null = null;
   private turnUntil = 0;
   /** (G6.96) ยืนรอตาตีคนนี้ตั้งแต่เวลานี้ */
   private waitFor: string | null = null;
@@ -478,11 +489,11 @@ export class MonsterBrain {
   /** ชนิดและแมพนี้มองหาผู้เล่นเองไหม (pickTarget จดไว้) */
   private looks = true;
 
-  /** ไม่มีเรื่องค้าง: ไม่มีเป้า ไม่มีท่า ไม่กระเด็น ไม่ติดสถานะ ไม่มีใครเคยตีในชีวิตนี้ */
+  /** ไม่มีเรื่องค้าง: ไม่มีเป้า ไม่ได้สู้ทหารกระดูก ไม่มีท่า ไม่กระเด็น ไม่ติดสถานะ ไม่มีใครเคยตีในชีวิตนี้ */
   private calm(): boolean {
     const s = this.state;
     return this.targetSession === null && this.attack === null && this.charge === null && this.knock === null &&
-      this.damageBy.size === 0 && !this.solarEngaged && !this.returning && this.push.x === 0 && this.push.y === 0 &&
+      this.damageBy.size === 0 && !this.solarEngaged && this.soldier === null && !this.returning && this.push.x === 0 && this.push.y === 0 &&
       this.shieldUntil === 0 && this.shieldRefillAt === 0 && this.chaseWindow.ms === 0 &&
       s.rootUntil === 0 && s.stunUntil === 0 && s.tauntUntil === 0 && (s.mode === "idle" || s.mode === "wander");
   }
@@ -724,7 +735,7 @@ export class MonsterBrain {
     }
 
     if(this.def.codexKey==="sv-echo" && this.targetSession){
-      const p=host.targetablePlayer(this.targetSession);
+      const p=this.foe(host,this.targetSession);
       if(p){
         if(this.mirrorTrack?.session!==this.targetSession)this.mirrorTrack={session:this.targetSession,samples:[]};
         const track=this.mirrorTrack.samples;
@@ -741,7 +752,7 @@ export class MonsterBrain {
           this.attack.origin.y+offset*Math.sin(angle)-this.state.y);
       }
       if(skill==="fg-rift" && !this.attack.locked){
-        const t=host.targetablePlayer(this.attack.targetSession);
+        const t=this.foe(host,this.attack.targetSession);
         if(t){
           const angle=angleTo(this.state,t);
           this.attack.angle=this.state.facing=angle;
@@ -758,7 +769,7 @@ export class MonsterBrain {
         if(area)this.attack.area=area;
       }
       if(skill==="sw-prow"){
-        const a=this.attack, target=host.targetablePlayer(a.targetSession);
+        const a=this.attack, target=a.soldier?undefined:host.targetablePlayer(a.targetSession);
         const amount=40*Math.min(1,(now-a.startedAt)/400), step=amount-(a.pullDone??0);
         if(step>0 && target && distance(this.state,target)<=188 &&
            Math.cos(angleTo(this.state,target)-(a.angle??0))>=Math.cos(35*Math.PI/180))
@@ -768,7 +779,7 @@ export class MonsterBrain {
       if(skill==="iq-cart" && !rooted)this.rollCart(host,this.attack);
       if(skill==="mm-light-maw"){
         const amount=Math.min(141,141*(now-this.attack.startedAt)/1680);
-        host.pullToMaw?.(this.attack.targetSession,this.state,amount-(this.attack.pullDone??0));
+        if(!this.attack.soldier)host.pullToMaw?.(this.attack.targetSession,this.state,amount-(this.attack.pullDone??0));
         this.attack.pullDone=amount;
       }
       const flight=this.attack.flight;
@@ -863,7 +874,7 @@ export class MonsterBrain {
     if (this.charge) {
       const angle=Math.atan2(this.charge.uy,this.charge.ux);
       if(this.def.codexKey?.startsWith("sr-")){
-        const p=this.targetSession && host.targetablePlayer(this.targetSession);
+        const p=this.targetSession && this.foe(host,this.targetSession);
         if(rooted || (this.def.codexKey==="sr-seal" && (!p || distance(this.state,p)<=this.nextAttack!.triggerRange))) this.charge=null;
         else { this.runCharge(host,dt,now); return; }
       }
@@ -884,7 +895,9 @@ export class MonsterBrain {
       return;
     }
 
-    const target = this.pickTarget(host);
+    const picked = this.pickTarget(host);
+    this.soldier = (picked && this.state.tauntUntil <= 0 && host.soldierFor?.(this, picked[1])) || null;
+    const target: typeof picked = picked && this.soldier ? [picked[0], inPlaceOf(picked[1], this.soldier)] : picked;
     if(!target)this.solarEngaged=false;
     const next = this.nextAttack;
     if (target && next) {
@@ -923,7 +936,7 @@ export class MonsterBrain {
       }
       const ready = this.def.codexKey!=="tp-wraith" && d <= next.triggerRange && now >= this.attackReadyAt;
       // (G6.96) ผู้เล่นเลเวลต่ำ: ตาตีเต็มแล้วยืนรอใกล้ ๆ (ไล่ต่อด้านล่าง ไม่ตี) · ได้ตาแล้วเลิกรอ
-      const waiting = ready && !!this.turns && !this.turns.mayStrike(this, sessionId, p.level, now);
+      const waiting = ready && !this.soldier && !!this.turns && !this.turns.mayStrike(this, sessionId, p.level, now);
       if (!waiting) this.waitFor = null;
       else if (this.waitFor !== sessionId) { this.waitFor = sessionId; this.waitSince = now; }
       if (ready && !waiting) {
@@ -973,6 +986,12 @@ export class MonsterBrain {
 
     if (rooted) { this.setMode("idle"); return; }
     this.wander(host, dt);
+  }
+
+  /** ตัวที่ท่านี้เล็ง: ทหารกระดูกที่สู้ด้วยอยู่ หรือผู้เล่น */
+  private foe(host: MonsterHost, sessionId: string): PlayerState | undefined {
+    const p = host.targetablePlayer(sessionId), s = this.attack ? this.attack.soldier : this.soldier;
+    return p && s ? inPlaceOf(p, s) : p;
   }
 
   private pickTarget(host: MonsterHost): [string, PlayerState] | undefined {
@@ -1079,10 +1098,10 @@ export class MonsterBrain {
     if (!beat) return;
     const now = host.now;
     const area = attackArea(move, this.state, this.state.facing);
-    const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession };
+    const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession, ...(this.soldier && { soldier: this.soldier }) };
     if (area) attack.area = area;
     const species=this.def.codexKey;
-    const target=counter??host.targetablePlayer(targetSession);
+    const target=counter??this.foe(host,targetSession);
     if(species?.startsWith("sr-")){
       attack.angle=this.state.facing;
       if(species==="sr-dial" && area?.shape==="cone"){
@@ -1161,7 +1180,7 @@ export class MonsterBrain {
       }
     }
     if(species==="bp-root-lynx" || species==="bp-crest-pecker" || species==="bp-needle-fin"){
-      const target=host.targetablePlayer(targetSession);
+      const target=this.foe(host,targetSession);
       if(target){
         const lynx=species==="bp-root-lynx";
         const total=Math.max(0,Math.min(step.triggerRange,distance(this.state,target))-(lynx?0:48));
@@ -1170,7 +1189,7 @@ export class MonsterBrain {
       }
     }
     if(this.def.codexKey==="wr-whale" || this.def.codexKey==="wr-wyrm"){
-      const target=host.targetablePlayer(targetSession);
+      const target=this.foe(host,targetSession);
       attack.sweep={distance:0,pass:0,hit:new Set(),turn:182+(target?Math.hypot(target.x-this.state.x,target.y-this.state.y):0)};
     }
     if (step.motion) {
@@ -1181,7 +1200,7 @@ export class MonsterBrain {
     this.attack = attack;
     this.rushing = false;
     this.attackCount += 1;
-    this.turnFor = targetSession;
+    this.turnFor = attack.soldier ? null : targetSession;
     this.turnUntil = now + move.cooldownMs;
     this.wanderTo = null;
     this.setMode("windup");
@@ -1192,7 +1211,8 @@ export class MonsterBrain {
       moveId: move.moveId,
       startedAt: now,
       resolvesAt: attack.resolvesAt,
-      targetId: targetSession,
+      // ท่าที่เล็งทหารไม่บอกว่าเล็งผู้เล่น: AUTO และภาพท่าชนจะไม่นับว่าเราโดน
+      ...(!attack.soldier && { targetId: targetSession }),
     };
     if (attack.area) event.area = attack.area;
     if((species?.startsWith("wc-")||species?.startsWith("sr-")) && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};

@@ -13,7 +13,7 @@ test("reach and swing times are the server's own tables", () => {
   const server = read("../../server/src/rooms/soul/combat.mjs");
   assert.match(server, /import \{castMs,ranges,recoveryMs\} from "@upclass\/shared\/data\/soul-timing\.mjs"/);
   assert.match(server, /rt\.actionEndsAt=t\+recoveryMs\(id\)/);
-  assert.equal(soulReach("soul.grasp"), 520);
+  assert.equal(soulReach("soul.grasp"), 540);
   assert.equal(soulReach("soul.keeper"), 132, "ไม่ต้องมีเป้า: ใช้เมื่อสู้อยู่ใกล้ตัว");
   assert.deepEqual(["soul.rend", "soul.ward", "soul.grasp"].map(soulBusyMs), [1195, 1200, 370]);
   for (const s of castableSkills("soul-binder")) assert.ok(soulReach(s.id) > 0 && soulBusyMs(s.id) >= 300, s.id);

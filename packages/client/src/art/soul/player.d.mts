@@ -14,6 +14,8 @@ export function bindBuff(...nodes:unknown[]):void;
 export function ready(id:string,serverNow:number):boolean;
 export function purse(serverNow:number):import("../../logic/skill-turns.ts").Purse|undefined;
 export function readyAt(id:string):number;
+export function attackRate(serverNow:number):number;
+export function walkRate(serverNow:number):number;
 export function ground(...args:unknown[]):void;
 export function foreground(...args:unknown[]):void;
 export function actors(...args:unknown[]):void;
