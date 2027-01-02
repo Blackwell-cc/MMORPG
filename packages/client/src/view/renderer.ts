@@ -296,6 +296,8 @@ export interface WorldRenderer {
   setMapLayout?(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) NPC ในเมือง ฉากสร้างเมื่อเข้าแมพและลบเมื่อออกแมพ · ตัวที่อยู่ล่างจอบังตัวที่อยู่บน (เรียงกับผู้เล่นตามเท้า) */
   createNpc?(init: NpcInit): NpcSprite;
+  /** (G15.88) NPC นักผจญภัยเดินเล่นในเมือง ส่งเวลาเซิร์ฟเวอร์ทุกเฟรม · จำนวนคงที่ตลอดที่อยู่ในเมือง · undefined = เอาออกทั้งหมด */
+  setAdventurers?(view: { serverNow: number; count: number; touch: boolean } | undefined): void;
   /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC: accept = ! ทอง · report = ? เขียว · undefined = ไม่มี (ตัวที่มีเครื่องหมายไม่แสดงปุ่ม E) */
   setQuestMark?(mark: { npcId: string; kind: "accept" | "report" } | undefined): void;
   setQuestMarks?(marks: readonly { npcId: string; kind: "accept" | "report" }[]): void;
