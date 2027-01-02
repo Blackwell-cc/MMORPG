@@ -261,6 +261,7 @@ class SqliteSaveBackend implements SaveBackend {
         const row=db.prepare("SELECT value FROM oakheart_world WHERE id=1").get();
         return row?JSON.parse(String(row.value)):undefined;
       };
+      let keyOf: StatementSync | undefined;
       this.oak={
         read:(guardian,queen,boar,dewdrop,hornet,pine,bastion,bell,marshal,cobra,geode)=>{
           const row=calendarRow();
@@ -291,7 +292,8 @@ class SqliteSaveBackend implements SaveBackend {
           db.prepare("INSERT OR REPLACE INTO oakheart_world VALUES(1,?)").run(JSON.stringify(both));
         },
         account:id=>{
-          const key=db.prepare("SELECT player_key FROM players WHERE player_id=?").get(id)?.player_key;
+          // (G18.171) เตรียมคำสั่งครั้งเดียว: ถูกถามทีละคนทุกครั้งที่มีคนเปลี่ยนแมพ
+          const key=(keyOf??=db.prepare("SELECT player_key FROM players WHERE player_id=?")).get(id)?.player_key;
           if(typeof key!=="string")return id;
           const account=/^account\.([^.]+)\./.exec(key)?.[1];
           if(account)return account;

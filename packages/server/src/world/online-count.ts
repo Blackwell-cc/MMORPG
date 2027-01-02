@@ -7,7 +7,7 @@ import { getPresence } from "./presence.ts";
 
 export const ONLINE_EVERY_MS = 5000;
 export const PLAYED_WINDOW_MS = 24 * 3600_000;
-/** The save is read again this often at most, unless somebody arrived or left. */
+/** The save is read again this often at most. Arrivals in between are counted from the seats. */
 export const PLAYED_EVERY_MS = 60_000;
 
 interface OnlineRoom {
@@ -16,6 +16,8 @@ interface OnlineRoom {
 }
 
 let last: { at: number; seats: string; event: OnlineEvent } | undefined;
+/** (G18.171) Accounts that played, read from the save once a minute. Everybody seen here since then is added below. */
+let played: { at: number; from: unknown; accounts: Set<string> } | undefined;
 
 export function onlineCount(now = Date.now()): OnlineEvent {
   const ids = getPresence().ids(), seats = ids.join();
@@ -23,8 +25,10 @@ export function onlineCount(now = Date.now()): OnlineEvent {
   const services = getServices();
   const here = new Set(ids.map((id) => services.oak?.account(id) ?? id));
   // Whoever is here now has not been saved yet on a first visit, so the seats are added to the save.
-  const day = new Set([...(services.visits?.playedSince(now - PLAYED_WINDOW_MS) ?? []), ...here]);
-  last = { at: now, seats, event: { now: here.size, day: day.size } };
+  if (!played || played.from !== services || now - played.at >= PLAYED_EVERY_MS || now < played.at)
+    played = { at: now, from: services, accounts: new Set(services.visits?.playedSince(now - PLAYED_WINDOW_MS) ?? []) };
+  for (const id of here) played.accounts.add(id);
+  last = { at: now, seats, event: { now: here.size, day: played.accounts.size } };
   return last.event;
 }
 

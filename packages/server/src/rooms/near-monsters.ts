@@ -65,6 +65,8 @@ export interface NearMonster {
   readonly state: MonsterState;
   readonly spawnSeq: number;
   readonly targetSession: string | null;
+  /** (G18.171) จำนวนจอที่ได้รับตัวนี้ · ไฟล์นี้นับ สมองมอนอ่าน */
+  watchers?: number | undefined;
 }
 
 /** ผู้เล่นตามที่ห้องให้ */
@@ -76,7 +78,8 @@ export interface NearPlayer {
   readonly markTargetId: string;
 }
 
-type Seat = { view: StateView; slot: number; at?: Point; auto?: AutoArea; autoAt: number };
+/** seen (G18.171) = มอนที่อยู่ใน view ของคนนี้ (ถามเร็วกว่าถาม StateView และใช้นับ watchers) */
+type Seat = { view: StateView; seen: Set<NearMonster>; slot: number; at?: Point; auto?: AutoArea; autoAt: number };
 
 export class NearMonsters {
   private readonly seats = new Map<string, Seat>();
@@ -90,7 +93,7 @@ export class NearMonsters {
   /** onJoin: มุมมองใหม่พร้อมมอนใกล้ตัว ก่อนห้องส่งสถานะแรก (จอโหลดเปลี่ยนแมพรอภาพมอนในจอได้ครบ) · ห้องใส่เป็น client.view */
   join(player: NearPlayer, monsters: Iterable<NearMonster>): StateView {
     this.leave(player.sessionId);
-    const seat: Seat = { view: new StateView(), slot: this.joins++ % NEAR.everyTicks, autoAt: -Infinity };
+    const seat: Seat = { view: new StateView(), seen: new Set(), slot: this.joins++ % NEAR.everyTicks, autoAt: -Infinity };
     this.seats.set(player.sessionId, seat);
     this.pass(seat, player, monsters, true);
     return seat.view;
@@ -101,6 +104,8 @@ export class NearMonsters {
     const seat = this.seats.get(sessionId);
     if (!seat) return;
     this.seats.delete(sessionId);
+    for (const m of seat.seen) m.watchers = Math.max(0, (m.watchers ?? 0) - 1);
+    seat.seen.clear();
     seat.view.dispose();
   }
 
@@ -142,6 +147,7 @@ export class NearMonsters {
     for (const m of monsters) {
       if (this.seqs.get(m.id) === m.spawnSeq) continue;
       this.seqs.set(m.id, m.spawnSeq);
+      m.watchers ??= 0;
       fresh.push(m);
     }
     if (slot === 0 && this.seqs.size > monsters.length) {
@@ -161,12 +167,18 @@ export class NearMonsters {
     const c = nearCentre(p, this.map);
     const a = seat.auto;
     const auto = a && Math.hypot(p.x - a.x, p.y - a.y) <= NEAR.auto.anchorMax ? a : undefined;
-    const view = seat.view;
+    const { view, seen } = seat;
     for (const m of monsters) {
-      const has = view.has(m.state);
-      const want = wants(p, m, c, auto, has);
-      if (want && !has) view.add(m.state);
-      else if (!want && has) view.remove(m.state);
+      const has = seen.has(m);
+      if (wants(p, m, c, auto, has) === has) continue;
+      if (has) {
+        view.remove(m.state);
+        seen.delete(m);
+      } else {
+        view.add(m.state);
+        seen.add(m);
+      }
+      m.watchers = Math.max(0, (m.watchers ?? 0) + (has ? -1 : 1));
     }
     if (full) seat.at = { x: p.x, y: p.y };
   }
@@ -175,7 +187,9 @@ export class NearMonsters {
 /** has = มีอยู่แล้ว: ใช้กล่องและขอบวงที่ใหญ่กว่า (เพิ่มง่ายกว่าเอาออก จึงไม่กะพริบ) */
 function wants(p: NearPlayer, m: NearMonster, c: Point, auto: AutoArea | undefined, has: boolean): boolean {
   // มอนที่กำลังไล่เรา ถูกเรายั่ว หรือถูกเราตีตรา: ส่งเสมอแม้อยู่นอกกล่อง
-  if (m.targetSession === p.sessionId || m.state.tauntBy === p.sessionId || (p.markTargetId !== "" && p.markTargetId === m.id)) return true;
-  if (inBox(c, m.state, has ? NEAR.drop : NEAR.add)) return true;
-  return !!auto && Math.hypot(m.state.x - auto.x, m.state.y - auto.y) <= auto.r + (has ? NEAR.auto.dropPad : NEAR.auto.addPad);
+  if (m.targetSession === p.sessionId) return true;
+  const s = m.state;
+  if (inBox(c, s, has ? NEAR.drop : NEAR.add)) return true;
+  if (s.tauntBy === p.sessionId || (p.markTargetId !== "" && p.markTargetId === m.id)) return true;
+  return !!auto && Math.hypot(s.x - auto.x, s.y - auto.y) <= auto.r + (has ? NEAR.auto.dropPad : NEAR.auto.addPad);
 }

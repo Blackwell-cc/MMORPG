@@ -41,6 +41,25 @@ export function spreadSpot(mapId: string, index: number, count: number, margin =
   return freeNear(world, x, y);
 }
 
+/**
+ * (G18.171 แชมป์ ทีม E 2 ม.ค. 2027) จุดตั้ง AUTO ของบอทที่เล่นแบบคนจริง: จุดเกิดมอนที่มีจุดอื่นรอบตัวมากที่สุด ไม่ไกลจากจุดของบอทเกิน 2200
+ * คนจริงตั้ง AUTO กลางฝูงมอน ไม่ใช่กลางลานว่าง · sites จาก S2C.monsterSites ของห้อง
+ */
+export function huntSpot(from: Vec, sites: readonly (readonly [string, number, number])[], mapId: string): Vec {
+  const world = worldOf(mapId);
+  let best: Vec = from, score = -Infinity;
+  for (const [, x, y] of sites) {
+    const away = Math.hypot(x - from.x, y - from.y);
+    if (away > 2200) continue;
+    const near = sites.reduce((n, s) => n + (Math.hypot(s[1] - x, s[2] - y) <= 900 ? 1 : 0), 0);
+    if (near - away / 400 > score) {
+      score = near - away / 400;
+      best = { x, y };
+    }
+  }
+  return (world && freeNear(world, best.x, best.y)) ?? best;
+}
+
 /** กระจายแค่ไหน: ช่อง 1024×1024 ที่มีบอท และระยะถึงบอทตัวที่ใกล้สุด (มัธยฐาน) */
 export function spreadStats(points: readonly Vec[]): { bots: number; cells1024: number; medianNearest: number } {
   const cells = new Set(points.map((p) => `${Math.floor(p.x / 1024)},${Math.floor(p.y / 1024)}`));

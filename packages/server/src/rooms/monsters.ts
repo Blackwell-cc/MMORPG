@@ -53,6 +53,8 @@ export interface MonsterHost {
   targetablePlayer(sessionId: string): PlayerState | undefined;
   /** ผู้เล่นที่ตีได้ทั้งหมด [sessionId, state] */
   targetablePlayers(): Iterable<[string, PlayerState]>;
+  /** (G18.171) เหมือน targetablePlayers ลำดับเดียวกัน แต่ตัดคนที่ไกลเกิน reach ออกก่อน (เผื่อ 1 พิกเซล ผู้เรียกวัดระยะเองอีกครั้ง) */
+  playersNear?(at: Point, reach: number): Iterable<[string, PlayerState]>;
   /** (G6.231) ทหารกระดูกที่มอนตัวนี้ควรตีแทนผู้เล่นคนนี้ · undefined = ตีคน */
   soldierFor?(monster: MonsterBrain, player: PlayerState): Soldier | undefined;
   /** หา sessionId ปัจจุบันของผู้เล่นจากรหัสถาวร */
@@ -134,6 +136,9 @@ interface ChargeRun {
 
 /** (G5.14) ก้าวย่อยตอนกระเด็น (พิกเซล) เท่า V102b control.mjs */
 const KNOCK_STEP = 5;
+/** (G18.171) มอนว่างที่ไม่มีจอไหนได้รับอยู่ คิดทุกเท่านี้ (เดิมทุกรอบ 50 ms) */
+const REST_MS = 500;
+let restSlots = 0;
 
 /** ผู้เล่นคนเดิมแต่ยืนตรงที่ทหารอยู่: สมองมอนใช้แค่ตำแหน่ง */
 const inPlaceOf = (p: PlayerState, s: Soldier): PlayerState =>
@@ -473,6 +478,26 @@ export class MonsterBrain {
     this.state.tauntBy = "";
   }
 
+  /**
+   * (G18.171 แชมป์ ทีม E 2 ม.ค. 2027) กี่จอที่ได้รับมอนตัวนี้อยู่ (near-monsters.ts นับให้) · undefined = ห้องส่งมอนครบทุกตัว
+   * 0 = ไม่มีใครเห็น ตัวที่ว่างอยู่คิดทุก REST_MS แทนทุกรอบ โดยเดินเท่าเวลาที่ผ่านไปจริง · มีคนเห็นหรือมีเรื่อง = ทุกรอบเหมือนเดิม
+   * ระยะที่มอนเห็นผู้เล่น (ไม่เกิน 560) อยู่ในกล่องที่ส่งเสมอ ตัวที่ควรเข้าตีจึงไม่เคยอยู่ในกลุ่มนี้
+   */
+  watchers: number | undefined = undefined;
+  private restUntil = 0;
+  private restDt = 0;
+  /** ชนิดและแมพนี้มองหาผู้เล่นเองไหม (pickTarget จดไว้) */
+  private looks = true;
+
+  /** ไม่มีเรื่องค้าง: ไม่มีเป้า ไม่ได้สู้ทหารกระดูก ไม่มีท่า ไม่กระเด็น ไม่ติดสถานะ ไม่มีใครเคยตีในชีวิตนี้ */
+  private calm(): boolean {
+    const s = this.state;
+    return this.targetSession === null && this.attack === null && this.charge === null && this.knock === null &&
+      this.damageBy.size === 0 && !this.solarEngaged && this.soldier === null && !this.returning && this.push.x === 0 && this.push.y === 0 &&
+      this.shieldUntil === 0 && this.shieldRefillAt === 0 && this.chaseWindow.ms === 0 &&
+      s.rootUntil === 0 && s.stunUntil === 0 && s.tauntUntil === 0 && (s.mode === "idle" || s.mode === "wander");
+  }
+
   private setMode(mode: MonsterMode) {
     if (this.state.mode !== mode) this.state.mode = mode;
   }
@@ -664,6 +689,30 @@ export class MonsterBrain {
       }
       return;
     }
+
+    if (this.calm()) {
+      if (this.watchers === 0) {
+        if (now < this.restUntil) {
+          this.restDt += dt;
+          return;
+        }
+        // ครั้งแรกเหลื่อมกันทีละตัว งานของมอนทั้งแมพไม่ตกรอบเดียวกัน
+        this.restUntil = now + (this.restUntil === 0 ? (restSlots++ % 10) * (REST_MS / 10) : REST_MS);
+      }
+      dt += this.restDt;
+      this.restDt = 0;
+      // ยังไม่ถึงเวลามองหาผู้เล่น: pickTarget ตอบว่าไม่มีเป้าแน่ จึงข้ามไปเดินเล่นเลย
+      if (now >= this.recoverUntil && (this.passiveUntilHit || !this.looks || now < (this.lookAt ?? 0))) {
+        // ยืนพักอยู่และยังไม่ถึงเวลาเดิน: รอบนี้ไม่มีอะไรเปลี่ยน
+        if (this.wanderTo === null && now < this.idleUntil && this.state.mode === "idle") return;
+        if (distance(this.home, this.state) <= this.def.wanderRadius) {
+          this.holdGround = false;
+          this.leashRefilled = false;
+          this.wander(host, dt);
+          return;
+        }
+      }
+    } else this.restDt = 0;
 
     // (G5.14) กระเด็นจากกระแทกโล่ ขยับตามเวลา (รวมระหว่างสตัน)
     if (this.knock) this.applyKnock(host.collision, now);
@@ -1006,13 +1055,14 @@ export class MonsterBrain {
     // (G6.102 เจ้าของสั่ง 26 ธ.ค.) ทุกตัวเข้าตีก่อน รวมตัวเดี่ยวและคู่ (เดิม G6.100 รอให้ถูกตีก่อน) · ตัวที่ไม่มีท่าโจมตี (หุ่นซ้อม) ไม่ไล่ใคร
     // (G6.157 เจ้าของสั่ง 31 ธ.ค.) เลเวลสูงเห็นไกลขึ้น · ทุ่งใบอ่อนรอให้ถูกตีก่อน (0)
     const aggro = this.nextAttack ? sightOf(this.pack, this.def) : 0;
+    this.looks = aggro > 0;
     const now = host.now;
     const spotting = !best && aggro > 0 && now >= (this.lookAt ?? 0);
     if (spotting) {
       // ครั้งแรกมองทันที แล้วเหลื่อมตามรหัส: มอนทั้งแมพไม่มองหาในรอบคำนวณเดียวกัน
       this.lookAt = now + (this.lookAt === undefined ? PACK_LOOK_EVERY_MS / 4 * (1 + [...this.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 4) : PACK_LOOK_EVERY_MS);
       let bestD = aggro;
-      for (const [sid, p] of host.targetablePlayers()) {
+      for (const [sid, p] of host.playersNear?.(this.state, aggro) ?? host.targetablePlayers()) {
         const d = distance(this.state, p);
         if (d <= bestD && !(this.pack && (this.pack.inHaven(p) || this.pack.spares?.(p) || this.pack.crowded?.(sid) || !this.pack.reaches(this.state, p)))) {
           best = [sid, p];

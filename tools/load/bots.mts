@@ -10,11 +10,13 @@
 //   ผลเต็มอยู่ใน --out (ช่อง windows) · หน้าจอพิมพ์เฉพาะสรุป
 //   เซิร์ฟเวอร์เปิด --commit-timing (G18.24): แต่ละช่วงมี COMMIT/checkpoint ของช่วงนั้น · สรุปขั้นมี commits · stalls = ช่วงสะดุดคู่กับ COMMIT
 import { randomBytes } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { Client, type Room } from "@colyseus/sdk";
 import { C2S, ROOM_FIELD, S2C, readJoinRedirect, type HitEvent, type TransferEvent } from "@upclass/shared";
-import { spreadSpot, spreadStats } from "./spread.mts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import type { BotPerson } from "./seed-bots.mts";
+import { huntSpot, spreadSpot, spreadStats } from "./spread.mts";
 import { slotPlace } from "./start-maps.mts";
 import { PatchProbe, frameKind } from "./breakdown.mts";
 import { BotWindows, STALL_MS, WINDOW_MS, appendWindows, stallList, summarizePhases, tagPhases, type BotCounters, type Marks, type ServerWindowLike } from "./samples.mts";
@@ -37,6 +39,15 @@ if (["2567", "5173"].includes(new URL(url).port)) {
 }
 const invite = opt("invite", "");
 const botCount = Number(opt("bots", "10"));
+// (G18.171 แชมป์ ทีม E 2 ม.ค. 2027) --part k/n = โปรเซสนี้เปิดเฉพาะบอทที่ลำดับหาร n เหลือ k-1 จากบอททั้งหมด --bots
+//   บอทหลายร้อยตัวในโปรเซสเดียวช้าเอง (ถอดรหัสสถานะ) จึงแบ่งหลายโปรเซสโดยแมพและจุดยืนของบอทแต่ละตัวไม่เปลี่ยน
+const part = /^(\d+)\/(\d+)$/.exec(opt("part", "1/1"));
+if (!part || Number(part[1]) < 1 || Number(part[1]) > Number(part[2])) {
+  console.error("--part ต้องเป็น k/n เช่น 1/4");
+  process.exit(2);
+}
+const partOf = Number(part[2]);
+const partAt = Number(part[1]) - 1;
 const townShare = Number(opt("town", "0.3"));
 const minutes = Number(opt("minutes", "3"));
 const warmupSec = Number(opt("warmup", "30"));
@@ -74,6 +85,10 @@ if (!Number.isInteger(mapCount) || mapCount < 1) {
   process.exit(2);
 }
 
+// (G18.171 แชมป์ ทีม E 2 ม.ค. 2027) --people <ไฟล์> = ตัวละครจาก seed-bots.mts (อาชีพ เลเวล สกิล อุปกรณ์ ยา) แทนตัวละครเปล่า
+//   บอทใช้สกิลของอาชีพ และดื่มยาเมื่อเลือดหรือมานาต่ำเหมือน AUTO
+const people = new Map((opt("people", "") ? (JSON.parse(readFileSync(opt("people", ""), "utf8")) as BotPerson[]) : []).map((p) => [p.index, p]));
+
 // ---------- ตัวนับฝั่งบอท ----------
 /**
  * (G18.69) --spread on: ล่าเฉพาะมอนที่ห่างจุดหยุดไม่เกิน HUNT_LEASH · เขตบ้าน = สายจูง + ระยะตี (140) + ระยะถึงจุด (120)
@@ -96,7 +111,7 @@ const hitsSeen = new Map<string, { targetId: string; monster: boolean; at: numbe
 const hitKeyOf = (h: HitEvent) => `${h.actionId}:${h.hitIndex}:${h.targetId}`;
 /** (G3.7) ล้มแล้วไปเมืองตามตั๋ว อยู่ในเมืองเท่านี้แล้วออกเข้าใหม่ที่แมพของตัวเอง (ms) */
 const TOWN_STAY_MS = 1500;
-const tally = { deaths: 0, returns: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, skills: 0, pickups: 0, errors: [] as string[] };
+const tally = { deaths: 0, returns: 0, joined: 0, joinFailed: 0, rejoins: 0, cycles: 0, online: 0, sent: 0, recvMsgs: 0, recvBytes: 0, patches: 0, attacks: 0, skills: 0, pickups: 0, potions: 0, rejected: {} as Record<string, number>, errors: [] as string[] };
 /** ช่วงละ 5 วินาทีฝั่งบอท (สร้างก่อนบอทตัวแรกเข้า) */
 let botWindows: BotWindows | null = null;
 /** (G18.73) ไบต์ที่ได้รับรวมทุกบอท แยกตาม frameKind · บอทสำรวจหนึ่งตัว: ประมาณต่อส่วน และไบต์ patch จริงของมัน */
@@ -106,7 +121,7 @@ const probeActual = { patch: 0 };
 
 type Vec = { x: number; y: number };
 type Mon = AutoMob & { mode: string };
-type Me = { id: string; x: number; y: number; hp: number; downAt: number };
+type Me = { id: string; x: number; y: number; hp: number; maxHp: number; downAt: number };
 /** (G18.70) ห้องที่ AUTO อ่าน */
 type AutoRoomState = {
   serverTime?: number;
@@ -137,6 +152,11 @@ class Bot {
   private spot: Vec | null | undefined;
   private travel: { at: number; d: number } | undefined;
   private nextAttack = 0;
+  /** (G18.171) จุดเกิดมอนของแมพจากห้อง (--people) ใช้เลือกที่ตั้ง AUTO */
+  private sites: [string, number, number][] | undefined;
+  private mp = 0;
+  private maxMp = 0;
+  private nextPotion = 0;
   private seq = 0;
   private attackSeq = 0;
   private timer: NodeJS.Timeout | null = null;
@@ -158,9 +178,10 @@ class Bot {
     /** ลำดับในบอททุ่ง (0..) สำหรับ --spread */
     readonly fieldIndex = 0,
   ) {
-    this.key = `load-${runTag}-${index}-${randomBytes(8).toString("hex")}`;
-    this.name = `${town ? "botT" : "botF"}${runTag.slice(0, 3)}${index}`;
-    this.pilot = auto === "on" && !town ? new AutoPilot() : null;
+    const person = people.get(index);
+    this.key = person?.key ?? `load-${runTag}-${index}-${randomBytes(8).toString("hex")}`;
+    this.name = person?.name ?? `${town ? "botT" : "botF"}${runTag.slice(0, 3)}${index}`;
+    this.pilot = auto === "on" && !town ? new AutoPilot(person && { job: person.job, ranks: person.ranks }) : null;
   }
 
   /** ticket = ไปตามตั๋วย้ายแมพ (ล้มแล้วกลับเมือง) */
@@ -184,8 +205,20 @@ class Bot {
     if (this.pilot) {
       const pilot = this.pilot;
       pilot.reset();
-      room.onMessage(S2C.growth, (e: { mp?: number }) => {
+      if (people.size) {
+        room.onMessage(S2C.monsterSitesResult, (e: { sites: [string, number, number][] }) => {
+          this.sites = e.sites;
+        });
+        if (why !== "town") room.send(C2S.monsterSites, {});
+      }
+      room.onMessage(S2C.rejected, (e: { reason?: string }) => {
         tally.recvMsgs++;
+        tally.rejected[e.reason ?? "?"] = (tally.rejected[e.reason ?? "?"] ?? 0) + 1;
+      });
+      room.onMessage(S2C.growth, (e: { mp?: number; maxMp?: number }) => {
+        tally.recvMsgs++;
+        if (typeof e.mp === "number") this.mp = e.mp;
+        if (typeof e.maxMp === "number") this.maxMp = e.maxMp;
         pilot.growth(e);
       });
     }
@@ -301,10 +334,12 @@ class Bot {
     // (G18.69) --spread on: เดินไปจุดของตัวเองก่อน ยังไม่ล่า · ถึงหรือติดแล้วล่ารอบจุดที่ยืน
     if (spread === "on" && !this.town && this.spot !== null) {
       const mapId = (room.state as { mapId?: string }).mapId;
+      if (people.size && !this.sites) return;
       if (this.spot === undefined && mapId) {
         // (G18.70) หลายแมพ: ลำดับและจำนวนบอทในแมพของตัวเอง
         const place = mapCount > 1 ? slotPlace(this.index, towns, botCount, mapCount) : { ordinal: this.fieldIndex, count: botCount - towns };
         this.spot = spreadSpot(mapId, place.ordinal, place.count) ?? null;
+        if (this.sites?.length) this.spot = huntSpot(this.spot ?? me, this.sites, mapId);
         this.home = this.spot;
       }
       const spot = this.spot;
@@ -376,6 +411,14 @@ class Bot {
     });
     const anchor = this.anchor ?? { x: me.x, y: me.y };
     const acts = this.pilot!.step({ me, anchor, mobs, drops, others, serverNow: state.serverTime ?? Date.now(), near: state.nearMonsters === true }, now);
+    if (people.size && now >= this.nextPotion) {
+      const item = me.hp < me.maxHp * 0.5 ? ITEM.hpPotionM : this.maxMp > 0 && this.mp < this.maxMp * 0.3 ? ITEM.mpPotionM : undefined;
+      if (item) {
+        this.nextPotion = now + 2600;
+        tally.potions++;
+        this.send(C2S.useItem, { requestId: `${this.name}-${++this.attackSeq}`, itemTypeId: item });
+      }
+    }
     for (const a of acts) {
       if (a.kind === "move") this.move(a.x, a.y);
       else if (a.kind === "stop") this.move(0, 0);
@@ -550,7 +593,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // ---------- เริ่ม ----------
 const client = new Client(url);
 const towns = Math.round(botCount * townShare);
-const bots = Array.from({ length: botCount }, (_, i) => new Bot(client, i + 1, i < towns, i - towns));
+const bots = Array.from({ length: botCount }, (_, i) => new Bot(client, i + 1, i < towns, i - towns)).filter((b) => (b.index - 1) % partOf === partAt);
+/** บอทที่โปรเซสนี้เปิดจริง (ตัวหารของค่าต่อบอท) */
+const mine = Math.max(1, bots.length);
 console.log(`[load ${label}] บอท ${botCount} ตัว (เมือง ${towns} ทุ่ง ${botCount - towns}) · อุ่นเครื่อง ${warmupSec} วิ · วัด ${minutes} นาที · หลังออก ${tailSec} วิ · ${url}`);
 const idle = await health();
 const botCpu0 = process.cpuUsage();
@@ -657,17 +702,28 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 // (G18.73) KB/s ต่อบอทแยกตามชนิดเฟรม/ข้อความ ในช่วงวัด · บอทสำรวจ: ประมาณต่อส่วน เทียบไบต์ patch จริงของมัน
 const kbps = (bytes: number, bots = 1) => Math.round((bytes / 1024 / sec / bots) * 100) / 100;
 const breakdownOut = breakdown === "on" ? {
-  perBotKBps: Object.fromEntries([...byKind].map(([k, v]) => [k, kbps(v - (byKindA.get(k) ?? 0), botCount)] as const).filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1])),
+  perBotKBps: Object.fromEntries([...byKind].map(([k, v]) => [k, kbps(v - (byKindA.get(k) ?? 0), mine)] as const).filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1])),
   probe: {
     estimatedPatchKBps: Object.fromEntries(Object.entries(probe.bytes).map(([k, v]) => [k, kbps(v - probeA[k as keyof typeof probeA])])),
     actualPatchKBps: kbps(probeActual.patch - probeActualA),
   },
 } : undefined;
+/** (G18.171) AUTO ของบอทสั่งอะไรบ้าง รวมต่ออาชีพ */
+function orderCounts(): Record<string, Record<string, number>> {
+  const all: Record<string, Record<string, number>> = {};
+  for (const x of bots) {
+    if (!x.pilot) continue;
+    const row = (all[people.get(x.index)?.job ?? "novice"] ??= {});
+    for (const [k, n] of Object.entries(x.pilot.orders)) row[k] = (row[k] ?? 0) + n;
+  }
+  return all;
+}
 const result = {
   label,
-  bots: botCount,
-  town: towns,
-  field: botCount - towns,
+  bots: bots.length,
+  ...(partOf > 1 ? { part: `${partAt + 1}/${partOf}`, totalBots: botCount } : {}),
+  town: bots.filter((x) => x.town).length,
+  field: bots.filter((x) => !x.town).length,
   spread: { mode: spread, ...spreadAt, ...(atHomePct === undefined ? {} : { atHomePct, places: placesPct }) },
   view,
   breakdown: breakdownOut,
@@ -696,15 +752,15 @@ const result = {
     ...(churnPerMin > 0 ? { churn: { perMin: churnPerMin, cycles: tally.cycles } } : {}),
     sentPerSec: r1((tally.sent - tallyA.sent) / sec),
     attacksPerSec: r1((tally.attacks - tallyA.attacks) / sec),
-    ...(auto === "on" ? { auto: { skillsPerSec: r1((tally.skills - tallyA.skills) / sec), pickupsPerSec: r1((tally.pickups - tallyA.pickups) / sec) } } : {}),
-    recvKBpsPerBot: r2((tally.recvBytes - tallyA.recvBytes) / 1024 / sec / botCount),
+    ...(auto === "on" ? { auto: { skillsPerSec: r1((tally.skills - tallyA.skills) / sec), pickupsPerSec: r1((tally.pickups - tallyA.pickups) / sec), potionsPerSec: r1((tally.potions - tallyA.potions) / sec), rejected: tally.rejected, orders: orderCounts() } } : {}),
+    recvKBpsPerBot: r2((tally.recvBytes - tallyA.recvBytes) / 1024 / sec / mine),
     recvKBpsTotal: r1((tally.recvBytes - tallyA.recvBytes) / 1024 / sec),
-    patchesPerSecPerBot: r1((tally.patches - tallyA.patches) / sec / botCount),
-    msgsPerSecPerBot: r1((tally.recvMsgs - tallyA.recvMsgs) / sec / botCount),
+    patchesPerSecPerBot: r1((tally.patches - tallyA.patches) / sec / mine),
+    msgsPerSecPerBot: r1((tally.recvMsgs - tallyA.recvMsgs) / sec / mine),
     botProcessCpuPct: r1(((botCpu.user + botCpu.system) / 1000 / botWallMs) * 100),
     deaths: tally.deaths,
     returns: tally.returns,
-    deathsPerMinPerBot: r2((tally.deaths - tallyA.deaths) / (sec / 60) / botCount),
+    deathsPerMinPerBot: r2((tally.deaths - tallyA.deaths) / (sec / 60) / mine),
     errors: tally.errors.slice(0, 20),
   },
   // แยกตามขั้น: ค่า server.* ข้างบนวัดรวมตั้งแต่เปิดเซิร์ฟเวอร์ (ความหน่วงทั้งนาทีปนช่วงเปิดและบอทเข้า) ให้ดูที่นี่แทน
