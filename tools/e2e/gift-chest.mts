@@ -13,6 +13,7 @@ import { ITEM } from "@upclass/shared/data/items.ts";
 import { NPC_BY_ID } from "@upclass/shared/data/npcs.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { createServer } from "../../packages/server/src/app.ts";
+import { Accounts } from "../../packages/server/src/auth/accounts.ts";
 import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
 import { deliverThanksGift } from "../../packages/server/src/mail/thanks-gift.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
@@ -30,6 +31,7 @@ const SIZES = ([[1366, 768, false], [393, 676, true]] as const).filter((s) => !O
 setNoviceMode(true);
 const services = createDurableServices(file), server = createServer(services), port = await freePort();
 await server.listen(port);
+new Accounts(file); // ตารางบัญชี (เหมือนเซิร์ฟเวอร์จริง)
 const db = new DatabaseSync(file);
 db.exec("PRAGMA busy_timeout=5000");
 const smith = NPC_BY_ID.get("smith")!;
