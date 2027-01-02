@@ -19,7 +19,7 @@ const spots = SURVEY_POINTS.filter((p) => SURVEY_PLACES[p.id]);
 const maps = [...new Set(spots.map((p) => p.mapId))];
 
 test("ทุกแมพที่ย้ายจุดสำรวจเปิดห้องได้", () => {
-  assert.equal(maps.length, 20);
+  assert.equal(maps.length, 21);
   for (const id of maps) assert.ok(roomForMap(id), id);
 });
 

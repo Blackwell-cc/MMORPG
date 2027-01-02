@@ -123,11 +123,11 @@ export async function measureMap(mapId: string, n = 3000, homes?: Home[], placea
   const { reachFrom } = await import("../packages/shared/src/data/field-crowd.ts");
   const { havensOf } = await import("../packages/server/src/rooms/monster-pack.ts");
   const { FARM_CROWD } = await import("../packages/shared/src/data/farm-crowd.ts");
-  const { WILD_CROWD } = await import("../packages/shared/src/data/wild-crowd.ts");
+  const { NATIVE_CROWD, WILD_CROWD } = await import("../packages/shared/src/data/wild-crowd.ts");
   const { FIELD_ROADS } = await import("../packages/shared/src/data/field-roads.ts");
   const { MEADOW_ROADS } = await import("../packages/shared/src/data/meadow-roads.ts");
   const world = compileCollision(layout);
-  const entranceId = mapId === "meadow-01" ? "town-gate" : (FARM_CROWD[mapId] ?? WILD_CROWD[mapId])!.entrance;
+  const entranceId = mapId === "meadow-01" ? "town-gate" : (FARM_CROWD[mapId] ?? WILD_CROWD[mapId] ?? NATIVE_CROWD[mapId])!.entrance;
   const entrance = layout.links!.find((l) => l.id === entranceId)!;
   const reach = reachFrom(world, entrance.arrive, 20, 22);
   const havens = havensOf(layout);

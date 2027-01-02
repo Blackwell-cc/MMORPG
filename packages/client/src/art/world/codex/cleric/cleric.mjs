@@ -1590,7 +1590,7 @@ function eclipseSleeve(c,b){
    panel("M6 -24 L12 -24 Q9 6 17 32 L11 37 Q3 5 6 -24Z","#ffe590","#854828",1.8);
    c.restore();
  }
- function stormSleeve(c,b,quarry){
+ function stormSleeve(c,b,quarry){if(quarry?.jadeSleeve){quarry.jadeSleeve(c,b,b.shoulder.x<0);return;}
    const s=b.shoulder,e=b.elbow,h=b.hand;
    function panel(d,col,edge="#39202a",width=2.6){
      const shape=new Path2D(d); c.fillStyle=col;c.fill(shape);

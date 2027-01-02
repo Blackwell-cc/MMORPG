@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "basis": "V3 + Frostglass E-05",
+  "version": 5,
+  "basis": "V4 + Jadecrag N-06 G6.191",
   "unit": "drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points",
   "maps": {
     "meadow-01": "ทุ่งใบอ่อน",
@@ -1921,14 +1921,39 @@
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.jc-fang.43",
+          "hollow.jc-fang.44",
+          "hollow.jc-root.44",
+          "hollow.jc-root.45",
+          "hollow.jc-root.46",
+          "hollow.jc-eye.45",
+          "hollow.jc-eye.46",
+          "hollow.jc-eye.47",
+          "hollow.jc-current.46",
+          "hollow.jc-current.47",
+          "hollow.jc-current.48",
+          "hollow.jc-executioner.48",
+          "hollow.jc-executioner.49",
+          "hollow.jc-executioner.50",
+          "hollow.jc-executioner.51",
+          "hollow.jc-rift.50",
+          "hollow.jc-rift.51",
+          "hollow.jc-rift.52",
+          "hollow.jc-rift.53"
+        ],
+        "monsterNames": [
+          "เศษศิลาเขี้ยวทมิฬ",
+          "รากมารฉีกผา",
+          "เนตรผนึกบรรพกาล",
+          "อสูรวังวนหยก",
+          "เพชฌฆาตศิลาหยก",
+          "มฤตยูรอยแยกหยก"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
-      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
-      "futureSetDecision": true
+      "stage": "new"
     },
     {
       "id": "acc-cloudwing",
@@ -6343,6 +6368,253 @@
       ],
       "rawNoDropBeforePpm": 139420,
       "rawNoDropAfterPpm": 139370
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-fang.43",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-fang.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-root.44",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-root.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-root.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-eye.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-eye.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-eye.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-current.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-current.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-current.48",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139200,
+      "rawNoDropAfterPpm": 139100
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-executioner.48",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-executioner.49",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-executioner.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-executioner.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139400,
+      "rawNoDropAfterPpm": 139300
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-rift.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139900,
+      "rawNoDropAfterPpm": 139800
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-rift.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139900,
+      "rawNoDropAfterPpm": 139800
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-rift.52",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139900,
+      "rawNoDropAfterPpm": 139800
+    },
+    {
+      "mapId": "jadecrag-valley-01",
+      "typeId": "hollow.jc-rift.53",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-jade-sky",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 139900,
+      "rawNoDropAfterPpm": 139800
     }
   ]
 }
