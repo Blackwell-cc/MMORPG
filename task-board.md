@@ -54,7 +54,7 @@
 
 <a id="follow-ups"></a>
 
-- G15.85 → [Battle Pass Free / Premium](art/proposals/battle-pass-ui/README.md) เจ้าของรับ A ปรับใหม่ · runtime Free 28 วัน 30 ระดับและภารกิจพร้อมทดสอบจริงในเครื่อง · ปรับ UI ตามเรฟ A และเลื่อนแนวนอนได้จริง · [ส่งต่องาน](coord/battle-pass-runtime.md) · เจ้าของรับ UI แล้ว · [ตารางเสนอ Beta 30 ระดับ](art/proposals/battle-pass-ui/reward-plan.md) เจ้าของรับตารางและเลือกภูตแฟชั่น Premium Lv.10 · รอรับภาพแฟชั่นอื่นและไอเทมติดตัวก่อนเปลี่ยน config และกำหนดวันเปิดจริง G17.3 · Premium ล็อกไว้ รอตัดสิน G14.3/G14.4
+- G15.85 → [Battle Pass Free / Premium](art/proposals/battle-pass-ui/README.md) เจ้าของรับ A ปรับใหม่ · runtime Free 28 วัน 30 ระดับและภารกิจพร้อมทดสอบจริงในเครื่อง · ปรับ UI ตามเรฟ A และเลื่อนแนวนอนได้จริง · [ส่งต่องาน](coord/battle-pass-runtime.md) · เจ้าของรับ UI แล้ว · [ตารางเสนอ Beta 30 ระดับ](art/proposals/battle-pass-ui/reward-plan.md) เจ้าของรับตารางและเลือกภูตแฟชั่น Premium Lv.10 · [ภาพนิ่งแฟชั่น](art/proposals/battle-pass-ui/fashion-concepts.md) รอรับภาพและไอเทมติดตัวก่อนเปลี่ยน config และกำหนดวันเปิดจริง G17.3 · Premium ล็อกไว้ รอตัดสิน G14.3/G14.4
 
 - G6.228 → G9.111/G6.80/G9.110 [N-03 runtime](coord/whitecrown-monsters/runtime-handoff.md) · เจ้าของรับฟิตและอนุมัติเปิดหลัง E-01 (เงื่อนไขสวิตช์เดิม) · 336 จุด/23 โปรไฟล์/35 ดรอป · G7.196/G5.11 สิทธิ์สองสายยังล็อก · G4.58 เพดานเดิม · G17.3 ทดสอบสองราย/เซฟและซ้อมก่อนเปิดจริง
 
@@ -2577,7 +2577,7 @@
 | G15.82 | เกม 2 ภาษา: ภาพที่มีตัวหนังสือไทยอยู่ในภาพ | 2 | รอ | Codex | ต่อ G15.79 · ดูภาพหน้าต่าง ป้าย ฉาก และหน้าเกมอังกฤษจริงแล้ว พบภาพที่มีตัวไทยภาพเดียว คำ "หลบ" → [รายการขอภาพ](coord/art-request-english-2027-01-02.md) 192×80 px แบบเดียวกับภาพไทย · ระหว่างรอ หน้าอังกฤษเขียนคำ Dodge ในโค้ด |
 | G15.83 | หน้าอังกฤษ: วันที่ในจดหมาย กิลด์ และตลาดยังเป็นปี พ.ศ. เวลาไทย | 1 | รอรวม | แชมป์ | พบตอนเปิดดูหน้าต่างอังกฤษทีละหน้า · เปลี่ยนเป็นปี ค.ศ. และเวลาตามเครื่องของผู้เล่นเฉพาะหน้าอังกฤษ (`packages/client/i18n/plugin.ts` englishDates) มีเทสต์ · ยังไม่ออนไลน์ รอรอบอัปเดตถัดไป |
 | G15.84 | ปุ่ม Discord ชุมชน UPCLASS Online ในเกม | 1 | เสร็จ | Codex | [ระบบและภาพที่เจ้าของรับ](coord/discord-hud.md) · codex/discord-hud · ปุ่มบน HUD และเมนูมือถือ · 49 เทสต์ผ่านและ Chrome 3 ขนาด · เจ้าของรับแบบม่วงหม่น สั่งรวม/ประกาศ 5 นาที/เปิดออนไลน์ · G15.65 G17.3 · **ออนไลน์แล้ว** รุ่น 646580993 2 ม.ค. 2027 16:10 น. · ทดสอบ 49/49 และ redirect จริง · G17.3 |
-| G15.85 | Battle Pass Free / Premium · แบบ A และระบบรับรางวัล | 1 | กำลังทำ | Codex | codex/battle-pass-design PR88 · เจ้าของรับ UI/ตาราง Beta และเลือกภูตแฟชั่นประดับ Premium Lv.10 แทนหมวก · จองเฉพาะภาพ concept และเอกสาร art/proposals/battle-pass-ui · หมวก Premium ย้ายไปชุด Lv.30 เป็นข้อเสนอ · [รางวัล](art/proposals/battle-pass-ui/reward-plan.md) · G7.158 G7.163 G14.3 G14.4 G17.3 |
+| G15.85 | Battle Pass Free / Premium · แบบ A และระบบรับรางวัล | 1 | ทำบางส่วน | Codex | codex/battle-pass-design PR88 · เจ้าของรับ UI/ตาราง Beta และเลือกภูตแฟชั่นประดับ Premium Lv.10 · [ภาพนิ่งหมวกฟรีและชุดผู้พิทักษ์ใบไม้](art/proposals/battle-pass-ui/fashion-concepts.md) ImageGen · เสนอ Lv.30 หมวก+ชุดตัวหลักครบเซ็ต · รอรับภาพก่อนแยกชิ้นฟิตและตั้งรางวัลจริง · [ตารางรางวัล](art/proposals/battle-pass-ui/reward-plan.md) G7.158 G7.163 G14.3 G14.4 G17.3 |
 
 **คอมเมนต์ G15**
 
