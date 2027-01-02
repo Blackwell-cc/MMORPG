@@ -4,10 +4,10 @@ import { test, before, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import type { ColyseusTestServer } from "@colyseus/testing";
 
-for (const k of ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS", "WIND_RISE", "MOON_MIRROR", "THUNDER_PLATEAU","IRONWHORL_QUARRY","SPIRIT_WRECK"]) process.env[`UPCLASS_${k}`] = "1";
+for (const k of ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AMBER_BRIDGE", "CRYSTAL_CAVERN", "BELL_PINES", "PLUM_RIDGE", "SUN_RUINS", "WILDWOOD", "POLLEN_BELLS", "WIND_RISE", "MOON_MIRROR", "THUNDER_PLATEAU","IRONWHORL_QUARRY","SPIRIT_WRECK","FROSTGLASS_BASIN"]) process.env[`UPCLASS_${k}`] = "1";
 // ค่าคงที่ของแมพอ่านสวิตช์ตอนโหลด จึง import หลังตั้งค่า
 const { C2S } = await import("@upclass/shared");
-const { ROOM_MOON, ROOM_THUNDER, ROOM_IRON, ROOM_SPIRIT } = await import("@upclass/shared/data/world.ts");
+const { ROOM_MOON, ROOM_THUNDER, ROOM_IRON, ROOM_SPIRIT, ROOM_FROST } = await import("@upclass/shared/data/world.ts");
 const { FIELD_TOTAL } = await import("@upclass/shared/data/farm-packs.ts");
 const { PACK_DEFAULT } = await import("@upclass/shared/data/monster-pack.ts");
 const { PLAYER } = await import("@upclass/shared/data/player.ts");
@@ -19,7 +19,7 @@ const { configureFieldRoom, resetFieldRoomConfig } = await import("../../src/roo
 const { bootFreePort } = await import("./boot-free-port.ts");
 const { join, sendAndWait, newRequestId } = await import("./helpers.ts");
 
-const MAPS = [["moon-mirror-01", ROOM_MOON], ["thunder-plateau-01", ROOM_THUNDER], ["ironwhorl-quarry-01",ROOM_IRON],["spirit-wreck-01",ROOM_SPIRIT]] as const;
+const MAPS = [["moon-mirror-01", ROOM_MOON], ["thunder-plateau-01", ROOM_THUNDER], ["ironwhorl-quarry-01",ROOM_IRON],["spirit-wreck-01",ROOM_SPIRIT],["frostglass-basin-01",ROOM_FROST]] as const;
 const services = createDurableServices(":memory:");
 let colyseus: ColyseusTestServer;
 before(async () => { colyseus = await bootFreePort(createServer(services)); });

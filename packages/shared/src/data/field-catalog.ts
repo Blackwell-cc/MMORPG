@@ -31,7 +31,7 @@ export const KNIFE_SETS = {
 };
 const BASE_SETS={...KNIFE_SETS,...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,...WIND_SETS,...RING_SETS,...PINE_SETS,...PLUM_SETS,furnace:FURNACE_SET,sunscythe:QUEEN_SET,guardian:GUARDIAN_SET,oakheart:OAK_SET,warden:WARDEN_SET};
 type SetId=keyof typeof BASE_SETS;
-// (G7.193) Steps of a set come from the accepted register: 3/4 pieces, or 3/4/5 with its accessory.
+// (G7.193) Steps of a set come from the accepted register: 3/4 pieces, or 3/4/5 with its accessory. Rime Lion uses 4/5/6.
 // The six old dagger sets have no matching head, so they keep 2/3 until one exists. Names still come from each set's own file.
 const planned=new Map(ACCESSORY_SETS.filter(s=>!s.waitsForHead).map(s=>[s.id,s.tiers]));
 export const SETS=Object.fromEntries(Object.entries(BASE_SETS).map(([id,set])=>[id,{...set,tiers:planned.get(id)??set.tiers}])) as
@@ -45,7 +45,7 @@ export const SET_BY_ID:Readonly<Record<string,SetId>>={...stairs.SET_BY_ID,
   ...Object.fromEntries(GUARDIAN_GEAR.filter(i=>i.slot!=="accessory-1").map(i=>[i.id,"guardian" as const])),
   ...Object.fromEntries(OAK_GEAR.filter(g=>g.slot!=="accessory-1").map(g=>[g.id,"oakheart" as const])),
   ...Object.fromEntries(WARDEN_GEAR.map(g=>[g.id,"warden" as const])),
-  // (G7.193) The accessory of a set is its fifth piece, old boss rings included.
+  // (G7.193) The accessory of a set is its final piece, old boss rings included.
   ...Object.fromEntries(ACCESSORY_SETS.flatMap(s=>s.accessoryId?[[s.accessoryId,s.id as SetId]]:[]))};
 export const ASSASSIN_SET_BY_ID:typeof SET_BY_ID={...SET_BY_ID,
   ...Object.fromEntries(Object.entries(KNIFE_SETS).flatMap(([key,set])=>set.legacy.map(id=>[id,key as keyof typeof KNIFE_SETS]))),

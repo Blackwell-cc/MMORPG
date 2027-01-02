@@ -25,8 +25,8 @@ import { accessoryOf } from "../../src/data/accessories.ts";
 import { ACCESSORY_DROP_GROUPS } from "../../src/data/accessories.generated.ts";
 import { SELL_PRICES, SHOP_BUYS, SHOP_STOCK, buyPriceOf, sellPriceAt } from "../../src/data/shop.ts";
 
-test("อุปกรณ์ 410 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 410); // G6.105 +5 ผู้นำทางวิญญาณ · G7.193 +26 เครื่องประดับ · G7.14 +1 แหวนอำพัน · G6.103 G6.104 +50 ผู้พิทักษ์คราสและผู้ผนึกอัสนี · G6.143 +12 เขี้ยวเตาหลอม · G6.131 +9 ราชินีเคียวตะวัน · G6.104 +25 ผู้พิทักษ์ชายสน · G6.103 +25 ผู้เฝ้าระฆังสน · G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
+test("อุปกรณ์ 415 ชิ้น: ชนิดไอเทม ซ้อนไม่ได้ · ช่อง · เลเวลต่ำสุดตามลุค · สถานะทดลอง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 415); // G6.105 +5 ผู้นำทางวิญญาณ · G7.193 +26 เครื่องประดับ · G7.14 +1 แหวนอำพัน · G6.103 G6.104 +50 ผู้พิทักษ์คราสและผู้ผนึกอัสนี · G6.143 +12 เขี้ยวเตาหลอม · G6.131 +9 ราชินีเคียวตะวัน · G6.104 +25 ผู้พิทักษ์ชายสน · G6.103 +25 ผู้เฝ้าระฆังสน · G6.48 +23 ผู้ชี้ทางวายุ · G5.107 +2 มีดคู่ G6.103 +11 ผู้พิทักษ์แกนผลึก
 
   const slotOf = { sword: "right-hand", shield: "left-hand", outfit: "body", pants: "legs", cap: "head" } as const;
   const levelOf = { traveler: 1, tracker: 5, "azure-wolf": 10, "moon-alpha": 15 } as const;
@@ -84,7 +84,7 @@ test("อุปกรณ์ 410 ชิ้น: ชนิดไอเทม ซ้
   }
   assert.equal(equipmentOf("mat.slime-jelly"), undefined);
   assert.equal(equipmentOf("toString"), undefined);
-  assert.equal(Object.keys(EQUIPMENT).length, 410);
+  assert.equal(Object.keys(EQUIPMENT).length, 415);
 
 });
 

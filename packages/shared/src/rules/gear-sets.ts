@@ -3,16 +3,18 @@ import { KNIFE_SETS, ASSASSIN_SET_BY_ID, SETS } from "../data/field-catalog.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
 
 export type SetKey = keyof typeof SETS;
+/** Rime Lion counts its sword and shield separately; every other set counts both hands as one piece. */
+export const handsApart = (family: SetKey): boolean => family === "rimelion";
 type Bonuses = Partial<Record<Quality["options"][number]["id"],number>>;
 // Caller has already resolved class restrictions and reduced equipment to one instance per slot.
 export function gearSets(worn:readonly {slot:string;itemTypeId:string}[], prefer:SetKey="maple", role?:EquipmentClass){
-  const keys=["maple","slate","pennant","caravan","windmill","amber","crystal","pollen","windward","pine","plum","eclipse","stormseal","coilguard","spiritguide","warden","oakheart","guardian","sunscythe","furnace",...Object.keys(KNIFE_SETS)] as SetKey[];
+  const keys=["maple","slate","pennant","caravan","windmill","amber","crystal","pollen","windward","pine","plum","eclipse","stormseal","coilguard","spiritguide","rimelion","warden","oakheart","guardian","sunscythe","furnace",...Object.keys(KNIFE_SETS)] as SetKey[];
   const groups=Object.fromEntries(keys.map(key=>[key,new Set<string>()])) as Record<SetKey,Set<string>>;
   for(const {itemTypeId:id,slot} of worn){
     const family=Object.hasOwn(ASSASSIN_SET_BY_ID,id)?ASSASSIN_SET_BY_ID[id]:undefined;
     if(equipmentOf(id)?.slot!==slot || (role && !activeEquipment(slot,id,role)))continue;
-    // Hands count once, and so would a second accessory slot.
-    if(family)groups[family].add(slot.endsWith("-hand")?"hand":slot.startsWith("accessory-")?"accessory":slot);
+    // Duplicate slots never count twice.
+    if(family)groups[family].add(!handsApart(family as SetKey) && slot.endsWith("-hand")?"hand":slot.startsWith("accessory-")?"accessory":slot);
   }
   const counts=Object.fromEntries(keys.map(k=>[k,
     Object.hasOwn(KNIFE_SETS,k)&&!groups[k].has("hand")?0:groups[k].size

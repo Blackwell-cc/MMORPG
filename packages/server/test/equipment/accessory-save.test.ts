@@ -9,11 +9,11 @@ import { test } from "node:test";
 import { C2S } from "@upclass/shared";
 import { ACCESSORIES } from "@upclass/shared/data/accessories.ts";
 import { ITEM } from "@upclass/shared/data/items.ts";
-import { HOLLOWWOOD_01, SPIRIT_WRECK } from "@upclass/shared/data/maps.ts";
+import { HOLLOWWOOD_01, SPIRIT_WRECK, FROSTGLASS_BASIN } from "@upclass/shared/data/maps.ts";
 import { rollAccessoryQuality, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { HOLLOWWOOD_OPEN, SPIRIT_OPEN } from "@upclass/shared/data/west-access.ts";
-import { ROOM_HOLLOWWOOD, ROOM_SPIRIT } from "@upclass/shared/data/world.ts";
+import { HOLLOWWOOD_OPEN, SPIRIT_OPEN, FROST_OPEN } from "@upclass/shared/data/west-access.ts";
+import { ROOM_HOLLOWWOOD, ROOM_SPIRIT, ROOM_FROST } from "@upclass/shared/data/world.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
 import { createServer } from "../../src/app.ts";
@@ -182,7 +182,13 @@ test("G7.193 ตลาด: ตัวกรองใช้เกรดของ�
 for (const [place, map, roomName, typeId, itemTypeId, level, open] of [
   ["ป่าโพรงไม้", HOLLOWWOOD_01, ROOM_HOLLOWWOOD, "hollow.longwing-hornet.11", "acc-maple-fang", 15, HOLLOWWOOD_OPEN],
   ["สุสานเรือวิญญาณ", SPIRIT_WRECK, ROOM_SPIRIT, "hollow.sw-lamp.39", "acc-spirit-anchor", 45, SPIRIT_OPEN],
-] as const) test(`G7.193 ห้องจริง: มอน${place}ตกเครื่องประดับพร้อมเกรด เก็บและสวมได้`, { skip: !open }, async () => {
+  ["แอ่งเกลือเหมันต์ · หมวก", FROSTGLASS_BASIN, ROOM_FROST, "hollow.fg-dew.44", "fg-warrior-0", 45, FROST_OPEN],
+  ["แอ่งเกลือเหมันต์ · เสื้อ", FROSTGLASS_BASIN, ROOM_FROST, "hollow.fg-chime.47", "fg-warrior-1", 45, FROST_OPEN],
+  ["แอ่งเกลือเหมันต์ · กางเกง", FROSTGLASS_BASIN, ROOM_FROST, "hollow.fg-pine.43", "fg-warrior-2", 45, FROST_OPEN],
+  ["แอ่งเกลือเหมันต์ · ดาบ", FROSTGLASS_BASIN, ROOM_FROST, "hollow.fg-rift.49", "fg-warrior-3", 45, FROST_OPEN],
+  ["แอ่งเกลือเหมันต์ · โล่", FROSTGLASS_BASIN, ROOM_FROST, "hollow.fg-salt.45", "fg-warrior-4", 45, FROST_OPEN],
+  ["แอ่งเกลือเหมันต์", FROSTGLASS_BASIN, ROOM_FROST, "hollow.fg-spark.42", "acc-frost-salt", 45, FROST_OPEN],
+] as const) test(`G7.193 ห้องจริง: มอน${place}ตกของพร้อมเกรดและเก็บได้`, { skip: !open }, async () => {
   const dir = mkdtempSync(path(tmpdir(), "accessory-room-"));
   const services = createDurableServices(path(dir, "room.sqlite"), { sqlite: { checkpointWorker: false } });
   const key = "accessory-hunter";
@@ -192,13 +198,26 @@ for (const [place, map, roomName, typeId, itemTypeId, level, open] of [
   try {
     // ลูกเต๋าค้างที่ช่วงของเครื่องประดับพอดี: หลังทุกแถวเดิมของแตนปีกยาว (0.8725…)
     const table = fieldDrops(map.id, MONSTER_TYPES[typeId]!);
-    const luck = table.filter((d) => d.selection === "exclusive").reduce((n, d) => n + d.chance, 0) + 0.00005;
+    const gear=itemTypeId.startsWith("fg-warrior-");
+    const row=table.findIndex(d=>d.itemTypeId===itemTypeId);
+    assert.ok(row>=0);
+    const luck=table.slice(0,row).reduce((n,d)=>n+d.chance,0)+table[row]!.chance/2;
     configureFieldRoom({ manualClock: { t: 1_000_000 }, random: () => luck, monsterPack: null });
     const room = await server.createRoom(roomName, {}) as unknown as FieldRoom;
     const a = await join(server, room, key, "Hunter");
     const p = room.state.players.get(a.sessionId)!;
     p.level = level;
     const m = room.monster([...room.state.monsters.values()].find((n) => n.typeId === typeId)!.id)!;
+    if(gear){
+      // Force just the drop, keep and grade draws at the kill boundary, after combat RNG.
+      const server=room as unknown as {onMonsterKilled:(...args:unknown[])=>void; rng:()=>number};
+      const kill=server.onMonsterKilled.bind(server);
+      server.onMonsterKilled=(...args)=>{
+        const next=[luck,0,.999];
+        server.rng=()=>next.shift()??.999;
+        kill(...args);
+      };
+    }
     m.state.hp = Math.min(m.state.hp, 200);
     for (let hit = 0; hit < 200 && m.alive; hit++) {
       p.hp = p.maxHp = 50_000; // มอนเลเวล 39 ตีตัวทดสอบเลือด 100 ตายก่อนเก็บของ
@@ -208,11 +227,12 @@ for (const [place, map, roomName, typeId, itemTypeId, level, open] of [
     }
     assert.equal(m.alive, false);
     const drop = [...room.state.drops.values()][0]!;
-    assert.deepEqual([room.state.drops.size, drop.itemTypeId, drop.grade], [1, itemTypeId, "rare"]);
+    assert.deepEqual([room.state.drops.size, drop.itemTypeId, drop.grade], [1, itemTypeId, gear?"legendary":"rare"]);
     p.x = drop.x; p.y = drop.y;
     await sendAndWait(room, a, C2S.pickup, { requestId: newRequestId(), dropId: drop.id });
     const mine = (await services.save.getInventory(playerId)).find((i) => i.itemTypeId === itemTypeId)!;
-    assert.deepEqual([mine.quality?.grade, mine.quality?.options.length], ["rare", 2]);
+    assert.deepEqual([mine.quality?.grade, mine.quality?.options.length], gear?["legendary",3]:["rare", 2]);
+    if(gear)return;
     await sendAndWait(room, a, C2S.equip, { requestId: newRequestId(), stackId: mine.stackId });
     assert.deepEqual((await services.equipment.getEquipped(playerId)).find((w) => w.slot === "accessory-1")?.quality, mine.quality);
   } finally {

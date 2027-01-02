@@ -14,7 +14,7 @@ import { forgeBonusOf } from "@upclass/shared/data/forge.ts";
 import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
 import { MEADOW_GRADES, OPTIONS, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 import { FIELD_ATTRIBUTES, FIXED_ATTRIBUTES, bonusLines, gearBonusOf, type Bonus } from "@upclass/shared/data/training.ts";
-import { gearSets, type SetKey } from "@upclass/shared/rules/gear-sets.ts";
+import { gearSets, handsApart, type SetKey } from "@upclass/shared/rules/gear-sets.ts";
 import { formatCount } from "../art/hud/hud-math.ts";
 import { itemInfo } from "./bag-v88.ts";
 import { itemLore } from "./item-lore.ts";
@@ -83,10 +83,11 @@ export interface ItemCardData {
 }
 
 const POWER = ["atk", "matk", "def", "hp", "mp"] as const;
-const PARTS = ["hand", "head", "body", "legs", "accessory-1"] as const;
+const PARTS = ["hand", "right-hand", "left-hand", "head", "body", "legs", "accessory-1"] as const;
 type Part = (typeof PARTS)[number];
 const CLASSES = ["novice", "warrior", "mage", "archer", "assassin", "cleric"] as const;
-const partOf = (slot: string): Part => (slot.endsWith("-hand") ? "hand" : (slot as Part));
+/** เซตส่วนใหญ่นับสองมือเป็นชิ้นเดียว · apart = เซตที่นับดาบกับโล่แยกชิ้น */
+const partOf = (slot: string, apart = false): Part => (slot.endsWith("-hand") && !apart ? "hand" : (slot as Part));
 const T = TH.itemCard;
 
 /** ชื่อกับค่าของออปชั่นแยกกัน (ข้อความเดียวกับ optionText) */
@@ -119,12 +120,12 @@ export function setCard(id: string, ctx: ItemCardContext): ItemCardSet | undefin
   // นับแบบเดียวกับเซิร์ฟเวอร์
   const now = gearSets(ctx.equipped, "maple", ctx.equipmentClass ?? "warrior");
   const wornIds = ctx.equipped.filter((e) => catalog[e.itemTypeId] === family && equipmentOf(e.itemTypeId)?.slot === e.slot && allowsEquipment(equipmentOf(e.itemTypeId)!, ctx.equipmentClass ?? "warrior")).map((e) => e.itemTypeId);
-  const parts: ItemCardPart[] = [];
+  const parts: ItemCardPart[] = [], apart = handsApart(family as SetKey);
   for (const p of PARTS) {
-    const all = pool.filter((d) => partOf(d.slot) === p);
+    const all = pool.filter((d) => partOf(d.slot, apart) === p);
     if (!all.length) continue;
-    const worn = wornIds.filter((i) => partOf(equipmentOf(i)!.slot) === p);
-    const shown = worn.includes(id) || (!worn.length && partOf(def.slot) === p) ? id : worn[0] ?? all[0]!.itemTypeId;
+    const worn = wornIds.filter((i) => partOf(equipmentOf(i)!.slot, apart) === p);
+    const shown = worn.includes(id) || (!worn.length && partOf(def.slot, apart) === p) ? id : worn[0] ?? all[0]!.itemTypeId;
     parts.push({ label: T.parts[p], name: itemInfo(shown, shown).name, more: worn.length ? 0 : all.length - 1, worn: worn.length > 0 });
   }
   const tiers = SETS[family].tiers.map((t) => ({

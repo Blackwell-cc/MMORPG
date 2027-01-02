@@ -9,6 +9,7 @@ import { FieldScene } from "./scenes/FieldScene.ts";
 import { FRAME_BROKEN_EVENT, FrameGuard } from "./logic/frame-guard.ts";
 import { clientErrors } from "./logic/client-errors.ts";
 import { errorPlace } from "./logic/error-place.ts";
+import { startHiddenLoop } from "./logic/hidden-loop.ts";
 import { createPlaceholderRenderer } from "./placeholder/index.ts";
 import { createArtRenderer, preloadArt } from "./art/index.ts";
 import type { GameLink } from "./net/link.ts";
@@ -36,13 +37,17 @@ export function startGame(link: GameLink): Phaser.Game {
     audio: { noAudio: true },
     // (G9.123) พังระหว่างวาดหนึ่งเฟรมต้องไม่หยุดลูปของเกม
     callbacks: {
-      postBoot: (g) => new FrameGuard(
-        (err) => {
-          console.error("[game] drawing a frame failed", err);
-          clientErrors.report("step", err);
-        },
-        (on) => void g.events.emit(FRAME_BROKEN_EVENT, on),
-      ).wrapStep(g),
+      postBoot: (g) => {
+        const guard = new FrameGuard(
+          (err) => {
+            console.error("[game] drawing a frame failed", err);
+            clientErrors.report("step", err);
+          },
+          (on) => void g.events.emit(FRAME_BROKEN_EVENT, on),
+        );
+        guard.wrapStep(g);
+        startHiddenLoop(g, (step) => guard.run(step)); // (G12.47) สลับหน้าจอแล้วเกมเล่นต่อ
+      },
     },
     scene: [new FieldScene(useArt ? { link, createRenderer, preloadRenderer: preloadArt } : { link, createRenderer })],
   });

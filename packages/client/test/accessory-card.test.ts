@@ -87,8 +87,10 @@ test("G7.195 กล่องเซต: บอกทุกขั้นเป็�
       const set: ItemCardSet = card(plan.accessoryId, roll(plan.accessoryId, "common"), equipped).set!;
       const server = gearSets(equipped, "maple", "warrior");
       const count = server.counts[plan.id as keyof typeof server.counts];
-      assert.deepEqual([set.have, set.need, set.tiers.map((t) => t.count)], [count, 5, [3, 4, 5]], plan.id);
-      assert.deepEqual(set.tiers.map((t) => t.on), [3, 4, 5].map((n) => count >= n), `${plan.id} ${count}`);
+      // ชุดราชสีห์เหมันต์นับดาบกับโล่แยกชิ้น จึงมี 6 ชิ้นและขั้น 4/5/6 (G6.105)
+      const steps = plan.id === "rimelion" ? [4, 5, 6] : [3, 4, 5];
+      assert.deepEqual([set.have, set.need, set.tiers.map((t) => t.count)], [count, steps[2], steps], plan.id);
+      assert.deepEqual(set.tiers.map((t) => t.on), steps.map((n) => count >= n), `${plan.id} ${count}`);
       assert.equal(set.parts.find((p) => p.label === TH.itemCard.parts["accessory-1"])!.worn, equipped.some((e) => e.slot === "accessory-1"), plan.id);
     }
   }

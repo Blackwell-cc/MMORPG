@@ -208,6 +208,7 @@ import { HotbarControl, skillNameOf } from "./hotbar-control.ts";
 import { BagControl } from "./bag-control.ts";
 import { bagNews } from "../logic/bag-new.ts";
 import { handWords, touchMode } from "../logic/touch-mode.ts";
+import { loadingHidden, playsHidden } from "../logic/hidden-loop.ts";
 import { TouchControls } from "../ui/touch-controls.ts";
 import { emailReminder } from "../ui/settings-security.ts";
 import { TouchSlotPicker } from "../ui/touch-slots.ts";
@@ -1206,7 +1207,7 @@ export class FieldScene extends Phaser.Scene {
     if (touchMode()) this.startTouch(host);
     // Use physical DOM key codes so shortcuts work in Thai and stay out of text inputs.
     window.addEventListener("keydown", this.onMenuKey);
-    this.awayWatch = new AwayWatch((stillSeen) => this.stopWalkAway(stillSeen), undefined, touchMode);
+    this.awayWatch = new AwayWatch((stillSeen) => this.stopWalkAway(stillSeen), undefined, (hidden) => touchMode() || (hidden && !playsHidden()));
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
     this.input.on(Phaser.Input.Events.POINTER_DOWN, (p: Phaser.Input.Pointer) => {
@@ -1440,11 +1441,11 @@ export class FieldScene extends Phaser.Scene {
     this.link.start();
   }
 
-  // Phaser stops requesting frames in a hidden tab. Room patches keep gameplay
-  // moving without timers, drawing the HUD, or accumulating catch-up attacks.
+  // Phaser stops requesting frames in a hidden tab. HiddenLoop (G12.47) steps the whole game there;
+  // without it room patches keep AUTO moving, no timers, HUD drawing or catch-up attacks.
   private lastBackgroundAt = 0;
   private onFieldPatch(): void {
-    if (!document.hidden || !this.auto.active) return;
+    if (!document.hidden || !this.auto.active || playsHidden()) return;
     const now = performance.now();
     const delta = this.lastBackgroundAt ? Math.min(100, now - this.lastBackgroundAt) : 0;
     this.lastBackgroundAt = now;
@@ -1503,7 +1504,7 @@ export class FieldScene extends Phaser.Scene {
   }
 
   private frame(delta: number): void {
-    if (document.hidden && this.auto.active) return;
+    if (document.hidden && this.auto.active && !playsHidden()) return;
     this.lastBackgroundAt = 0;
     const now = performance.now();
     this.frameGapMs = this.gapFrameAt === undefined ? 0 : now - this.gapFrameAt;
@@ -1587,6 +1588,7 @@ export class FieldScene extends Phaser.Scene {
     // (G9.87 เจ้าของสั่ง) จอโหลดขึ้นอยู่และของในจอครบแล้ว: ภาพของทุกหน้าต่างและมินิแมปโหลดใต้จอ ไม่รอจอเปิด
     const coverUp = !!this.arrival || !!this.transferScreen?.isShown;
     if (!coverUp) this.restOpen = false;
+    loadingHidden(coverUp);
     // (G1.41) ป้ายการ์ดที่รอแจกขึ้นหลังจอโหลดปิด ไม่งั้นหมดเวลาใต้จอโหลด
     if (!coverUp && this.cardWaiting) { this.cardWaiting = false; this.hud.notice(TH.remake.waiting, "warn"); }
     setCoverRush(this.restOpen);

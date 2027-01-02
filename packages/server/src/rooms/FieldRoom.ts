@@ -1,3 +1,4 @@
+import {COBRA_ID,COBRA_OPEN,COBRA_LOOT,COBRA_HANDS,leafFan,rootBand} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_LOOT,MARSHAL_HANDS} from "@upclass/shared/data/mill-marshal.ts";
 import {BELL_ID,BELL_OPEN,BELL_LOOT,bellLanes} from "@upclass/shared/data/bell-bison.ts";
 import { advancedDagger } from '@upclass/shared/data/assassin-ii.ts';
@@ -7,9 +8,8 @@ import { QUEEN_OPEN } from "@upclass/shared/data/west-access.ts";
 import {BOAR_ID,BOAR_COMBAT} from "@upclass/shared/data/furnace-boar.ts";
 import {queenContact,type QueenArea} from "./queen.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
-import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { CLERIC_BASIC, CLERIC_CLOCK, clericTip } from "@upclass/shared/data/cleric.ts";
-import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, bellFor, marshalFor, type OakCalendar } from "./oakheart.ts";
+import { OakBrain, calendarFor, dewdropFor, glasswingFor, twinpineFor, bastionFor, bellFor, marshalFor, cobraFor, type OakCalendar } from "./oakheart.ts";
 import { BOSS_ARENA, hitFromMonster } from "@upclass/shared/data/field-bosses.ts";
 import { BossAim } from "./boss-aim.ts";
 import {GUARDIAN_ID} from "@upclass/shared/data/guardian.ts";
@@ -24,8 +24,7 @@ import { DuelTarget } from "./duel-target.ts";
 import type { DuelSeat } from "../social/sparring.ts";
 import { FOREST_SITES,STAIRS_SITES,TOWER_SITES,CAMP_SITES,MILL_SITES,AMBER_SITES } from "@upclass/shared/data/forest-monsters.ts";
 import { randomInt, randomUUID as newGearId } from "node:crypto";
-import { rollAccessoryQuality, rollForestQuality, rollMeadowQuality } from "@upclass/shared/data/meadow-quality.ts";
-import { MEADOW_ATTRIBUTES } from "@upclass/shared/data/training.ts";
+import { rollDropQuality } from "@upclass/shared/data/meadow-quality.ts";
 import { MEADOW_DROPS } from "@upclass/shared/data/youngleaf.ts";
 import { basicPower, openingFactor, openingJobExp, dodgePct, rangedSkillScale } from "@upclass/shared/rules/class-opening.ts";
 import { openingClass, equippedStats, classTrialOn, gearEffectsOn, meadowAttackFactor } from "../growth/combat-stats.ts";
@@ -564,6 +563,10 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.exits = new LinkWatcher(this.fieldLayout.id, linkLayoutFor(this.fieldLayout.id) ?? this.fieldLayout);
     this.spots = new SpotKeeper(this.fieldLayout.id, "FieldRoom", (err) => saveFailed(this, "spot", err));
     this.state.mapId = this.fieldLayout.id;
+    if(this.state.mapId===AMBER_ROOT.id && COBRA_OPEN){
+      if(this.cfg.amberMiniCalendar?.cobra)this.mini=this.cfg.amberMiniCalendar;
+      else if(this.cfg.hourlyBoss!==false)this.mini=cobraFor(getServices());
+    }
     if(this.state.mapId===WINDMILL_BLUFF.id && MARSHAL_OPEN){
       if(this.cfg.millMiniCalendar?.marshal)this.mini=this.cfg.millMiniCalendar;
       else if(this.cfg.hourlyBoss!==false)this.mini=marshalFor(getServices());
@@ -2634,7 +2637,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       s.shield = r.shieldAfter;
       if (r.broke && !r.killed) m.shieldBroke(r.stunUntil);
       else s.stunUntil = r.stunUntil;
-      m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.push ?? h.beat.push);
+      m.onDamaged(rt.playerId, rt.sessionId, r.credit, rt.state, h.push ?? h.beat.push, this.now);
       hit.damage = r.absorbed + r.dealt;
       hit.absorbed = r.absorbed;
       hit.shieldAfter = s.shield;
@@ -2661,7 +2664,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       } else {
         const dealt = immune ? 0 : Math.min(damage, s.hp); // ทีม ก: ตัวเลือก ข (ปิดอยู่ immune เป็น false เสมอ)
         s.hp -= dealt;
-        m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push);
+        m.onDamaged(rt.playerId, rt.sessionId, dealt, rt.state, h.push ?? h.beat.push, this.now);
         hit.damage = dealt;
         killed = s.hp <= 0;
       }
@@ -3008,21 +3011,20 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     for(const {rt} of winners.values()){
       const pid=rt.playerId;
-      const rewardId=(m.calendar.marshal?"marshal:":m.calendar.bell?"bell:":m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
+      const rewardId=(m.calendar.cobra?"cobra:":m.calendar.marshal?"marshal:":m.calendar.bell?"bell:":m.calendar.bastion?"bastion:":m.calendar.pine?"twinpine:":m.calendar.hornet?"glasswing:":m.calendar.dewdrop?"dewdrop:":m.calendar.boar?"boar:":m.calendar.queen?"queen:":m.calendar.guardian?"guardian:":"oak:")+m.visit.id+":"+pid;
       const level=m.def.level??12;
       const gap=(xp:number)=>expAfterLevelGap(xp,rt.state.level,level);
       // (G4.44) เลเวลห่าง: คิดก่อนให้ EXP เพราะ EXP ก้อนนี้อาจทำให้เลเวลอัป
       const {drop:dropPct}=levelGap(rt.state.level,level);
       this.grantKillExp(rt,m.id,rewardId,gap(m.def.exp),gap(m.def.exp/2),level);
-      const won=m.calendar.marshal?rollMiniLoot(MARSHAL_LOOT,this.rng,dropPct,MARSHAL_HANDS.length):m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
+      const won=m.calendar.cobra?rollMiniLoot(COBRA_LOOT,this.rng,dropPct,COBRA_HANDS.length):m.calendar.marshal?rollMiniLoot(MARSHAL_LOOT,this.rng,dropPct,MARSHAL_HANDS.length):m.calendar.bell?rollMiniLoot(BELL_LOOT,this.rng,dropPct):m.calendar.bastion?rollMiniLoot(BASTION_LOOT,this.rng,dropPct):m.calendar.pine?rollMiniLoot(PINE_LOOT,this.rng,dropPct):m.calendar.hornet?rollWaspLoot(this.rng,dropPct):m.calendar.dewdrop?rollDewLoot(this.rng,dropPct):m.calendar.boss.loot.filter(row=>{
         const pct=row.chancePct*dropPct/100;
         return pct>=100 || this.rng()*100<pct;
       });
       if(!won.length)continue;
       const at=layoutDrops(this.cfg.collision,m.state,won.length);
       const drops=won.map(({id,qty},i)=>{
-        const quality=rollAccessoryQuality(id,newGearId(),this.rng) ?? (m.calendar.dewdrop && Object.hasOwn(MEADOW_ATTRIBUTES,id) && !isPairedBlade(id)
-          ? rollMeadowQuality(id,newGearId(),this.rng) : rollForestQuality(id,newGearId(),this.rng));
+        const quality=rollDropQuality(id,newGearId(),this.rng);
         return {itemTypeId:id,qty,...at[i]!,ownerId:pid,personal:true,ownerForLife:true,
           ...(quality && {quality})};
       });
@@ -3139,10 +3141,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         if (remaining.length === 0) return;
         const spots = layoutDrops(this.cfg.collision, at, remaining.length);
         const drops = remaining.map((d, i) => {
-          // (G7.193) เครื่องประดับทอย 5 เกรดแบบเดียวทุกแมพ อุปกรณ์อื่นใช้กติกาเดิมของแต่ละแมพ
-          const quality = rollAccessoryQuality(d.itemTypeId,newGearId(),this.rng) ?? (isPairedBlade(d.itemTypeId) ? rollForestQuality(d.itemTypeId,newGearId(),this.rng)
-            : (this.fieldLayout.id===CRYSTAL_CAVERN.id || this.fieldLayout.id===POLLEN.id || this.fieldLayout.id===WIND_RISE.id) && d.qty===1 ? (rollForestQuality(d.itemTypeId,newGearId(),this.rng) ?? rollMeadowQuality(d.itemTypeId,newGearId(),this.rng)) : (this.fieldLayout.id===HOLLOWWOOD_01.id || this.fieldLayout.id===FOREST_STAIRS.id || this.fieldLayout.id===WATCHTOWER.id || this.fieldLayout.id===CARAVAN_CAMP.id || this.fieldLayout.id===WINDMILL_BLUFF.id || this.fieldLayout.id===AMBER_ROOT.id) && d.qty===1 ? rollForestQuality(d.itemTypeId,newGearId(),this.rng) : this.fieldLayout.id === MEADOW_01.id && d.qty === 1 && Object.hasOwn(MEADOW_ATTRIBUTES, d.itemTypeId)
-            ? rollMeadowQuality(d.itemTypeId, newGearId(), this.rng) : undefined);
+          const quality = d.qty === 1 ? rollDropQuality(d.itemTypeId, newGearId(), this.rng) : undefined;
           return { ...d, ...(quality && {quality}), x: spots[i]!.x, y: spots[i]!.y };
         });
         const records = getServices().loot.spawnDrops({
@@ -3909,15 +3908,21 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if (attack.area) {
       const area = attack.area;
-      const lanes=attack.move.moveId==="bell.rift" && area.shape==="rect"?bellLanes(area):undefined;
+      const roots=attack.move.moveId==="cobra.roots" && attack.bossSweep && area.shape==="cone"
+        ? rootBand(attack.bossSweep.to,attack.bossSweep.from):undefined;
+      const lanes=attack.move.moveId==="cobra.fan" && area.shape==="cone"?leafFan(area):attack.move.moveId==="bell.rift" && area.shape==="rect"?bellLanes(area):undefined;
       const other=attack.move.moveId==="glasswing.cross" && area.shape==="rect"?crossOther(area):undefined;
       for (const [sid, rt] of this.runtimes) {
         // Only active fighters can be hit in field encounters.
-        if(m.def.typeId===MARSHAL_ID || m.def.typeId===BELL_ID || m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
+        if(m.def.typeId===COBRA_ID || m.def.typeId===MARSHAL_ID || m.def.typeId===BELL_ID || m.def.typeId===BASTION_ID || m.def.typeId===PINE_ID || m.def.typeId===WASP_ID || m.def.typeId===DEW_ID || m.def.typeId===BOAR_ID || m.def.typeId===OAK_ID || m.def.typeId===GUARDIAN_ID){
           // (G6.152) คนที่รักษาเพื่อนที่สู้อยู่ก็เป็นผู้ร่วมสู้
           if(!(m instanceof OakBrain ? m.isFighter(rt.playerId) : m.damageBy.has(rt.playerId)) || !this.isHittablePlayer(rt))continue;
           const sweep=attack.bossSweep;
           if(sweep?.hit.has(rt.playerId))continue;
+          if(roots){
+            const d=distance(area,rt.state);
+            if(d+PLAYER.bodyRadius<roots.innerRadius || d-PLAYER.bodyRadius>roots.radius)continue;
+          }
           if(lanes ? !lanes.some(l=>isInArea(l,rt.state.x,rt.state.y,PLAYER.bodyRadius)) :
             !isInArea(area,rt.state.x,rt.state.y,PLAYER.bodyRadius) &&
             !(other && isInArea(other,rt.state.x,rt.state.y,PLAYER.bodyRadius)))continue;
@@ -3934,12 +3939,17 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
+        if(m.def.codexKey?.startsWith("fg-")){
+          if(!isInArea(area,rt.state.x,rt.state.y,0))continue;
+          if(m.def.codexKey==="fg-chime" && area.shape==="circle" &&
+            (distance(area,rt.state)<74)!==(area.radius===74))continue;
+        }
         if(m.def.codexKey?.startsWith("sw-")){
           if(!isInArea(area,rt.state.x,rt.state.y,0))continue;
           if(m.def.codexKey==="sw-bell" && area.shape==="circle" &&
             (distance(m.state,rt.state)<64)!==(area.radius===64))continue;
         }
-        if(/^(sw|iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
+        if(/^(fg|sw|iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
           const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
           const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
           const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
@@ -4010,7 +4020,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
-    if(sourceKey==="sw-knot" && (this.knotReady.get(rt)??0)<=this.now){
+    if((sourceKey==="sw-knot" || (sourceKey==="fg-pine" && attack.rootStrike)) && (this.knotReady.get(rt)??0)<=this.now){
       this.knotReady.set(rt,this.now+4000);
       this.monsterSlow.set(rt,{until:this.now+1200,factor:.8});
     }

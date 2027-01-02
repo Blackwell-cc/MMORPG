@@ -1,3 +1,4 @@
+import {COBRA_COMBAT,COBRA_LOOT,COBRA_OPEN,COBRA_HOME} from "./amber-cobra.ts";
 import {MARSHAL_COMBAT,MARSHAL_LOOT,MARSHAL_OPEN,MARSHAL_HOME} from "./mill-marshal.ts";
 import {BELL_COMBAT,BELL_LOOT,BELL_OPEN,BELL_HOME} from "./bell-bison.ts";
 // (G12.35 แชมป์ 31 ธ.ค. 2026) ทะเบียนบอสทุ่งที่เดียวของทั้งเกม: อยู่แมพไหน ลานตรงไหน ตัวใหญ่แค่ไหนบนจอ ให้ของอะไร
@@ -12,7 +13,7 @@ import { DEW_OPEN, DEW_COMBAT, DEW_LOOT } from "./dewdrop.ts";
 import { PINE_OPEN,PINE_COMBAT,PINE_LOOT } from "./twinpine.ts";
 import { WASP_COMBAT, WASP_LOOT, WASP_OPEN } from "./glasswing.ts";
 import { BASTION_OPEN,BASTION_COMBAT,BASTION_LOOT } from "./bastion.ts";
-import { MARSHAL_BOSS, BELL_BOSS, BASTION_BOSS, PINE_BOSS, WASP_BOSS, DEW_BOSS, BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
+import { COBRA_BOSS, MARSHAL_BOSS, BELL_BOSS, BASTION_BOSS, PINE_BOSS, WASP_BOSS, DEW_BOSS, BOAR_BOSS, GUARDIAN_BOSS, MONSTER_TYPES, OAK_BOSS, QUEEN_BOSS, type MonsterTypeDef } from "./slime.ts";
 import { QUEEN_OPEN } from "./west-access.ts";
 
 type Spot = { readonly x: number; readonly y: number };
@@ -38,16 +39,20 @@ export interface FieldBossDef {
 export const BOSS_ARENA = 800;
 /** (G6.198) บอสรองรายชั่วโมงตีแรงขึ้นครึ่งหนึ่ง · บอสใหญ่คงเดิม เพราะท่าแรงสุดล้มคนเลเวลใกล้กันในครั้งเดียวอยู่แล้ว */
 const MINI_HIT_PCT = 150;
-/** (G6.204) เลขในท่าของกระทิงสูงกว่าตัวอื่น ×1.5 ล้ม Archer เลเวลเท่ากันในทีเดียว · ×1.25 ให้ท่าแรงสุดราว 4 ใน 5 ของเลือดเท่าบอสรองตัวอื่น */
-const BELL_HIT_PCT = 125;
+/** (G6.204 G6.218) กระทิงและงูเห่ามีเลขในท่าสูงกว่าตัวอื่น ×1.5 ล้มคนเลเวลเท่ากันในทีเดียว · ×1.25 ให้ท่าแรงสุดราว 4 ใน 5 ของเลือดเท่าบอสรองตัวอื่น */
+const STRONG_MINI_HIT_PCT = 125;
 
+export const COBRA_FIELD:FieldBossDef={
+  type:COBRA_BOSS,mapId:"amber-root-01",homes:[COBRA_HOME,{x:2250,y:3650},{x:1050,y:1200},{x:7650,y:1350},{x:3750,y:1850}],
+  defense:COBRA_COMBAT.defense,loot:COBRA_LOOT,body:{rx:126,ry:141,up:130},fallMs:1200,open:COBRA_OPEN,everyMs:COBRA_COMBAT.respawnMs,hitPct:STRONG_MINI_HIT_PCT
+};
 export const MARSHAL_FIELD:FieldBossDef={
   type:MARSHAL_BOSS,mapId:"windmill-bluff-01",homes:[MARSHAL_HOME,{x:4700,y:700},{x:3375,y:2125},{x:975,y:725},{x:825,y:2350}],
   defense:MARSHAL_COMBAT.defense,loot:MARSHAL_LOOT,body:{rx:137,ry:151,up:146},fallMs:1200,open:MARSHAL_OPEN,everyMs:MARSHAL_COMBAT.respawnMs,hitPct:MINI_HIT_PCT
 };
 export const BELL_FIELD:FieldBossDef={
   type:BELL_BOSS,mapId:"caravan-camp-01",homes:[BELL_HOME,{x:5200,y:3850},{x:6800,y:850},{x:1500,y:3950},{x:5400,y:1050}],
-  defense:BELL_COMBAT.defense,loot:BELL_LOOT,body:{rx:154,ry:150,up:138},fallMs:1200,open:BELL_OPEN,everyMs:BELL_COMBAT.respawnMs,hitPct:BELL_HIT_PCT,
+  defense:BELL_COMBAT.defense,loot:BELL_LOOT,body:{rx:154,ry:150,up:138},fallMs:1200,open:BELL_OPEN,everyMs:BELL_COMBAT.respawnMs,hitPct:STRONG_MINI_HIT_PCT,
 };
 export const BASTION_FIELD:FieldBossDef={
   type:BASTION_BOSS,mapId:"watchtower-01",homes:[{x:3420,y:1060},{x:3830,y:2250},{x:3245,y:445}],defense:BASTION_COMBAT.defense,
@@ -83,7 +88,7 @@ export const BOAR_FIELD: FieldBossDef = {
 };
 
 /** บอสทุ่งทุกตัว รวมตัวที่ยังไม่เปิด (open) */
-export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD, WASP_FIELD, PINE_FIELD, BASTION_FIELD, BELL_FIELD, MARSHAL_FIELD];
+export const FIELD_BOSSES: readonly FieldBossDef[] = [OAK_FIELD, GUARDIAN_FIELD, QUEEN_FIELD, BOAR_FIELD, DEW_FIELD, WASP_FIELD, PINE_FIELD, BASTION_FIELD, BELL_FIELD, MARSHAL_FIELD, COBRA_FIELD];
 const BY_ID = new Map(FIELD_BOSSES.map((b) => [b.type.typeId, b]));
 export const fieldBoss = (typeId: string): FieldBossDef | undefined => BY_ID.get(typeId);
 /** (G12.35 G6.155) จุดนี้อยู่บนตัวบอสไหม · dx dy = เท้าบอส − จุดที่คลิกหรือเล็ง (จอและเซิร์ฟเวอร์ใช้ตัวเดียวกัน) */

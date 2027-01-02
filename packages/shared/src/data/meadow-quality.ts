@@ -1,6 +1,6 @@
 import { FIELD_GEAR } from "./field-catalog.ts";
 import { ACCESSORY_GRADES, OPTION_VALUE_WEIGHTS, OPTION_VALUES, OPTION_WEIGHTS, accessoryOf, optionFactor } from "./accessories.ts";
-// G7.83. G7.24 normal meadow sources. Only the first three tiers can roll on ordinary gear.
+// G7.83. G7.24 normal meadow sources. Rime Lion and accessories use all five tiers.
 // (G7.193) Accessories roll all five in rollAccessoryQuality. Names and colours are those of data/Item/gear-quality-v1/rules.json.
 import { ITEM } from "./items.ts";
 import { classHatRole, equipmentOf } from "./equipment.ts";
@@ -90,8 +90,17 @@ export function rollForestQuality(itemTypeId:string, instanceId:string, rng:()=>
   return rollQuality(itemTypeId,instanceId,rng,def.kind==="bow"||def.kind==="staff"||def.kind==="sword"||def.kind==="dagger",true);
 }
 
+/**
+ * (G7.199) The grade of anything a monster or boss drops, undefined for things without one. An item is in one list at most, so the order does not matter.
+ * It does not ask which map: gear of a new map gets its grade by itself. Six maps used to be missing from a list of names.
+ */
+export const rollDropQuality = (itemTypeId: string, instanceId: string, rng: () => number): Quality | undefined =>
+  rollAccessoryQuality(itemTypeId, instanceId, rng) ?? rollForestQuality(itemTypeId, instanceId, rng) ?? rollMeadowQuality(itemTypeId, instanceId, rng);
+
 function rollQuality(itemTypeId:string,instanceId:string,rng:()=>number,main:boolean,woods:boolean):Quality {
-  const grade = (["common","uncommon","rare"] as const)[draw(woods ? [60,25,15] : main ? [55,25,20] : [65,25,10], rng)]!;
+  const grade = itemTypeId.startsWith("fg-warrior-")
+    ? ACCESSORY_GRADES[draw(ACCESSORY_GRADES.map(g=>g.weight),rng)]!.id
+    : (["common","uncommon","rare"] as const)[draw(woods ? [60,25,15] : main ? [55,25,20] : [65,25,10], rng)]!;
   const slot = main ? "right-hand" : equipmentOf(itemTypeId)!.slot;
   if (!Object.hasOwn(weights,slot)) throw new Error("Fashion items do not roll combat gear quality");
   const pool = Object.entries(itemTypeId==="wtfb-cuirass" || itemTypeId==="fsq-cuirass" || itemTypeId==="guardian-cuirass" || itemTypeId==="oakheart-cuirass" ? {hp:40,guard:30,break:20,damage:10} : weights[slot as keyof typeof weights]) as [OptionId, number][];
