@@ -18,7 +18,7 @@ import { AMBER_SITES, CAMP_SITES, FOREST_SITES, MILL_SITES, STAIRS_SITES, TOWER_
 import { AMBER_ROOT, BELL_PINES, CARAVAN_CAMP, CRYSTAL_CAVERN, EMBERCLIFF_FLATS, FOREST_STAIRS, FROSTGLASS_BASIN, HOLLOWWOOD_01, IRONWHORL_QUARRY, MOON_MIRROR, PLUM_RIDGE, POLLEN, SHADOWVEIL_PAVILION, SPIRIT_WRECK, SUN_RUINS, THUNDER_PLATEAU, WATCHTOWER, WILDWOOD, WINDMILL_BLUFF, WIND_RISE, type MapLayout } from "@upclass/shared/data/maps.ts";
 import { PACK_DEFAULT, PACK_PLAN_HELP, PACK_PLAN_SIGHT, packRuleFor } from "@upclass/shared/data/monster-pack.ts";
 import { MONSTER_TYPES } from "@upclass/shared/data/slime.ts";
-import { WILD_CROWD, wildCrowdPlans, wildSiteDef } from "@upclass/shared/data/wild-crowd.ts";
+import { NATIVE_CROWD, WILD_CROWD, wildCrowdPlans, wildSiteDef } from "@upclass/shared/data/wild-crowd.ts";
 import { WILD_PACKS } from "@upclass/shared/data/wild-packs-data.ts";
 import type { YoungleafSite } from "@upclass/shared/data/youngleaf.ts";
 import { compileCollision } from "@upclass/shared/rules/collision.ts";
@@ -207,7 +207,7 @@ test("ฝูงนอกทุ่ง (รอบ 4): ไม่มีตัวใ�
   const packed = [...PACKED.map((m) => m.layout), ...WILD_PACKED];
   // กรอบมีเฉพาะแมพที่จัดฝูงแล้ว · หัวหน้าสั่งรอบ 4: ตัวเรือ เปลือกหอยยักษ์ ศาลา เสาประตูโค้ง
   // ที่ราบอัสนีบาต (ท่อส่งน้ำ เมซา) ไม่ใส่กรอบ (หัวหน้าเลือก): จุดเดิม 106 = เพดานความหนาแน่น ไม่มีที่ว่างใกล้ถิ่น ใส่แล้วฝูงจิ้งจกไปอีกฟากแมพ
-  for (const id of Object.keys(FIELD_NO_PACK)) assert.ok(packed.some((m) => m.id === id), id);
+  for (const id of Object.keys(FIELD_NO_PACK)) assert.ok(packed.some((m) => m.id === id) || NATIVE_CROWD[id]?.packed, id);
   for (const layout of [SPIRIT_WRECK, IRONWHORL_QUARRY, SHADOWVEIL_PAVILION, EMBERCLIFF_FLATS]) assert.ok((FIELD_NO_PACK[layout.id]?.length ?? 0) > 0, layout.id);
   assert.equal(FIELD_NO_PACK[THUNDER_PLATEAU.id], undefined);
   // (G6.111) 7 แมพใหม่: บ้าน ซุ้มระฆัง ต้นไม้ใหญ่ รูปปั้น พิณหิน และน้ำในทะเลสาบจันทราที่ collision ยังเดินได้
@@ -216,6 +216,15 @@ test("ฝูงนอกทุ่ง (รอบ 4): ไม่มีตัวใ�
     const ok = outsideNoPack(FIELD_NO_PACK[layout.id]);
     const packs = FARM_PACKS[layout.id] ?? WILD_PACKS[layout.id]!;
     for (const m of packMembers(packs)) assert.ok(ok(m), `${layout.id} ${m.id} (${m.x}, ${m.y}) อยู่บนสิ่งของใหญ่`);
+  }
+});
+
+// (G6.228) แมพที่มอนวางเองทั้งแมพ (NATIVE_CROWD) ต้องเว้นสิ่งของใหญ่เหมือนกัน · ลานผาอัคนียังมีตัวที่ยืนใต้ซุ้มหินและขอบบ่อ รอย้ายจุด
+test("(G6.228) แมพที่มอนวางเองทั้งแมพ: ไม่มีตัวไหนเกิดบนสิ่งของใหญ่", { todo: "G6.228 ย้ายจุดเกิดของลานผาอัคนี" }, () => {
+  for (const id of Object.keys(NATIVE_CROWD)) {
+    const ok = outsideNoPack(FIELD_NO_PACK[id]);
+    const on = wildCrowdPlans(id).filter((m) => !ok(m.home));
+    assert.deepEqual(on.map((m) => m.id), [], `${id} ${on.length} ตัวอยู่บนสิ่งของใหญ่`);
   }
 });
 

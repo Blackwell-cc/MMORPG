@@ -104,7 +104,7 @@ export const GUILD_QUEST = {
   /** One boss counts as this many monsters on the total-hunt card and in the points of a boss card (1 on the others). */
   bossKills: 100,
   /** A species (an element) is only asked for when the open maps have at least this many of it. */
-  speciesSpawns: 60,
+  speciesSpawns: 40,
   elementSpawns: 60,
   /** "High level": at most this far below the hunter, and always from `highAlways` up. */
   highBelow: 2,

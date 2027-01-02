@@ -105,12 +105,10 @@ export function huntingGround(): HuntingGround {
 }
 
 /** Those whose levels are nearest to `level`, and the ones at most `slack` levels further away. */
-export function near<T extends { min: number; max: number }>(list: readonly T[], level: number, slack: number, minimum = 1): T[] {
+export function near<T extends { min: number; max: number }>(list: readonly T[], level: number, slack: number): T[] {
   const away = (item: T) => Math.max(0, item.min - level, level - item.max),
     best = Math.min(...list.map(away));
-  const nearest=list.map(away).sort((a,b)=>a-b);
-  const limit=Math.max(best+slack,nearest[Math.min(minimum,nearest.length)-1]??best);
-  return list.filter((item) => away(item) <= limit);
+  return list.filter((item) => away(item) <= best + slack);
 }
 /** The same seed and list always give the same item, and an item joining or leaving rarely changes it. */
 function draw<T>(list: readonly T[], seed: string, id: (item: T) => string): T | undefined {
@@ -136,9 +134,9 @@ export function guildChoices(kind: GuildQuestKind, level: number, hunters: numbe
       return kind === "weekMaps" ? maps.flatMap((a, i) => maps.slice(i + 1).map((b) => ({ mapId: a, mapId2: b }))) : maps.map((mapId) => ({ mapId }));
     }
     case "species":
-      return near(from.species, level, 4, 3).map(({ typeId, mapId }) => ({ typeId, mapId }));
+      return near(from.species, level, 4).map(({ typeId, mapId }) => ({ typeId, mapId }));
     case "element": {
-      const here = near(from.species, level, 4, 3);
+      const here = near(from.species, level, 4);
       return GUILD_ELEMENTS.filter((e) => here.reduce((n, s) => n + (elementOf(s.typeId) === e ? s.spawns : 0), 0) >= GUILD_QUEST.elementSpawns).map((element) => ({ element }));
     }
     case "boss":

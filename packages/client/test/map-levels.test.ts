@@ -11,7 +11,7 @@ for (const name of ["HOLLOWWOOD", "WEST_FIELDS", "CARAVAN_CAMP", "WINDMILL", "AM
 const { MAP_LAYOUTS } = await import("@upclass/shared/data/maps.ts");
 const { meadowCrowdPlans } = await import("@upclass/shared/data/meadow-crowd.ts");
 const { FARM_CROWD, farmCrowdPlans } = await import("@upclass/shared/data/farm-crowd.ts");
-const { WILD_CROWD, wildCrowdPlans } = await import("@upclass/shared/data/wild-crowd.ts");
+const { NATIVE_CROWD, WILD_CROWD, wildCrowdPlans } = await import("@upclass/shared/data/wild-crowd.ts");
 const { AMBER_TYPES, CAMP_TYPES, FOREST_TYPES, MILL_TYPES, STAIRS_TYPES, TOWER_TYPES } = await import("@upclass/shared/data/forest-monsters.ts");
 const { mapLevels } = await import("../src/logic/map-levels.ts");
 const { nextHop } = await import("../src/logic/next-goal.ts");
@@ -23,7 +23,7 @@ const BASE: Record<string, readonly { level?: number }[]> = {
 };
 /** เลเวลของมอนทุกตัวที่เซิร์ฟเวอร์วางในแมพ */
 const placed = (id: string): number[] => {
-  const crowd = id === "meadow-01" ? meadowCrowdPlans() : Object.hasOwn(FARM_CROWD, id) ? farmCrowdPlans(id) : Object.hasOwn(WILD_CROWD, id) ? wildCrowdPlans(id) : [];
+  const crowd = id === "meadow-01" ? meadowCrowdPlans() : Object.hasOwn(FARM_CROWD, id) ? farmCrowdPlans(id) : Object.hasOwn(WILD_CROWD, id) || Object.hasOwn(NATIVE_CROWD, id) ? wildCrowdPlans(id) : [];
   return [...crowd.map((m) => m.def), ...(BASE[id] ?? [])].map((d) => d.level!);
 };
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -36,7 +36,7 @@ test("G9.113 the levels on signs and maps are the levels of the monsters really 
     assert.deepEqual(mapLevels(id), [Math.min(...levels), Math.max(...levels)], id);
     checked++;
   }
-  assert.ok(checked >= 21, `${checked} maps with monsters`);
+  assert.ok(checked >= 22, `${checked} maps with monsters`);
   assert.deepEqual(mapLevels("meadow-01"), [1, 12]);
   assert.deepEqual(mapLevels("amber-root-01"), [36, 42]);
   assert.equal(mapLevels("town-01"), undefined);

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { ROOM_FIELD } from "@upclass/shared";
 import { FARM_CROWD, FARM_CROWD_RESPAWN_MS, farmCrowdPlans } from "@upclass/shared/data/farm-crowd.ts";
 import { MEADOW_CROWD_RESPAWN_MS, MEADOW_PACKS, meadowCrowdPlans } from "@upclass/shared/data/meadow-crowd.ts";
-import { WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { NATIVE_CROWD, WILD_CROWD, wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { createServer } from "../../src/app.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import { PACK_RETURN, packMayReturn, packsOf } from "../../src/rooms/pack-return.ts";
@@ -36,7 +36,7 @@ test("แบ่งฝูงจากจุดเกิดตรงกับฝ�
   const meadow = packsOf(meadowCrowdPlans().map(member));
   assert.equal(meadow.length, MEADOW_PACKS.length);
   assert.deepEqual(meadow.map((p) => p.map((m) => m.id).sort().join()).sort(), MEADOW_PACKS.map((p) => p.members.map((m) => `band-${m.id}`).sort().join()).sort());
-  for (const id of [...Object.keys(FARM_CROWD).filter((k) => FARM_CROWD[k]!.packed), ...Object.keys(WILD_CROWD).filter((k) => WILD_CROWD[k]!.packed)]) {
+  for (const id of [...Object.keys(FARM_CROWD).filter((k) => FARM_CROWD[k]!.packed), ...Object.keys(WILD_CROWD).filter((k) => WILD_CROWD[k]!.packed), ...Object.keys(NATIVE_CROWD).filter((k) => NATIVE_CROWD[k]!.packed)]) {
     const plans = FARM_CROWD[id] ? farmCrowdPlans(id) : wildCrowdPlans(id);
     for (const pack of packsOf(plans.map(member))) assert.ok(pack.length <= 6, `${id}: ${pack.length} ตัวในฝูงเดียว`);
   }
