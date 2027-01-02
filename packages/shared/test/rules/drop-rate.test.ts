@@ -37,7 +37,7 @@ const gearOdds = (table: readonly DropChance[], level: number | undefined) => [.
 const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (capped(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 361); // G6.228 +23 Whitecrown profiles
+  assert.equal(types.length, 379); // G6.104 +18 ซากนครสุริยศิลา (มอน 6 ชนิด Lv 42–52) · G6.228 +23 Whitecrown profiles
   // G6.223 หุบเขาศิลาหยก 19 แถว · G6.105 +18 · G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
@@ -158,7 +158,7 @@ test("ราคารับซื้อ: ของทั่วไปแพงข
     }
     maps.set(key, m);
   }
-  assert.equal(maps.size, 12); // G6.104 เพิ่มเนินเหมยชายสน (pr)
+  assert.equal(maps.size, 13); // G6.104 เพิ่มซากนครสุริยศิลา (sr) และเนินเหมยชายสน (pr)
   for (const [key, m] of maps) {
     const cut = 1 - m.now / m.was;
     const loot = cut - m.gear / m.was;
@@ -167,6 +167,8 @@ test("ราคารับซื้อ: ของทั่วไปแพงข
     if(key==="wr")assert.ok(Math.abs(m.now/18-15.8577333333333)<1e-9);
     // (G6.103) หุบสนระฆังเก่าเปิดหลังลดของตกเหมือนกัน: ตรึงรายได้คาดหวังต่อตัวของที่เปิดจริงแทน
     else if (key === "bp") assert.ok(Math.abs(m.now / 13 - 15.96192307692311) < 1e-9, `bp ${m.now / 13}`);
+    // (G6.104) ซากนครสุริยศิลาเปิดหลังลดของตก: ตรึงรายได้ของตารางที่รับไว้ (coord/sun-ruins-52/drops/plan.json ช่อง price ซึ่งคูณ 2.3 แล้ว)
+    else if (key === "sr") assert.ok(Math.abs(m.now / 18 - 17.763394444444444) < 1e-6, `sr ${m.now / 18}`);
     // G6.104: Plum Ridge was released after the rate cut and now drops Warrior gear only.
     else if (key === "pr") assert.ok(Math.abs(m.now / 18 - 18.528766666666666) < 1e-9, `pr ${m.now / 18}`);
     else assert.ok(cut > 0.14 && cut < 0.42, `${key} รายได้ลด ${(100 * cut).toFixed(1)}%`);
