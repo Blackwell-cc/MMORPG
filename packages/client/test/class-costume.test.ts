@@ -10,6 +10,7 @@ import { gearOfEquipped, gearOfRemote, lookBits, stockOn, type WornGear } from "
 import { classLayers } from "../src/art/world/class-costume.ts";
 import { NOVICE_PARTS, setNoviceParts } from "../src/art/world/novice-outfit.mjs";
 import type { WorldImages } from "../src/art/world/assets.ts";
+import { sets as soulSets } from "../src/art/soul/rig/soul-binder-field/design.mjs";
 
 globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} closePath() {} rect() {} addPath() {} } as unknown as typeof Path2D;
 register("data:text/javascript," + encodeURIComponent([
@@ -54,6 +55,7 @@ class ReadyImage {
 (globalThis as { Image?: unknown }).Image = ReadyImage;
 (globalThis as { document?: unknown }).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => recorder().ctx }) };
 
+const SOUL_RIG = new Set((soulSets as readonly { pieces: readonly { id: string }[] }[]).flatMap((s) => s.pieces.map((p) => p.id)));
 const picture = (name: string) => ({ name, width: 512, height: 512, naturalWidth: 512, naturalHeight: 512, complete: true });
 const img = new Proxy({} as Record<string, unknown>, { get: (_t, k: string) => picture(k) }) as unknown as WorldImages;
 setNoviceParts(Object.fromEntries(NOVICE_PARTS.map((name) => [name, picture("novice:" + name)])) as unknown as Record<string, CanvasImageSource>);
@@ -131,13 +133,16 @@ test("G7.120 ยังเป็น Novice: สวมเสื้อกางเ�
 });
 
 test("G7.120 เสื้อกางเกงทุกชิ้นในเกม: มีภาพของตัวเองหรือเป็นชุดประจำอาชีพ อย่างใดอย่างหนึ่ง · เลขภาพไม่ล้น", () => {
-  const stock: string[] = [];
+  const stock: string[] = [], soul: string[] = [];
   for (const [id, def] of Object.entries(EQUIPMENT)) {
     if (def.slot !== "body" && def.slot !== "legs") continue;
     const bits = lookBits({ [def.slot]: id });
     assert.ok(Number.isSafeInteger(bits), id);
     assert.equal(stockOn(bits, def.slot === "body" ? "legs" : "body"), false, id);
+    // (G7.214) Soul Binder has a body of its own (art/soul/body.ts) that reads the item id, not these bits
+    if (id.startsWith("sb-gear-")) { assert.ok(SOUL_RIG.has(id), id + " has no picture in the Soul Binder rig"); soul.push(id); continue; }
     if (stockOn(bits, def.slot)) stock.push(id);
   }
   assert.deepEqual(stock.sort(), [ITEM.moonAlphaPants, ITEM.trackerPants, ITEM.moonAlphaOutfit, ITEM.trackerOutfit].sort());
+  assert.equal(soul.length, 24);
 });

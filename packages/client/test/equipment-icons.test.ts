@@ -8,6 +8,7 @@ import { EQUIPMENT_ITEM_IDS } from "@upclass/shared/data/equipment.ts";
 import { ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { isPairedBlade } from "@upclass/shared/data/assassin-pairs.ts";
 import { knifeIcons } from "../src/art/ui/knife-icons.ts";
+import { soulGearIcons } from "../../../tools/soul-gear-icons.mjs";
 import { EXTRA_ITEM_ICONS, ICONS_PENDING, equipmentIconFile, itemWorldArt, pickItemIcon } from "../src/art/ui/item-art.ts";
 
 const approved: Record<string, [string, string]> = {
@@ -50,8 +51,9 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 440 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 440);
+const soulGear = soulGearIcons();
+test("(อุปกรณ์ ขั้น B) ไอคอน 510 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 510); // G5.243 +60 Soul Binder · G6.104 +10 ซากนครสุริยศิลา
 
   for (const type of EQUIPMENT_ITEM_IDS) {
     if(type==="ring.amber"){ // G7.14 ใช้ภาพเดิมของทุ่งใบอ่อน
@@ -59,6 +61,20 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 440 ชิ้น: �
       assert.deepEqual(icon,{kind:"art",url:"/art/youngleaf/icons/amber.png"});
       assert.equal(itemWorldArt(type)?.url,icon.url);
       assert.equal(readFileSync(new URL("../public"+icon.url,import.meta.url)).toString("ascii",1,4),"PNG");
+      continue;
+    }
+    if(type.startsWith("sb-gear-")){ // G7.214 ตัดจากแผ่นภาพเดียวกับในกระเป๋า (tools/soul-gear-icons.mjs)
+      const icon=pickItemIcon(type,48);
+      assert.deepEqual(icon,{kind:"art",url:"/art/soul-gear/"+type+".png"});
+      assert.deepEqual(itemWorldArt(type)?.url,icon.url);
+      assert.ok(readFileSync(new URL("../public"+icon.url,import.meta.url)).equals(soulGear.get(type)!),type+": run node tools/soul-gear-icons.mjs");
+      continue;
+    }
+    if(type.startsWith("sr-")){ // G6.104 ภาพของ Codex
+      const icon=pickItemIcon(type,48);
+      assert.deepEqual(icon,{kind:"art",url:"/art/moon-storm/"+type+".png"});
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      assert.equal(readFileSync(new URL("../public"+icon.url,import.meta.url)).toString("latin1",1,4),"PNG");
       continue;
     }
     if(type.startsWith("acc-")){ // G7.193 ภาพของ Codex G7.194
