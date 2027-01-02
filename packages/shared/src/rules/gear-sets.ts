@@ -8,7 +8,7 @@ export const handsApart = (family: SetKey): boolean => family === "rimelion" || 
 type Bonuses = Partial<Record<Quality["options"][number]["id"],number>>;
 // Caller has already resolved class restrictions and reduced equipment to one instance per slot.
 export function gearSets(worn:readonly {slot:string;itemTypeId:string}[], prefer:SetKey="maple", role?:GearRole){
-  const keys=["maple","slate","pennant","caravan","windmill","amber","crystal","pollen","windward","pine","plum","eclipse","stormseal","coilguard","spiritguide","rimelion","mirrorfang","solarscribe","solarlion","jadeseal","moltenfury","whitecrownlion","whitecrowndrake","warden","oakheart","guardian","sunscythe","furnace",...Object.keys(KNIFE_SETS)] as SetKey[];
+  const keys=["maple","slate","pennant","caravan","windmill","amber","crystal","pollen","windward","pine","plum","eclipse","stormseal","coilguard","spiritguide","rimelion","mirrorfang","mistbell","amberspear","solarscribe","solarlion","jadeseal","moltenfury","whitecrownlion","whitecrowndrake","warden","oakheart","guardian","sunscythe","furnace",...Object.keys(KNIFE_SETS)] as SetKey[];
   const groups=Object.fromEntries(keys.map(key=>[key,new Set<string>()])) as Record<SetKey,Set<string>>;
   for(const {itemTypeId:id,slot} of worn){
     const family=Object.hasOwn(ASSASSIN_SET_BY_ID,id)?ASSASSIN_SET_BY_ID[id]:undefined;

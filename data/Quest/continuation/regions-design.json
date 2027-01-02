@@ -4,7 +4,7 @@
   "status": "owner-directed-coverage; playtest-balance-pending",
   "hunting": [
     {"map":"crystal-cavern-01","name":"ถ้ำผลึก","keys":["cave-moss-scarab","cave-lantern-mimic","cave-amber-seed"]},
-    {"map":"pollen-bells-01","name":"ทุ่งกระดิ่งเกสร","keys":["pb-bell-snail","pb-spiral-pod","pb-pollen-gulper"]},
+    {"map":"pollen-bells-01","name":"ทุ่งกระดิ่งเกสร","keys":["pb40-clapper","pb40-shears","pb40-lotus"]},
     {"map":"wind-rise-01","name":"เนินรวงลม","keys":["wr-oat","wr-crab","wr-ram"]},
     {"map":"bell-pines-01","name":"หุบสนระฆังเก่า","keys":["bp-pine-snail","bp-resin-spider","bp-bell-tortoise"]},
     {"map":"moon-mirror-01","name":"แอ่งจันทร์สะท้อน","keys":["mm-ember-thief","mm-twin-tide","mm-light-maw"]},

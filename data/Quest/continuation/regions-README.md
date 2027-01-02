@@ -15,9 +15,9 @@
 | ถ้ำผลึก | regional-crystal-cavern-01-01 | 10 | hollow.cave-moss-scarab.10 ×20 | 690/345 | 85 |
 | ถ้ำผลึก | regional-crystal-cavern-01-02 | 12 | hollow.cave-lantern-mimic.13 ×25 | 1312/656 | 115 |
 | ถ้ำผลึก | regional-crystal-cavern-01-03 | 14 | hollow.cave-amber-seed.15 ×30 | 2025/1012 | 140 |
-| ทุ่งกระดิ่งเกสร | regional-pollen-bells-01-01 | 10 | hollow.pb-bell-snail.8 ×20 | 390/195 | 75 |
-| ทุ่งกระดิ่งเกสร | regional-pollen-bells-01-02 | 10 | hollow.pb-spiral-pod.10 ×25 | 862/431 | 100 |
-| ทุ่งกระดิ่งเกสร | regional-pollen-bells-01-03 | 11 | hollow.pb-pollen-gulper.12 ×30 | 1350/675 | 125 |
+| ทุ่งกระดิ่งเกสร | regional-pollen-bells-01-01 | 34 | hollow.pb40-clapper.35 ×20 | 7980/3990 | 210 |
+| ทุ่งกระดิ่งเกสร | regional-pollen-bells-01-02 | 35 | hollow.pb40-shears.36 ×25 | 10575/5287 | 230 |
+| ทุ่งกระดิ่งเกสร | regional-pollen-bells-01-03 | 37 | hollow.pb40-lotus.38 ×30 | 13950/6975 | 255 |
 | เนินรวงลม | regional-wind-rise-01-01 | 35 | hollow.wr-oat.36 ×20 | 8460/4230 | 215 |
 | เนินรวงลม | regional-wind-rise-01-02 | 37 | hollow.wr-crab.38 ×25 | 11625/5812 | 240 |
 | เนินรวงลม | regional-wind-rise-01-03 | 39 | hollow.wr-ram.40 ×30 | 15210/7605 | 265 |

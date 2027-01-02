@@ -1348,8 +1348,8 @@ function portrait(c, img, id, k, r) {
   }
 }
 function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
-  const pose0 = motion2?.pose ?? rig(k, motion2),r=(img.outfit03?.stormBow||img.outfit03?.eclipseBow)?{...pose0,left:{...pose0.left,elbow:{...pose0.left.elbow,x:pose0.left.elbow.x+17},hand:{...pose0.left.hand,x:pose0.left.hand.x+(img.outfit03.eclipseBow?41:30)}}}:img.outfit03?.solarMage?{...pose0}:pose0, top = img.tailor[k.body];
-  if(id==="mage" && img.outfit03?.solarMage && img.outfit03.staff)r.right={...r.right,hand:{...r.right.hand,a:r.right.hand.a+(img.outfit03.solarRod?0:-.75),x:r.right.hand.x-(img.outfit03.solarRod?9:5)}};function projected(p, q, len, draw) {
+  const pose0 = motion2?.pose ?? rig(k, motion2),r=(img.outfit03?.stormBow||img.outfit03?.eclipseBow)&&!(img.outfit03?.pollenBow&&pose0.string)?{...pose0,left:{...pose0.left,elbow:{...pose0.left.elbow,x:pose0.left.elbow.x+17},hand:{...pose0.left.hand,x:pose0.left.hand.x+(img.outfit03.eclipseBow?41:30)}}}:img.outfit03?.solarMage?{...pose0}:pose0, top = img.tailor[k.body];
+  if(id==="mage" && img.outfit03?.solarMage && img.outfit03.staff)r.right={...r.right,hand:{...r.right.hand,a:r.right.hand.a+(img.outfit03.solarRod?0:-.75),x:r.right.hand.x-(img.outfit03.pollenRod?3:img.outfit03.solarRod?9:5)}};function projected(p, q, len, draw) {
     const t = p.a * RAD;
     c.save();
     c.translate(p.x, p.y);
@@ -1439,7 +1439,10 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   arm2("right");
   if (!layers?.chest) mantle(c, img, r, k.shoulders);
   joint(c, r.neck, () => {
+    c.save();
+    if(img.outfit03?.pollenHood)c.clip(new Path2D("M-57 -93 Q-4 -152 54 -122 Q99 -96 90 -38 Q82 12 53 18 L-16 17L-55 -14Z"));
     portrait(c, img, id, k, r);
+    c.restore();
     layers?.head?.(c);
   });
   if (r.string) {

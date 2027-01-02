@@ -85,6 +85,7 @@ const HOME_MAPS: readonly (readonly [prefix: string, mapId: string])[] = [
   ["bp-", "bell-pines-01"],
   ["pr-", "plum-ridge-01"],
   ["wr-", "wind-rise-01"],
+  ["pb40-", "pollen-bells-01"],
   ["pb-", "pollen-bells-01"],
   ["cave-", "crystal-cavern-01"],
   ["grove-", "amber-root-01"],

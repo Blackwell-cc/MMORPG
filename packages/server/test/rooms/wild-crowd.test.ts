@@ -91,7 +91,7 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       const s = map.sites[i]!;
       assert.equal(p.def.respawnMs, FARM_CROWD_RESPAWN_MS, p.id);
       assert.deepEqual(p.home, xy(s), p.id);
-      const herd = { "sun-ruins-01":"sr-", "crystal-cavern-01": "cave-", "wind-rise-01": "wr-", "bell-pines-01": "bp-", "plum-ridge-01": "pr-", "moon-mirror-01": "mm-", "thunder-plateau-01": "tp-", "ironwhorl-quarry-01":"iq-", "spirit-wreck-01":"sw-", "shadowveil-pavilion-01":"sv-", "frostglass-basin-01":"fg-" }[layout.id];
+      const herd = { "pollen-bells-01":"pb40-", "sun-ruins-01":"sr-", "crystal-cavern-01": "cave-", "wind-rise-01": "wr-", "bell-pines-01": "bp-", "plum-ridge-01": "pr-", "moon-mirror-01": "mm-", "thunder-plateau-01": "tp-", "ironwhorl-quarry-01":"iq-", "spirit-wreck-01":"sw-", "shadowveil-pavilion-01":"sv-", "frostglass-basin-01":"fg-" }[layout.id];
       if (herd) {
         // The packed coordinates still use the original seed table. Levels now come from the map's own species (G6.48 for Wind Rise).
         const cave = MONSTER_TYPES[p.def.typeId]!;

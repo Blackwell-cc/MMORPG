@@ -398,6 +398,7 @@ export class MonsterBrain {
    * คืนจุดที่จะไปถึง (คำนวณแบบเดียวกับที่ใช้ขยับจริง) ให้ห้องส่งใน HitEvent.knockback
    */
   knockBack(world: CollisionWorld, from: Point, distanceTotal: number, ms: number, now: number): Point {
+    if(this.def.codexKey==="pb40-root" && this.attack && !this.attack.landed && now<this.attack.resolvesAt && this.state.shield>0)distanceTotal*=.35;
     if(this.def.codexKey==="sr-column" && this.attack && this.state.shield>0)distanceTotal*=.4;
     if (this.state.rootUntil > now) return {x:this.state.x, y:this.state.y};
     const d = distance(from, this.state);
@@ -702,6 +703,16 @@ export class MonsterBrain {
         this.moveBy(host,this.attack.origin.x+offset*Math.cos(angle)-this.state.x,
           this.attack.origin.y+offset*Math.sin(angle)-this.state.y);
       }
+      if(skill==="pb40-lance" && !this.attack.locked){
+        const t=this.foe(host,this.attack.targetSession);
+        if(t && distance(this.state,t)<=225){
+          this.attack.area={shape:"circle",x:t.x,y:t.y,radius:46};
+        }
+        if(now-this.attack.startedAt>=220 && this.attack.area){
+          const {x,y}=this.attack.area;
+          this.attack.locked={x,y};
+        }
+      }
       if(skill==="fg-rift" && !this.attack.locked){
         const t=this.foe(host,this.attack.targetSession);
         if(t){
@@ -752,7 +763,7 @@ export class MonsterBrain {
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill==="sr-dial"||skill==="sr-codex"||skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="pb40-shears"||skill==="pb40-horn"||skill==="sr-dial"||skill==="sr-codex"||skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
@@ -1052,6 +1063,15 @@ export class MonsterBrain {
     if (area) attack.area = area;
     const species=this.def.codexKey;
     const target=counter??this.foe(host,targetSession);
+    if(species==="pb40-lance" && target)
+      attack.area={shape:"circle",x:target.x,y:target.y,radius:46};
+    if(species==="pb40-shears" && area?.shape==="cone"){
+      const offset=Math.PI/6;
+      attack.lanes=[{...area,angle:area.angle-offset},{...area,angle:area.angle+offset}];
+      attack.area=attack.lanes[0];
+    }
+    if(species==="pb40-horn" && area?.shape==="cone")
+      attack.lanes=[area,{...area,radius:118,spread:65*Math.PI/180}];
     if(species?.startsWith("sr-")){
       attack.angle=this.state.facing;
       if(species==="sr-dial" && area?.shape==="cone"){
@@ -1165,7 +1185,7 @@ export class MonsterBrain {
       ...(!attack.soldier && { targetId: targetSession }),
     };
     if (attack.area) event.area = attack.area;
-    if((species?.startsWith("wc-")||species?.startsWith("sr-")) && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
+    if((species?.startsWith("pb40-")||species?.startsWith("wc-")||species?.startsWith("sr-")) && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
     if (area && (area.shape === "cone" || area.shape === "rect")) event.angle = area.angle;
     host.broadcastAction(event);
   }

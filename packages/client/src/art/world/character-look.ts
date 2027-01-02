@@ -18,7 +18,7 @@ export interface CharacterHead {
 // be worn by several actors with different headgear at the same time.
 export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string; headBack?: (c: Context) => void }, training: Hat = "steel") {
   // W-02 uses the same hair masks as the accepted fitting rigs.
-  const id = outfit?.headId==="sr-45-head"?"sw-mage-0":outfit?.headId==="sr-50-head"?"fg-warrior-0":outfit?.headId;
+  const id = outfit?.headId==="pb40-mage-head"?"sw-mage-0":outfit?.headId==="pb40-archer-head"?"bp-archer-0":outfit?.headId==="sr-45-head"?"sw-mage-0":outfit?.headId==="sr-50-head"?"fg-warrior-0":outfit?.headId;
   const cover = id==="fg-warrior-0"?"hat.fg":id==="iq-warrior-0"?"hat.iq":id === TRAINING_CAP ? training :
     id==="pr-warrior-0" || id==="bp-warrior-0" || id==="mm-eclipse-warrior-0" || id==="tp-stormseal-warrior-0" || id==="wr-ram-helm" || id==="pb-sunbell-helm" || id==="cv-warden-helm" || id==="cv-explorer-helm" ? "hat.field-helm" :
     id==="hw-slate-helm" || id==="hw-maple-helm" || id==="fs-ember-helm" || id==="fs-solar-helm" || id==="wt-guard-helm" || id==="cc-guard-helm" ? "hat.hw-helm" :
@@ -27,7 +27,11 @@ export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: 
     id==="pr-mage-0" || id==="bp-mage-0" || id==="mm-eclipse-mage-0" || id==="sw-mage-0" || id==="tp-stormseal-mage-0" || id==="wr-oat-hat" || id==="pb-pollen-witch-hat" || id==="cv-warden-hat" || id==="cv-prism-witch-hat" ? "hat.field-brim" :
     id==="hw-slate-hat" || id==="hw-maple-hat" || id==="fs-ember-hat" || id==="fs-solar-hat" || id==="wt-guard-hat" || id==="cc-guard-hat" ? "hat.hw-mage" :
     id === "hat.oak-guard" || id === "hat.spore-sage" || id === "hat.ranger-leaf" || id === "ag-crest" || id === "wt-crest" || id === "wb-crest" || id === "fs-slate-helm" ? id : undefined;
-  const fitted = cover && head?.fit ? head.fit(cover) : head;
+  const base = cover && head?.fit ? head.fit(cover) : head;
+  const clipHair=(fn:(c:Context)=>void)=>(c:Context)=>{
+    c.save();c.clip(new Path2D("M-112 -32 L-73 -74 L-34 -130 H118 L128 -60 L108 14 L-69 12 L-77 -6 L-96 -3 L-93 -23Z"));fn(c);c.restore();
+  };
+  const fitted=base&&outfit?.headId==="pb40-mage-head"?{...base,front:clipHair(base.front),back:clipHair(base.back)}:base;
   const rear = outfit?.headBack;
   if (!rear || !fitted) return fitted;
   if(id?.startsWith("mm-eclipse-"))return { ...fitted, front(c:Context) {

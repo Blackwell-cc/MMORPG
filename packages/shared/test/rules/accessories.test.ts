@@ -84,7 +84,7 @@ test("G7.193 ห้าเกรดเฉพาะเครื่องประ�
     if (accessoryOf(g.id)) { assert.equal(rollForestQuality(g.id, "x", never), undefined, g.id); continue; }
     assert.equal(rollAccessoryQuality(g.id, "x", never), undefined, g.id);
     const top = rollForestQuality(g.id, "x", dice(0.9999))!;
-    assert.equal(top.grade, /^(fg-warrior|sv-assassin|ec-berserker|wc-lion|wc-drake|sr-45|sr-50)-/.test(g.id) ? "legendary" : "rare", g.id);
+    assert.equal(top.grade, /^(fg-warrior|sv-assassin|ec-berserker|wc-lion|wc-drake|pb40|sr-45|sr-50)-/.test(g.id) ? "legendary" : "rare", g.id);
   }
   assert.equal(rollMeadowQuality(ITEM.amberRing, "x", never), undefined);
   assert.equal(rollAccessoryQuality(ITEM.slimeJelly, "x", never), undefined);
@@ -194,8 +194,8 @@ const live = register.allocations.map((a) => ({ ...a, monster: MONSTER_TYPES[a.t
 const nothing = (rows: readonly DropChance[]) => 1 - [...pickOdds(rows).values()].reduce((x, y) => x + y, 0);
 const isAccessoryRow = (d: DropChance) => !!accessoryOf(d.itemTypeId);
 
-test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 22 แมพ 379 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
-  assert.equal(live.length, 379); // G6.104 ซากนครสุริยศิลา +18
+test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 22 แมพ 386 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
+  assert.equal(live.length, 386); // G6.104 ซากนครสุริยศิลา +18
   assert.equal(new Set(live.map((a) => a.mapId)).size, 22);
   for (const a of live) {
     near(nothing(a.own), a.rawNoDropAfterPpm / 1e6, `${a.typeId} ส่วนที่ไม่ตก`, 1.1e-6);
