@@ -134,31 +134,36 @@ export function createRig(images){
    place(c,j,()=>{c.scale(sz,sz);c.translate(-origin[0],-origin[1]);c.clip(path(d));c.drawImage(images[i],0,0)})
   }
   c.save();c.lineJoin='round'
-  const capeTop=mount(coat,b.robe,body.a*.35+r.trail)
-  place(c,capeTop,()=>{
-   // Continuous fabric underneath the staff and legs.
-   c.scale(1+.08*m,1-.16*m-Math.max(0,r.cast?.trail??0)*.0045)
-   const g=c.createLinearGradient(-136,79,115,102)
-   ;(coat?['#461020','#a02546','#3d1525','#200f1c','#7d1635','#2e1625']:['#f4bd87','#fff8e1','#cf947a','#fff0cb','#fdf2d6','#9e583b']).forEach((v,i)=>g.addColorStop(i/5,v))
-   if(coat){
-    paint(c,'M-12 2Q-34 75 -101 94Q-151 111 -153 153L-126 136L-124 146Q-86 121 -66 117Q-134 157 -133 197L-101 175L-110 205Q-74 174 -44 190L-21 179Q19 216 59 205L68 190 104 205 100 187 126 198Q140 172 126 146L148 162Q152 117 105 83L52 17Z',g)
-    paint(c,'M-14 39Q-77 111 -129 124Q-85 106 -69 118L-88 133Q-20 114 0 73M-116 179L-74 150 -79 164 -46 136 -35 99Z','#34111fa8',0)
-    paint(c,'M-72 167Q-29 127 -9 71L68 92 110 185 61 170Q31 196 -23 173Z','#40101d',1.4)
-    paint(c,'M-115 177Q-52 117 -23 80L-37 145 -71 183 -54 150Z','#b3244599',0)
-    paint(c,'M64 81Q136 132 124 189L100 155 104 179 73 152Z','#8e1b37',1.7)
-    paint(c,'M81 118L109 149 105 140 115 149 103 116Z','#d1435966',0)
-    paint(c,'M-146 138Q-142 117 -111 108L-133 121Z M-125 182L-113 159 -87 148Z','#cc466577',0)
-   }else{
-    paint(c,'M-4 2Q-32 74 -100 102Q-149 125 -139 156Q-135 168 -112 174L-101 160Q-49 195 3 182Q53 204 87 176L110 187 147 161Q119 104 81 63L62 6Z',g)
-    paint(c,'M-133 157Q-118 139 -82 165Q-18 120 33 133L112 171Q73 200 24 179Q-25 169 -52 182L-104 154 -112 173Z','#824730',1.7)
-    paint(c,'M-140 148Q-125 129 -87 152Q-64 163 -51 165L-51 179Q-119 140 -139 157ZM103 169L139 148 146 161 110 185Z','#e2a23b',1.1,'#915121')
-    paint(c,'M-116 118Q-66 96 -17 50Q-68 108 -83 138Q-98 124 -116 118M103 118L132 151 109 161Z','#fff7dd',0)
-    paint(c,'M-68 147Q-69 136 -63 129L-59 129 -55 135 -62 131 -67 149Q-75 130 -87 134L-80 131 -74 133 -79 126 -72 126 -69 105 -64 124 -67 132 -73 136Z','#e0a139',1,'#b1621c')
-    paint(c,'M82 67Q125 121 121 154L103 166 94 155Z','#fff6d3',0)
-    paint(c,'M-126 121Q-85 110 -66 87Q-74 108 -126 121Z','#d18c5e75',0)
-   }
-  })
+  // Slot painters run in rig order. Returning true replaces only this attachment.
+  const replace=opts.replacePart
+  if(!replace?.('cape')){
+   const capeTop=mount(coat,b.robe,body.a*.35+r.trail)
+   place(c,capeTop,()=>{
+    // Continuous fabric underneath the staff and legs.
+    c.scale(1+.08*m,1-.16*m-Math.max(0,r.cast?.trail??0)*.0045)
+    const g=c.createLinearGradient(-136,79,115,102)
+    ;(coat?['#461020','#a02546','#3d1525','#200f1c','#7d1635','#2e1625']:['#f4bd87','#fff8e1','#cf947a','#fff0cb','#fdf2d6','#9e583b']).forEach((v,i)=>g.addColorStop(i/5,v))
+    if(coat){
+     paint(c,'M-12 2Q-34 75 -101 94Q-151 111 -153 153L-126 136L-124 146Q-86 121 -66 117Q-134 157 -133 197L-101 175L-110 205Q-74 174 -44 190L-21 179Q19 216 59 205L68 190 104 205 100 187 126 198Q140 172 126 146L148 162Q152 117 105 83L52 17Z',g)
+     paint(c,'M-14 39Q-77 111 -129 124Q-85 106 -69 118L-88 133Q-20 114 0 73M-116 179L-74 150 -79 164 -46 136 -35 99Z','#34111fa8',0)
+     paint(c,'M-72 167Q-29 127 -9 71L68 92 110 185 61 170Q31 196 -23 173Z','#40101d',1.4)
+     paint(c,'M-115 177Q-52 117 -23 80L-37 145 -71 183 -54 150Z','#b3244599',0)
+     paint(c,'M64 81Q136 132 124 189L100 155 104 179 73 152Z','#8e1b37',1.7)
+     paint(c,'M81 118L109 149 105 140 115 149 103 116Z','#d1435966',0)
+     paint(c,'M-146 138Q-142 117 -111 108L-133 121Z M-125 182L-113 159 -87 148Z','#cc466577',0)
+    }else{
+     paint(c,'M-4 2Q-32 74 -100 102Q-149 125 -139 156Q-135 168 -112 174L-101 160Q-49 195 3 182Q53 204 87 176L110 187 147 161Q119 104 81 63L62 6Z',g)
+     paint(c,'M-133 157Q-118 139 -82 165Q-18 120 33 133L112 171Q73 200 24 179Q-25 169 -52 182L-104 154 -112 173Z','#824730',1.7)
+     paint(c,'M-140 148Q-125 129 -87 152Q-64 163 -51 165L-51 179Q-119 140 -139 157ZM103 169L139 148 146 161 110 185Z','#e2a23b',1.1,'#915121')
+     paint(c,'M-116 118Q-66 96 -17 50Q-68 108 -83 138Q-98 124 -116 118M103 118L132 151 109 161Z','#fff7dd',0)
+     paint(c,'M-68 147Q-69 136 -63 129L-59 129 -55 135 -62 131 -67 149Q-75 130 -87 134L-80 131 -74 133 -79 126 -72 126 -69 105 -64 124 -67 132 -73 136Z','#e0a139',1,'#b1621c')
+     paint(c,'M82 67Q125 121 121 154L103 166 94 155Z','#fff6d3',0)
+     paint(c,'M-126 121Q-85 110 -66 87Q-74 108 -126 121Z','#d18c5e75',0)
+    }
+   })
+  }
   function leg(key){
+   if(replace?.(key))return
    const {hip,knee,ankle}=r[key]
    link(c,hip,knee,47,leather);link(c,knee,ankle,44,leather)
    const i=key==='far'||m>.08?1:0
@@ -175,58 +180,69 @@ export function createRig(images){
   leg('far')
   // Rear sleeve, pelvis and the near leg sit under the front panels.
   const {rear,crook}=r
-  if(r.cast){
-   link(c,rear,crook,40,silk[coat])
-   link(c,crook,left,33,silk[coat])
-  }else link(c,rear,left,36,silk[coat])
-  place(c,body,()=>paint(c,'M-52 -54L43 -50 70 22 50 58 -45 61 -72 44Z',coat?'#39222c':'#242044'))
+  if(!replace?.('back')){
+   if(r.cast){
+    link(c,rear,crook,40,silk[coat])
+    link(c,crook,left,33,silk[coat])
+   }else link(c,rear,left,36,silk[coat])
+   place(c,body,()=>paint(c,'M-52 -54L43 -50 70 22 50 58 -45 61 -72 44Z',coat?'#39222c':'#242044'))
+  }
   leg('near')
-  const tail={...body,a:body.a*.48+m*4+r.push*3,y:body.y-9*m}
-  cut(coat,'bib',tail,torso)
-  if(!coat)cut(coat,'hem',tail,torso)
-  place(c,body,()=>paint(c,'M-58 -77L-5 -104 50 -83 55 -28 52 36 9 38 -15 36 -54 52Z',coat?'#47303a':'#eee0cf'))
-  cut(coat,'body',body,torso)
-  if(coat)cut(coat,'hem',{...body,a:body.a+r.push*2},torso)
-  // Sleeve follows shoulder and elbow. Glove and pole share an invariant grip.
-  link(c,r.shoulder,r.elbow,40,silk[coat])
-  link(c,r.elbow,right,29,leather)
-  const aim=r.cast?r.elbow:right
-  const sleeve={...r.shoulder,a:Math.atan2(aim.y-r.shoulder.y,aim.x-r.shoulder.x)/RAD-Math.atan2(b.grip[1]-b.shoulder[1],b.grip[0]-b.shoulder[0])/RAD}
-  if(r.cast&&!id)sleeve.a=Math.max(-74,Math.min(47,(sleeve.a+540)%360-180))
-  cut(coat,'arm',sleeve,b.shoulder)
-  const cuff=point(right,r.elbow,.64);cuff.a=r.cast?Math.atan2(r.elbow.y-right.y,r.elbow.x-right.x)/RAD:sleeve.a
-  cut(coat,'cuff',cuff,b.wrist)
-  place(c,anchor,()=>{
-   paint(c,'M-21 -10L17 -8 14 9 -13 10Z',id===coat?(id?'#21151b':'#2a2a56'):'#ab6551')
-   if(id)paint(c,'M-73 -13Q-96 5 -77 21Q-60 17 -33 29L-9 11 4 -3Z','#342435')
-  })
-  cut(id,'head',anchor,layers[id].neck)
-  if(id)place(c,anchor,()=>{
-   c.scale(layers[id].s,layers[id].s);c.translate(-362,-248)
-   c.clip(path('M251 219L283 214 344 249 346 276 316 278 269 272 242 271Z'))
-   c.drawImage(images[id],0,0)
-  })
-  cut(coat,'plume',body,torso)
-  if(id&&!coat)place(c,anchor,()=>paint(c,'M-79 0Q-73 15 -42 16L-7 19 -33 3Z','#372231',1.6))
-  place(c,id===coat?anchor:body,()=>{
-   const origin=id===coat?b.neck:torso
-   c.scale(b.s,b.s);c.translate(-origin[0],-origin[1])
-   c.clip(path(coat?'M335 241L371 244 403 251 425 249 403 285 376 283 344 268Z':'M337 231L376 240 413 242 411 270 349 271Z'))
-   c.drawImage(images[coat],0,0)
-  })
+  if(!replace?.('body')){
+   const tail={...body,a:body.a*.48+m*4+r.push*3,y:body.y-9*m}
+   cut(coat,'bib',tail,torso)
+   if(!coat)cut(coat,'hem',tail,torso)
+   place(c,body,()=>paint(c,'M-58 -77L-5 -104 50 -83 55 -28 52 36 9 38 -15 36 -54 52Z',coat?'#47303a':'#eee0cf'))
+   cut(coat,'body',body,torso)
+   if(coat)cut(coat,'hem',{...body,a:body.a+r.push*2},torso)
+   // Sleeve follows shoulder and elbow. Glove and pole share an invariant grip.
+   link(c,r.shoulder,r.elbow,40,silk[coat])
+   link(c,r.elbow,right,29,leather)
+   const aim=r.cast?r.elbow:right
+   const sleeve={...r.shoulder,a:Math.atan2(aim.y-r.shoulder.y,aim.x-r.shoulder.x)/RAD-Math.atan2(b.grip[1]-b.shoulder[1],b.grip[0]-b.shoulder[0])/RAD}
+   if(r.cast&&!id)sleeve.a=Math.max(-74,Math.min(47,(sleeve.a+540)%360-180))
+   cut(coat,'arm',sleeve,b.shoulder)
+   const cuff=point(right,r.elbow,.64);cuff.a=r.cast?Math.atan2(r.elbow.y-right.y,r.elbow.x-right.x)/RAD:sleeve.a
+   cut(coat,'cuff',cuff,b.wrist)
+   place(c,anchor,()=>{
+    paint(c,'M-21 -10L17 -8 14 9 -13 10Z',id===coat?(id?'#21151b':'#2a2a56'):'#ab6551')
+    if(id)paint(c,'M-73 -13Q-96 5 -77 21Q-60 17 -33 29L-9 11 4 -3Z','#342435')
+   })
+  }
+  if(!replace?.('head')){
+   cut(id,'head',anchor,layers[id].neck)
+   if(id)place(c,anchor,()=>{
+    c.scale(layers[id].s,layers[id].s);c.translate(-362,-248)
+    c.clip(path('M251 219L283 214 344 249 346 276 316 278 269 272 242 271Z'))
+    c.drawImage(images[id],0,0)
+   })
+  }
+  if(!replace?.('collar')){
+   cut(coat,'plume',body,torso)
+   if(id&&!coat)place(c,anchor,()=>paint(c,'M-79 0Q-73 15 -42 16L-7 19 -33 3Z','#372231',1.6))
+   place(c,id===coat?anchor:body,()=>{
+    const origin=id===coat?b.neck:torso
+    c.scale(b.s,b.s);c.translate(-origin[0],-origin[1])
+    c.clip(path(coat?'M335 241L371 244 403 251 425 249 403 285 376 283 344 268Z':'M337 231L376 240 413 242 411 270 349 271Z'))
+    c.drawImage(images[coat],0,0)
+   })
+  }
   if(!opts.empty){
-   if(r.cast&&!opts.hideBook){
+   if(r.cast&&!opts.hideBook&&!replace?.('book')){
     cut(book,'book',left,l.tome)
     cut(book,'fingers',left,l.tome)
    }
-   if(!opts.hideStaff)cut(wand,'staff',right,p.grip)
-   if(wand&&!opts.hideStaff){
-    cut(wand,'lamp',lampFrame(r,p,id),[213,123])
+   if(!replace?.('staff')){
+    if(!opts.hideStaff)cut(wand,'staff',right,p.grip)
+    if(wand&&!opts.hideStaff){
+     cut(wand,'lamp',lampFrame(r,p,id),[213,123])
    }
-   if(!r.cast&&!opts.hideBook)cut(book,'book',left,l.tome)
    cut(wand,'glove',right,p.grip)
+   }
+   const stockBook=!r.cast&&!opts.hideBook&&!replace?.('book')
+   if(stockBook)cut(book,'book',left,l.tome)
    if(opts.hideBook)cut(wand,'glove',left,p.grip)
-   if(!r.cast&&!opts.hideBook)cut(book,'fingers',left,l.tome)
+   if(stockBook)cut(book,'fingers',left,l.tome)
   }else{
    for(const [j,angle] of [[right,0],[left,-38]]){
     place(c,{...j,a:j.a+angle},()=>{

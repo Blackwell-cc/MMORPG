@@ -1,3 +1,4 @@
+import { wardrobe } from './wardrobe.mjs';
 import { Encoder } from '@colyseus/schema';
 import { fileURLToPath } from 'node:url';
 import { createServer as vite } from 'vite';
@@ -48,10 +49,11 @@ applyServerSwitches(switches);
 const file = resolvePlaytestSaveFile(
   {
     ...process.env,
-    UPCLASS_PLAYTEST_SAVE_FILE: path('packages/server/data/w01-local-fit-' + style + '.sqlite'),
+    UPCLASS_PLAYTEST_SAVE_FILE: path('packages/server/data/w01-wardrobe-v3-' + style + '.sqlite'),
   },
   DEFAULT_SAVE_FILE,
 );
+const set = wardrobe(style);
 const services = withPlaytestStart(createDurableServices(file));
 const save = new Proxy(services.save, {
   get(target, prop) {
@@ -70,9 +72,12 @@ const save = new Proxy(services.save, {
         }
         // One-time kit, even if the player deliberately unequips it and reconnects.
         if (player.level < 20) {
-          for (const [slot, itemTypeId] of CLASS_KITS.cleric!) {
-            const requestId = seed + '-' + slot;
-            if ((await target.getEquipped(playerId)).some((x) => x.slot === slot)) continue;
+          for (const [slot, itemTypeId] of [...CLASS_KITS.cleric!, ...Object.entries(set)] as [
+            import('@upclass/shared').EquipSlot,
+            string,
+          ][]) {
+            const requestId = seed + '-' + itemTypeId;
+            if ((await target.getEquipped(playerId)).some((x) => x.itemTypeId === itemTypeId)) continue;
             await target.commitBuy({
               requestId,
               playerId,
@@ -83,7 +88,8 @@ const save = new Proxy(services.save, {
               bagRules: { maxBagStacks: 200, maxStackQty: 1, stackable: false, maxWeight: 100000 },
             });
             const stack = (await target.getInventory(playerId)).find((x) => x.itemTypeId === itemTypeId);
-            if (stack)
+            if (!stack) throw Error('Failed to seed ' + itemTypeId);
+            if (set[slot] === itemTypeId)
               await target.commitEquip({
                 requestId: requestId + '-wear',
                 playerId,
@@ -121,6 +127,35 @@ const client = await vite({
         if (source === 'virtual:w01-kit') return lab + 'kit.mjs';
       },
       transform(source, file) {
+        const modulePath = file.replaceAll('\\', '/');
+        // Add only this room's five items to the actor's normal per-slot appearance codes.
+        if (modulePath.endsWith('/logic/warrior-look.ts')) {
+          const extra = Object.entries(set).map(([slot, id]) => ({
+            slot,
+            id,
+            kind: slot === 'left-hand' ? 'spellbook' : slot === 'right-hand' ? 'staff' : slot,
+          }));
+          if (!source.includes('export const FOREST_GEAR = liveGear;'))
+            throw Error('Appearance registry changed');
+          return source.replace(
+            'export const FOREST_GEAR = liveGear;',
+            'export const FOREST_GEAR = [...liveGear,...' + JSON.stringify(extra) + '];',
+          );
+        }
+        if (modulePath.endsWith('/ui/item-icon.ts')) {
+          return source.replace(
+            '  const pick = pickItemIcon(itemTypeId, size, prefer);',
+            `  const draftIndex=${JSON.stringify(Object.values(set))}.indexOf(itemTypeId);
+            if(draftIndex>=0){
+              const node=el("i","ui-item "+className,parent);
+              node.dataset.icon="art";
+              node.setAttribute("aria-hidden","true");
+              Object.assign(node.style,{width:size+"px",height:size+"px",backgroundImage:"url(/@fs/${path('coord/wildwood-monsters-v3/equipment-v1.png').replaceAll('\\', '/')})",backgroundSize:"500% 200%",backgroundPosition:(draftIndex*25)+"% ${id * 100}%"});
+              return node;
+            }
+            const pick = pickItemIcon(itemTypeId, size, prefer);`,
+          );
+        }
         if (!file.replaceAll('\\', '/').endsWith('/cleric-ii/live.mjs')) return;
         if (!source.includes('import {createRig,scale}') || !source.includes('return {paint,drawPortrait'))
           throw Error('Cleric II renderer changed');
@@ -129,6 +164,9 @@ const client = await vite({
             "import {createRig,scale} from './rig.mjs'",
             "import {scale} from './rig.mjs'\nimport {createRig,loadSet} from 'virtual:w01-kit'",
           )
+          .replace('return {hideStaff:!hasMain(bits)', 'return {bits,hideStaff:!hasMain(bits)')
+          .replace('rig.outfit.body=!!(bits&OUTFIT_03.body)', 'rig.outfit.body=false')
+          .replace('rig.pose(id),equipment(bits)', 'rig.pose(id),{...equipment(bits),portrait:true}')
           .replace('return {paint,drawPortrait', 'await loadSet(id); return {paint,drawPortrait');
       },
       transformIndexHtml: {
@@ -163,6 +201,7 @@ const client = await vite({
         path('node_modules'),
         lab,
         path('coord/wildwood-monsters-v3/fit'),
+        path('coord/wildwood-monsters-v3/equipment-v1.png'),
       ],
     },
   },

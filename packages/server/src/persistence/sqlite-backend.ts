@@ -476,10 +476,30 @@ class SqliteSaveBackend implements SaveBackend {
         this.#starterPotions(playerId,now);
         this.#starterScrolls(playerId,now);
         if(job)this.#lateClassKit(playerId,str(job,"job_id"),now);
+        this.#fillHands(playerId,job ? str(job,"job_id") : "novice",now);
       }
       if(found)this.#giftRenameCard(playerId,now);
       return found?toProgress(found):{ playerId, name, level: 1, exp: 0 };
     });
+  }
+
+  // G7.209 Repair legacy empty slots inside the existing login/job transaction.
+  // Reuse the original stack (including locks, rolls and forge level) whenever possible.
+  #fillHands(playerId: string, jobId: string, now: number): void {
+    const role = noviceClassOf(jobId);
+    for (const [slot, id] of CLASS_KITS[role] ?? STARTER_ARMS) {
+      if (slot !== "right-hand" && slot !== "left-hand") continue;
+      if (this.#q.equippedAt.get(playerId, slot)) continue;
+      const row = this.#db.prepare("SELECT * FROM item_stacks WHERE player_id=? AND item_type_id=? AND qty=1 ORDER BY rowid LIMIT 1").get(playerId, id);
+      if (row) {
+        this.#q.deleteStack.run(row.stack_id!);
+        this.#q.insertEquipped.run(playerId, slot, row.stack_id!, id, row.locked!, row.created_at!, now, savedQuality(row));
+      } else {
+        const receipt = "starter-kit:paired-hands:v1:" + role + ":" + slot;
+        if (Number(this.#q.insertReward.run(playerId, receipt, 0, now).changes))
+          this.#q.insertEquipped.run(playerId, slot, randomUUID(), id, 0, now, now, null);
+      }
+    }
   }
 
   // The old kit used the reward receipt timestamp as created_at on both
@@ -1926,6 +1946,7 @@ class SqliteSaveBackend implements SaveBackend {
       this.#q.insertReward.run(input.playerId,CLASS_SKILLS_REWARD,0,now);
       if(kit)this.#giveClassKit(input.playerId,kit,now);
       else this.#classArm(input.playerId,input.jobId,now);
+      if(noviceModeOn())this.#fillHands(input.playerId,input.jobId,now);
       // (G4.42 เจ้าของสั่ง 30 ธ.ค. 2026) แต้มสเตตัสที่ลงตอนเป็น Novice คืนทั้งหมดในรายการนี้ ให้ลงใหม่ตรงกับอาชีพ · ค่าฐาน 5 และโบนัสอาชีพไม่ได้อยู่ในแถวนี้
       // มาถึงบรรทัดนี้ได้ครั้งเดียวต่อตัวละคร (compare-and-set ข้างบน) จึงไม่คืนซ้ำ · จดไว้ในตารางคำขอเดิม ไม่เพิ่มรุ่นฐานข้อมูล
       const statsRefunded=novicePlanCost(before.record.statsAdded);

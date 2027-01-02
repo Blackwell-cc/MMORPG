@@ -79,7 +79,10 @@ async function ask(p: Seen, type: string, body: Record<string, unknown>) {
   p.sdk.send(type, { requestId: newRequestId(), ...body });
   await until(() => p.answers.length > n, type);
   const answer = p.answers.at(-1)!;
-  assert.equal(answer.ok, true, JSON.stringify(answer));
+  if (type === C2S.unequip) {
+    assert.equal(answer.ok, false);
+    assert.equal(answer.reason, "weapon-required");
+  } else assert.equal(answer.ok, true, JSON.stringify(answer));
 }
 
 /** Ask the room for one more growth message: this runs snapshot(), where the MP used to drop.
@@ -105,7 +108,7 @@ for (const mode of [
   { name: "ออนไลน์ UPCLASS_COMBAT_STATS=0 (ค่าพลังปิด ผลอุปกรณ์ปิด)", combat: false, effects: false },
   { name: "ผลอุปกรณ์เปิด", combat: false, effects: true },
 ]) {
-  test(`G7.103 ห้องจริง SQLite ${mode.name}: MP จากตำราอยู่หลัง snapshot และหลังเข้าใหม่ ถอดแล้วกลับค่าเดิม`, async () => {
+  test(`G7.103 ห้องจริง SQLite ${mode.name}: MP จากตำราอยู่หลัง snapshot และหลังเข้าใหม่ ห้ามถอดให้มือว่าง`, async () => {
     switches(mode.combat, mode.effects);
     const key = "novice-book-mp-" + newRequestId();
     const { room } = await room0();
@@ -116,16 +119,15 @@ for (const mode of [
     await until(() => p.jobs.length === 1, "เปลี่ยนเป็น Mage");
     assert.equal(p.jobs[0]!.ok, true, JSON.stringify(p.jobs[0]));
     assert.equal(p.rt().growth.noviceProfile, true);
-    // (G7.120) the class kit already wears a book with MP: it counts at once, then comes off for the plain value. The hat waits in the bag.
+    // (G7.120) the class kit already wears a book with MP: it counts at once, even after a rejected removal. The hat waits in the bag.
     const kit = await resend(p), kitMp = p.rt().growth.worn.mp;
     assert.ok(kitMp >= 12, `the class kit gives MP: ${kitMp}`);
     await ask(p, C2S.unequip, { slot: "left-hand" });
-    assert.equal(p.rt().growth.worn.mp, 0);
-    const plain = await resend(p);
-    assert.equal(kit.maxMp, plain.maxMp + kitMp);
-    assert.equal(plain.jobId, "mage");
-    const base = plain.maxMp;
-    assert.equal(base, noviceCombat(10, noviceClassOf(p.rt().growth.jobId), p.rt().growth.record.statsAdded).maxMp, "no MP gear yet");
+    assert.equal(p.rt().growth.worn.mp, kitMp);
+    const base = noviceCombat(10, noviceClassOf(p.rt().growth.jobId), p.rt().growth.record.statsAdded).maxMp;
+    assert.equal(kit.jobId, "mage");
+    assert.equal(kit.maxMp, base + kitMp);
+    assert.equal((await resend(p)).maxMp, kit.maxMp);
 
     const playerId = p.rt().playerId;
     await ask(p, C2S.equip, { stackId: await give(playerId, BOOK) });
@@ -155,12 +157,13 @@ for (const mode of [
     assert.equal(relog.mp, base + gearMp, "relog: MP starts full, book included");
     onlyMpChanged(back, 10, relog);
 
-    // Taking the book off returns to the plain value: nothing is left over.
+    // A rejected hand removal after reconnect cannot clear the item or its MP.
     await ask(back, C2S.unequip, { slot: "left-hand" });
     const off = await resend(back);
-    assert.equal(off.maxMp, base);
-    assert.ok(off.mp <= base);
-    assert.equal(back.rt().growth.worn.mp, 0);
+    assert.equal(off.maxMp, base + gearMp);
+    assert.equal(off.mp, relog.mp);
+    assert.equal(back.rt().growth.worn.mp, gearMp);
+    assert.equal(next.state.players.get(back.sessionId)!.gear.get("left-hand"), BOOK);
     await back.sdk.leave();
   });
 }

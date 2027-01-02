@@ -1237,11 +1237,12 @@ export class V88Windows {
       pu.equipNote.textContent = boost.bound ? "ติดตัวละคร · ขายหรือเทรดไม่ได้" : "แลกเปลี่ยนกับผู้เล่นได้";
     } else if (showEquip) {
       const act = worn ? this.actions?.unequip : this.actions?.equip;
-      pu.equipBtn.textContent = worn ? TH.equip.takeOff : TH.equip.wear;
+      const swapOnly = worn?.slot === "right-hand" || worn?.slot === "left-hand";
+      pu.equipBtn.textContent = swapOnly ? "สลับเท่านั้น" : worn ? TH.equip.takeOff : TH.equip.wear;
       const blocked = this.equipBlock(eq);
-      pu.equipBtn.disabled = !act || (!worn && !!blocked);
-      pu.equipBtn.title = worn ? "" : blocked;
-      pu.equipNote.textContent = worn
+      pu.equipBtn.disabled = swapOnly || !act || (!worn && !!blocked);
+      pu.equipBtn.title = swapOnly ? (TH.equip.reasons["weapon-required"] ?? TH.equip.fail) : worn ? "" : blocked;
+      pu.equipNote.textContent = swapOnly ? (TH.equip.reasons["weapon-required"] ?? TH.equip.fail) : worn
         ? (eq.kind === "restricted" ? TH.equip.inactiveGear : TH.equip.wornTag)
         : blocked;
     }

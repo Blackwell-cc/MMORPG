@@ -100,3 +100,18 @@
     top: 95px;
   }
 }
+
+#w01-kit.inventory #w01-large {
+  display: none;
+}
+#w01-kit.inventory .w01-tools {
+  display: none;
+}
+@media (min-width: 1251px) {
+  #w01-kit {
+    left: calc(50% - 232px);
+  }
+  #w01-kit :is(a, button) {
+    padding-inline: 4px;
+  }
+}

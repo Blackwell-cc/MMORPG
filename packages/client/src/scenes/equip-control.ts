@@ -61,6 +61,10 @@ export class EquipControl {
     const { link, hud } = this.host;
     const itemTypeId = this.host.equippedType(slot);
     if (!itemTypeId || !link.sendUnequip) return false;
+    if (slot === "right-hand" || slot === "left-hand") {
+      hud.notice((TH.equip.reasons["weapon-required"] ?? TH.equip.fail), "warn");
+      return false;
+    }
     if (link.status !== "connected") {
       hud.notice(TH.notConnected, "warn");
       return false;
