@@ -101,10 +101,17 @@ try {
   live().rt.state.hp = Math.round(live().rt.state.maxHp * 0.3);
   await sleep(600); // หน้าเกมต้องรู้ก่อนว่าเลือดไม่เต็ม
   const before = hp(), qty = () => (db.prepare("SELECT SUM(qty) q FROM item_stacks WHERE player_id=? AND item_type_id=?").get(playerId, ITEM.hpPotionS) as any).q as number, had = qty();
-  await press("2"); await sleep(1200);
+  if (touch) await page.locator("[data-touch=potion1]").first().tap(); else await press("2");
+  await sleep(1200);
   check("key 2 drinks the potion placed there", qty() === had - 1 || hp() > before * 1.2, { before, after: hp(), had, now: qty() });
   live().rt.state.hp = live().rt.state.maxHp; live().rt.mp = 9999;
-  for (const k of ["1", "3", "4"]) {
+  const barSkills = Object.values(layout as Record<string, { id: string }>).map((v) => v.id);
+  // มือถือ: ปุ่มวงกลม 4 ปุ่มแสดงสกิลของหน้าปัจจุบัน แตะแล้วต้องออกท่าที่อยู่บนแถบ
+  if (touch) for (const k of ["skill1", "skill2", "skill3", "skill4"]) {
+    await page.evaluate("__sent.length=0"); await page.locator("[data-touch=" + k + "]").first().tap(); await sleep(1500);
+    const sent = (await page.evaluate("__sent") as any[]).map((m) => m[1]).filter((s) => s.startsWith("soul."));
+    check("phone button " + k + " casts a skill of the bar", sent.length > 0 && barSkills.includes(sent[0]), sent);
+  } else for (const k of ["1", "3", "4"]) {
     await page.evaluate("__sent.length=0"); await press(k); await sleep(1500);
     const sent = (await page.evaluate("__sent") as any[]).map((m) => m[1]).filter((s) => s.startsWith("soul."));
     check(`slot ${k} casts what it shows`, sent[0] === (layout as any)[k].id, { shows: (layout as any)[k].id, sent });
