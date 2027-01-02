@@ -26,14 +26,17 @@ export interface SoulState {
   edge?: { until: number } | null;
 }
 
-/** ร่ายท่านี้ได้ไหม: เรียนแล้ว คูลดาวน์หมด วิญญาณพอ และไม่ได้ร่ายบัฟค้างอยู่ (มานาดูแยก) */
-export function soulReady(id: string, cost: number, s: SoulState | undefined, serverNow: number): boolean {
+/** ถึงเวลาใช้ท่านี้ได้ ไม่ดูว่าวิญญาณพอไหม: เรียนแล้ว คูลดาวน์หมด และทหารหรือบัฟตัวเดิมไม่อยู่แล้ว */
+export function soulOpen(id: string, s: SoulState, serverNow: number): boolean {
   const key = id.slice(5);
-  return !!s && (s.r[key] ?? 0) > 0 && (s.ready[key] ?? 0) <= serverNow && s.souls >= cost &&
-    !s.events.some((e) => e.channel && !e.finished && !e.cancel) &&
-    // ทหารหรือบัฟตัวเดิมยังอยู่ = ไม่เสียวิญญาณซ้ำ
+  return (s.r[key] ?? 0) > 0 && (s.ready[key] ?? 0) <= serverNow &&
     !(key === "keeper" && s.units?.some((u) => u.hp > 0 && u.until > serverNow)) &&
     !((key === "ward" || key === "edge") && (s[key]?.until ?? 0) > serverNow);
+}
+
+/** ร่ายท่านี้ได้ไหม: ถึงเวลา วิญญาณพอ และไม่ได้ร่ายบัฟค้างอยู่ */
+export function soulReady(id: string, cost: number, s: SoulState | undefined, serverNow: number): boolean {
+  return !!s && s.souls >= cost && soulOpen(id, s, serverNow) && !s.events.some((e) => e.channel && !e.finished && !e.cancel);
 }
 
 /** ท่าที่ห้องเพิ่งเริ่มนับคูลดาวน์ = เพิ่งร่ายสำเร็จ */

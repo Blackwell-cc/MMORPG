@@ -21,7 +21,7 @@ import { AutoCoins } from "../logic/auto-coins.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { BuffClock, dueBuff, dueHeal, healWalk, HEAL_WALK_ID, instantBuff, type Friend } from "../logic/auto-buff.ts";
 import { isSoulSkill, soulReach } from "../logic/soul-cast.ts";
-import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../logic/skill-turns.ts";
+import { buffsInTurn, purseHolds, saveForAid, skillsInTurn, SkillTurns, type Purse } from "../logic/skill-turns.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
 import { LOOT_GAP_MS, LOOT_ROOM_REACH, touchedDrops, wantsDrop, type AutoDrop } from "../logic/auto-loot.ts";
@@ -75,6 +75,8 @@ interface Host {
   /** (G18.69) ส่งพื้นที่ล่าแบบรัศมีให้ห้อง · undefined = ปิด · false = ยังส่งไม่ได้ (หลุดอยู่) */
   sendArea?(area:{x:number;y:number;r:number} | undefined):boolean;
   available(id:string):boolean;
+  /** (G15.89) วิญญาณของ Soul Binder · ไม่มี = อาชีพที่จ่ายแค่มานา */
+  purse?(): Purse | undefined;
   /** Archer และ Mage: สกิลนี้ยิงได้ตอนนี้ไหม (คูลดาวน์ มานา และเพิ่งยิงจบท่าก่อน) */
   rangedSkillReady(id:string):boolean;
   /** (G12.23) คูลดาวน์ของสกิลนี้หมดแล้วไหม ทุกอาชีพ (หน้าเดียวกับแถบลัด) */
@@ -599,8 +601,9 @@ export class AutoControl {
     state.monsters.forEach((m) => { if (m.mode !== "dead" && m.hp > 0 && !isTownDummy(m) && !behindGate(gates, me, m, arm)) mobs.push(m); });
     // (G12.36) เรียงตามท่าที่ไม่ได้ใช้นานสุด และเก็บมานาให้ท่าที่ถึงคิว (skill-turns.ts)
     this.turnsOwner();
+    const buffIds = autoBuffs(c,slots,ranks), holds = purseHolds([...skills,...buffIds],h.purse?.(),{turns:this.turns,now,basic:c.basic});
     const turnScene = {turns:this.turns,now,mp,maxMp,basic:c.basic,cost:(id:string)=>skillMpOf(id,ranks),
-      cooled:(id:string)=>ranged ? h.rangedSkillReady(id) || h.offCooldown(id) : h.available(skillMoveOf(id))};
+      cooled:(id:string)=>ranged ? h.rangedSkillReady(id) || h.offCooldown(id) : !holds.has(id) && h.available(skillMoveOf(id))};
     // (G12.48) Soul Binder: ท่าไม่มีในตารางท่าดาบ ความพร้อม (คูลดาวน์ วิญญาณ) มาจากห้อง ระยะของแต่ละท่าต่างกัน
     let ready = skillsInTurn(skills, turnScene).flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
@@ -680,7 +683,7 @@ export class AutoControl {
     }
     // (G12.36) ฮีลหรือบัฟที่ถึงเวลาแต่มานาไม่พอ: ไม่ให้ท่าโจมตีกินมานาก่อน ตีธรรมดาระหว่างรอ
     this.buffRoom();
-    const buffs = buffsInTurn(autoBuffs(c,slots,ranks), skills, turnScene);
+    const buffs = buffsInTurn(buffIds.filter(id => !holds.has(id)), skills, turnScene);
     const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id) && (!isSoulSkill(id) || h.available(id)),clock:this.buffs};
     if (order.kind === "attack" && order.skill) {
       const rich = {...care,mp:Number.POSITIVE_INFINITY,foe:distance(me,order.target)};

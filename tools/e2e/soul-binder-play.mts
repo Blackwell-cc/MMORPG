@@ -99,6 +99,7 @@ try {
   };
   const hp = () => live().rt.state.hp as number;
   live().rt.state.hp = Math.round(live().rt.state.maxHp * 0.3);
+  await sleep(600); // หน้าเกมต้องรู้ก่อนว่าเลือดไม่เต็ม
   const before = hp(), qty = () => (db.prepare("SELECT SUM(qty) q FROM item_stacks WHERE player_id=? AND item_type_id=?").get(playerId, ITEM.hpPotionS) as any).q as number, had = qty();
   await press("2"); await sleep(1200);
   check("key 2 drinks the potion placed there", qty() === had - 1 || hp() > before * 1.2, { before, after: hp(), had, now: qty() });

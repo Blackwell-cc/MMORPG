@@ -1154,6 +1154,7 @@ export class FieldScene extends Phaser.Scene {
       sitesReady: () => this.link.state?.nearMonsters !== true || this.monsterSites?.mapId === this.mapId,
       sessionId: () => this.link.sessionId,
       sendArea: area => this.link.status === "connected" && this.transferTo === undefined && (this.link.sendAutoArea?.(area) ?? false),
+      purse: () => soulPlayer.purse(this.serverNow),
       available: id => isSoulSkill(id) ? soulPlayer.ready(id, this.serverNow) : this.gate.skillReadyAtServer(id) <= this.serverNow,
       rangedSkillReady: id => this.rangedSkillReady(id),
       offCooldown: id => !this.skillCooldownFace(id).active,
