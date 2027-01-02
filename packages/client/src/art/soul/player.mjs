@@ -1,4 +1,4 @@
-import { createSoulBoard } from "./board.mjs";
+import { createSoulBoard, saved } from "./board.mjs";
 import { byId, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
 import { soulCastNow, soulReady } from "../../logic/soul-cast.ts";
 import atlas from "./atlas.png?url";
@@ -21,14 +21,15 @@ export function bindBuff(...nodes) {
 export const ready = (id, now) => soulReady(id, byId[id.slice(5)]?.cost ?? 0, latest ?? undefined, now);
 export const readyAt = (id) => latest?.ready[id.slice(5)] ?? 0;
 const drag = (begin) => (el, id) => el.addEventListener("pointerdown", (e) => begin?.("soul." + id, e));
-export function show(stage, close, growth, learn, begin) {
-  board?.frame.remove();
-  const r = Object.fromEntries(Object.keys(byId).map((k) => [k, growth.skillRanks["soul." + k] ?? 0]));
-  board = createSoulBoard(stage, close, { r, points: growth.skillPoints, jobLevel: growth.jobLevel, drag: drag(begin), apply: (plan) => {
-    const ranks = Object.fromEntries(Object.entries(plan).filter(([id, v]) => v > r[id]).map(([id, v]) => ["soul." + id, v]));
-    if (Object.keys(ranks).length && learn(ranks)) close();
-  } });
+// (G15.90) One board per skill window: it stays open after confirming and gets the room's answers through the returned board.
+export function show(stage, close, growth, learn, begin, reset) {
+  if (board?.stage !== stage) {
+    board?.frame.remove();
+    board = createSoulBoard(stage, close, { ...saved(growth), reset, drag: drag(begin), apply: (up) => learn(Object.fromEntries(Object.entries(up).map(([id, v]) => ["soul." + id, v]))) });
+  }
+  board.sync(growth, true);
   board.frame.hidden = false;
+  return board;
 }
 export function hide() {
   if (board) board.frame.hidden = true;
