@@ -7,7 +7,6 @@ type Painter={
   paint(c:CanvasRenderingContext2D,p:unknown,t:number,calm:boolean,x:number,y:number):void;
   portrait(c:CanvasRenderingContext2D):void;
   select(gear:Gear,own?:Own):void;
-  icon(id:string):string|undefined;
 };
 let rig:Painter|undefined, pending:Promise<Painter>|undefined;
 function load(){
@@ -24,7 +23,4 @@ export function draw(c:CanvasRenderingContext2D,gear:Gear,p:unknown,now:number,c
 export function portrait(c:CanvasRenderingContext2D,gear:Gear,own?:Own){
  if(!rig){warm();return false}
  rig.select(gear,own);rig.portrait(c);return true;
-}
-export function icon(node:HTMLImageElement,id:string){
- void load().then(v=>{const url=v.icon(id);if(url)node.src=url}).catch(console.error)
 }
