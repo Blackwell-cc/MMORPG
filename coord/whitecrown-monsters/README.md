@@ -51,3 +51,5 @@
 ## เจ้าของรับชุดแล้ว · เชื่อมเกมจริง G6.228
 
 [สาขา runtime และประสานการเปิด](runtime-handoff.md) · [ผังเกิด 336 จุด](spawn-layout.png) · เจ้าของอนุมัติให้เปิด N-03 เมื่อ E-01 เปิดตามผังเดิม · รอหัวหน้าตรวจรวมและสวิตช์ E-01 ออนไลน์
+
+[ภาพเกมจริงในห้องทดสอบ](runtime-look/warrior-wc-crown.jpg) · [กระเป๋า](runtime-look/warrior-bag.jpg) · [PR #86](https://github.com/Blackwell-cc/MMORPG/pull/86) และ [Issue #87](https://github.com/Blackwell-cc/MMORPG/issues/87) · ผ่านทดสอบ Chrome และ build ไทย/อังกฤษ · รอ E-01 ออนไลน์
