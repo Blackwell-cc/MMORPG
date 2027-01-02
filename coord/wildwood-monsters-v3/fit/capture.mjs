@@ -29,4 +29,3 @@ try{
  const shot=await send('Page.captureScreenshot',{format:'png'});writeFileSync(dir+'mobile.png',Buffer.from(shot.data,'base64'));console.log('Mobile controls:',JSON.stringify(mobile));
  ws.close();assert.deepEqual(errors,[]);
 }finally{chrome.kill();}
-
