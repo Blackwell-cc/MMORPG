@@ -1,0 +1,140 @@
+[
+  {
+    "branch": "Nightstalker",
+    "level": 55,
+    "slot": "head",
+    "id": "draft-ws-55-head",
+    "name": "ฮู้ดม่านเหมย",
+    "parts": [
+      "0-rear",
+      "0-brim"
+    ],
+    "alias": "tp-stormseal-archer-0",
+    "anchor": "neck"
+  },
+  {
+    "branch": "Nightstalker",
+    "level": 55,
+    "slot": "body",
+    "id": "draft-ws-55-body",
+    "name": "เกราะหนังสนบิด",
+    "parts": [
+      "0-coat",
+      "0-hem",
+      "0-arm00",
+      "0-arm01",
+      "0-arm10",
+      "0-arm11",
+      "0-pad0",
+      "0-pad1"
+    ],
+    "alias": "tp-stormseal-archer-1",
+    "anchor": "chest / shoulder / elbow / hand"
+  },
+  {
+    "branch": "Nightstalker",
+    "level": 55,
+    "slot": "legs",
+    "id": "draft-ws-55-legs",
+    "name": "สนับขาคมไถล",
+    "parts": [
+      "0-boot0",
+      "0-boot1"
+    ],
+    "alias": "tp-stormseal-archer-2",
+    "anchor": "hip / knee / ankle"
+  },
+  {
+    "branch": "Nightstalker",
+    "level": 55,
+    "slot": "right-hand",
+    "id": "draft-ws-55-right-hand",
+    "name": "หน้าไม้รากขย้ำ",
+    "parts": [
+      "bow"
+    ],
+    "alias": "tp-stormseal-archer-3",
+    "anchor": "right.hand"
+  },
+  {
+    "branch": "Nightstalker",
+    "level": 55,
+    "slot": "left-hand",
+    "id": "draft-ws-55-left-hand",
+    "name": "ซองลูกดอกเคียวคู่",
+    "parts": [
+      "case"
+    ],
+    "alias": "tp-stormseal-archer-4",
+    "anchor": "chest"
+  },
+  {
+    "branch": "Frostfire Mage",
+    "level": 60,
+    "slot": "head",
+    "id": "draft-ws-60-head",
+    "name": "หมวกผลึกเพลิงเย็น",
+    "parts": [
+      "1-rear",
+      "1-brim"
+    ],
+    "alias": "sw-mage-0",
+    "anchor": "neck"
+  },
+  {
+    "branch": "Frostfire Mage",
+    "level": 60,
+    "slot": "body",
+    "id": "draft-ws-60-body",
+    "name": "เสื้อคลุมเพลิงใต้ธาร",
+    "parts": [
+      "1-coat",
+      "1-hem",
+      "1-arm00",
+      "1-arm01",
+      "1-arm10",
+      "1-arm11",
+      "1-pad0",
+      "1-pad1"
+    ],
+    "alias": "sw-mage-1",
+    "anchor": "chest / shoulder / elbow / hand"
+  },
+  {
+    "branch": "Frostfire Mage",
+    "level": 60,
+    "slot": "legs",
+    "id": "draft-ws-60-legs",
+    "name": "สนับขาสันผาเยือก",
+    "parts": [
+      "1-boot0",
+      "1-boot1"
+    ],
+    "alias": "sw-mage-2",
+    "anchor": "hip / knee / ankle"
+  },
+  {
+    "branch": "Frostfire Mage",
+    "level": 60,
+    "slot": "right-hand",
+    "id": "draft-ws-60-right-hand",
+    "name": "คทานาคเพลิงเหมันต์",
+    "parts": [
+      "rod"
+    ],
+    "alias": "sw-mage-3",
+    "anchor": "right.hand"
+  },
+  {
+    "branch": "Frostfire Mage",
+    "level": 60,
+    "slot": "left-hand",
+    "id": "draft-ws-60-left-hand",
+    "name": "ตำราเมฆาสองฤดู",
+    "parts": [
+      "book"
+    ],
+    "alias": "sw-mage-4",
+    "anchor": "left.cover"
+  }
+]
