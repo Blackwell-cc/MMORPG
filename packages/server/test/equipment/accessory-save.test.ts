@@ -51,7 +51,7 @@ test("G7.193 เซฟ: ม่วง ส้ม และแหวนเก่า
     assert.deepEqual([legendary.grade, legendary.options.length, epic.grade, epic.options.length], ["legendary", 3, "epic", 3]);
     const orange = await pick("acc-maple-fang", legendary), purple = await pick("acc-crystal-prism", epic), old = await pick(ITEM.amberRing);
 
-    const equip = async (stackId: string, level: number) => (await s.equipment.answer({ requestId: randomUUID(), playerId: me, kind: "equip", level, role: "warrior", stackId, dead: false })).ok;
+    const equip = async (stackId: string, level: number) => (await s.equipment.answer({ requestId: randomUUID(), playerId: me, kind: "equip", level, role: "warrior", stackId, slot: "accessory-1", dead: false })).ok;
     const worn = async () => (await s.equipment.getEquipped(me)).find((w) => w.slot === "accessory-1");
     // แหวนเก่าไม่มีเกรด: พลังเดิมทั้งก่อนและหลังเปิดเซฟใหม่
     assert.ok(await equip(old, 5));
@@ -117,7 +117,7 @@ test("G7.193 เซฟ: แหวนบอสเก่าที่ทอยเ�
     for (const [itemTypeId, json, bonus] of saved) {
       const stack = (await s.save.getInventory(me)).find((i) => i.itemTypeId === itemTypeId)!;
       assert.equal(JSON.stringify(stack.quality), json);
-      assert.ok((await s.equipment.answer({ requestId: randomUUID(), playerId: me, kind: "equip", level: 50, role: "warrior", stackId: stack.stackId, dead: false })).ok, itemTypeId);
+      assert.ok((await s.equipment.answer({ requestId: randomUUID(), playerId: me, kind: "equip", level: 50, role: "warrior", stackId: stack.stackId, slot: "accessory-1", dead: false })).ok, itemTypeId);
       const ring = (await s.equipment.getEquipped(me)).find((w) => w.slot === "accessory-1")!;
       assert.equal(JSON.stringify(ring.quality), json);
       assert.deepEqual(activeGearTotals([ring], "warrior").bonus, bonus, itemTypeId);
@@ -138,7 +138,7 @@ test("G7.193 ทุกชิ้นที่มีในทะเบียนเ�
       const [drop] = s.loot.spawnDrops({ monsterId: randomUUID(), x: 1, y: 1, topDamagePlayerId: me, now: 0, drops: [{ itemTypeId: a.id, qty: 1, x: 1, y: 1, quality }] });
       const got = await s.loot.pickup({ requestId: randomUUID(), playerId: me, playerX: 1, playerY: 1, dropId: drop!.dropId, now: 1 });
       assert.ok(got.ok && got.stack, a.id);
-      const equip = (level: number) => s.equipment.answer({ requestId: randomUUID(), playerId: me, kind: "equip", level, role: "archer", stackId: got.stack!.stackId, dead: false });
+      const equip = (level: number) => s.equipment.answer({ requestId: randomUUID(), playerId: me, kind: "equip", level, role: "archer", stackId: got.stack!.stackId, slot: "accessory-1", dead: false });
       assert.equal((await equip(a.level - 1)).ok, false, a.id);
       assert.ok((await equip(a.level)).ok, a.id);
       assert.deepEqual((await s.equipment.getEquipped(me)).map((w) => [w.slot, w.itemTypeId, w.quality]), [["accessory-1", a.id, quality]]);

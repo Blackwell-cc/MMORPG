@@ -615,6 +615,8 @@ export const TH = {
     wornTag: "สวมอยู่",
     shieldOnly: "เฉพาะ Warrior",
     wrongClass: "อาชีพนี้ใช้ไม่ได้",
+    /** (G7.205) ลากของไปวางช่องที่ใส่ชิ้นนั้นไม่ได้ */
+    wrongSlot: "ช่องนี้ใส่ของชิ้นนี้ไม่ได้",
     inactiveGear: "ใช้ไม่ได้ · ถอดคืนได้",
     worn: (name: string) => `สวม${name}แล้ว`,
     removed: (name: string) => `ถอด${name}แล้ว`,

@@ -1,4 +1,4 @@
-import { equipmentOf, activeEquipment, type GearRole } from "../data/equipment.ts";
+import { equipmentOf, activeEquipment, fitsSlot, type GearRole } from "../data/equipment.ts";
 import { KNIFE_SETS, ASSASSIN_SET_BY_ID, SETS } from "../data/field-catalog.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
 
@@ -12,7 +12,7 @@ export function gearSets(worn:readonly {slot:string;itemTypeId:string}[], prefer
   const groups=Object.fromEntries(keys.map(key=>[key,new Set<string>()])) as Record<SetKey,Set<string>>;
   for(const {itemTypeId:id,slot} of worn){
     const family=Object.hasOwn(ASSASSIN_SET_BY_ID,id)?ASSASSIN_SET_BY_ID[id]:undefined;
-    if(equipmentOf(id)?.slot!==slot || (role && !activeEquipment(slot,id,role)))continue;
+    if(!fitsSlot(equipmentOf(id),slot) || (role && !activeEquipment(slot,id,role)))continue;
     // Duplicate slots never count twice.
     if(family)groups[family].add(!handsApart(family as SetKey) && slot.endsWith("-hand")?"hand":slot.startsWith("accessory-")?"accessory":slot);
   }

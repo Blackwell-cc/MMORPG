@@ -9,7 +9,7 @@ import { accessoryOf, accessoryPower } from "../data/accessories.ts";
 // ทาง Novice ใช้ seat.noviceGear() (atk matk def hp + MP MDEF สเตตัสจากของ G7.103 G7.108) · หน้าตัวละครแสดงตัวเลขจากเซิร์ฟเวอร์ และบอกว่าส่วนไหนมาจากอุปกรณ์ (ซ่อนเมื่อเป็น 0)
 
 import { STAT_IDS } from "../data/growth.ts";
-import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type GearRole } from "../data/equipment.ts";
+import { activeEquipment, equipmentOf, fitsSlot, EQUIPMENT_ITEM_IDS, type GearRole } from "../data/equipment.ts";
 import { gearBonusOf, FIELD_ATTRIBUTES, FIXED_ATTRIBUTES } from "../data/training.ts";
 import { forgeBonusOf } from "../data/forge.ts";
 import type { StatBlock } from "../services.ts";
@@ -100,7 +100,7 @@ export function activeGearTotals(worn: Iterable<WornGear>, role: GearRole, table
   for (const w of worn) if (w.itemTypeId) bySlot.set(w.slot, w);
   const active = [...bySlot.values()].filter(w => {
     const def = equipmentOf(w.itemTypeId);
-    return (!def || def.slot === w.slot) && activeEquipment(w.slot, w.itemTypeId, role);
+    return (!def || fitsSlot(def, w.slot)) && activeEquipment(w.slot, w.itemTypeId, role);
   });
   const out = gearStatTotals(active, table);
   // (G8.35) ค่าตีบวกจากฟังก์ชันเดียวกับเซิร์ฟเวอร์ (forge.ts wornBonusTotals)
@@ -110,8 +110,9 @@ export function activeGearTotals(worn: Iterable<WornGear>, role: GearRole, table
   }
   // (G7.193) พลังเดิมของเครื่องประดับบอส พลังเฉพาะเกรดส้ม และโบนัสเซ็ต บวกกับออปชันครั้งเดียวในเพดาน CAPS เดิม
   const powers = active.map(w => accessoryPower(w.itemTypeId, w.quality?.grade));
-  const windows = active.map(w => accessoryOf(w.itemTypeId)?.passive?.breakWindowPct ?? 0);
-  if (Math.max(0, ...windows)) out.breakWindowPct = Math.max(...windows);
+  // (G7.205) two rings add up like every other power; the hit itself keeps its own cap (rooms/monsters.ts shieldForHit)
+  const breakWindowPct = active.reduce((sum, w) => sum + (accessoryOf(w.itemTypeId)?.passive?.breakWindowPct ?? 0), 0);
+  if (breakWindowPct) out.breakWindowPct = breakWindowPct;
   const extra: NonNullable<GearTotals["bonus"]> = { ...gearSets(active).bonus };
   for (const power of powers) for (const [k, v] of Object.entries(power) as [keyof typeof CAPS, number][]) extra[k] = (extra[k] ?? 0) + v;
   if (Object.keys(extra).length) {

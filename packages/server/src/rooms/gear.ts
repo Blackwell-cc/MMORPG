@@ -1,4 +1,6 @@
-import { activeGearTotals } from "@upclass/shared/rules/gear-stats.ts";
+import { activeGearTotals, gearCombat, type WornGear } from "@upclass/shared/rules/gear-stats.ts";
+import { gearPower, type GearPower } from "@upclass/shared/rules/gear-power.ts";
+import { noviceClassOf, noviceCombat } from "@upclass/shared/rules/novice.ts";
 import type { GrowthSeat } from "../growth/room-growth.ts";
 import { seatCombatStats } from "../growth/combat-stats.ts";
 // (G7.16 · แชมป์ 15 ธ.ค. 2026) ของที่สวมให้ผู้เล่นอื่นเห็น: PlayerState.gear (คีย์ = ช่อง EquipSlot ค่า = itemTypeId)
@@ -55,6 +57,14 @@ export class GearReads {
     }
     return inventory;
   }
+}
+
+/** (G7.205) พลังของตัวละครนี้ถ้าสวมชุด worn ด้วยแต้มและสกิลที่มีจริง · ตัวละครแบบเดิม (ไม่ใช่ทาง Novice) = เท่ากันทุกชุด */
+export function seatGearPower(p: PlayerState, seat: GrowthSeat, worn: readonly WornGear[]): GearPower {
+  if (!seat.noviceProfile) return [0, 0];
+  const job = noviceClassOf(seat.jobId);
+  const gear = activeGearTotals(worn, equipmentClassOf(p));
+  return gearPower(noviceCombat(p.level, job, seat.noviceAdded(), { ...gearCombat(gear), stats: gear.stats }), gear, job === "mage" || job === "cleric", p.level);
 }
 
 /** ตอนเข้าห้อง (onAuth): ของที่สวมที่บันทึกไว้ · ไม่มีบริการสวมใส่ (ตัวจำลอง) = ว่าง */

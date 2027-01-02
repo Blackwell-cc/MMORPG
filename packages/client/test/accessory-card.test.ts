@@ -64,7 +64,8 @@ test("G7.195 ค่าบนการ์ดตรงกับที่เซิ�
 test("G7.195 กล่องเทียบนับพลังเฉพาะด้วย: ม่วงเปลี่ยนเป็นส้มที่ออปชั่นเดียวกัน แถวของพลังนั้นต้องขึ้น ▲ เท่าพลังเฉพาะ", () => {
   for (const a of ACCESSORIES) {
     const orange = roll(a.id, "legendary"), purple: Quality = { ...orange, instanceId: a.id + "-worn", grade: "epic" };
-    const cmp = new GearComparer({ equipped: [{ slot: "accessory-1", itemTypeId: a.id, name: a.name, quality: purple }], equipmentClass: "warrior", level: 80 })
+    // ช่อง 2 มีชิ้นเดียวกันอีกชิ้น จึงเทียบกับช่อง 1 (G7.205)
+    const cmp = new GearComparer({ equipped: [{ slot: "accessory-1", itemTypeId: a.id, name: a.name, quality: purple }, { slot: "accessory-2", itemTypeId: a.id, name: a.name, quality: { ...purple, instanceId: a.id + "-second" } }], equipmentClass: "warrior", level: 80 })
       .compare({ itemTypeId: a.id, name: a.name, quality: orange })!;
     const changed = cmp.rows.filter((r) => r.chip.tone === "up").map((r) => [r.key, r.chip.text]);
     const want = Object.entries(a.orange.power).map(([k, v]) => [k, k === "hp" || k === "mp" ? `▲ ${v}` : `▲ ${v! / 100}%`]);

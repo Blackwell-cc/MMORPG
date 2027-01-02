@@ -2,6 +2,7 @@
 // ผลทั้งหมดมาจาก logic/gear-compare.ts · ใช้กระดาษและสีของกล่องไอเทมเดิม (.itip .icb) ไม่มีภาพใหม่
 // สองกล่องใช้แถวของตารางเดียวกัน (subgrid) หัว ค่า และเซตจึงอยู่ตรงกันเสมอ อ่านข้ามได้
 import type { CompareRow, GearCompare, Verdict } from "../logic/gear-compare.ts";
+import { isAccessorySlot } from "@upclass/shared/data/equipment.ts";
 import type { ItemCardData } from "../logic/item-card.ts";
 import { TH } from "../logic/text-th.ts";
 import { itemCardFoot, itemCardSet, itemCardTags, itemCardUnique } from "./item-card-view.ts";
@@ -10,6 +11,8 @@ import { itemIcon } from "./item-icon.ts";
 
 const STYLE_ID = "upclass-item-compare-style";
 const T = TH.compare;
+/** (G7.205) เครื่องประดับใส่ได้ 2 ชิ้น: บอกว่าเทียบกับช่องไหน */
+const wornLabel = (slot: string): string => (isAccessorySlot(slot) ? `${T.worn} · ${TH.v88.equip[slot]}` : T.worn);
 
 function ensureStyle(): void {
   if (document.getElementById(STYLE_ID)) return;
@@ -119,7 +122,7 @@ export function itemCompareSummary(cmp: GearCompare): HTMLElement {
   ensureStyle();
   const root = document.createElement("div");
   root.className = "cmp-touch";
-  add(root, "p", "cmp-side", cmp.worn ? `${T.worn}: ${cmp.worn.name}` : T.nothingWorn);
+  add(root, "p", "cmp-side", cmp.worn ? `${wornLabel(cmp.slot)}: ${cmp.worn.name}` : T.nothingWorn);
   verdictStrip(root, cmp, cmp.verdict);
   if (cmp.wornInactive) add(root, "p", "cmp-empty", T.wornInactive);
   for (const r of cmp.rows) {
@@ -138,7 +141,7 @@ export function itemCompareBody(cmp: GearCompare, worn: ItemCardData | undefined
   const root = document.createElement("div");
   verdictStrip(root, cmp, cmp.verdict);
   const two = add(root, "div", `cmp-two${small ? " small" : ""}`);
-  box(two, "", T.worn, worn, cmp.rows, false, cmp.wornInactive ? T.wornInactive : undefined);
+  box(two, "", wornLabel(cmp.slot), worn, cmp.rows, false, cmp.wornInactive ? T.wornInactive : undefined);
   box(two, `new ${cmp.verdict?.tone ?? ""}`.trim(), T.pointed, pointed, cmp.rows, true);
   return root;
 }

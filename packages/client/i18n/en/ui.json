@@ -447,6 +447,7 @@
  "สวมอยู่": "Equipped",
  "เฉพาะ Warrior": "Warrior only",
  "อาชีพนี้ใช้ไม่ได้": "Your class can't use this",
+ "ช่องนี้ใส่ของชิ้นนี้ไม่ได้": "This item doesn't go in this slot",
  "ใช้ไม่ได้ · ถอดคืนได้": "Not usable · You can unequip it",
  "สวม{0}แล้ว": "Equipped {0}",
  "ถอด{0}แล้ว": "Unequipped {0}",

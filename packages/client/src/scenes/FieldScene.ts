@@ -1032,7 +1032,7 @@ export class FieldScene extends Phaser.Scene {
       hud: this.hud,
       newRequestId: () => this.newRequestId(),
       applyInventory: (s) => this.onInventory(s),
-      bagItemType: (stackId) => this.bag.get(stackId)?.itemTypeId,
+      ownItemType: (stackId) => (this.bag.get(stackId) ?? this.equipped.find((e) => e.stackId === stackId))?.itemTypeId,
       equippedType: (slot) => this.equipped.find((e) => e.slot === slot)?.itemTypeId,
       sound: (k) => this.uiSound(k),
     });
@@ -5855,7 +5855,7 @@ export class FieldScene extends Phaser.Scene {
       arrangeBag: () => this.bagCtl.auto(),
       discard: (stackId, qty, sure) => this.bagCtl.discard(stackId, qty, sure),
       canDiscard: () => this.bagCtl.canDiscard,
-      equip: (stackId) => this.equips.requestEquip(stackId),
+      equip: (stackId, slot) => this.equips.requestEquip(stackId, undefined, slot),
       unequip: (slot) => this.equips.requestUnequip(slot),
       allocateStats: (add) => this.growthReq.requestAllocate(add),
       learnSkills: (ranks) => this.growthReq.requestLearn(ranks),
