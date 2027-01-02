@@ -76,7 +76,7 @@ export function sumLearned(learned: Readonly<Record<string, number>>): number {
 }
 
 /**
- * (G4.60 เจ้าของสั่ง 2 ม.ค. 2027) แต้มที่ผังอาชีพทุกอาชีพมีที่ Job 1 (1 แต้ม) · แต้มทั้งหมดจึงเท่ากับ Job Lv
+ * (G5.92 เจ้าของสั่ง 25 ธ.ค. 2026) แต้มที่ผังอาชีพ (Warrior Archer Mage) ได้ตั้งแต่ Job 1 แทนระดับฟรีเดิม
  * ผัง Novice ไม่ได้ · ส่งเป็น bonusPoints ของ skillPointsLeft และ decideLearn (แต้มคิดใหม่ทุกครั้ง ไม่บันทึก)
  */
 export function classStartPoints(noviceTree: boolean): number {

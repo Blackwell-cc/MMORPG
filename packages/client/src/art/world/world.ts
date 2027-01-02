@@ -983,6 +983,9 @@ export class ArtWorld implements WorldRenderer {
       setGuild: (guild) => {
         view.guild = guild;
       },
+      setDuel: (watching) => {
+        view.duel = watching;
+      },
       setDisconnected: (d) => {
         view.disconnected = d;
       },
@@ -2798,7 +2801,11 @@ export class ArtWorld implements WorldRenderer {
     ctx.scale(k, k);
     if (p.maxHp > 0) {
       const hp = p.health.sample(performance.now());
-      vitalMeter(ctx, -52, -145, 104, 11, hp.fill, "life", false, hp.trail, hp.flash);
+      if (p.duel) {
+        // (G11.128) คนดูประลอง: หลอดใหญ่และเลขเลือดที่เหลือ
+        vitalMeter(ctx, -DUEL_BAR.w / 2, DUEL_BAR.y, DUEL_BAR.w, DUEL_BAR.h, hp.fill, "life", false, hp.trail, hp.flash);
+        v34Text(ctx, duelHpText(p.hp, p.maxHp), 0, DUEL_BAR.y + DUEL_BAR.h / 2, DUEL_BAR.text, 4, "#ffffff");
+      } else vitalMeter(ctx, -52, -145, 104, 11, hp.fill, "life", false, hp.trail, hp.flash);
     }
     const mpFrac = p.isSelf ? overheadMpFraction(this.ownMp) : undefined;
     if (mpFrac !== undefined) vitalMeter(ctx, -50, -132, 100, 7, mpFrac, "mana");
@@ -2862,7 +2869,8 @@ export class ArtWorld implements WorldRenderer {
           return;
         }
       }
-      if (show && alpha > 0) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.plateZoom, () => this.drawNameplate(ctx, p, lift, alpha));
+      // (G11.128) ปิดป้ายชื่อไว้ก็ยังเห็นเลือดของคนที่กำลังประลอง
+      if ((show || p.duel) && alpha > 0) atScreenSize(ctx, p.x, p.y - 132 * k - lift, this.plateZoom, () => this.drawNameplate(ctx, p, lift, alpha));
     });
     const r1 = (v: number): number => Math.round(v * 10) / 10;
     this.plateLifts = list.map((p, i) => {
@@ -2920,7 +2928,7 @@ export class ArtWorld implements WorldRenderer {
   private plateWidth(ctx: CanvasRenderingContext2D, p: WarriorView): number {
     const k = 1 / UNIT;
     const guild = p.guild ? this.labelWidths.width(ctx, plateFont(GUILD_TAG.size * k, GUILD_TAG.weight), guildTagText(p.guild), GUILD_TAG.colour) : 0;
-    return Math.max(103 * k, Math.max(guild, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR)) + 10 * k);
+    return Math.max((p.duel ? DUEL_BAR.w : 103) * k, Math.max(guild, this.labelWidth(ctx, nameplateText(p), 18 * k, PLATE_TEXT_COLOUR)) + 10 * k);
   }
 
   /**
@@ -3145,6 +3153,10 @@ function atScreenSize(ctx: CanvasRenderingContext2D, ax: number, ay: number, zoo
 const PLATE_TEXT_COLOUR = "#fffaf0";
 
 /** ข้อความบนป้ายชื่อผู้เล่นที่วาดจริง: ข้อความใหม่บนป้าย (ปาร์ตี้ กิลด์) ต้องผ่านที่นี่ ความกว้างที่เก็บไว้จึงเปลี่ยนตาม */
+/** (G11.128) หลอดเลือดเหนือหัวของคู่ประลองที่คนรอบนอกเห็น (หน่วยเดียวกับหลอดปกติ 104 × 11 ที่ -145) */
+const DUEL_BAR = { w: 156, h: 20, y: -147, text: 15 } as const;
+const duelHpText = (hp: number, max: number): string => Math.max(0, Math.ceil(hp)).toLocaleString("en-US") + " / " + Math.round(max).toLocaleString("en-US");
+
 function nameplateText(p: WarriorView): string {
   return `Lv. ${p.level}  ${p.name}`;
 }

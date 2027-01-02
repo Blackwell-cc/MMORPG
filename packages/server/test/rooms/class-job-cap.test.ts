@@ -95,8 +95,8 @@ async function enter(key: string) {
 const stored = async (playerId: string) => { const g = await services.growth.loadGrowth(playerId); return [g.jobLevel, g.jobExp]; };
 
 test("G4.34 เซฟเดิม Job 10 EXP 0 ของทุกอาชีพไปต่อเป็น Job 11 จากการล่าจริง และได้แต้มเพิ่ม 1", async () => {
-  // (G4.60) ทุกอาชีพมีแต้มเท่ากับ Job Lv รวม Mage
-  const before: Record<FirstClass, number> = { warrior: 10, archer: 10, cleric: 10, assassin: 10, mage: 10 };
+  // Mage ได้แต้มจาก Job สองเท่าถึง Job 10 (G5.103) จึงมี 27 (แต้มตอนเปลี่ยนอาชีพ 9 · G5.108) แล้วหลังจากนั้นขึ้นทีละ 1 เท่าอาชีพอื่น
+  const before: Record<FirstClass, number> = { warrior: 18, archer: 18, cleric: 18, assassin: 18, mage: 27 };
   for (const job of FIRST_CLASSES) {
     const key = `job10-${job}`, playerId = await saved(key, job, 20, 10);
     const a = await enter(key), g = a.p.growths[0]!;
@@ -142,7 +142,7 @@ test("G4.34 ตัวละคร Lv 50 ยังได้ Job EXP จนถึ�
   assert.deepEqual([top.jobLevel, top.jobLeveledUp], [50, true]);
   await until(() => b.p.growths.at(-1)!.jobLevel === 50, "growth Job 50");
   const g = b.p.growths.at(-1)!;
-  assert.deepEqual([g.jobExp, g.jobExpToNext, g.jobMaxLevel, g.skillPoints], [0, 0, 50, 50], "เต็ม: จอเขียนว่าสูงสุด · 50 แต้ม (G4.60)");
+  assert.deepEqual([g.jobExp, g.jobExpToNext, g.jobMaxLevel, g.skillPoints], [0, 0, 50, 58], "เต็ม: จอเขียนว่าสูงสุด · 49 + 9 แต้ม");
   const more = await b.kill(40);
   assert.equal(more.jobExpGained, undefined, "Job เต็มแล้วไม่บอก Job EXP");
   assert.deepEqual(await stored(playerId), [50, 0]);
@@ -153,14 +153,14 @@ test("G4.34 แต้มที่ Job 50 ใช้เรียนได้จร
   const books: Record<FirstClass, ReadonlyMap<string, { id: string; maxRank: number }>> = {
     warrior: new Map(SKILLS.map((s) => [s.id, s])), mage: MAGE_SKILL_BOOK, archer: ARCHER_SKILL_BOOK, cleric: clericBook, assassin: ASSASSIN_SKILL_BOOK,
   };
-  const points: Record<FirstClass, number> = { warrior: 50, archer: 50, cleric: 50, assassin: 50, mage: 50 };
+  const points: Record<FirstClass, number> = { warrior: 58, archer: 58, cleric: 58, assassin: 58, mage: 67 };
   for (const job of FIRST_CLASSES) {
     const key = `job50-${job}`;
     await saved(key, job, 50, 50);
     const a = await enter(key);
     assert.equal(a.p.growths[0]!.skillPoints, points[job], job);
     const all = [...books[job].values()].reduce((n, s) => n + s.maxRank, 0);
-    // (G4.60) 50 แต้มที่ Job 50 เท่ากันทุกอาชีพ
+    // (G5.108) แต้มตอนเปลี่ยนอาชีพ 9: Archer 58 จาก 91 ระดับ
     assert.ok(points[job] <= all * 0.65, `${job} ${points[job]} จาก ${all} ระดับ`);
     // เรียนทีละท่าให้สูงสุดเท่าที่แต้มเหลือ
     let left = points[job];
@@ -198,7 +198,7 @@ test("G4.34 Novice ที่ยังไม่เปลี่ยนอาชี�
 
 test("G5.124 saved Cleric learns, casts and reconnects without trial flags or bonus points", async () => {
   const key="cleric-saved-01";
-  await saved(key,"cleric",10,9); // (G4.60) Job 9 = 9 แต้ม
+  await saved(key,"cleric",10,1);
   const a=await enter(key);
   assert.equal(a.p.growths[0]!.skillPoints,9);
   assert.equal(a.p.growths[0]!.skillRanks["cleric.lance"],0);

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync, SQLOutputValue } from "node:sqlite";
 import type { ItemStack } from "@upclass/shared/services.ts";
-import { MARKET_LIMIT, MARKET_MAX_PRICE, MARKET_PAGE_SIZE, marketCategory, marketLevel, marketName, marketTax, marketTier, normalizeMarketFilter, type MarketAction, type MarketFilter, type MarketHistory, type MarketItem, type MarketListing, type MarketResult, type MarketState } from "@upclass/shared/market.ts";
+import { MARKET_LIMIT, MARKET_MAX_PRICE, MARKET_PAGE_SIZE, marketCategory, marketLevel, marketName, marketTaxPart, marketTier, normalizeMarketFilter, type MarketAction, type MarketFilter, type MarketHistory, type MarketItem, type MarketListing, type MarketResult, type MarketState } from "@upclass/shared/market.ts";
 import { tradable } from "../social/exchange.ts";
 import { liveSql } from "./deleted-character.ts";
 import { insertMarketSaleMail } from "./mailbox-ledger.ts";
@@ -134,7 +134,9 @@ export class MarketLedger {
         if (seller === playerId || this.inventory.accountOf(playerId) === row.account_id) return "own-listing";
         if (Number(price) !== Number(row.unit_price) || Number(qty) > item.qty) return "stale";
         const incoming = { ...item, qty: Number(qty) };
-        const total = Number(qty) * Number(price), tax = marketTax(total);
+        // (G14.17) item_json เก็บจำนวนตอนลงขาย: ภาษีคิดต่อจากที่ขายไปแล้ว ซื้อทีละชิ้นหรือทั้งกองเสียเท่ากัน
+        const listed = Number((JSON.parse(String(row.item_json)) as Escrow).qty);
+        const total = Number(qty) * Number(price), tax = marketTaxPart(Number(price), Math.max(0, listed - item.qty), Number(qty));
         if (!this.inventory.debit(playerId,total)) return "insufficient-coins";
         if (!this.inventory.add(playerId,incoming,true)) throw new MarketAbort("bag-full");
         const left = item.qty - incoming.qty;

@@ -2577,8 +2577,9 @@ function prepareStatements(db: DatabaseSync): Statements {
         " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, hp = excluded.hp, mp = excluded.mp, saved_at = excluded.saved_at",
     ),
     vitalsOf: q(
-      "SELECT v.map_id AS map_id, v.hp AS hp, v.mp AS mp FROM player_vitals v JOIN player_spots s" +
-        " ON s.player_id = v.player_id AND s.map_id = v.map_id AND s.saved_at = v.saved_at WHERE v.player_id = ?",
+      // (G4.62) ไม่มีจุดยืน = ล้มแล้วแมพล่าสุดเป็นเมือง: ใช้เลือดที่จดตอนล้ม · มีจุดยืนต้องจดพร้อมกัน (กันค่าเก่าค้าง)
+      "SELECT v.map_id AS map_id, v.hp AS hp, v.mp AS mp FROM player_vitals v LEFT JOIN player_spots s ON s.player_id = v.player_id" +
+        " WHERE v.player_id = ? AND (s.player_id IS NULL OR (s.map_id = v.map_id AND s.saved_at = v.saved_at))",
     ),
     spotOf: q("SELECT map_id, x, y FROM player_spots WHERE player_id = ?"),
     coinsOf: q("SELECT coins FROM players WHERE player_id = ?"),

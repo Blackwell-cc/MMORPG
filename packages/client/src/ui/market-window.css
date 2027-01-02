@@ -112,3 +112,19 @@
 .wm-access{display:flex;gap:8px;align-items:center;padding:5px 9px;margin-bottom:8px;border:1px solid #c8aa75;border-radius:8px;background:#eee0ba;color:#345045;font-size:12px}
 .wm-access-art{width:44px;height:34px;object-fit:contain;flex:none}.wm-access-copy{flex:1;min-width:0;display:grid;gap:1px}.wm-access-title{font-size:14px;font-weight:700;color:#204c3c}.wm-access-lock{font-weight:700;color:#875b2c}.wm-access button{font-size:12px;min-height:30px;padding:4px 8px}
 .wm-access-overlay{position:fixed;inset:0;display:grid;place-items:center;background:#1028209c;z-index:20;padding:16px}.wm-access-box{width:min(360px,100%);display:grid;gap:10px;justify-items:center;text-align:center;padding:20px;color:#49351e;background:linear-gradient(#fff7e2,#f3e2bc);border:2px solid #d0a257;border-radius:15px;box-shadow:0 0 0 3px #214c3e,0 10px 24px #152b25aa}.wm-access-portrait{width:116px;height:88px;object-fit:contain}.wm-access-heading{font-size:21px;font-weight:700;color:#204b3a}.wm-access-location{font-size:12px;color:#796047}.wm-access-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+/* (G14.17) จำนวน: − ช่องพิมพ์ + ครึ่ง ทั้งหมด */
+.wm-amount { display:flex;gap:4px;align-items:center;min-width:0;flex-wrap:wrap; }
+.wm-stepper, .wm-quicks { display:inline-flex;gap:4px;align-items:center;min-width:0; }
+.wm-stepper { flex:0 1 auto; }
+.wm-amount .wm-input { width:72px;flex:1 1 60px;max-width:110px;text-align:center;font-weight:700; }
+.world-market .wm-step { width:36px;padding:0;font-size:20px;line-height:1;font-weight:700; }
+.world-market .wm-quick { padding:0 9px;font-size:13px; }
+.wm-why { min-height:1.3em;color:#9c4a22;font-size:13px;text-align:center; }
+.wm-buy-sum { display:inline-flex;gap:6px;align-items:center;font-weight:700; }
+.wm-buy-sum.short { color:#a8321f; }
+.wm-worth { display:flex;flex-direction:column;gap:1px; }
+@media (max-width:849px), (max-height:549px) {
+  .wm-field.wm-count { grid-template-columns:62px minmax(0,1fr); }
+  .wm-field.wm-count > .wm-meta { grid-column:2; }
+  .wm-amount .wm-input { max-width:84px; }
+}

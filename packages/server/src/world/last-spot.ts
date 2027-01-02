@@ -22,7 +22,7 @@ export interface SpotPlayer {
   readonly x: number;
   readonly y: number;
   readonly hp: number;
-  /** (G1.31) ห้องทุ่งส่งมานามาด้วย: จดเลือดและมานาคู่กับจุดยืน · เมืองไม่ส่ง */
+  /** (G1.31 G4.62) ทุกห้องส่งมานามาด้วย: จดเลือดและมานาคู่กับจุดยืน */
   readonly mp?: number;
 }
 
@@ -41,6 +41,13 @@ export class SpotKeeper {
     if (!known(p)) return recordArrival(p.id, this.mapId);
     this.#saved.set(p.id, toSave(p));
     return recordArrival(p.id, this.mapId, toSave(p));
+  }
+
+  /** (G4.62) ล้มลง: แมพล่าสุดเป็นเมือง และจำว่าเหลือเลือด 1 · กลับเมืองแล้วค่อย ๆ ฟื้น ไม่เต็มทันที */
+  async fall(p: SpotPlayer, townMapId: string): Promise<void> {
+    // เขียนเรียงกันในจังหวะเดียว: เลือดก่อน แล้วแมพล่าสุด (ซึ่งลบจุดยืน)
+    const saved = this.#write([{ id: p.id, x: p.x, y: p.y, hp: 1, ...(p.mp !== undefined && { mp: p.mp }) }]);
+    await Promise.all([saved, recordArrival(p.id, townMapId)]);
   }
 
   /** จดตอนนี้ (หลุด) */
@@ -102,11 +109,14 @@ export async function loadLastSpot(playerId: string, mapId: string): Promise<Poi
   }
 }
 
-/** (G1.31) เลือดและมานาตอนออกจากแมพนี้ · null = เข้าแบบเต็ม (มาจากแมพอื่น เมือง หรืออ่านไม่ได้) */
-export async function loadLastVitals(playerId: string, mapId: string): Promise<SavedVitals | null> {
+/**
+ * (G1.31 · G4.62 เจ้าของสั่ง 2 ม.ค. 2027) เลือดและมานาล่าสุด ไม่ว่ามาจากแมพไหน: เปลี่ยนแมพไม่เติมให้เต็ม
+ * null = ตัวละครใหม่ ยังไม่เคยจด หรืออ่านไม่ได้ → เข้าแบบเต็ม
+ */
+export async function loadLastVitals(playerId: string): Promise<SavedVitals | null> {
   try {
     const v = await worldStore().getLastVitals(playerId);
-    return v && v.mapId === mapId && Number.isFinite(v.hp) && Number.isFinite(v.mp) ? v : null;
+    return v && Number.isFinite(v.hp) && Number.isFinite(v.mp) ? v : null;
   } catch (err) {
     console.error(`[world] อ่านเลือดและมานาล่าสุดของ ${playerId} ไม่สำเร็จ`, err);
     return null;

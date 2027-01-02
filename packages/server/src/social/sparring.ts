@@ -26,6 +26,12 @@ export function advanceSpar(s: SparState, now: number) {
   const diff = a.hp * b.maxHp - b.hp * a.maxHp;
   finishSpar(s, diff === 0 ? "draw" : diff > 0 ? 0 : 1, "time", now);
 }
+/** (G11.128 เจ้าของสั่ง 2 ม.ค. 2027) เลือดในประลองลงสถานะห้อง: คนรอบนอกเห็นลดพร้อมกับคู่ประลอง · จบแล้ว = 0 */
+export function showDuel(p: { duelHp: number; duelMaxHp: number }, seat: DuelSeat | undefined): void {
+  const hp = seat?.self.hp ?? 0, max = seat?.self.maxHp ?? 0;
+  if (p.duelHp !== hp) p.duelHp = hp;
+  if (p.duelMaxHp !== max) p.duelMaxHp = max;
+}
 export class DuelSeat {
   stunUntil = 0;
   rootUntil = 0;
