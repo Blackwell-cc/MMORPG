@@ -13,6 +13,7 @@ import { touchMode } from "../logic/touch-mode.ts";
 import { placeTip } from "../logic/tip-place.ts";
 import { itemCardBody } from "./item-card-view.ts";
 import { itemCompareBody } from "./item-compare-view.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 
 export function bindHover(node: HTMLElement, show: () => void, hide: () => void, delayMs?: number | (() => number)): HoverGate {
@@ -61,7 +62,7 @@ function ensureStyle(): void {
 .itip.requirement{width:max-content;max-width:calc(100vw - 24px);padding:6px 9px;display:flex;align-items:center;gap:5px;font-size:14px;border-width:2px}
 .itip.requirement[hidden]{display:none}
 .itip-top{display:flex;gap:10px;align-items:center;margin-bottom:6px}
-.itip-ico{flex:none;width:52px;height:52px;display:grid;place-items:center;border:2px solid #b98750;border-radius:9px;background:#fffae8}
+.itip-ico{position:relative;flex:none;width:52px;height:52px;display:grid;place-items:center;border:2px solid #b98750;border-radius:9px;background:#fffae8}
 .itip-top b{display:block;font-size:18px;line-height:1.3;color:#3f2a19}
 .itip-top small{display:block;font-size:14px;color:#8a6a45}
 .itip-hint{margin-top:4px;color:#15584b;font-weight:600}
@@ -114,6 +115,8 @@ export class ItemTip {
     root.replaceChildren();
     const top = add(root, "div", "itip-top");
     const ico = add(top, "span", "itip-ico");
+    paintQuality(ico, card);
+    ico.removeAttribute("title");
     itemIcon(card.itemTypeId, ico, 44, "", 48);
     const cap = add(top, "div");
     add(cap, "b", "", card.name);

@@ -714,6 +714,7 @@ function ensureStyle(): void {
 .sta-slot:hover{border-color:#145746;box-shadow:inset 0 0 0 3px #fff2a4,0 0 0 2px #dfa442}
 .sta-slot.empty{background:#eddbb6a1;border-color:#cdb58c;box-shadow:inset 0 0 0 2px #fff4db83;cursor:default}
 .sta-slot .sta-ico{position:absolute;object-fit:contain;pointer-events:none}
+.sta-slot[data-grade]>strong{z-index:3;right:auto;bottom:auto;left:3px;top:0}
 .sta-slot strong{position:absolute;right:3px;bottom:0;color:#fffdf2;font-size:16px;line-height:1.22;-webkit-text-stroke:4px #452818;paint-order:stroke fill;text-shadow:0 2px #371f15;pointer-events:none}
 .sta-slot .sta-badge{position:absolute;left:-6px;top:-6px;width:26px;pointer-events:none}
 .sta-win.busy .sta-slot[data-slot],.sta-win.busy .sta-slot[data-stack]{opacity:.6;cursor:progress}

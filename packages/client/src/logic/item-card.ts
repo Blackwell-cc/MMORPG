@@ -58,6 +58,8 @@ export interface ItemCardSet {
 
 export interface ItemCardData {
   itemTypeId: string;
+  /** (G7.202) ระดับของชิ้นนี้ ใช้วาดกรอบเดียวกับช่องกระเป๋า (ui/gear-quality.ts) */
+  quality?: Quality;
   name: string;
   /** อุปกรณ์ = ระดับคุณภาพ · ชนิด · อื่น ๆ = หมวด · จำนวน */
   sub: string;
@@ -156,6 +158,7 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
   const qty = line.qty ?? 1;
   const card: ItemCardData = {
     itemTypeId: id,
+    ...(q && { quality: q }),
     name: line.forgeLevel ? line.name : info.name,
     sub: (boost ? (boost.bound ? "ติดตัวละคร · " : "เทรดได้ · ") : isCharacterBound(id) ? "ติดตัวละคร · " : "") + `${TH.v88.categories[info.category] ?? ""}${line.qty === undefined ? "" : ` · ${TH.v88.qty(formatCount(line.qty))}`}`,
     // (G7.115) ยาจาก CONSUMABLES · ของดรอปที่ยังไม่มีคำอธิบายสร้างจากตารางดรอป (logic/item-lore.ts)

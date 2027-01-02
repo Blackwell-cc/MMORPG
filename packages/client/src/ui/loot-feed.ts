@@ -1,6 +1,7 @@
 // (G15.36 แชมป์ 25 ธ.ค. 2026) แถวเก็บของซ้ายล่างเหนือแชต · กติกาอยู่ใน logic/loot-feed.ts · ไม่รับคลิก ไม่มีภาพใหม่
 // ขนาดคูณ --t ของ HUD (75–110%) มีขั้นต่ำให้อ่านออกบนจอเล็ก · ลำดับการมา: ขาว จางเข้า → เขียว ฟ้า เลื่อนเข้า → ม่วง เรืองแสง → ส้มทอง เด้งและเรืองแสง
 import { LootLog, LOOT_COLOR, LOOT_FADE_MS, type LootPick, type LootPlace, type LootRow } from "../logic/loot-feed.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 import { el } from "./town-panels.ts";
 
@@ -9,6 +10,8 @@ const CSS = `
 .loot-row{transform-origin:0 50%;--icon:max(16px,calc(21px*var(--t)));display:flex;align-items:center;gap:max(4px,calc(6px*var(--t)));max-width:100%;height:max(20px,calc(27px*var(--t)));padding:0 max(9px,calc(12px*var(--t))) 0 max(4px,calc(5px*var(--t)));border-radius:7px;background:#0b1f1eb8;font-weight:600;font-size:max(11px,calc(15px*var(--t)));line-height:1.5;white-space:nowrap;text-shadow:0 1px 2px #000c;animation:loot-in .14s ease-out;transition:opacity ${LOOT_FADE_MS}ms linear}
 .loot-row.out{opacity:0}
 .loot-row .ui-item{width:var(--icon)!important;height:var(--icon)!important;font-size:max(9px,calc(11px*var(--t)))!important}
+.loot-ico{position:relative;flex:none;display:block}
+.loot-ico[data-grade],.loot-ico[data-grade]>.gear-frame{border-radius:4px}
 .loot-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .loot-qty{flex:none}
 .loot-row.uncommon{animation:loot-slide .2s ease-out}
@@ -74,7 +77,10 @@ export class LootFeed {
   private draw(r: LootRow): { row: HTMLElement; qty: HTMLElement; count: number } {
     const row = el("div", `loot-row ${r.tier}`, this.box);
     row.style.color = LOOT_COLOR[r.tier];
-    itemIcon(r.itemTypeId, row, 21);
+    const ico = el("span", "loot-ico", row);
+    paintQuality(ico, { itemTypeId: r.itemTypeId, quality: r.grade && { grade: r.grade, options: [] } });
+    ico.removeAttribute("title");
+    itemIcon(r.itemTypeId, ico, 21);
     el("span", "loot-name", row).textContent = r.name;
     const s = { row, qty: el("span", "loot-qty", row), count: 0 };
     this.shown.set(r.id, s);
