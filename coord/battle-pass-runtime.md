@@ -28,3 +28,13 @@
 
 Prompt สำหรับภาพประดับที่สร้างด้วย ImageGen ในตัว: production-ready 2D fantasy MMORPG decoration atlas, soft hand-painted chibi gold and forest-green, transparent background, no text. Four isolated sprites in 2×2 layout: ornate emerald season plaque with cream parchment ribbon and gold laurel; horizontal antique golden branch divider; adventurer map and books with moss and flowers; leather backpack and warm lantern with foliage. Clear linework, subtle parchment texture, satin-gold borders, all assets isolated with transparent gutters.
 
+## เก็บรายละเอียด UI ตามความเห็นเจ้าของรอบถัดไป
+
+- เรฟที่เจ้าของส่ง: ภาพ Battle Pass ที่มีตราพวงใบไม้สายฟรี มงกุฎ Premium เหรียญล็อกวงกลม พื้นไอเทมสีอ่อน และแท็บเลเวลเขียวทอง · เจ้าของรับองค์ประกอบ Option A เดิมและขอปรับเฉพาะการจัดวางตัวหนังสือ ป้ายระดับ สถานะและตำแหน่งปุ่ม
+- ใช้ Prompt ของเกมกับหัวข้อ Season 0, เส้นทางผู้บุกเบิก, รางวัล Lv.30 และตัวเลขเลเวล จัดตัวหนังสือให้อยู่กลางพื้นที่ป้ายเขียวและริบบิ้น
+- ภาพใหม่จาก ImageGen ในตัว: free-emblem.webp และ premium-emblem.webp · ทรงพวงใบไม้สีทองกับมงกุฎลอเรล แยก alpha จากภาพ atlas และใช้เป็นตราสายรางวัลจริง
+- แยกปุ่มเคลมจากพื้นไอเทมและจำนวนของ เพิ่มพื้นสีครีม/ม่วงด้านในกับป้ายล็อกทองวงกลม กรอบเลเวลสีเขียวทองและสีทองเมื่อระดับปัจจุบัน
+- คำนวณความกว้างคอลัมน์ตามพื้นที่จริง ให้เห็นเต็มช่องที่ขอบทั้งสอง ลาก scrollbar ได้และขยับลูกศรข้างรายการ · Chrome 1675×941 พบ 7 ช่องครบ ขอบทั้งสอง 0px ช่องว่างปุ่มกับไอเทม 3.5px ลูกศรห่างขอบราง 6px · เลื่อนไป Lv.30/กลับ ล้อเมาส์ รับจริง ภารกิจ ปัดมือถือ และ 1280×720 (ปุ่มรับทั้งหมดเห็นครบ) ผ่าน · regression Battle Pass 5/5 และ typecheck/i18n ผ่าน
+- ตารางรางวัลและการเปิดซีซันยังรอเจ้าของจัดรางวัลจริง · PR88 รอรวม
+
+ImageGen prompt: two isolated antique gold laurel emblems for a cozy hand-painted fantasy MMORPG, left simple open symmetrical wreath, right a regal three-point crown nestled in golden laurel branches, no lettering or background, transparent atlas, readable at 36–52px, warm gold, soft linework.

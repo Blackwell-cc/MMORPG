@@ -5,7 +5,7 @@
   --bp-cell: 104px;
   --bp-label: 98px;
   --bp-rail: 42px;
-  --bp-free-height: 130px;
+  --bp-free-height: 138px;
   --bp-premium-height: 118px;
   width: min(1200px, calc(100vw - 28px));
   max-height: calc(100dvh - 26px);
@@ -64,13 +64,13 @@
   background: url('/art/guild/branch.webp') center / contain no-repeat;
   pointer-events: none;
 }
-.bp-header::before { left: 318px; }
+.bp-header::before { left: 303px; }
 .bp-header::after { right: 58px; transform: scaleX(-1); }
 .bp-title {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 700 35px/1 Georgia, serif;
+  font: 700 32px/1.15 Prompt, Tahoma, sans-serif;
   color: #fff2c9;
   text-shadow: 0 2px 1px #382919;
 }
@@ -129,8 +129,8 @@
   top: -31px;
   left: 50%;
   transform: translateX(-50%);
-  width: 372px;
-  height: 135px;
+  width: 360px;
+  height: 137px;
   background: url('/art/battle-pass/season-crest.webp') center / 100% 100% no-repeat;
   display: flex;
   flex-direction: column;
@@ -141,32 +141,32 @@
 }
 .bp-season {
   position: absolute;
-  top: 30%;
+  top: 40%;
   left: 0;
   right: 0;
   transform: translateY(-50%);
   text-align: center;
   color: #fff2ca;
-  font: 700 25px/1.1 Georgia, serif;
+  font: 700 24px/1.2 Prompt, Tahoma, sans-serif;
   text-shadow: 0 2px 1px #162b1d;
 }
 .bp-banner h2 {
   position: absolute;
-  top: 74%;
+  top: 75%;
   left: 0;
   right: 0;
   text-align: center;
   transform: translateY(-50%);
   margin: 0;
   color: #123b24;
-  font-size: 27px;
+  font-size: 25px;
   font-weight: 700;
   line-height: 1.35;
   text-shadow: 0 1px #fff1c8;
 }
 .bp-duration {
   position: absolute;
-  top: 96px;
+  top: 105px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -205,7 +205,7 @@
   background: linear-gradient(#23593e, #0d382c);
   box-shadow: inset 0 0 0 1px #fee3a1, 0 2px 3px #102b20;
   color: #fff3d0;
-  font: 700 25px/1.1 Georgia, serif;
+  font: 700 24px/1.2 Prompt, Tahoma, sans-serif;
   white-space: nowrap;
 }
 .bp-progress-wrap {
@@ -321,17 +321,17 @@
   gap: 7px;
   padding: 2px 7px;
   border-radius: 30px;
-  font: 700 22px/1 Georgia, serif;
+  font: 700 22px/1 Prompt, Tahoma, sans-serif;
   white-space: nowrap;
 }
-.bp-milestone-arrow { font: 700 27px/1 Georgia, serif; color: #81551e; }
+.bp-milestone-arrow { font: 700 27px/1 Prompt, Tahoma, sans-serif; color: #81551e; }
 .bp-milestones .bp-milestone-active {
   box-shadow: inset 0 0 0 2px #fff3b5, 0 0 0 2px #ffce52, 0 0 12px #dca82099;
 }
 .bp-row {
   position: relative;
   display: grid;
-  grid-template-columns: var(--bp-label) minmax(0, 1fr);
+  grid-template-columns: var(--bp-label) minmax(0, 1fr) 37px;
   gap: 6px;
   margin-top: 7px;
   min-width: 0;
@@ -350,12 +350,12 @@
   min-height: 0;
   padding: 0;
   border-radius: 50%;
-  font: 700 34px/28px Georgia, serif;
+  font: 700 34px/28px Prompt, Tahoma, sans-serif;
   border: 1px solid #a7721d;
   box-shadow: inset 0 0 0 2px #fff4c9, 0 2px 1px #98642d;
 }
-.bp-previous { justify-self: start; align-self: center; margin-left: 8px; }
-.bp-next { position: absolute; right: 1px; top: 3px; z-index: 2; }
+.bp-previous { justify-self: end; align-self: center; margin-right: 0; }
+.bp-next { grid-column: 3; grid-row: 1; justify-self: start; align-self: start; margin-top: 3px; }
 .bp-free-label,
 .bp-premium-label {
   display: flex;
@@ -366,18 +366,14 @@
   border: 2px solid #ae813e;
   border-radius: 14px;
   color: #fff0c2;
-  background:
-    url('/art/battle-pass/laurel.webp') center 37% / 80% auto no-repeat,
-    linear-gradient(145deg, #1f5a3e, #0c3528);
+  background: linear-gradient(145deg, #245b41, #0c3528);
   box-shadow: inset 0 0 0 2px #f4d480, 0 2px 1px #986b2f66;
 }
 .bp-premium-label {
   color: #ffe29b;
-  background:
-    url('/art/battle-pass/laurel.webp') center 30% / 80% auto no-repeat,
-    linear-gradient(145deg, #88649b, #4d285f);
+  background: linear-gradient(145deg, #805a88, #4d285f);
 }
-.bp-free-label .bp-hud-icon, .bp-premium-label .bp-hud-icon { width: 44px; height: 44px; }
+.bp-track-emblem { width: 63px; height: 51px; object-fit: contain; }
 .bp-free-label strong, .bp-premium-label strong { font-size: 17px; }
 .bp-premium-label small {
   display: flex;
@@ -397,8 +393,8 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   touch-action: pan-x pan-y;
-  padding: 0 2px 4px;
-  margin-right: 33px;
+  padding: 0 0 4px;
+  scroll-snap-type: x proximity;
 }
 .bp-scroll::-webkit-scrollbar { display: none; }
 .bp-track {
@@ -423,75 +419,94 @@
 }
 .bp-tier {
   flex: 0 0 var(--bp-cell);
+  scroll-snap-align: start;
+  min-width: 0;
   display: grid;
   grid-template-rows: var(--bp-rail) var(--bp-free-height) var(--bp-premium-height);
   gap: 7px;
 }
-.bp-tier-level { display: grid; place-items: center; position: relative; }
-.bp-tier-level span {
+.bp-tier-level {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 2px solid #a37223;
-  border-radius: 50%;
-  background: linear-gradient(#bd963f, #875b20);
-  color: #fff5d5;
-  font: 700 20px/1 Georgia, serif;
-  text-shadow: 0 1px #6c4316;
-  box-shadow: inset 0 0 0 1px #f5d58d, 0 1px 1px #654b2677;
+  position: relative;
+  align-self: center;
+  height: calc(var(--bp-rail) - 5px);
+  padding: 3px 2px;
+  border: 1px solid #b39150;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #3d684b, #1e4934 48%, #12392b);
+  box-shadow: inset 0 0 0 1px #ddc58a, inset 0 2px 3px #f1ce7730, 0 2px 2px #6d4c2a45;
 }
-.bp-major .bp-tier-level span { background: linear-gradient(#e1ad43, #a36b20); }
+.bp-tier-level span {
+  color: #fff1c9;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #102d1c;
+}
+.bp-major .bp-tier-level { border-color: #d5ad55; }
+.bp-current .bp-tier-level {
+  background: linear-gradient(180deg, #ffe7a0, #dba93c 50%, #b77a18);
+  border: 2px solid #a97722;
+  box-shadow: inset 0 0 0 2px #fff1b1, 0 0 0 1px #f5c86b, 0 0 7px #e6b75188;
+}
 .bp-current .bp-tier-level span {
-  width: 41px;
-  height: 41px;
-  color: #492b0b;
-  text-shadow: none;
-  border-color: #ffc54f;
-  background: linear-gradient(#fff3af, #f4bb41);
-  box-shadow: inset 0 0 0 2px #fff8da, 0 0 0 2px #ffd875, 0 0 8px #eab73daa;
+  color: #fff8d9;
+  text-shadow: 0 1px 2px #704818;
 }
 .bp-slot {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  padding: 7px 4px 5px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 4px;
+  padding: 5px;
   border: 1px solid #b69765;
   border-radius: 13px;
-  background: radial-gradient(ellipse at 50% 40%, #fff8e4, #edd8b4);
+  background: linear-gradient(#fff4da, #f2dfb7);
   box-shadow: inset 0 0 0 2px #fff3d5, 0 2px 1px #86684044;
 }
-.bp-free { cursor: pointer; }
+.bp-free {
+  grid-template-rows: minmax(0, 1fr) 27px;
+  cursor: pointer;
+}
 .bp-free:hover { border-color: #b27b2a; }
 .bp-premium {
-  background: radial-gradient(ellipse at 50% 40%, #f6e4ee, #d5b5d6);
+  background: linear-gradient(#f5e6ee, #e6d0e1);
   border-color: #ab85ac;
   box-shadow: inset 0 0 0 2px #f7e5ed, 0 2px 1px #86684044;
 }
 .bp-major .bp-slot { border-color: #d39b36; }
-.bp-current .bp-free {
-  border: 2px solid #e6ac35;
-  background: radial-gradient(ellipse at 50% 30%, #fffbe7, #ffe2a0);
-  box-shadow: inset 0 0 0 2px #fff8d6, 0 0 0 1px #f8c654, 0 0 8px #f0b32c88;
+.bp-current .bp-free, .bp-free.bp-claimable {
+  border-color: #e6ac35;
+  background: linear-gradient(#fff8df, #f7d894);
+  box-shadow: inset 0 0 0 2px #fff8d6, 0 0 0 1px #edc367;
 }
 .bp-current .bp-premium { border-color: #e2ab44; box-shadow: inset 0 0 0 2px #ffe9b5; }
 .bp-card-items {
+  position: relative;
   display: flex;
   gap: 2px;
   justify-content: center;
   align-items: center;
+  min-width: 0;
+  min-height: 0;
   width: 100%;
+  padding: 3px 2px 2px;
+  border: 1px solid #dec59b;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 50% 30%, #f9eac9, #e6cca0);
 }
-.bp-current .bp-free::before {
-  content: "";
-  position: absolute;
-  inset: 8px 3px 27px;
-  background: url('/art/battle-pass/laurel.webp') bottom center / 94% auto no-repeat;
-  opacity: .67;
-  pointer-events: none;
+.bp-premium .bp-card-items {
+  border-color: #cfb0cc;
+  background: radial-gradient(ellipse at 50% 30%, #f2dfeb, #d6b6d2);
+}
+.bp-card-items .bp-item { max-height: 100%; }
+.bp-card-items .ui-item { max-width: 100%; }
+.bp-claimable .bp-card-items {
+  background: radial-gradient(ellipse at 50% 24%, #fff7d8, #f1d290);
+  border-color: #e0b550;
 }
 .bp-item {
   position: relative;
@@ -506,12 +521,12 @@
 .bp-badge {
   position: absolute;
   z-index: 1;
-  top: 0;
-  right: 1px;
+  top: 3px;
+  right: 3px;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 29px;
+  height: 29px;
   pointer-events: none;
 }
 .bp-done {
@@ -522,6 +537,16 @@
   color: white;
   font: 700 21px/1 Arial, sans-serif;
   text-shadow: 0 1px #164518;
+}
+.bp-locked {
+  border: 1px solid #805a23;
+  border-radius: 50%;
+  background: radial-gradient(circle at 33% 20%, #ffedac, #c1954d 55%, #886226);
+  box-shadow: inset 0 0 0 1px #fbe1a0, 0 1px 2px #65492577;
+}
+.bp-locked .bp-lock-icon {
+  transform: scale(.68);
+  margin-top: 4px;
 }
 .bp-lock-icon {
   position: relative;
@@ -565,14 +590,17 @@
   line-height: 1.15;
   padding: 5px 3px;
   min-height: 28px;
-  width: calc(100% - 5px);
+  width: calc(100% - 2px);
+  justify-self: center;
+  align-self: center;
+  grid-row: 2;
   border-radius: 19px;
 }
 .bp-track-nav {
   display: flex;
   align-items: center;
   gap: 3px;
-  margin: 5px 34px 0 calc(var(--bp-label) + 8px);
+  margin: 5px 43px 0 calc(var(--bp-label) + 6px);
   padding: 3px 6px;
   border: 1px solid #c9a76b;
   border-radius: 16px;
@@ -587,7 +615,7 @@
   background: transparent;
   border: 0;
   box-shadow: none;
-  font: 700 23px/18px Georgia, serif;
+  font: 700 23px/18px Prompt, Tahoma, sans-serif;
   color: #966a30;
 }
 .bp-slider {
@@ -645,7 +673,7 @@
   color: #ffedbd;
   background: linear-gradient(#835243, #602b33);
   box-shadow: inset 0 0 0 2px #f5cd76, 0 2px 2px #77512a55;
-  font: 700 23px/1.15 Georgia, serif;
+  font: 700 21px/1.25 Prompt, Tahoma, sans-serif;
   text-shadow: 0 1px #481e24;
 }
 .bp-costume {
@@ -825,16 +853,16 @@
 .bp-actions { display: flex; gap: 9px; }
 .bp-actions button { min-width: 100px; }
 @media (max-height: 800px) and (min-width: 821px) {
-  .battle-pass { --bp-free-height: 102px; --bp-premium-height: 91px; --bp-rail: 35px; }
+  .battle-pass { --bp-free-height: 110px; --bp-premium-height: 91px; --bp-rail: 35px; }
   .bp-header { height: 45px; }
   .bp-title { font-size: 29px; }
   .bp-title .bp-hud-icon { width: 34px; height: 34px; }
   .battle-pass .bp-close { width: 35px; height: 35px; font-size: 26px; }
   .bp-banner { height: 137px; }
   .bp-season-crest { width: 307px; height: 111px; top: -25px; }
-  .bp-season { font-size: 21px; }
-  .bp-banner h2 { font-size: 23px; }
-  .bp-duration { top: 78px; font-size: 12px; padding: 1px 10px; }
+  .bp-season { font-size: 20px; }
+  .bp-banner h2 { font-size: 21px; }
+  .bp-duration { top: 81px; font-size: 12px; padding: 1px 10px; }
   .bp-duration .bp-hud-icon { width: 17px; height: 17px; }
   .bp-progress .bp-bar { height: 15px; }
   .bp-level { font-size: 19px; min-height: 31px; }
@@ -843,15 +871,17 @@
   .bp-milestones { padding: 5px; }
   .bp-milestones button { min-height: 42px; font-size: 17px; }
   .bp-milestones .ui-item { max-width: 39px; max-height: 39px; }
-  .bp-slot { padding: 4px 3px 3px; }
-  .bp-card-items .ui-item { max-width: 51px; max-height: 51px; }
+  .bp-slot { padding: 4px 3px 3px; gap: 3px; }
+  .bp-free { grid-template-rows: minmax(0, 1fr) 23px; }
+  .bp-card-items .ui-item { max-width: 46px; max-height: 46px; }
   .bp-qty { font-size: 13px; }
   .battle-pass .bp-claim { min-height: 23px; padding: 3px; }
-  .bp-free-label .bp-hud-icon, .bp-premium-label .bp-hud-icon { width: 34px; height: 34px; }
+  .bp-track-emblem { width: 49px; height: 40px; }
   .bp-free-label strong, .bp-premium-label strong { font-size: 14px; }
-  .bp-tier-level span { width: 30px; height: 30px; font-size: 17px; }
-  .bp-current .bp-tier-level span { width: 34px; height: 34px; }
+  .bp-tier-level span { font-size: 17px; }
+
   .battle-pass .bp-rail-arrow { width: 31px; height: 31px; font-size: 26px; line-height: 25px; }
+  .bp-row { grid-template-columns: var(--bp-label) minmax(0, 1fr) 31px; }
   .bp-showcase { padding: 6px 9px 8px; }
   .bp-showcase h3 { padding: 6px 3px 8px; font-size: 20px; }
   .bp-costume { height: 176px; }
@@ -893,8 +923,8 @@
   .bp-banner { height: 156px; margin: 0 -6px 7px; border-radius: 17px; }
   .bp-season-crest { width: 265px; height: 105px; top: 0; padding-bottom: 10px; gap: 1px; }
   .bp-season { font-size: 19px; }
-  .bp-banner h2 { font-size: 20px; }
-  .bp-duration { top: 93px; font-size: 12px; padding: 1px 8px; }
+  .bp-banner h2 { font-size: 19px; }
+  .bp-duration { top: 99px; font-size: 12px; padding: 1px 8px; }
   .bp-duration .bp-hud-icon { width: 15px; height: 15px; }
   .bp-progress { gap: 7px; bottom: 5px; left: 3%; right: 3%; }
   .bp-level { min-width: auto; min-height: 30px; padding: 2px 8px; font-size: 15px; }
@@ -909,13 +939,16 @@
   .bp-milestones .ui-item { max-width: 32px; max-height: 32px; }
   .bp-milestone-arrow { font-size: 18px; }
   .bp-free-label strong, .bp-premium-label strong { font-size: 12px; }
-  .bp-free-label .bp-hud-icon, .bp-premium-label .bp-hud-icon { width: 34px; height: 34px; }
+  .bp-track-emblem { width: 49px; height: 40px; }
   .bp-premium-label small { font-size: 9px; padding: 1px 3px; gap: 2px; }
-  .bp-tier-level span { width: 31px; height: 31px; font-size: 17px; }
-  .bp-current .bp-tier-level span { width: 34px; height: 34px; }
+  .bp-tier-level span { font-size: 17px; }
+
   .battle-pass .bp-rail-arrow { width: 31px; height: 31px; font-size: 27px; line-height: 23px; }
-  .bp-scroll { margin-right: 0; }
-  .bp-track-nav { margin-right: 6px; }
+  .bp-row { grid-template-columns: var(--bp-label) minmax(0, 1fr) 31px; }
+  .bp-card-items .ui-item { max-width: 49px; max-height: 49px; }
+  .bp-free { grid-template-rows: minmax(0, 1fr) 24px; }
+  .battle-pass .bp-claim { min-height: 23px; padding: 3px; }
+  .bp-track-nav { margin-right: 37px; }
   .bp-footer { min-height: 47px; flex-wrap: wrap; gap: 4px; }
   .bp-footer .bp-gold { min-width: 142px; min-height: 38px; font-size: 15px; }
   .bp-footer .bp-hud-icon { width: 22px; height: 22px; }
