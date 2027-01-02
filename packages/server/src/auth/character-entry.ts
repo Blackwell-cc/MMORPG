@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
+import { lookFor } from "@upclass/shared/avatar.ts";
 import { NameMemory } from "../naming/name-memory.ts";
 import { normalizePlayerName, playerNameKey, playerNameLookKey } from "@upclass/shared/rules/player-name.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
@@ -74,7 +75,7 @@ export class CharacterEntry {
         FROM players p LEFT JOIN player_appearance a ON a.player_id=p.player_id
         WHERE p.player_key=? AND p.name_chosen=1`).get(key) as {player_id:string;name:string;level:number;job_id:string;look?:string}|undefined;
       if (!row) return {slot, character:null};
-      return {slot, character:{name:row.name,level:row.level,job:noviceClassOf(row.job_id),appearance:row.look??"M01:3:0",equipment:await this.save.getEquipped(row.player_id),...(this.#names.unfit(row.name)?{mustRename:true as const}:{})}};
+      return {slot, character:{name:row.name,level:row.level,job:noviceClassOf(row.job_id),appearance:lookFor(noviceClassOf(row.job_id),row.look),equipment:await this.save.getEquipped(row.player_id),...(this.#names.unfit(row.name)?{mustRename:true as const}:{})}};
     }));
   }
 

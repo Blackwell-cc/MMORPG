@@ -6,7 +6,8 @@ import { CobraView } from "./cobra-view.ts";
 import { MarshalView, millGust } from "./marshal-view.ts";
 import { BellView, ringBell } from "./bell-view.ts";
 import * as PathFX from "./archer-ii-fx.mjs";
-import { DEFAULT_LOOK } from "@upclass/shared/avatar.ts";
+import { lookFor, type AvatarJob } from "@upclass/shared/avatar.ts";
+import { isAppearance } from "@upclass/shared/rules/appearance.ts";
 import {BoarView} from "./boar-view.ts";
 import {QueenView} from "./queen-view.ts";
 import { GuardianView } from "./guardian-view.ts";
@@ -955,11 +956,19 @@ export class ArtWorld implements WorldRenderer {
     this.players.set(init.id, view);
     const world = this;
     let appearance: string | undefined;
-    // Legacy Clerics without saved hair use the same fallback as avatarOfPlayer
-    // so the hat can be fitted in the field too. No change to the save.
-    const syncLook = () => view.look.set(appearance || (view.soulBinder || this.mage.isCleric(init.id) ? DEFAULT_LOOK : trainingCapOn(view.rigBits)
-      ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
-      : undefined));
+    // (G7.224 แชมป์ 3 ม.ค. 2027) ไม่มีทรงในเซฟ (ห้องส่ง "") = ทรงเดียวกับทุกหน้าต่าง (lookFor) ไม่ขึ้นกับหมวกที่สวม
+    // เดิมใช้หัวประจำอาชีพ แล้วเปลี่ยนเป็นอีกทรงเมื่อสวมหมวกฝึก · ไม่แก้เซฟ
+    const jobOf = (): AvatarJob => view.novice ? "novice" : view.soulBinder ? "soul-binder" : this.mage.isCleric(init.id) ? "cleric"
+      : assassin.has(view) ? "assassin" : this.archer.has(init.id) ? "archer" : this.mage.has(init.id) ? "mage" : "warrior";
+    let lookQueued = false;
+    const syncLook = () => {
+      // ยังไม่รู้ทรงจากห้อง = ไม่เดา (เดาแล้วจะโหลดและโชว์ผมผิดทรงแวบหนึ่ง)
+      if (appearance === undefined || isAppearance(appearance)) { view.look.set(appearance); return; }
+      // อาชีพมาจากคำสั่งถัดไปในรอบเดียวกัน: รอจนครบก่อนเลือกทรงตามอาชีพ
+      if (lookQueued) return;
+      lookQueued = true;
+      queueMicrotask(() => { lookQueued = false; if (appearance !== undefined) view.look.set(lookFor(jobOf(), appearance)); });
+    };
     // Keep the previous complete look during a swap. A newer selection
     // supersedes in-flight images, including when returning to empty slots.
     // (G7.146 แชมป์ ทีม G 30 ธ.ค. 2026) ครบ 12 วินาทีแล้วภาพยังไม่มา = เปลี่ยนชุดเลย ภาพขึ้นเองเมื่อโหลดเสร็จ
