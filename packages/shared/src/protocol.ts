@@ -342,6 +342,11 @@ export function isEquipSlot(value: unknown): value is EquipSlot {
 export interface EquipMessage {
   requestId: string;
   stackId: string;
+  /**
+   * (G7.205) เครื่องประดับเท่านั้น: ช่องที่ผู้เล่นเลือก (ของอย่างอื่นไม่อ่านค่านี้) · ไม่ส่ง = ช่องว่างก่อน เต็มแล้วแทนชิ้นที่ด้อยกว่า
+   * stackId ที่สวมอยู่ช่องประดับอีกช่อง = ย้ายหรือสลับสองช่อง
+   */
+  slot?: EquipSlot;
 }
 
 /** ถอดของในช่อง slot กลับเข้ากระเป๋า (รหัสกองเดิม) */

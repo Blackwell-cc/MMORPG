@@ -110,8 +110,9 @@ export function activeGearTotals(worn: Iterable<WornGear>, role: GearRole, table
   }
   // (G7.193) พลังเดิมของเครื่องประดับบอส พลังเฉพาะเกรดส้ม และโบนัสเซ็ต บวกกับออปชันครั้งเดียวในเพดาน CAPS เดิม
   const powers = active.map(w => accessoryPower(w.itemTypeId, w.quality?.grade));
-  const windows = active.map(w => accessoryOf(w.itemTypeId)?.passive?.breakWindowPct ?? 0);
-  if (Math.max(0, ...windows)) out.breakWindowPct = Math.max(...windows);
+  // (G7.205) two rings add up like every other power; the hit itself keeps its own cap (rooms/monsters.ts shieldForHit)
+  const breakWindowPct = active.reduce((sum, w) => sum + (accessoryOf(w.itemTypeId)?.passive?.breakWindowPct ?? 0), 0);
+  if (breakWindowPct) out.breakWindowPct = breakWindowPct;
   const extra: NonNullable<GearTotals["bonus"]> = { ...gearSets(active).bonus };
   for (const power of powers) for (const [k, v] of Object.entries(power) as [keyof typeof CAPS, number][]) extra[k] = (extra[k] ?? 0) + v;
   if (Object.keys(extra).length) {

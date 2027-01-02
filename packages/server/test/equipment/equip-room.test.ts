@@ -396,8 +396,14 @@ test("G7.14 แหวนอำพันที่มีอยู่ในกร�
   assert.deepEqual(on.inventory.equipped, [{ slot: "accessory-1", stackId: ring, itemTypeId: ITEM.amberRing }]);
   await new Promise((r) => setTimeout(r, 150));
   const worn = live.maxHp;
-  const swapped = (await equip(c, "ar3", second)).msg;
+  // (G7.205) วงที่สองลงช่อง 2 · เลือกช่อง 1 เอง = แทนวงแรก
+  const both = (await equip(c, "ar3", second)).msg;
+  assert.deepEqual(both.inventory.equipped!.map((e) => [e.slot, e.stackId]), [["accessory-1", ring], ["accessory-2", second]]);
+  await until(() => live.maxHp === worn + 25, "สองวงได้ HP สองเท่า");
+  assert.equal((await unequip(c, "ar3b", "accessory-2")).msg.ok, true);
+  const swapped = (await ask<EquipResult>(c, C2S.equip, { requestId: "ar3c", stackId: second, slot: "accessory-1" })).msg;
   assert.deepEqual([swapped.ok, swapped.inventory.equipped![0]!.stackId, stackIds(swapped.inventory.stacks)], [true, second, [ring]]);
+  await until(() => live.maxHp === worn, "เหลือวงเดียว");
   assert.equal((await unequip(c, "ar4", "accessory-1")).msg.ok, true);
   await until(() => live.maxHp <= worn - 25, `ถอดแล้ว HP สูงสุดลดจาก ${worn}`);
   const bare = live.maxHp;

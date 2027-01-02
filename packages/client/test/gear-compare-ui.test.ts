@@ -73,7 +73,7 @@ test("G7.129 กล่องลอยตัวเดียวแสดงสอ�
   assert.match(view, /\.itip\.cmp\{width:min-content;/, "แถบข้อความยาวตัดบรรทัด ไม่ดันกล่องให้กว้างเกินสองกล่อง");
   assert.match(view, /grid-template-columns:300px 322px;/, "ความกว้างที่เทสต์ที่วางใช้ (659)");
   assert.match(view, /grid-template-rows:subgrid/, "หัว ค่า และเซตของสองกล่องอยู่แถวเดียวกัน");
-  assert.match(view, /T\.worn, worn, cmp\.rows, false/);
+  assert.match(view, /wornLabel\(cmp\.slot\), worn, cmp\.rows, false/);
   assert.match(view, /T\.pointed, pointed, cmp\.rows, true/);
   assert.doesNotMatch(view, /\.png|\.webp|url\(/, "ไม่มีภาพใหม่");
 });

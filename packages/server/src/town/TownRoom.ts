@@ -101,7 +101,7 @@ import { applyJobExpGain } from "@upclass/shared/rules/growth.ts";
 import { handleTutorialConfirm, tutorialFact } from "../tutorial/room-tutorial.ts";
 import { FASHION_ACTION } from "@upclass/shared/fashion.ts";
 import { changeFashion, loadFashion } from "../rooms/fashion.ts";
-import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "../rooms/gear.ts";
+import { copyGear, GearReads, loadEquipped, seatGearPower, syncGear, syncGearBonus } from "../rooms/gear.ts";
 import { isRequestId, type ShopService } from "../shop/shop-service.ts";
 import type { BuybackRecord, BuyCartRecord, BuyRecord, CartSaleRecord, SaleRecord } from "../persistence/types.ts";
 import type { ItemService } from "../items/item-service.ts";
@@ -1157,7 +1157,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     let job = rt.equips.get(requestId);
     if (!job) {
       if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
-      const fresh = equipment.answer({ requestId, playerId: rt.playerId, role: equipmentClassOf(rt.state), kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: false });
+      const fresh = equipment.answer({ requestId, playerId: rt.playerId, role: equipmentClassOf(rt.state), kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: false, power: (worn) => seatGearPower(rt.state, rt.growth, worn) });
       job = fresh;
       rt.equips.set(requestId, fresh);
       if (rt.equips.size > ANSWER_MEMORY) rt.equips.delete(rt.equips.keys().next().value!);

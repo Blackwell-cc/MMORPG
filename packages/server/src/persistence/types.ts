@@ -346,13 +346,15 @@ export interface ItemLedger {
  * (อุปกรณ์ขั้น B รุ่น 8) ห้องตัดสินว่าชนิดนี้สวมได้ไหมและลงช่องไหน (ตาราง EQUIPMENT + เลเวลผู้เล่น) · ต้องเป็นงาน synchronous
  * คืนช่อง = สวมได้ · คืนเหตุ = ไม่สวม (ไม่มีอะไรเปลี่ยน)
  */
-export type EquipJudge = (itemTypeId: string, quality?: import("@upclass/shared/data/meadow-quality.ts").Quality) => EquipSlot | "not-equippable" | "level-too-low";
+export type EquipJudge = (itemTypeId: string, quality?: import("@upclass/shared/data/meadow-quality.ts").Quality, worn?: () => EquippedItem[]) => EquipSlot | "not-equippable" | "level-too-low";
 
 /** (อุปกรณ์ขั้น B รุ่น 8) สวมกอง stackId จากกระเป๋า · ช่องมีของ = สลับ ของเดิมกลับกระเป๋าด้วยรหัสกองเดิม */
 export interface EquipCommit {
   requestId: string;
   playerId: string;
   stackId: string;
+  /** (G7.205) ช่องประดับที่ผู้เล่นเลือก · ใช้เมื่อ stackId สวมอยู่อีกช่อง (ย้ายหรือสลับ) */
+  slot?: import("@upclass/shared/data/equipment.ts").AccessorySlot;
   judge: EquipJudge;
   /** เพดานกองในกระเป๋า (ใช้ตอนของที่สลับออกกลับเข้ากระเป๋า) */
   maxBagStacks: number;

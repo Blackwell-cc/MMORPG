@@ -186,7 +186,7 @@ import { itemStackCap } from "../loot/loot-service.ts";
 import { equipmentClassOf } from "@upclass/shared/data/equipment.ts";
 import { FASHION_ACTION } from "@upclass/shared/fashion.ts";
 import { changeFashion, loadFashion } from "./fashion.ts";
-import { copyGear, GearReads, loadEquipped, syncGear, syncGearBonus } from "./gear.ts";
+import { copyGear, GearReads, loadEquipped, seatGearPower, syncGear, syncGearBonus } from "./gear.ts";
 import { handleChooseName, sendNameRequired } from "../naming/name-messages.ts";
 import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
@@ -1406,7 +1406,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       if (this.exits.isFrozen(rt.playerId, this.readClock())) return this.reject(client, requestId, REJECT_TRANSFERRING);
       const fresh = this.pickupWork.track(
         rt.playerId,
-        equipment.answer({ requestId, playerId: rt.playerId, role: equipmentClassOf(rt.state), kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: rt.state.hp <= 0 }),
+        equipment.answer({ requestId, playerId: rt.playerId, role: equipmentClassOf(rt.state), kind, stackId: body.stackId, slot: body.slot, level: rt.state.level, dead: rt.state.hp <= 0, power: (worn) => seatGearPower(rt.state, rt.growth, worn) }),
       );
       job = fresh;
       rt.equips.set(requestId, fresh);

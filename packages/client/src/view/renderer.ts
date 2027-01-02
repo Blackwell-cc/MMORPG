@@ -12,7 +12,7 @@ import type { HudTouch } from "../ui/touch-controls.ts";
 import type { ReviveView } from "../logic/field-revive.ts";
 import type Phaser from "phaser";
 import type { AreaShape, AttackKind, CombatStatsView, MonsterMode, StatBlock } from "@upclass/shared";
-import type { EquipSlot } from "@upclass/shared/data/equipment.ts";
+import type { AccessorySlot, EquipSlot } from "@upclass/shared/data/equipment.ts";
 import type { MapLayout } from "@upclass/shared/data/maps.ts";
 import type { CollisionWorld } from "@upclass/shared/rules/collision.ts";
 import type { DropClaim } from "../logic/world-rules.ts";
@@ -570,7 +570,8 @@ export interface ShopActions {
   /** (G7.161) ทิ้งของหลังยืนยันในกล่องแล้ว · canDiscard = เซิร์ฟเวอร์นี้ทิ้งได้ */
   discard?(stackId: string, qty: number, sure: boolean): boolean;
   canDiscard?(): boolean;
-  equip?(stackId: string): boolean;
+  /** (G7.205) slot = ช่องประดับที่จะลง (1 หรือ 2) · ของอย่างอื่นไม่ต้องส่ง */
+  equip?(stackId: string, slot?: AccessorySlot): boolean;
   unequip?(slot: string): boolean;
   /** (แชมป์ เพิ่ม 15 ธ.ค. G4.4) ยืนยันแต้มสเตตัสที่จัดไว้ (C2S.allocateStats ครั้งเดียว) · add = แต้มที่เพิ่มต่อค่า */
   allocateStats?(add: Partial<StatBlock>): boolean;

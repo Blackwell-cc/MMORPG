@@ -8,7 +8,7 @@ import { boostOf, BOOST_DURATION } from "@upclass/shared/boosts.ts";
 //   โบนัสเซตอ่านจาก SETS ตัวเดียวกับที่เซิร์ฟเวอร์คิด (rules/gear-sets.ts) ไม่พิมพ์ตัวเลขซ้ำที่นี่
 // ตรรกะล้วน (ไม่มี DOM)
 import { orangePowerOf } from "@upclass/shared/data/accessories.ts";
-import { allowsEquipment, equipmentOf, type EquipmentClass, type EquipmentDef } from "@upclass/shared/data/equipment.ts";
+import { allowsEquipment, equipmentOf, fitsSlot, type EquipmentClass, type EquipmentDef } from "@upclass/shared/data/equipment.ts";
 import { ASSASSIN_SET_BY_ID, SETS, SET_BY_ID } from "@upclass/shared/data/field-catalog.ts";
 import { forgeBonusOf } from "@upclass/shared/data/forge.ts";
 import { itemWeight } from "@upclass/shared/rules/bag-weight.ts";
@@ -124,7 +124,7 @@ export function setCard(id: string, ctx: ItemCardContext): ItemCardSet | undefin
     .sort((a, b) => Math.abs(a.minLevel - def.minLevel) - Math.abs(b.minLevel - def.minLevel));
   // นับแบบเดียวกับเซิร์ฟเวอร์
   const now = gearSets(ctx.equipped, "maple", ctx.equipmentClass ?? "warrior");
-  const wornIds = ctx.equipped.filter((e) => catalog[e.itemTypeId] === family && equipmentOf(e.itemTypeId)?.slot === e.slot && allowsEquipment(equipmentOf(e.itemTypeId)!, ctx.equipmentClass ?? "warrior")).map((e) => e.itemTypeId);
+  const wornIds = ctx.equipped.filter((e) => catalog[e.itemTypeId] === family && fitsSlot(equipmentOf(e.itemTypeId), e.slot) && allowsEquipment(equipmentOf(e.itemTypeId)!, ctx.equipmentClass ?? "warrior")).map((e) => e.itemTypeId);
   const parts: ItemCardPart[] = [], apart = handsApart(family as SetKey);
   for (const p of PARTS) {
     const all = pool.filter((d) => partOf(d.slot, apart) === p);
