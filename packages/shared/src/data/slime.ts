@@ -1,3 +1,4 @@
+import {GEODE_ID,GEODE_OPEN,GEODE_MOVES,GEODE_COMBAT} from "./crystal-geode.ts";
 import {COBRA_ID,COBRA_OPEN,COBRA_MOVES,COBRA_COMBAT} from "./amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_MOVES,MARSHAL_COMBAT} from "./mill-marshal.ts";
 import {BELL_ID,BELL_OPEN,BELL_MOVES,BELL_COMBAT} from "./bell-bison.ts";
@@ -263,6 +264,16 @@ export const PINE_ATTACKS=PINE_MOVES.map((m):MoveDef=>({
   durationMs:m.windupMs+m.recoveryMs,cooldownMs:m.cooldownMs,
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:70,lunge:0}],
 }));
+export const GEODE_BOSS:MonsterTypeDef={
+  ...DEW_BOSS,typeId:GEODE_ID,codexKey:GEODE_ID,name:"ปูยักษ์ก้ามจีโอด",element:"earth",level:GEODE_COMBAT.level,
+  maxHp:GEODE_COMBAT.maxHp,bodyRadius:56,exp:1360,chaseSpeed:GEODE_COMBAT.chaseSpeed,leashRadius:GEODE_COMBAT.leash,
+  shield:{max:GEODE_COMBAT.maxShield,stunMs:3000,bonusPct:30},
+};
+export const GEODE_ATTACKS=GEODE_MOVES.map((m):MoveDef=>({
+  moveId:"geode."+m.id,actor:"monster",name:m.name,telegraphed:true,targeting:m.shape,
+  durationMs:m.windupMs+m.recoveryMs+(m.id==="ridges"?m.travelMs:0),cooldownMs:m.cooldownMs,
+  beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:75,lunge:0}],
+}));
 export const COBRA_BOSS:MonsterTypeDef={
   ...DEW_BOSS,typeId:COBRA_ID,codexKey:COBRA_ID,name:"พญางูเห่ารากชาด",element:"plant",level:COBRA_COMBAT.level,
   maxHp:COBRA_COMBAT.maxHp,bodyRadius:56,exp:3620,chaseSpeed:COBRA_COMBAT.chaseSpeed,leashRadius:COBRA_COMBAT.leash,
@@ -316,6 +327,7 @@ export const WASP_ATTACKS=WASP_MOVES.map((m):MoveDef=>({
   beats:[{atMs:m.windupMs,damage:m.damage,reach:m.reach,push:0,hitStopMs:65,lunge:0}],
 }));
 const authoredTypes: Readonly<Record<string, MonsterTypeDef>> = {
+  ...(GEODE_OPEN ? { [GEODE_ID]: GEODE_BOSS } : {}),
   ...(COBRA_OPEN ? { [COBRA_ID]: COBRA_BOSS } : {}),
   ...(MARSHAL_OPEN ? { [MARSHAL_ID]: MARSHAL_BOSS } : {}),
   ...(BELL_OPEN ? { [BELL_ID]: BELL_BOSS } : {}),
