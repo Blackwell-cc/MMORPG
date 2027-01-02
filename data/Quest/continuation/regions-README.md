@@ -30,9 +30,9 @@
 | เนินเหมยชายสน | regional-plum-ridge-01-01 | 39 | hollow.pr-seed.40 ×20 | 10140/5070 | 235 |
 | เนินเหมยชายสน | regional-plum-ridge-01-02 | 43 | hollow.pr-snail.44 ×25 | 15150/7575 | 270 |
 | เนินเหมยชายสน | regional-plum-ridge-01-03 | 46 | hollow.pr-stump.47 ×30 | 20070/10035 | 300 |
-| ซากนครสุริยศิลา | regional-sun-ruins-01-01 | 13 | hollow.log-grub.14 ×20 | 1170/585 | 105 |
-| ซากนครสุริยศิลา | regional-sun-ruins-01-02 | 15 | hollow.maple-fang.16 ×25 | 2100/1050 | 130 |
-| ซากนครสุริยศิลา | regional-sun-ruins-01-03 | 17 | hollow.stairs-gale-hawk.18 ×30 | 2880/1440 | 155 |
+| ซากนครสุริยศิลา | regional-sun-ruins-01-01 | 41 | hollow.sr-seal.42 ×20 | 11100/5550 | 245 |
+| ซากนครสุริยศิลา | regional-sun-ruins-01-02 | 45 | hollow.sr-codex.46 ×25 | 16200/8100 | 280 |
+| ซากนครสุริยศิลา | regional-sun-ruins-01-03 | 49 | hollow.sr-dial.50 ×30 | 21330/10665 | 315 |
 | ป่าพฤกษาบรรพกาล | regional-wildwood-01-01 | 15 | hollow.maple-fang.16 ×20 | 1680/840 | 115 |
 | ป่าพฤกษาบรรพกาล | regional-wildwood-01-02 | 17 | hollow.stairs-gale-hawk.18 ×25 | 2400/1200 | 140 |
 | ป่าพฤกษาบรรพกาล | regional-wildwood-01-03 | 19 | hollow.stairs-sunhorn-ram.20 ×30 | 3420/1710 | 165 |

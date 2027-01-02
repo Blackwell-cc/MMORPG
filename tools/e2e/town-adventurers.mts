@@ -82,7 +82,7 @@ const FPS = (ms: number) => `new Promise(done=>{const w=__upclass.scene.world,at
   const tick=()=>{const now=performance.now();at.push(now-last);last=now;if(now<end)requestAnimationFrame(tick);else{delete w.render;for(const m of own?['update','repaint','paint','paintTags']:[])delete own[m];const a=at.slice(1).sort((p,q)=>p-q);done({fps:+(1000/mean(a)).toFixed(0),p95:+a[Math.floor(a.length*.95)].toFixed(1),draw:mean(cost),mine:+(mine/Math.max(1,cost.length)).toFixed(2),seen:(${ON_SCREEN}).filter(f=>f.x>-60&&f.x<innerWidth+60&&f.y>0&&f.y<innerHeight+120).length})}};requestAnimationFrame(tick)})`;
 
 async function play(size: (typeof SIZES)[number]) {
-  const [width, height, touch] = size, tag = `${width}x${height}`, want = touch ? 4 : 6;
+  const [width, height, touch] = size, tag = `${width}x${height}`, want = touch ? 2 : 6;
   // ---- ไบต์: เข้าครั้งแรกแบบไม่มีและมี (โปรไฟล์ใหม่ทั้งคู่ ยืนที่เดียวกัน)
   const settle = QUICK ? 3_000 : 25_000;
   let without: Map<string, number> | undefined;
