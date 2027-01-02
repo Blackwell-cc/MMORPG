@@ -1,3 +1,4 @@
+import { fashionItem } from "@upclass/shared/fashion.ts";
 import { equipmentOf } from "@upclass/shared/data/equipment.ts";
 import { MEADOW_GRADES, meadowLevel, optionText, type Quality } from "@upclass/shared/data/meadow-quality.ts";
 
@@ -7,11 +8,11 @@ export interface FramedItem { itemTypeId?: string | undefined; quality?: Pick<Qu
 
 /**
  * (G7.202) ระดับและเลเวลบนกรอบ · ของสวมใส่ที่ไม่มีระดับบันทึกไว้ (ของเริ่มต้น แหวนอำพัน ของจากร้าน) = ธรรมดา
- * เลเวล: กติกาเดียวกับกล่องรายละเอียดและปุ่มสวมใส่ (logic/item-card.ts) · ของอื่นและแฟชั่น = ไม่มีกรอบ · แสดงผลอย่างเดียว ไม่แตะเซฟ
+ * เลเวล: กติกาเดียวกับกล่องรายละเอียดและปุ่มสวมใส่ (logic/item-card.ts) · แฟชั่นใช้กรอบแยกใน item-icon · แสดงผลอย่างเดียว ไม่แตะเซฟ
  */
 export function gearMark(item?: FramedItem): {grade: Quality["grade"]; level: number; options: Quality["options"]} | undefined {
   const id = item?.itemTypeId;
-  if (!id) return;
+  if (!id || fashionItem(id)) return;
   if (item.quality) return {grade:item.quality.grade, level:meadowLevel(id), options:item.quality.options};
   const def = equipmentOf(id);
   if (!def || def.slot.startsWith("fashion-")) return;

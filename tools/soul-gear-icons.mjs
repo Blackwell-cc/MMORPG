@@ -4,6 +4,7 @@
 // The bag picture needs the whole rig (34 MB of sheets); these files are about 20 KB each.
 //   node tools/soul-gear-icons.mjs          write the files and the height table
 //   node tools/soul-gear-icons.mjs --check  only compare with what is in the repo
+import { keepInterior } from "../packages/client/src/art/soul/rig/soul-binder-field/ink.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,7 +79,7 @@ function crop(src, [x0, y0, w, h]) {
 }
 
 /** The cut-out of sprite() in wear.mjs: the largest inked shape of the box, small highlights inside it kept. */
-function cutOut(box) {
+function cutOut(box, slot) {
   const { w, h, data: p } = box, n = w * h, mark = new Uint8Array(n);
   for (let j = 0; j < n; j++) {
     const r = p[j * 4], v = p[j * 4 + 1], b = p[j * 4 + 2];
@@ -95,7 +96,7 @@ function cutOut(box) {
   mark.fill(0);
   let l = w, r = 0, t = h, d = 0;
   for (const k of best) { const x = k % w, y = Math.floor(k / w); l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); d = Math.max(d, y); mark[k] = 1; }
-  for (let j = 0; j < n; j++) if (!mark[j]) { const q = flood(j, 0); if (q.length < 440) for (const k of q) mark[k] = 1; }
+  for (let j = 0; j < n; j++) if (!mark[j]) { const q = flood(j, 0); if (keepInterior(p, w, h, q, q.length, slot)) for (const k of q) mark[k] = 1; }
   for (let j = 0; j < n; j++) if (mark[j] !== 1) p[j * 4 + 3] = 0;
   return crop(box, [l, t, 1 + r - l, 1 + d - t]);
 }
@@ -204,7 +205,7 @@ export function soulGearIcons() {
     const plum = set.id === "plum", key = set.art[0], row = Number(set.art[1]) - 1, y = 256 * row;
     const boxes = plum ? PLUM : [SCYTHES[key][row], [309, y, 289, 256], null, [885, y, 334, 256], [1227, y, 303, 256]];
     set.pieces.forEach((piece, i) => {
-      const pic = boxes[i] ? cutOut(crop(sheet(plum ? "plum" : key), boxes[i])) : crop(sheet("clips"), set.clip);
+      const pic = boxes[i] ? cutOut(crop(sheet(plum ? "plum" : key), boxes[i]), piece.slot) : crop(sheet("clips"), set.clip);
       out.set(piece.id, writePng(shrink(pic)));
     });
   }

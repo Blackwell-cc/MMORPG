@@ -56,6 +56,33 @@ test("(อุปกรณ์ ขั้น B) ไอคอน 515 ชิ้น: �
   assert.equal(EQUIPMENT_ITEM_IDS.length, 515); // G5.243 +65 Soul Binder (ชุดเริ่มต้น 5) · G6.104 +10 ซากนครสุริยศิลา
 
   for (const type of EQUIPMENT_ITEM_IDS) {
+    if(type.startsWith("sb-gear-")){
+      const item=SOUL_GEAR.find(g=>g.id===type);
+      const url="/art/soul-gear/"+type+".png";
+      for(const size of [34,48,64,96]) assert.deepEqual(pickItemIcon(type,size),{kind:"art",url});
+      assert.equal(itemWorldArt(type)?.url,url);
+      const png=readFileSync(new URL("../public"+url,import.meta.url));
+      assert.equal(png.toString("ascii",1,4),"PNG",type);
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[128,128],type);
+      assert.ok(png.length<60_000,type);
+      assert.equal(item?.name,ITEM_TYPES[type]?.name,type);
+      const fromArt=(file:string)=>readFileSync(new URL("../src/art/soul/"+file,import.meta.url));
+      const rig="rig/soul-binder-field/";
+      if(type.startsWith("sb-gear-requiem-")){
+        assert.ok(fromArt(rig+"wear.mjs").toString().includes("paint('"+type.slice(16)+"',"),type);
+        for(const image of ["gear","souls"]) assert.equal(fromArt("images/"+image+".png").toString("ascii",1,4),"PNG");
+      } else {
+        assert.ok(fromArt(rig+"design.mjs").toString().includes('"id":"'+type+'"'),type);
+      }
+      continue;
+    }
+    if(type.startsWith("sr-")){
+      const icon=pickItemIcon(type,48);
+      assert.deepEqual(icon,{kind:"art",url:"/art/moon-storm/"+type+".png"});
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      assert.equal(readFileSync(new URL("../public"+icon.url,import.meta.url)).toString("ascii",1,4),"PNG");
+      continue;
+    }
     if(type==="ring.amber"){ // G7.14 ใช้ภาพเดิมของทุ่งใบอ่อน
       const icon=pickItemIcon(type,48);
       assert.deepEqual(icon,{kind:"art",url:"/art/youngleaf/icons/amber.png"});
