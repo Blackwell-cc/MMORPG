@@ -267,6 +267,7 @@ node --import tsx tools/server/mail-setup.mts
 ```bash
 node --import tsx tools/server/account-reset.mts <ชื่อบัญชีหรือชื่อตัวละคร>        # ดูว่าเจอบัญชีไหน
 node --import tsx tools/server/account-reset.mts <ชื่อบัญชี> --go                 # ออกรหัส 12 ตัว
+node --import tsx tools/server/account-ban.mts <ชื่อบัญชีหรือชื่อตัวละคร> --note "เหตุ" --go   # (G1.51) แบนบัญชี · ไม่ใส่ --go = ดูก่อน · --lift --go = ปลด
 ```
 
 รหัสใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง ผู้เล่นกด ลืมรหัสผ่าน → มีรหัสแล้ว · อีเมลเดิมของบัญชีถูกถอดออกด้วย (กันคนที่ยึดบัญชีผูกเมลตัวเองไว้) ผู้เล่นผูกใหม่ในเกม

@@ -92,3 +92,12 @@ test("แก้นิดเดียวจากชื่อที่เพิ�
   ];
   for (const [refused, name] of fine) assert.equal(nearRefused(name, refused), false, `${refused} → ${name}`);
 });
+
+test("(G1.52) ห้ามเอาชื่อผู้เล่นไปล้อ: เจ้าของชื่อใช้ต่อได้ คนอื่นต่อคำจากชื่อนั้นไม่ได้", () => {
+  const word = (text: string, kind: TaughtKind) => ({ word: taughtForm(text, kind)!, kind });
+  const taught = compileTaught([word("Willowfen", "any"), word("=Willowfen", "allow")]);
+  for (const name of ["Willowfen", "willowfen", "WILLOWFEN"]) assert.equal(unfitName(name, taught), false, name);
+  for (const name of ["ลูกwillowfen", "willowfenจัง", "willowfen2", "xWillowfen", "willow fen"]) assert.equal(unfitName(name, taught), true, name);
+  assert.equal(unfitName("Willowfen", compileTaught([word("Willowfen", "any")])), true);
+  assert.equal(taughtForm("=", "allow"), undefined);
+});

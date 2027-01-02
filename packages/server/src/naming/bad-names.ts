@@ -228,16 +228,23 @@ export interface Taught {
   any?: RegExp;
   word?: RegExp;
   allow?: RegExp;
+  /** (G1.52) ชื่อเต็มที่ยอมเฉพาะเมื่อตรงทั้งชื่อ */
+  exact?: ReadonlySet<string>;
 }
 /** รูปที่เก็บของคำที่สอน: ตัวพิมพ์เล็ก ไม่มีตัวคั่น · คำว่างหรือสั้นไป = undefined */
+/** (G1.52) allow ที่ขึ้นต้นด้วย = ยอมเฉพาะชื่อที่ตรงทั้งชื่อ: เจ้าของชื่อเดิมใช้ต่อได้ (ชื่อซ้ำกันไม่ได้อยู่แล้ว) แต่คนอื่นเอาไปต่อคำล้อไม่ได้
+ *  รุ่นก่อนอ่านแถวนี้เป็นคำที่ไม่มีวันเจอ จึงไม่พัง */
+const EXACT = "=";
+const exactForm = (name: string): string => EXACT + normalizePlayerName(name).toLowerCase();
 export function taughtForm(word: string, kind: TaughtKind): string | undefined {
+  if (kind === "allow" && word.trim().startsWith(EXACT)) return /\p{L}/u.test(word) ? exactForm(word.trim().slice(1)) : undefined;
   const form = kind === "allow" ? normalizePlayerName(plain(word)) : joined(plain(word));
   const letters = [...joined(form)];
   return letters.length >= (kind === "any" ? 2 : 1) && letters.some((ch) => /\p{L}/u.test(ch)) ? form : undefined;
 }
 export function compileTaught(rows: readonly { word: string; kind: TaughtKind }[]): Taught {
   const of = (kind: TaughtKind) => rows.filter((r) => r.kind === kind).map((r) => r.word);
-  const any = of("any"), word = of("word"), allow = of("allow");
+  const any = of("any"), word = of("word"), allowed = of("allow"), allow = allowed.filter((w) => !w.startsWith(EXACT)), exact = allowed.filter((w) => w.startsWith(EXACT));
   // อักษรอังกฤษต้องเป็นทั้งคำ: ยอม "cock" ไม่ทำให้คำที่ยาวกว่าซึ่งซ้อนอยู่ผ่านไปด้วย
   const edge = (text: string) => (/^[a-z]/u.test(text) ? `(?<!\\p{L})${pattern(text)}(?!\\p{L})` : pattern(text));
   const loose = (text: string) => (/[ ._-]/u.test(text) ? text.split(/[ ._-]+/u).filter(Boolean).map(pattern).join("[ ._-]*") : edge(text));
@@ -245,10 +252,12 @@ export function compileTaught(rows: readonly { word: string; kind: TaughtKind }[
     ...(any.length && { any: anywhere(anyOf(any)) }),
     ...(word.length && { word: wholeWord(anyOf(word)) }),
     ...(allow.length && { allow: new RegExp([...allow].sort((a, b) => b.length - a.length).map(loose).join("|"), "giu") }),
+    ...(exact.length && { exact: new Set(exact) }),
   };
 }
 /** ตัดส่วนที่ทีมงานยอมให้ใช้ออกก่อนตรวจ · ตัดจากตัวอักษรเดิมได้ก็ตัดตรงนั้น คำที่แบ่งด้วยตัวใหญ่จึงยังแยกได้ */
 function withoutAllowed(raw: string, taught: Taught): string {
+  if (taught.exact?.has(exactForm(raw))) return " ";
   if (!taught.allow) return raw;
   const cut = raw.replace(taught.allow, " ");
   return cut !== raw ? cut : plain(raw).replace(taught.allow, " ");
@@ -319,7 +328,7 @@ export function isBadName(raw: string, taught: Taught = {}): boolean {
   return badCores(raw, taught).length > 0;
 }
 
-const pretendsStaff = (raw: string, taught: Taught) => isStaffName(raw) && (!taught.allow || isStaffName(withoutAllowed(raw, taught)));
+const pretendsStaff = (raw: string, taught: Taught) => isStaffName(raw) && (!(taught.allow || taught.exact) || isStaffName(withoutAllowed(raw, taught)));
 
 /** (G1.48) ชื่อที่ใช้อยู่ไม่เหมาะสม ต้องตั้งใหม่ · ดูเฉพาะคำต้องห้ามและการแอบอ้างทีมงาน ไม่ดูความยาว ตัวอักษร หรือชื่อซ้ำ */
 export function unfitName(raw: string, taught: Taught = {}): boolean {
