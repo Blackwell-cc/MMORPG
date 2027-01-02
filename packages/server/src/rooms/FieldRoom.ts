@@ -3829,9 +3829,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   playersNear(at: Point, reach: number): Iterable<[string, PlayerState]> {
     const ax = at.x, ay = at.y, far = (reach + 1) ** 2;
     let near: [string, PlayerState][] | undefined;
-    for (const rt of this.runtimes.values()) {
+    for (const [sid, rt] of this.runtimes) {
       const dx = rt.state.x - ax, dy = rt.state.y - ay;
-      if (dx * dx + dy * dy <= far && this.isHittablePlayer(rt)) (near ??= []).push([rt.sessionId, rt.state]);
+      if (dx * dx + dy * dy <= far && this.isHittablePlayer(rt)) (near ??= []).push([sid, rt.state]);
     }
     return near ?? NOBODY_NEAR;
   }
