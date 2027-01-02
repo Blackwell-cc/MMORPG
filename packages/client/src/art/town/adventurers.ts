@@ -2,7 +2,7 @@
 // ใช้ภาพตัวละครเดิมของเกม แต่เก็บแยกจากรายการผู้เล่น: ไม่มีป้ายชื่อผู้เล่น หลอดเลือด เมนู จุดบนแผนที่ และคลิกหรือปุ่ม E ผ่านไปของข้างหลัง
 import { classGear } from "../../logic/class-change.ts";
 import type { PlateBounds } from "../../logic/nameplates.ts";
-import { ADVENTURERS, adventurerAt, townTipAt, type AdventurerLook } from "../../logic/town-adventurers.ts";
+import { ADVENTURERS, townTipAt, type AdventurerLook } from "../../logic/town-adventurers.ts";
 import { lookBits, type WornGear } from "../../logic/warrior-look.ts";
 import { STARTER_ARMS } from "@upclass/shared/data/items.ts";
 import { UNIT } from "../world/units.ts";
@@ -20,7 +20,7 @@ const PLATE_HALF = 18;
  * ตัวละครหนึ่งตัวมีชิ้นภาพหลายร้อยชิ้น วาดสดทุกเฟรมแพงเท่าผู้เล่นหนึ่งคน · นักผจญภัยจึงวาดลงแผ่นของตัวเองแล้ววางแผ่นทุกเฟรม
  * แผ่นวาดใหม่ตามเวลานี้ (วินาที) และอย่างมากหนึ่งตัวต่อเฟรม: เครื่องช้าเสียเวลาเพิ่มไม่เกินหนึ่งตัวไม่ว่ามีกี่คน
  */
-const REPAINT_S = { desk: { walk: 1 / 20, rest: 1 / 8 }, touch: { walk: 1 / 10, rest: 1 / 3 } } as const;
+const REPAINT_S = { desk: 1 / 6, touch: 1 / 3 } as const;
 /** เครื่องช้า: วาดแผ่นหนึ่งครั้งใช้ c วินาที = เว้นอย่างน้อย 12c ก่อนครั้งถัดไป (ไม่เกินราว 8% ของเวลา) */
 const REST_PER_COST = 12;
 /** กรอบแผ่นรอบเท้า (หน่วยเดโม) */
@@ -65,12 +65,14 @@ export class TownAdventurers {
   constructor(private readonly host: AdventurerHost, private readonly touch: boolean, count: number) {
     this.figures = ADVENTURERS.slice(0, count).map((a, i) => {
       const view = new WarriorView(`adventurer:${i}`, false);
-      view.novice = a.look === "novice";
-      view.starterOutfit = a.look === "novice";
+      view.novice = a.kind === "novice";
+      view.starterOutfit = a.kind === "novice";
       view.look.set(touch ? a.lite : a.appearance);
-      view.setGear(lookBits(GEAR[a.look]));
-      if (a.look === "mage") host.setMage(view.id, true);
-      return { id: view.id, label: a.label, look: a.look, view, lift: 0 };
+      view.setGear(lookBits(GEAR[a.kind]));
+      view.moveTo(a.x, a.y, 0);
+      view.setFacingAngle((a.look * Math.PI) / 180);
+      if (a.kind === "mage") host.setMage(view.id, true);
+      return { id: view.id, label: a.label, look: a.kind, view, lift: 0 };
     });
   }
 
@@ -78,13 +80,10 @@ export class TownAdventurers {
     return !this.gone && this.figures.some((f) => f.id === id);
   }
 
-  /** ทุกเฟรม: ตำแหน่งจากเวลาเซิร์ฟเวอร์ (ms) · now = นาฬิกาวาด (วินาที) */
+  /** ทุกเฟรม: คำพูดจากเวลาเซิร์ฟเวอร์ (ms) · now = นาฬิกาวาด (วินาที) */
   update(serverNow: number, now: number): void {
     if (this.gone) return;
-    for (const [i, f] of this.figures.entries()) {
-      const at = adventurerAt(i, serverNow);
-      f.view.moveTo(at.x, at.y, now);
-      f.view.setFacingAngle(at.facing);
+    for (const f of this.figures) {
       f.view.tick(now);
       if (f.shownAt === undefined && this.host.ready(f.view, f.look === "mage")) f.shownAt = now;
     }
@@ -99,7 +98,7 @@ export class TownAdventurers {
     if (now < this.nextPaintAt) return;
     const every = REPAINT_S[this.touch ? "touch" : "desk"];
     const due = shown
-      .map(({ f }) => ({ f, late: !f.sheet || f.sheet.scale !== scale ? Number.POSITIVE_INFINITY : now - f.sheet.paintedAt - (f.view.moving ? every.walk : every.rest) }))
+      .map(({ f }) => ({ f, late: !f.sheet || f.sheet.scale !== scale ? Number.POSITIVE_INFINITY : now - f.sheet.paintedAt - every }))
       .filter((d) => d.late >= 0)
       .sort((a, b) => b.late - a.late)[0]?.f;
     if (!due) return;

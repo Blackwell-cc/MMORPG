@@ -237,10 +237,13 @@ function hold(c,img,r,k,key,cut){
 }
 export function actor(c,img,id,k,r,x,y,scale,dir,guide=false){
  const cut=parts(c,img)
+ // (G7.219) Shared gear replaces the robe, its cape and its collar, or the trousers.
+ const own=id==='necro'?img.own:undefined,coat=own?.layers.chest,trousers=own?.layers.legs
  c.save();c.translate(x,y);c.scale(scale*dir,scale)
  c.imageSmoothingQuality='high';c.lineCap=c.lineJoin='round'
  c.drawImage(img.shadow,-171+(r.shadowX||0),-34,355,69)
- if(k.cape==='plum')soul.cape(c,img,r)
+ if(own?.customHead&&k.head!=='hood')joint(c,r.neck,()=>own.customHead.back(c))
+ if(k.cape==='plum'&&!coat)soul.cape(c,img,r)
  if(k.cape==='sun')mantle(c,r,cut,true)
  if(k.body==='dawn')joint(c,r.chest,()=>tunic(c,cut,true))
  if(k.cape==='wine')joint(c,r.chest,()=>{
@@ -250,11 +253,14 @@ export function actor(c,img,id,k,r,x,y,scale,dir,guide=false){
  if(k.cape==='moss')hunter.cape(c,r)
  if(k.cape==='indigo')fit.cloak(c,r)
  if(k.left==='reaper' && r.swing?.behind)joint(c,r.left.hand,()=>soul.weapon(c,img,r,'reaper'))
- drawArm(c,img,r,k,'left',cut)
+ if(coat)own.layers.arm(c,r,'left');else drawArm(c,img,r,k,'left',cut)
  if(id==='assassin')hold(c,img,r,k,'left',cut)
- leg(c,img,r.far,k,false,cut);leg(c,img,r.near,k,true,cut)
- soul.neckBack(c,img,r)
+ if(trousers)trousers(c,r);else{leg(c,img,r.far,k,false,cut);leg(c,img,r.near,k,true,cut)}
+ if(coat&&k.head!=='hood')joint(c,r.neck,()=>brush(c).p('M-20 -12 H19 L24 36 H-21Z','#e8ae87','#44231d',3))
+ else soul.neckBack(c,img,r)
+ if(coat)coat(c,r)
  joint(c,r.chest,()=>{
+  if(coat)return
   if(k.body==='requiem')soul.tunic(c,img)
   else if(k.body==='dawn')tunic(c,cut,false)
   else if(k.body==='armor')w.torso(c,img,false)
@@ -262,8 +268,8 @@ export function actor(c,img,id,k,r,x,y,scale,dir,guide=false){
  })
  const top=img.tailor[k.body]
  if(top){top.chest(c,r,true);top.chest(c,r);fit.belt(c,r,k.body==='forest')}
- drawArm(c,img,r,k,'right',cut,r.cast?'upper':'both')
- if(k.cape==='plum')soul.collar(c,img,r)
+ if(coat)own.layers.arm(c,r,'right');else drawArm(c,img,r,k,'right',cut,r.cast?'upper':'both')
+ if(k.cape==='plum'){if(!coat)soul.collar(c,img,r)}
  else if(k.cape==='sun')mantle(c,r,cut,false)
  else if(k.cape==='wine')joint(c,r.chest,()=>base.detail(c,img,'scarf',566,918,.335,.325))
  else fit.mantle(c,img,r,k.cape)
@@ -275,7 +281,7 @@ export function actor(c,img,id,k,r,x,y,scale,dir,guide=false){
   else if(k.head==='atlas')fit.cap(c,img,draw);else draw()
  })
  if(id!=='assassin')hold(c,img,r,k,'left',cut)
- if(r.cast)drawArm(c,img,r,k,'right',cut,'forearm')
+ if(r.cast&&!coat)drawArm(c,img,r,k,'right',cut,'forearm')
  hold(c,img,r,k,'right',cut)
  if(guide)base.guide(c,r)
  c.restore()

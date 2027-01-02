@@ -190,6 +190,7 @@ import { MonsterPanel } from "../ui/monster-panel.ts";
 import { DummyPanel } from "../ui/dummy-panel.ts";
 import { WarpCalm } from "../logic/warp-calm.ts";
 import { UpdateControl } from "../ui/update-notice.ts";
+import { FarmBack, setFarmSource, type Farm } from "../logic/farm-resume.ts";
 import { dummyClickCounts, dummyMeterView } from "../logic/dummy-meter.ts";
 import { PAGE_AUDIO, silentByChoice } from "../logic/page-audio.ts";
 import { soundSettings } from "../logic/sound-settings.ts";
@@ -1218,6 +1219,7 @@ export class FieldScene extends Phaser.Scene {
     // Use physical DOM key codes so shortcuts work in Thai and stay out of text inputs.
     window.addEventListener("keydown", this.onMenuKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, guardTyping()); // (G14.17) พิมพ์ในช่องได้ทุกปุ่ม
+    setFarmSource(() => this.auto.farm); // (G12.49)
     this.awayWatch = new AwayWatch((stillSeen) => this.stopWalkAway(stillSeen), undefined, (hidden) => touchMode() || (hidden && !playsHidden()));
     this.input.mouse?.disableContextMenu();
     // จำการคลิกไว้จากเหตุการณ์ ไม่ใช่แค่ดูปุ่มตอนวาดเฟรม: คลิกเร็ว ๆ ที่กดและปล่อยระหว่างสองเฟรมจะได้ไม่หาย
@@ -1620,7 +1622,7 @@ export class FieldScene extends Phaser.Scene {
     this.warmClassArt(!coverUp && picturesFree && !this.lineCalm.fighting(now), this.standStill.still(this.predictor.x, this.predictor.y, now));
     // (G15.88) NPC นักผจญภัยในเมือง: สร้างหลังจอโหลดปิดและภาพของแมพเข้าครบ · ออกจากเมืองหรือหลุด = เอาออก
     if (!this.town || coverUp || !connected) this.strollers = undefined;
-    else if (picturesFree) this.strollers ??= adventurerCount(this.link.onlineCount?.(), touchMode());
+    else if (picturesFree) this.strollers ??= adventurerCount(touchMode());
     this.world.setAdventurers?.(this.strollers === undefined ? undefined : { serverNow, count: this.strollers, touch: touchMode() });
     // (G9.80) เสียงจริงโหลดหลังจอแรกเปิด · (G9.80 ต่อ) พร้อมภาพแผนที่ทั้งแมพ (ต้องใช้เสียงก่อนนั้น cue() เริ่มเอง)
     if (picturesFree && !this.soundsStarted) {
@@ -5744,9 +5746,23 @@ export class FieldScene extends Phaser.Scene {
     const me = playing && this.self ? this.link.state?.players?.get(this.link.sessionId) : undefined;
     const free = !!me && me.hp > 0 && this.warpCalm.left(performance.now()) <= 0 && !this.naming?.open && !this.talk?.isOpen && !document.querySelector("dialog[open]");
     const unread = me?.name ? this.hud.unreadNews?.(me.level) : undefined;
+    // (G12.49 เจ้าของสั่ง 3 ม.ค. 2027) เปิด AUTO ทิ้งไว้ตอนอัปเดต: กลับไปล่าต่อที่เดิมเอง ไม่รอใครกด
+    const farm = me?.name ? this.farmBack.frame({ name: me.name, map: this.mapId }, performance.now(), (f, first) => this.farmOn(f, first)) : undefined;
+    if (farm === "on") {
+      this.link.endRest?.();
+      this.updates.farmAgain();
+    }
+    if (farm) return;
     // (G17.77) เพิ่งรีเฟรชเพราะอัปเดต: ยืนพัก มอนตีไม่โดน จนกดอ่าน
-    if (this.updates.frameRest(this.link.resting === true, !!me?.name, this.town, () => { this.hud.readNews?.(); this.link.endRest?.(); })) return;
+    if (this.updates.frameRest(this.link.resting === true, !!me?.name, this.town, () => { this.farmBack.stop(); this.hud.readNews?.(); this.link.endRest?.(); })) return;
     this.updates.frame(playing, unread, free);
+  }
+
+  private readonly farmBack = new FarmBack();
+  private farmOn(farm: Farm, first: boolean): boolean {
+    if (farm.friend) this.party.followAgain(farm.friend);
+    const hunt = farm.quest ? this.trackedHunt() : undefined;
+    return !(farm.quest && !hunt && first) && this.auto.resume(farm, hunt); // เควสมาช้ากว่าแมพเล็กน้อย
   }
 
   /** แชท: บอกครั้งเดียวต่อแมพเมื่อตัวเราอยู่ในแมพนั้นแล้วจริง (เข้าห้องสำเร็จ) */

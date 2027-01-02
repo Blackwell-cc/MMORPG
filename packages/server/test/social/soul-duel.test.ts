@@ -28,7 +28,9 @@ for (const place of PLACES) {
       b.begin();
       assert.equal(o.souls, 2);
       assert.equal(o.spent, 0);
-      assert.equal(use(b, "a", "soul.recall"), "busy", "3 ดวงยังไม่พอ");
+      o.souls = 1;
+      assert.equal(use(b, "a", "soul.recall"), "busy", "1 ดวงยังไม่พอ");
+      o.souls = 2;
       assert.equal(use(b, "a", "soul.keeper"), undefined);
       b.run(600);
       assert.equal(o.souls, 1);
