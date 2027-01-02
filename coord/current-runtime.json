@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2027-01-02T07:51:35Z",
+  "updatedAt": "2027-01-02T08:56:20Z",
   "canonicalBranch": "main",
-  "codeCommit": "de3031257",
-  "releasedAt": "2027-01-02T14:51:05+07:00",
-  "rollbackCommit": "3dae9a25f",
+  "codeCommit": "c1dd015ec",
+  "releasedAt": "2027-01-02T15:55:56+07:00",
+  "rollbackCommit": "de3031257",
   "saveSchema": 14,
-  "mapCount": 20,
+  "mapCount": 21,
   "details": "coord/online-version.md",
   "releaseLog": "coord/online-version.md",
   "notes": "The play link and invite codes are not recorded here: this repository is public. Ask the owner. The online game must report this codeCommit in /health.",
@@ -71,5 +71,7 @@
     ]
   },
   "levelCap": 49,
-  "sourceBranch": "main"
+  "sourceBranch": "main",
+  "releaseBranch": "codex/embercliff-runtime",
+  "integrationPending": true
 }

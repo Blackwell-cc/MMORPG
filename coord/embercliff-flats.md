@@ -1,5 +1,7 @@
 # G9.93–94 ลานผาอัคนี V3 (S-01)
 
+**เปิดจริง 2 ม.ค. 2027** ช่วงมอนที่เจ้าของรับ Lv.47–58 จาก G6.225 · [มอนและจุดเกิด](embercliff-monsters/runtime-handoff.md)
+
 เจ้าของรับภาพ V3 และสั่งสร้างจริง อัปเกมออนไลน์ · codex/embercliff-flats จาก main f0ee1171 รวมงาน Frostglass ที่รับแล้ว
 
 [ภาพที่เลือก](../art/final/embercliff-flats/selected.png) · [ผังจากเกม](../previews/embercliff-flats/overview.jpg) · [ชิ้นภาพ](../previews/embercliff-flats/pieces.png) · [World Map V5](../art/final/embercliff-flats/world.webp)
