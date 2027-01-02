@@ -123,7 +123,7 @@ check('มงกุฎแตก: เฟสเริ่มรอบใหม่ �
 const columns=['name','level','hp','armor','shield','hit','parts','phaseParts','innerHit','outerHit','dps','maxDps','exp','job','net','netJob','capExp','capJob','stunMs','bonusPct','period'];
 const csv=[columns.join(','),...rows.map(p=>columns.map(k=>Array.isArray(p[k])?'"'+p[k].join('+')+'"':p[k]??'').join(','))].join('\n');
 save('balance.csv','\ufeff'+csv+'\n');
-save('balance.json',JSON.stringify({status:'proposal-awaiting-owner',map:concept.mapId,referenceLive:'646580993',referenceApproved:'coord/winterstorm-68/balance.json',currentCap:MAX_LEVEL,models,rows,checks,simulationScenarios:rows.length*4},null,2)+'\n');
+save('balance.json',JSON.stringify({status:'owner-approved',map:concept.mapId,referenceLive:'646580993',referenceApproved:'coord/winterstorm-68/balance.json',currentCap:MAX_LEVEL,models,rows,checks,simulationScenarios:rows.length*4},null,2)+'\n');
 const table=(headers,body)=>[headers,headers.map(()=> '---'),...body].map(x=>'| '+x.join(' | ')+' |').join('\n');
 const damage=p=>p.phaseParts?`${p.hit} / ${p.phaseParts.join('+')}`:p.innerHit?`${p.innerHit}–${p.outerHit}`:p.parts.join('+');
 const body=rows.map(p=>[p.name,p.level,ELEMENT_NAME[p.element],p.hp,p.armor,p.shield,damage(p),p.exp,p.job,p.net,p.netJob,p.stunMs,p.bonusPct+'%',p.dps.toFixed(1),p.trials[1].firstBreak,p.trials[1].seconds.toFixed(1)]);
@@ -131,7 +131,7 @@ const md=`# G6.228 · ธารน้ำแข็งมงกุฎขาว · 
 
 เจ้าของรับภาพมอนทั้ง 6 ตัวแล้ว · [ภาพที่รับ](concept-v1.png) · [หน้าตรวจค่าสู้](review.html) · [CSV](balance.csv) · [ข้อมูลคำนวณ](balance.json)
 
-${rows.length} โปรไฟล์ ครบ Lv.60–75 · สเตตัสและพาสซีฟรอเจ้าของตรวจ · รุ่นเกมอ้างอิง 646580993 ซึ่งเปิด S-01 แล้ว · [E-01 ที่เจ้าของรับค่าสู้](../winterstorm-68/README.md) เป็นฐาน Lv.60–68 (ยังไม่ออนไลน์) จากนั้นต่อแนวเดิม Lv.69–75 ด้วย HP +115, Shield +30, DPS +0.95 ต่อเลเวล ก่อนคูณบทบาท · อิง EXP ฐาน E-01 สูตร 210 + 5.5 × (Lv−49)
+${rows.length} โปรไฟล์ ครบ Lv.60–75 · สเตตัสและพาสซีฟเจ้าของรับแล้ว 2 ม.ค. 2027 · รุ่นเกมอ้างอิง 646580993 ซึ่งเปิด S-01 แล้ว · [E-01 ที่เจ้าของรับค่าสู้](../winterstorm-68/README.md) เป็นฐาน Lv.60–68 (ยังไม่ออนไลน์) จากนั้นต่อแนวเดิม Lv.69–75 ด้วย HP +115, Shield +30, DPS +0.95 ต่อเลเวล ก่อนคูณบทบาท · อิง EXP ฐาน E-01 สูตร 210 + 5.5 × (Lv−49)
 
 ## คู่เทียบก่อนเข้าพื้นที่
 
@@ -152,7 +152,7 @@ ${models.map(m=>`### ${m.name} · ${m.passive}\n\n${ELEMENT_NAME[m.element]} · 
 ## ผลคำนวณและข้อจำกัด
 
 - ${rows.length*4} กรณีจำลองโล่และ HP (สามระดับพลังของผู้เล่นสมมติเท่าเลเวล + Lv.50) · เพิ่ม ${rows.filter(p=>p.guardTrial).length} กรณีทดสอบเกราะหลัง · ใช้ applyShieldHit, levelBreak, higherMonsterDamagePct และสูตร EXP จากเกมจริง
-- ${checks.length} กลุ่มทดสอบพาสซีฟแบบจำลองผ่าน พร้อมทดสอบเวลาง้าง/พัก ขอบพื้นที่และ BREAK ในทุกโปรไฟล์ · ยังเป็นการออกแบบรอเชื่อมเกมจริง
+- ${checks.length} กลุ่มทดสอบพาสซีฟแบบจำลองผ่าน พร้อมทดสอบเวลาง้าง/พัก ขอบพื้นที่และ BREAK ในทุกโปรไฟล์ · เจ้าของรับการออกแบบแล้ว รอเชื่อมเกมจริง
 - Shield รับ 65% HP รับ 35% · โล่เต็ม 5 วิหลังหายสตัน · BREAK 400–478 ms โบนัส 14% ตามสูตรจริง (Lv.70 ขึ้นไปชนระยะสตันขั้นต่ำ 400 ms ตั้งแต่ Lv.70 ตามสูตร) เพดานโบนัสทั้งหมด 30%
 - ผู้เล่นยังตัน Lv.${MAX_LEVEL} และทำดาเมจได้ 25% ต่อมอนทุกตัวที่นี่ · EXP ลดตามช่วงเลเวลห่าง · ต้องทดสอบคลาสสองและการล่า Lv.50–80 ตาม G4.58 ก่อนเปิดส่วนนี้ · ตัวเลขเวลาเป็นเป้านิ่ง ไม่รวมธาตุ บัฟ การหลบ / คอมโบ / เดิน / เกิดใหม่
 `;
