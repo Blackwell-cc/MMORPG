@@ -37,6 +37,7 @@ export interface ManualClock {
 
 export interface FieldRoomConfig {
   /** Only installed by isolated trials, never client options. */
+  pollenMiniCalendar?: import("./oakheart.ts").LotusPracticeCalendar;
   crystalMiniCalendar?: import("./oakheart.ts").GeodePracticeCalendar;
   amberMiniCalendar?: import("./oakheart.ts").CobraPracticeCalendar;
   millMiniCalendar?: import("./oakheart.ts").MarshalPracticeCalendar;

@@ -17,12 +17,15 @@
       if(!p || document.getElementById("arrival")){panel.style.display="none";return;}
       panel.style.display="flex";
       const live=b?.hp>0;
-      const name=trial==="crystal-geode"?"ปูยักษ์ก้ามจีโอด":trial==="amber-cobra"?"พญางูเห่ารากชาด":trial==="mill-marshal"?"ขุนพลกังหันหมัดโม่":trial==="camp-bell"?"กระทิงระฆังผาแดง":trial==="tower-bastion"?"ตุ่นป้อมปราการ":trial==="stairs-twinpine"?"กระรอกสนเพลิงสองหาง":trial==="hollow-glasswing"?"แตนหอกปีกแก้ว":"อัศวินใบบัว";
+      const name=trial==="pollen-lotus"?"คางคกเขี้ยวบัวหลวง":trial==="crystal-geode"?"ปูยักษ์ก้ามจีโอด":trial==="amber-cobra"?"พญางูเห่ารากชาด":trial==="mill-marshal"?"ขุนพลกังหันหมัดโม่":trial==="camp-bell"?"กระทิงระฆังผาแดง":trial==="tower-bastion"?"ตุ่นป้อมปราการ":trial==="stairs-twinpine"?"กระรอกสนเพลิงสองหาง":trial==="hollow-glasswing"?"แตนหอกปีกแก้ว":"อัศวินใบบัว";
       arrow.style.display=live && !engaged?"block":"none";
       if(live)arrow.style.transform="rotate("+Math.atan2(b.y-p.y,b.x-p.x)+"rad)";
       label.textContent=!live?(next?"ปราบสำเร็จ · เก็บของดรอปก่อนเริ่มใหม่":"รอบอสปรากฏตัว"):
         p.hp<=0?"ล้มแล้ว · เริ่มใหม่ได้ทันที":!engaged?name+" · คลิกที่ตัวบอสเพื่อโจมตี":
         b.mode==="stunned"?(b.shield===0?"โล่แตก · โจมตีตอนนี้":"ติดสตัน"):
+        b.move==="lotus.tusk"?"เขี้ยวงัด · อ้อมข้าง":
+        b.move==="lotus.jets"?"แก้มปืนธารา · หลบออกข้างทั้งสองแนว":
+        b.move==="lotus.bloom"?"บัวถล่มบึง · ออกจากวงแล้วหลบระหว่างกลีบ":
         b.move==="geode.pinch"?"ก้ามเพลิงหนีบ · ถอยออก":
         b.move==="geode.crush"?"ก้ามผ่าจีโอด · อ้อมไปทางก้ามเล็ก":
         b.move==="geode.ridges"?"สันแร่ระเบิด · หลบเข้าช่องว่างข้างแนวผลึก":

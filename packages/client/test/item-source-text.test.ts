@@ -1,3 +1,4 @@
+import { LOTUS_LOOT,LOTUS_ID,LOTUS_OPEN } from "@upclass/shared/data/pollen-lotus.ts";
 import { GEODE_LOOT,GEODE_ID,GEODE_OPEN } from "@upclass/shared/data/crystal-geode.ts";
 import { COBRA_LOOT,COBRA_ID,COBRA_OPEN } from "@upclass/shared/data/amber-cobra.ts";
 import { MARSHAL_LOOT,MARSHAL_ID,MARSHAL_OPEN } from "@upclass/shared/data/mill-marshal.ts";
@@ -56,6 +57,7 @@ function expected(id: string): string[] {
   // (G7.193) เครื่องประดับตกเฉพาะแมพของตัวเอง จึงถามตารางด้วยแมพที่มอนชนิดนั้นเกิดจริง
   const maps = accessoryOf(id) ? (m: { typeId: string }) => [ACCESSORY_DROP_GROUPS.find((g) => (g.typeIds as readonly string[]).includes(m.typeId))?.mapId ?? "meadow-01"] : () => Object.keys(BLADE_HUNTS);
   const monsters = Object.values(MONSTER_TYPES).filter((m) => maps(m).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
+  if(LOTUS_OPEN && LOTUS_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[LOTUS_ID]!.name);
   if(GEODE_OPEN && GEODE_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[GEODE_ID]!.name);
   if(COBRA_OPEN && COBRA_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[COBRA_ID]!.name);
   if(MARSHAL_OPEN && MARSHAL_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[MARSHAL_ID]!.name);
