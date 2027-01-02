@@ -23,7 +23,12 @@ import {
   type FriendMenuId,
   type FriendTab,
 } from "../logic/friends.ts";
+import { PROFILE_SLOTS, wearerOf, wornLine, wornSets } from "../logic/profile-gear.ts";
+import { TH } from "../logic/text-th.ts";
+import { touchMode } from "../logic/touch-mode.ts";
 import { portraitInto } from "./class-portrait.ts";
+import { paintEquipSlot } from "./equip-slot.ts";
+import { bindHover, itemTip } from "./item-hover.ts";
 import { keepInside } from "./shop-d2.ts";
 import { el } from "./town-panels.ts";
 
@@ -828,6 +833,9 @@ export class ProfileWindow {
   private current: ProfileView | null = null;
   private waitingFor: string | undefined;
   private zoomArgs: [number, number, number] = [1, 1920, 1080];
+  /** (G11.129) ช่องอุปกรณ์ที่วาดอยู่ และช่องที่แตะดูอยู่ (จอสัมผัส) */
+  private slots: HTMLElement[] = [];
+  private tapped: HTMLElement | undefined;
 
   constructor(
     host: HTMLElement,
@@ -841,6 +849,17 @@ export class ProfileWindow {
     this.box.setAttribute("role", "dialog");
     this.box.setAttribute("aria-label", T.profileTitle);
     this.shade.addEventListener("pointerdown", (e) => {
+      // (G11.129) จอสัมผัส: กล่องรายละเอียดเปิดอยู่ แตะที่อื่น = ปิดกล่องอย่างเดียว ปุ่มที่อยู่ใต้กล่องไม่ทำงาน · แตะช่องอุปกรณ์ = ช่องนั้นจัดการเอง
+      if (this.tapped && !this.slots.some((s) => s.contains(e.target as Node))) {
+        this.hideTip();
+        const eat = (c: Event) => {
+          c.stopPropagation();
+          c.preventDefault();
+        };
+        this.shade.addEventListener("click", eat, { capture: true, once: true });
+        setTimeout(() => this.shade.removeEventListener("click", eat, { capture: true }), 700);
+        return;
+      }
       if (e.target === this.shade) this.close();
     });
     this.shade.addEventListener("keydown", (e) => {
@@ -896,10 +915,57 @@ export class ProfileWindow {
     this.opened = false;
     this.waitingFor = undefined;
     this.shade.hidden = true;
+    this.hideTip();
   }
 
   destroy(): void {
+    this.hideTip();
     this.shade.remove();
+  }
+
+  /** (G11.129) ปิดกล่องรายละเอียดเฉพาะที่เปิดจากช่องของหน้าต่างนี้ */
+  private hideTip(): void {
+    this.tapped = undefined;
+    for (const slot of this.slots) itemTip().hide(slot);
+  }
+
+  /** ช่องอุปกรณ์ 7 ช่องกับบรรทัดเซต · ระหว่างรอผล = ช่องว่าง (หน้าต่างไม่เปลี่ยนขนาดตอนผลมา) · เซิร์ฟเวอร์ไม่บอก = ไม่มีส่วนนี้ */
+  private drawGear(p: ProfileView | null): HTMLElement | undefined {
+    this.hideTip();
+    this.slots = [];
+    if (p && !p.gear) return undefined;
+    const box = el("section", "frd-gear");
+    box.setAttribute("aria-label", T.gear);
+    const row = el("div", "frd-gear-row", box);
+    for (const id of PROFILE_SLOTS) {
+      const cell = el("div", "frd-gear-cell", row);
+      const slot = el("div", "v88-equip", cell);
+      slot.dataset.slot = id;
+      const line = wornLine(p?.gear, id);
+      paintEquipSlot(slot, id, line);
+      el("span", "", cell).textContent = TH.v88.equip[id] ?? id;
+      this.slots.push(slot);
+      if (!p || !line) {
+        slot.addEventListener("click", () => this.hideTip());
+        continue;
+      }
+      const show = () => itemTip().show(slot, line, undefined, "side", wearerOf(p));
+      bindHover(slot, show, () => itemTip().hide(slot));
+      slot.addEventListener("click", () => {
+        if (!touchMode()) return;
+        const again = this.tapped === slot;
+        this.hideTip();
+        if (again) return;
+        this.tapped = slot;
+        show();
+      });
+    }
+    const sets = p ? wornSets(p) : [];
+    const note = el("div", "frd-gear-set", box);
+    if (!p) note.textContent = T.loading;
+    else if (!sets.length) note.textContent = T.gearNoSet;
+    for (const s of sets) el("span", s.on ? "on" : "", note).textContent = T.gearSet(s.name, s.have, s.need);
+    return box;
   }
 
   private draw(p: ProfileView | null, name: string): void {
@@ -908,7 +974,8 @@ export class ProfileWindow {
     el("span", "", head).textContent = T.profileTitle;
     const x = button("frd-x", "×", head, () => this.close());
     x.setAttribute("aria-label", T.close);
-    const split = el("div", "frd-split");
+    const body = el("div", "frd-profile-body");
+    const split = el("div", "frd-split", body);
     const painting = el("div", "frd-painting", split);
     el("div", "frd-crest", painting);
     const figure = el("div", "frd-figure", painting);
@@ -934,6 +1001,8 @@ export class ProfileWindow {
       info(T.party, p.party === undefined ? T.unknown : p.party ? T.inParty(p.party.size, p.party.max) : T.noParty, ICON.party);
       if (p.mapId) info(T.area, this.deps.mapName(p.mapId), PIN);
     }
+    const gear = this.drawGear(p);
+    if (gear) body.append(gear);
     const foot = el("footer", "frd-dialog-foot frd-profile-foot");
     const whisper = this.deps.whisper();
     const w = el("button", "frd-light frd-btn", foot);
@@ -961,7 +1030,7 @@ export class ProfileWindow {
     el("span", "", inv).textContent = full ? T.joinFull : joins ? T.join : T.invite;
     inv.disabled = !p || full || !this.deps.canInvite(p);
     inv.addEventListener("click", () => p && this.deps.invite(p));
-    this.box.replaceChildren(head, split, foot);
+    this.box.replaceChildren(head, body, foot);
     this.box.dataset.playerId = p?.playerId ?? "";
     if (!this.opened) {
       this.opened = true;
@@ -973,7 +1042,7 @@ export class ProfileWindow {
 
   private fit(): void {
     const [css, w, h] = this.zoomArgs;
-    this.box.style.setProperty("--zoom", String(modalZoom(css, w, h, 615, 400)));
+    this.box.style.setProperty("--zoom", String(modalZoom(css, w, h, 615, 510)));
   }
 }
 
@@ -1149,6 +1218,13 @@ function css(): string {
 .frd-info{display:flex;align-items:center;gap:10px;border-top:1px solid #ccb079;height:54px}
 .frd-info b{margin-left:auto;color:#1e493c;overflow:hidden;text-overflow:ellipsis}
 .frd-info .frd-icon{width:29px;height:29px}.frd-info svg{color:#b36b21;margin:0 7px}
+.frd-gear{margin:0 2px;padding:11px 14px 9px;border-top:2px solid #bb8842;background:#f3e0b4}
+.frd-gear-row{display:flex;justify-content:space-between}
+.frd-gear-cell{display:flex;flex-direction:column;align-items:center;gap:2px;width:80px;font-size:14px;line-height:20px;color:#63442d}
+.frd-gear .v88-equip{position:relative;width:58px;height:58px}
+.frd-gear .v88-equip.filled{cursor:help}
+.frd-gear-set{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px;margin-top:4px;min-height:22px;font-size:15px;line-height:22px;color:#765536}
+.frd-gear-set .on{color:#235c13;font-weight:600}
 .frd-profile-foot{padding:0 12px}
 .frd-profile-foot .frd-btn{width:169px}.frd-profile-foot .frd-btn.yes{width:202px}
 .frd-btn .frd-icon,.frd-btn svg{width:29px;height:29px}

@@ -104,7 +104,7 @@ test("G7.115 ภาพหน้าตัวละครโหลดตั้ง�
   const ui = src("ui/bag-v88.ts");
   assert.match(ui, /private readonly preload: HTMLImageElement\[\] = \[[^\]]*\.\.\.v97EmptySlotUrls\(\)\]\.map\(preloadImage\);/);
   assert.match(ui, /setEquipped\(lines: readonly EquippedLine\[\]\): void \{\n    this\.equipped = [^\n]*\n    for \(const url of wornIconUrls\(lines\.map\(\(l\) => l\.itemTypeId\)\)\) if \(!this\.wornArt\.has\(url\)\) this\.wornArt\.set\(url, preloadImage\(url\)\);/);
-  assert.match(ui, /itemIcon\(item\.itemTypeId, slot, WORN_ICON\.size, "v88-ico", WORN_ICON\.prefer\);/);
+  assert.match(src("ui/equip-slot.ts"), /itemIcon\(item\.itemTypeId, slot, WORN_ICON\.size, "v88-ico", WORN_ICON\.prefer\);/);
   // ฉากส่งของที่สวมให้หน้าต่างตั้งแต่ inventory แรก (ก่อนเปิดหน้าต่าง)
   assert.match(src("scenes/FieldScene.ts"), /this\.hud\.setEquipped\?\.\(this\.equipped\.map/);
   assert.match(src("art/hud/art-hud.ts"), /setEquipped\(lines: EquippedLine\[\]\): void \{\n    this\.v88\.setEquipped\(lines\);/);

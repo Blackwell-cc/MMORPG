@@ -65,6 +65,9 @@ function ensureStyle(): void {
 .itip-ico{position:relative;flex:none;width:52px;height:52px;display:grid;place-items:center;border:2px solid #b98750;border-radius:9px;background:#fffae8}
 .itip-top b{display:block;font-size:18px;line-height:1.3;color:#3f2a19}
 .itip-top small{display:block;font-size:14px;color:#8a6a45}
+.itip.wide{width:min(660px,calc(100vw - 16px))}
+.itip.wide .icb{display:block;columns:2;column-gap:12px}
+.itip.wide .icb>*{break-inside:avoid;margin-bottom:7px}
 .itip-hint{margin-top:4px;color:#15584b;font-weight:600}
 `;
   document.head.append(s);
@@ -90,9 +93,10 @@ export class ItemTip {
   /**
    * แสดงข้อมูลของ line ข้าง anchor · hint = บรรทัดวิธีใช้ท้ายกล่อง (ช่องลัด)
    * อุปกรณ์ที่ใส่ได้ = สองกล่องเทียบกับชิ้นที่ใส่อยู่ (G7.129)
+   * of = (G11.129) ของชิ้นนี้คนอื่นสวมอยู่: นับเซตจากชุดของเขา และไม่เทียบกับของเรา
    * where: "side" = ขวาของช่อง (ไม่พอไปซ้าย) · { above: y } = เหนือเส้น y กึ่งกลางตรงช่อง (แถบลัดล่างจอ · ที่ไม่พอไปข้าง)
    */
-  show(anchor: HTMLElement, line: CompareLine, hint?: string, where: TipSide = "side"): void {
+  show(anchor: HTMLElement, line: CompareLine, hint?: string, where: TipSide = "side", of?: ItemCardContext): void {
     if (!anchor.isConnected) return;
     ensureStyle();
     const root = (this.root ??= (() => {
@@ -106,8 +110,10 @@ export class ItemTip {
     const host = anchor.closest("dialog") ?? document.body;
     if (root.parentElement !== host) host.append(root);
     root.classList.remove("requirement");
-    const card = itemCardData(line, context());
-    const cmp = where === "side" ? comparer().compare(line) : undefined;
+    // (G11.129) โทรศัพท์แนวนอน: แบ่งสองคอลัมน์ ตัวหนังสือไม่ต้องย่อจนเล็ก
+    root.classList.toggle("wide", !!of && touchMode() && window.innerHeight < 480);
+    const card = itemCardData(line, of ?? context());
+    const cmp = where === "side" && !of ? comparer().compare(line) : undefined;
     this.anchor = anchor;
     this.where = where;
     if (cmp && this.showCompare(cmp, card)) return;

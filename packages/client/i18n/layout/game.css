@@ -31,3 +31,7 @@ html[lang="en"].touch-ui .mpanel .mp-weak .mp-w::before { content: "▲"; }
 html[lang="en"].touch-ui .mpanel .mp-resist .mp-w::before { content: "▼"; }
 html[lang="en"].touch-ui .mpanel .mp-me { display: none; }
 html[lang="en"].touch-ui .d2-tab[data-tab="buyback"] { letter-spacing: -0.4px; padding-inline: 0; }
+/* (G11.129) Player profile: "Accessory 1" and "Accessory 2" stand side by side */
+html[lang="en"] .frd-gear-cell { font-size: 12px; }
+/* Item set list: "Accessory" ran into the piece's name */
+html[lang="en"] .icb-part { grid-template-columns: 15px 74px minmax(0, 1fr) auto; }
