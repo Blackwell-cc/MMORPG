@@ -47,3 +47,9 @@
 เจ้าของให้ถัดไปหลังตรวจไอเทม/เรท · จองภาพฟิตสองสาย Lion Knight Lv.60 และ Drake Ranger Lv.65 เฉพาะ coord/whitecrown-monsters/fit/ บนโครง Warrior II และ Drake จริง · คงมือ/หน้า/ข้อต่อและชายผ้า · รอตรวจภาพฟิตก่อนนำลงแมพ G4.58/G5.11/G7.196/G17.3
 
 [หน้าตรวจสวม](fit/review.html) · [ภาพชุดเต็ม](fit/showcase.png) · [เทียบชุดเดิม](fit/party.png) · [ผลตรวจและการประกอบ](fit/README.md) · 140 ภาพสลับช่อง/กลับด้าน/ของถือ · 0 ข้อผิดพลาด · ตรวจหน้าและพื้นเดิม · รอเจ้าของรับภาพก่อนเชื่อมจริง
+
+## เจ้าของรับชุดแล้ว · เชื่อมเกมจริง G6.228
+
+[สาขา runtime และประสานการเปิด](runtime-handoff.md) · [ผังเกิด 336 จุด](spawn-layout.png) · เจ้าของอนุมัติให้เปิด N-03 เมื่อ E-01 เปิดตามผังเดิม · รอหัวหน้าตรวจรวมและสวิตช์ E-01 ออนไลน์
+
+[ภาพเกมจริงในห้องทดสอบ](runtime-look/warrior-wc-crown.jpg) · [กระเป๋า](runtime-look/warrior-bag.jpg) · [PR #86](https://github.com/Blackwell-cc/MMORPG/pull/86) และ [Issue #87](https://github.com/Blackwell-cc/MMORPG/issues/87) · ผ่านทดสอบ Chrome และ build ไทย/อังกฤษ · รอ E-01 ออนไลน์

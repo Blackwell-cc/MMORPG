@@ -46,7 +46,8 @@ test("ทุกแมพนอกจากทุ่งใบอ่อน: มอ
       assert.ok(d.leashRadius + chaseExtraOf(rule, d.level) >= see, `${id} ${d.typeId} เดินไปไม่ถึงคนที่เห็น`);
     }
     const low = defs[0]!, high = defs.at(-1)!;
-    if (high.level! > Math.max(low.level!, SIGHT_LEVELS.from)) assert.ok(sightOf(rule, high) > Math.min(...defs.map((d) => sightOf(rule, d))), id);
+    if (Math.min(high.level!, SIGHT_LEVELS.to) > Math.max(low.level!, SIGHT_LEVELS.from)) assert.ok(sightOf(rule, high) > Math.min(...defs.map((d) => sightOf(rule, d))), id);
+    for (const def of defs.filter(d=>d.level!>SIGHT_LEVELS.to)) assert.equal(sightOf(rule,def),sightOf(rule,{...def,level:SIGHT_LEVELS.to}),def.typeId);
   }
 });
 

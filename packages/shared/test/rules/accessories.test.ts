@@ -82,7 +82,7 @@ test("G7.193 ห้าเกรดเฉพาะเครื่องประ�
     if (accessoryOf(g.id)) { assert.equal(rollForestQuality(g.id, "x", never), undefined, g.id); continue; }
     assert.equal(rollAccessoryQuality(g.id, "x", never), undefined, g.id);
     const top = rollForestQuality(g.id, "x", dice(0.9999))!;
-    assert.equal(top.grade, /^(fg-warrior|sv-assassin|ec-berserker)-/.test(g.id) ? "legendary" : "rare", g.id);
+    assert.equal(top.grade, /^(fg-warrior|sv-assassin|ec-berserker|wc-lion|wc-drake)-/.test(g.id) ? "legendary" : "rare", g.id);
   }
   assert.equal(rollMeadowQuality(ITEM.amberRing, "x", never), undefined);
   assert.equal(rollAccessoryQuality(ITEM.slimeJelly, "x", never), undefined);
@@ -190,9 +190,9 @@ test("G7.193 เซ็ตมีดคู่เก่า 6 ตระกูลย�
 const live = register.allocations.map((a) => ({ ...a, monster: MONSTER_TYPES[a.typeId]!, table: fieldDrops(a.mapId, MONSTER_TYPES[a.typeId]!) }));
 const isAccessoryRow = (d: DropChance) => !!accessoryOf(d.itemTypeId);
 
-test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 20 แมพ 338 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
-  assert.equal(live.length, 338);
-  assert.equal(new Set(live.map((a) => a.mapId)).size, 20);
+test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 21 แมพ 361 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
+  assert.equal(live.length, 361);
+  assert.equal(new Set(live.map((a) => a.mapId)).size, 21);
   for (const a of live) {
     const raw = pickOdds(a.table);
     near(1 - [...raw.values()].reduce((x, y) => x + y, 0), a.rawNoDropAfterPpm / 1e6, `${a.typeId} ส่วนที่ไม่ตก`, 1.1e-6);
@@ -250,6 +250,7 @@ test("G7.193 ราคาและน้ำหนักใช้กติกา�
   for (const a of NEW_ACCESSORIES) {
     assert.equal(itemWeightOf(a.id), 3, a.id);
     if (worth[a.level]) assert.equal(price(a), sellPriceOf(worth[a.level]!), a.id);
+    else if (a.id==="acc-whitecrown") assert.equal(price(a),2288,a.id);
     else if (a.id==="acc-shadow-veil"||a.id==="acc-ember-core") assert.equal(price(a),1760,a.id);
     else if (a.level === 45) assert.equal(price(a), 1600, a.id); // 1,400 × ดาบ Lv.45 ÷ ดาบ Lv.40
     else assert.ok(!Object.hasOwn(SELL_PRICES, a.id) && !tradable(a.id), a.id);

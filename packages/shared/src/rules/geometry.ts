@@ -36,18 +36,19 @@ export function isInArea(area: AreaShape, x: number, y: number, bodyRadius = 0):
         (!!area.second && Math.hypot(x-area.second.x,y-area.second.y)<=area.radius+bodyRadius);
     case "cone": {
       const d = Math.hypot(dx, dy);
-      if (d > area.radius + bodyRadius) return false;
+      if (d > area.radius + bodyRadius || d + bodyRadius < (area.innerRadius ?? 0)) return false;
       if (d <= bodyRadius || d < 1e-6) return true;
       const off = Math.abs(normalizeAngle(Math.atan2(dy, dx) - area.angle));
       const widen = Math.asin(Math.min(1, bodyRadius / d));
       return off <= area.spread / 2 + widen;
     }
     case "rect": {
-      const c = Math.cos(area.angle);
-      const s = Math.sin(area.angle);
-      const along = dx * c + dy * s;
-      const across = -dx * s + dy * c;
-      return along >= -bodyRadius && along <= area.length + bodyRadius && Math.abs(across) <= area.width / 2 + bodyRadius;
+      const matches = (angle:number) => {
+        const c = Math.cos(angle), s = Math.sin(angle);
+        const along = dx*c+dy*s, across = -dx*s+dy*c;
+        return along>=-bodyRadius && along<=area.length+bodyRadius && Math.abs(across)<=area.width/2+bodyRadius;
+      };
+      return matches(area.angle) || (area.secondAngle!==undefined && matches(area.secondAngle));
     }
     case "ellipse":
       // (G5.15) ตามภาพ V102b/V103: hypot(dx, dy / yScale) <= radius (รัศมีตัวขยายวงตามแนวนอน)

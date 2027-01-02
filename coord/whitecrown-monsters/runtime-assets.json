@@ -1,0 +1,81 @@
+{
+  "sprites": [
+    {
+      "key": "wc-shard",
+      "file": "wc-shard.png",
+      "width": 447,
+      "height": 415,
+      "bbox": {
+        "left": 31,
+        "top": 59,
+        "width": 439,
+        "height": 407
+      }
+    },
+    {
+      "key": "wc-crescent",
+      "file": "wc-crescent.png",
+      "width": 498,
+      "height": 426,
+      "bbox": {
+        "left": 9,
+        "top": 45,
+        "width": 490,
+        "height": 418
+      }
+    },
+    {
+      "key": "wc-cascade",
+      "file": "wc-cascade.png",
+      "width": 478,
+      "height": 486,
+      "bbox": {
+        "left": 23,
+        "top": 5,
+        "width": 470,
+        "height": 478
+      }
+    },
+    {
+      "key": "wc-bastion",
+      "file": "wc-bastion.png",
+      "width": 510,
+      "height": 473,
+      "bbox": {
+        "left": 7,
+        "top": 32,
+        "width": 502,
+        "height": 465
+      }
+    },
+    {
+      "key": "wc-reaper",
+      "file": "wc-reaper.png",
+      "width": 504,
+      "height": 490,
+      "bbox": {
+        "left": 6,
+        "top": 20,
+        "width": 496,
+        "height": 482
+      }
+    },
+    {
+      "key": "wc-crown",
+      "file": "wc-crown.png",
+      "width": 514,
+      "height": 505,
+      "bbox": {
+        "left": 3,
+        "top": 9,
+        "width": 506,
+        "height": 497
+      }
+    }
+  ],
+  "icons": 34,
+  "fitted": [
+    "wc-lion-fitted.png",
+    "wc-drake-fitted.png"
+  ]
+}

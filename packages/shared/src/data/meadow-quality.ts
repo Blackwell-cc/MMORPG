@@ -98,7 +98,7 @@ export const rollDropQuality = (itemTypeId: string, instanceId: string, rng: () 
   rollAccessoryQuality(itemTypeId, instanceId, rng) ?? rollForestQuality(itemTypeId, instanceId, rng) ?? rollMeadowQuality(itemTypeId, instanceId, rng);
 
 function rollQuality(itemTypeId:string,instanceId:string,rng:()=>number,main:boolean,woods:boolean):Quality {
-  const grade = itemTypeId.startsWith("fg-warrior-") || itemTypeId.startsWith("sv-assassin-") || itemTypeId.startsWith("ec-berserker-")
+  const grade = itemTypeId.startsWith("fg-warrior-") || itemTypeId.startsWith("sv-assassin-") || itemTypeId.startsWith("ec-berserker-") || itemTypeId.startsWith("wc-lion-") || itemTypeId.startsWith("wc-drake-")
     ? ACCESSORY_GRADES[draw(ACCESSORY_GRADES.map(g=>g.weight),rng)]!.id
     : (["common","uncommon","rare"] as const)[draw(woods ? [60,25,15] : main ? [55,25,20] : [65,25,10], rng)]!;
   const slot = main ? "right-hand" : equipmentOf(itemTypeId)!.slot;

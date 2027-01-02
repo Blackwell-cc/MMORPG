@@ -130,7 +130,8 @@ const soldAt = (v: unknown): unknown => (typeof v === "number" && Number.isSafeI
 // ---------- รายชื่อค่าทั้งหมด ----------
 
 /** หนึ่งค่าไม่เกินเท่านี้ (ไบต์ของ JSON) */
-export const SETTING_BYTES = 4096;
+// G6.228 · Native high-level rosters add selectable monster profiles. Keep the existing recent-map retention budget.
+export const SETTING_BYTES = 5120;
 /** ทุกค่ารวมกันในคำขอเดียว */
 export const SETTINGS_REQUEST_BYTES = 12_288;
 // ทุกตัวอักษรในค่าเป็น ASCII (รหัสและตัวเลข) ความยาวข้อความจึงเท่าจำนวนไบต์
