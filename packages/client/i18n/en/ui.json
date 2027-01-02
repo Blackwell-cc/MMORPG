@@ -699,5 +699,7 @@
  "@shared/src/data/west-fields.generated.ts": {
   "ตะกร้า": "Basket"
  },
- "ใช้กับโจมตีปกติเท่านั้น · STR +1 → ATK +1 · สกิลใช้ MATK": "Normal attacks only · STR +1 → ATK +1 · Skills use MATK"
+ "ใช้กับโจมตีปกติเท่านั้น · STR +1 → ATK +1 · สกิลใช้ MATK": "Normal attacks only · STR +1 → ATK +1 · Skills use MATK",
+ "ขวาน · มือหลัก": "Axe · Main Hand",
+ "ขวาน · มือรอง": "Axe · Off Hand"
 }

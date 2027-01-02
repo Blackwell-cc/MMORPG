@@ -165,6 +165,7 @@ export class MonsterBrain {
   private idleUntil = 0;
   private recoverUntil = 0;
   private flareCount = 0;
+  private emberEnraged = false;
   private offBalanceUntil = 0;
   private shellUsed=false;
   // Counter only on damage. Keep the attacker's coordinates even if aggro changes.
@@ -185,6 +186,8 @@ export class MonsterBrain {
       const elapsed=now-attack.startedAt;
       if((this.def.codexKey==="sw-anchor"||this.def.codexKey==="fg-rift") && elapsed<550 && source &&
         Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5)return .8;
+      if(this.def.codexKey==="ec-carapace" && elapsed<600 && source &&
+        Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=Math.cos(50*Math.PI/180)-1e-9)return .8;
       if(this.def.codexKey==="jc-executioner" && elapsed<600 && source &&
         Math.cos(angleTo(this.state,source)-(attack.angle??this.state.facing))>=.5-1e-9)return .8;
       if(this.def.codexKey==="iq-spiral" && elapsed<600)return .8;
@@ -473,6 +476,7 @@ export class MonsterBrain {
     this.returnDive=false;
     this.charge = null;
     this.attackCount = 0;
+    this.emberEnraged = false;
     this.flareCount = 0;
     this.wanderTo = null;
     this.returning = false;
@@ -726,7 +730,7 @@ export class MonsterBrain {
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
@@ -981,7 +985,15 @@ export class MonsterBrain {
    * - ชน (lock): ไม่มีวงเตือน ระบุเป้าใน targetId เครื่องผู้เล่นแยกภาพจาก moveId
    */
   private startAttack(host: MonsterHost, step: MonsterAttackStep, targetSession: string, counter?:Point) {
-    const move = step.move;
+    let move = step.move;
+    const key=this.def.codexKey;
+    if(key==="ec-seed" && (this.attackCount+1)%3===0){
+      move={...move,durationMs:move.durationMs+160,beats:move.beats.map(b=>({...b,atMs:700,damage:Math.round(b.damage*1.2)}))};
+    }
+    if(key==="ec-troll"){
+      this.emberEnraged ||= this.state.hp*2<=this.state.maxHp;
+      if(this.emberEnraged)move={...move,cooldownMs:4300};
+    }
     const beat = move.beats[0];
     if (!beat) return;
     const now = host.now;
@@ -1016,7 +1028,7 @@ export class MonsterBrain {
       if(species==="fg-chime")attack.area={shape:"circle",...attack.origin,radius:this.frostCycle%2?74:166};
     }
     // (G6.223) หุบเขาศิลาหยก: ทุกท่าล็อกแนวตอนเริ่มง้าง ไม่หมุนตามผู้เล่น
-    if(species?.startsWith("jc-")){
+    if(species?.startsWith("jc-")||species?.startsWith("ec-")){
       attack.angle=this.state.facing;
       attack.origin={x:this.state.x,y:this.state.y};
       if(species==="jc-fang")this.lampRushUntil=0;

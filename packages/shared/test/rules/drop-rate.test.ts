@@ -13,7 +13,7 @@ import { equipmentOf } from "../../src/data/equipment.ts";
 import { ITEM } from "../../src/data/items.ts";
 import { FARM_CROWD, farmCrowdPlans } from "../../src/data/farm-crowd.ts";
 import { meadowCrowdPlans } from "../../src/data/meadow-crowd.ts";
-import { WILD_CROWD, wildCrowdPlans } from "../../src/data/wild-crowd.ts";
+import { WILD_CROWD, NATIVE_CROWD, wildCrowdPlans } from "../../src/data/wild-crowd.ts";
 import { dropOdds, pickDrop, rollDrops } from "../../src/rules/combat.ts";
 import { byPartySize, PARTY } from "../../src/data/party.ts";
 import { planKillDrops, type KillParty } from "../../src/rules/party.ts";
@@ -24,9 +24,9 @@ const types = Object.values(MONSTER_TYPES).filter(t=>!t.boss);
 const sum = (odds: ReadonlyMap<string, number>) => [...odds.values()].reduce((n, p) => n + p, 0);
 /** โอกาสสุดท้ายในตารางของ Codex ก่อนลด: ตารางที่สุ่มแยกแถวเก็บไว้ใน winnerChance · ตารางสุ่มครั้งเดียว chance คือค่านั้นอยู่แล้ว */
 // (G6.103 G6.104) สองแมพใหม่ใส่ winnerChance เป็นโอกาสหลังลดแล้ว โอกาสก่อนลดจึงเป็น chance
-const RING = /^hollow\.(sv|jc|fg|sw|iq|mm|tp)-/;
+const RING = /^hollow\.(ec|sv|jc|fg|sw|iq|mm|tp)-/;
 const ringRows = new Set<DropChance>(types.filter((t) => RING.test(t.typeId)).flatMap((t) => [...t.drops]));
-const ringRow = (row: DropChance) => ringRows.has(row) || /^(sv|jc|fg|sw|iq|mm|tp)-/.test(row.itemTypeId);
+const ringRow = (row: DropChance) => ringRows.has(row) || /^(ec|sv|jc|fg|sw|iq|mm|tp)-/.test(row.itemTypeId);
 const STORM_HERBS = /^hollow\.tp-(coil|jaw|arch)\./;
 const codexFinal = (row: DropChance) => (ringRow(row) ? row.chance : row.winnerChance ?? row.chance);
 /** (G7.14) แหวนอำพันตกแยกจากเพดานอุปกรณ์เหมือนก่อนสวมได้ · ชิ้นอื่นจึงไม่ตกยากขึ้น */
@@ -37,7 +37,7 @@ const gearOdds = (table: readonly DropChance[], level: number | undefined) => [.
 const halfGear = (table: readonly DropChance[]) => table.reduce((n, r) => n + (capped(r.itemTypeId) ? codexFinal(r) * dropRateOf(r.pool) : 0), 0);
 
 test("มอนทุกชนิด: ราว 40% ให้ของ และโอกาสใหม่ = โอกาสสุดท้ายเดิมของ Codex × อัตราของกลุ่ม", () => {
-  assert.equal(types.length, 319); // G6.223 หุบเขาศิลาหยก 19 แถว · G6.105 +18 · G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
+  assert.equal(types.length, 338); // G6.223 หุบเขาศิลาหยก 19 แถว · G6.105 +18 · G6.103 G6.104 แอ่งจันทร์สะท้อน 16 แถว ที่ราบอัสนีบาต 17 แถว · G6.103 หุบสนระฆังเก่า 13 แถว · G6.104 เนินเหมยชายสน 18 แถว
   for (const def of types) {
     const odds = dropOdds(def.drops, def.level);
     assert.ok(sum(odds) > 0.38 && sum(odds) < 0.43, `${def.typeId} ${(100 * sum(odds)).toFixed(1)}%`);
@@ -53,7 +53,7 @@ test("เพดานอุปกรณ์: มอน Lv 8 ขึ้นไปไ
   assert.deepEqual(GEAR_CAP, { highFrom: 8, low: 1 / 120, high: 1 / 220 });
   assert.deepEqual([7, 8, 42].map((lv) => Math.round(1 / gearCapOf(lv))), [120, 220, 220]);
   // ทุกตัวที่เกิดจริงทุกแมพ (มอนทุ่งชนิดเดียวมีหลายเลเวล) รวมกับมอนทุกชนิดในข้อมูล
-  const placed = [meadowCrowdPlans(), ...Object.keys(FARM_CROWD).map(farmCrowdPlans), ...Object.keys(WILD_CROWD).map(wildCrowdPlans)].flat().map((p) => p.def);
+  const placed = [meadowCrowdPlans(), ...Object.keys(FARM_CROWD).map(farmCrowdPlans), ...Object.keys(WILD_CROWD).map(wildCrowdPlans), ...Object.keys(NATIVE_CROWD).map(wildCrowdPlans)].flat().map((p) => p.def);
   assert.ok(placed.length > 2000);
   const seen = new Set<string>();
   let capped = 0;

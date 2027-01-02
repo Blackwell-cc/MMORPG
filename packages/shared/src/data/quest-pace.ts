@@ -7,7 +7,7 @@
 // (G10.86 เจ้าของสั่ง 1 ม.ค. 2027 "Lv 48 ทำ 1 เควสได้ 50% เยอะเกินไปมาก ๆ … รวมถึงแรก ๆ ด้วย … ให้ผู้เล่นได้เล่นนานขึ้นหน่อย")
 //   เดิมเควสหลัก Lv 10+ จ่ายตอนละ 70% ของเลเวล เควสแมพ 30/38/45% รวมแล้วเควสอย่างเดียวพาจาก Lv 10 ถึง Lv 50 ได้
 //   ใหม่จ่ายเป็นส่วนของ EXP ที่เลเวลแนะนำต้องใช้ (QUEST_EXP_SHARE) เควสที่เพิ่มทีหลังได้สัดส่วนเดียวกันเอง · ตอน 2–6 เหลือราวครึ่งของเดิม
-import { expToNextLevel } from "./progression.ts";
+import { expToNextLevel, MAX_LEVEL } from "./progression.ts";
 
 /** EXP และ Job EXP ของตอน 2–6 · ตอนที่ไม่มีในตารางใช้ QUEST_EXP_SHARE หรือค่าตามข้อมูลเควส */
 export const MAIN_QUEST_EXP: Readonly<Record<string, { base: number; job: number }>> = {
@@ -70,7 +70,9 @@ export function mainQuestReward(q: PacedQuest & {
   // เฉลี่ยหัวท้ายของช่วงเลเวลที่แนะนำ: ตอนที่ช่วงเริ่มเท่ากันแต่จบสูงกว่าได้มากกว่า
   const pct = sharePct(q), levels = q.recommendedLevel ?? [];
   // A monster band can extend past the player cap. Do not average a real cost with zero.
-  const need = pct === undefined || !levels.length ? 0 : (expToNextLevel(levels[0]!) + (expToNextLevel(levels.at(-1)!) || expToNextLevel(levels[0]!))) / 2;
+  const low=levels[0]===undefined?0:expToNextLevel(Math.min(levels[0],MAX_LEVEL-1));
+  const high=levels.at(-1)===undefined?0:expToNextLevel(levels.at(-1)!)||low;
+  const need = pct === undefined || !levels.length ? 0 : (low+high)/2;
   if (pct !== undefined && need > 0) {
     const base = Math.round((need * pct) / 1000) * 10;
     return { baseExp: base, jobExp: base / 2, ...rest };

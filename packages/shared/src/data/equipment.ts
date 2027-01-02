@@ -1,3 +1,4 @@
+import {EMBERCLIFF_ROLES} from "./embercliff-gear.ts";
 import {RING_ROLES} from "./moon-storm-gear.ts";
 import {PLUM_ROLES} from "./plum-gear.ts";
 import {PINE_ROLES} from "./pine-gear.ts";
@@ -17,9 +18,11 @@ export { EQUIP_SLOTS, type EquipSlot } from "../protocol.ts";
 
 // G7.91 · Shared clothing, explicit class hats, and primary/secondary equipment slots.
 export type EquipmentClass = "hunter-trainee" | "novice" | "warrior" | "mage" | "archer" | "assassin" | "cleric";
-export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow" | "quiver" | "dagger" | "offDagger";
+export type HandKind = "sword" | "shield" | "staff" | "spellbook" | "bow" | "quiver" | "dagger" | "offDagger" | "axe" | "offAxe";
 
 export const HAND_RULES = {
+  axe: { slot:"right-hand", roles:["berserker"] },
+  offAxe: { slot:"left-hand", roles:["berserker"] },
   sword: { slot: "right-hand", roles: ["hunter-trainee", "novice", "warrior"] },
   shield: { slot: "left-hand", roles: ["novice", "warrior"] },
   staff: { slot: "right-hand", roles: ["mage"] },
@@ -28,7 +31,7 @@ export const HAND_RULES = {
   offDagger: { slot: "left-hand", roles: ["assassin"] },
   bow: { slot: "right-hand", roles: ["archer"] },
   quiver: { slot: "left-hand", roles: ["archer"] },
-} as const satisfies Record<HandKind, { slot: EquipSlot; roles: readonly EquipmentClass[] }>;
+} as const satisfies Record<HandKind, { slot: EquipSlot; roles: readonly GearRole[] }>;
 
 // G18.29: the current playable roles are Warrior by default, Mage and Archer.
 // All three share a provisional growth jobId. G5.1 must supply the actual role once enabled.
@@ -55,8 +58,10 @@ export function classHatRole(id?: string) {
   return id && Object.hasOwn(CLASS_HATS,id) ? CLASS_HATS[id as keyof typeof CLASS_HATS] : undefined;
 }
 
-export type GearRole = EquipmentClass | "shadow-fang" | "gale-dancer" | "venom-sovereign";
+export type GearRole = EquipmentClass | "shadow-fang" | "gale-dancer" | "venom-sovereign" | "berserker";
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: GearRole): boolean {
+  if(def.itemTypeId && Object.hasOwn(EMBERCLIFF_ROLES,def.itemTypeId))return role==="berserker";
+  if(role==="berserker")role="warrior";
   const special=def.itemTypeId && (RING_ROLES[def.itemTypeId] ?? PLUM_ROLES[def.itemTypeId] ?? PINE_ROLES[def.itemTypeId] ?? WIND_ROLES[def.itemTypeId]);
   // A branch inherits its parent equipment, never its sibling's exclusive items.
   if (role==="venom-sovereign") role="shadow-fang";
@@ -72,7 +77,7 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
   if (role === "hunter-trainee" && (def.itemTypeId?.startsWith("hw-") || def.itemTypeId?.startsWith("fs-") || def.itemTypeId?.startsWith("wt-") || def.itemTypeId?.startsWith("cc-") || def.itemTypeId?.startsWith("wb-") || def.itemTypeId?.startsWith("cv-") || def.itemTypeId?.startsWith("pb-"))) return false;
   if (!def.hand || (role === "hunter-trainee" && def.itemTypeId === "weapon.training-sword")) return false;
   const rule = HAND_RULES[def.hand];
-  return rule.slot === def.slot && (rule.roles as readonly EquipmentClass[]).includes(role);
+  return rule.slot === def.slot && (rule.roles as readonly GearRole[]).includes(role);
 }
 
 /** (G7.205) Every accessory is registered under accessory-1 and can be worn in either of these. */
@@ -85,7 +90,7 @@ export const fitsSlot = (def: Pick<EquipmentDef, "slot"> | undefined, slot: stri
 
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
 export function activeEquipment(slot: string, id: string, role: GearRole): boolean {
-  if (!RING_ROLES[id] && !PLUM_ROLES[id] && !PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
+  if (!Object.hasOwn(EMBERCLIFF_ROLES,id) && !RING_ROLES[id] && !PLUM_ROLES[id] && !PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
   return !!def && fitsSlot(def, slot) && allowsEquipment(def, role);
 }
