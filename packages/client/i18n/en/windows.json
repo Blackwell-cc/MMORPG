@@ -1897,5 +1897,13 @@
  "กลางวงลานหมู่บ้านนักผจญภัย ใกล้น้ำพุ": "In the middle of Adventurers' Village, near the fountain",
  "รับทราบ": "Got it",
  "ตลาดโลก · ลานรวมพล": "World Market · Gathering Square",
- "เดินมาที่ศาลาตลาดโลกกลางลานเมืองเพื่อซื้อขาย": "Come to the World Market pavilion in the town square to trade"
+ "เดินมาที่ศาลาตลาดโลกกลางลานเมืองเพื่อซื้อขาย": "Come to the World Market pavilion in the town square to trade",
+ "ของหายากประจำแมพ": "Rare finds on this map",
+ "สมุนไพรและยา": "Herbs and potions",
+ "บอสของแมพ": "Map boss",
+ "บอสลับ": "Secret boss",
+ "{0} · 1 ชิ้น": "{0} · 1 pc",
+ "ทั้งแมพ · {0} ชิ้น": "Whole map · {0} {0#item|items}",
+ "ดรอปจาก {0} แหล่ง": "{0} {0#source|sources}",
+ "ของจากบอส": "Boss drop"
 }
