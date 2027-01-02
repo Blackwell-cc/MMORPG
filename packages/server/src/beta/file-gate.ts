@@ -47,6 +47,7 @@ export function signInFiles(dist: string): Set<string> {
     else if (rel.endsWith(".js")) for (const m of text.matchAll(/["'`]\.\/([\w.-]+\.(?:js|css))["'`]/g)) add(rel.slice(0, rel.lastIndexOf("/") + 1) + m[1]!);
   };
   add(SIGN_IN_PAGE);
+  add(`en/${SIGN_IN_PAGE}`); // (G15.79) หน้าเข้าสู่ระบบภาษาอังกฤษ
   return found;
 }
 

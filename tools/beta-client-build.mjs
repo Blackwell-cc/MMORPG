@@ -3,7 +3,7 @@
 // และเซิร์ฟเวอร์อ่านตอนเปิด · build ไม่ได้รับค่า = หน้าเกมปิดแผนที่ทั้งที่เซิร์ฟเวอร์เปิด (เจอจริงรุ่น b0e06865)
 // beta-update จึง build ด้วยค่าจากไฟล์ค่าตั้ง + --set แบบเดียวกับที่เซิร์ฟเวอร์จะใช้ แล้วจดค่าลง build-info.json
 // ให้ check/rehearse/go เทียบกับเซิร์ฟเวอร์ก่อนเปิดจริง
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** ชื่อ UPCLASS_* ที่หน้าเกมฝังตอน build (อ่านจาก define ใน vite.config.ts) */
@@ -55,7 +55,9 @@ export function stampPages(dist, commit) {
   if (!/^[0-9A-Za-z._-]{1,64}$/.test(commit)) return [];
   const meta = `<meta name="upclass-build" content="${commit}">`;
   const done = [];
-  for (const name of readdirSync(dist).filter((n) => n.endsWith(".html")).sort()) {
+  // (G15.79) หน้าอังกฤษอยู่ใน en/
+  const pages = [dist, join(dist, "en")].flatMap((dir, i) => existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith(".html")).sort().map((n) => i ? `en/${n}` : n) : []);
+  for (const name of pages) {
     const file = join(dist, name);
     const html = readFileSync(file, "utf8").replace(/<meta name="upclass-build"[^>]*>/g, "");
     const next = html.replace(/<head(\s[^>]*)?>/i, (head) => head + meta);

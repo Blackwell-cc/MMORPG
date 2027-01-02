@@ -5,6 +5,9 @@
 import { fetchBetaInfo } from "../logic/invite-code.ts";
 import { accountStatus } from "../logic/account.ts";
 import { ACCOUNT_CSS, AccountCard } from "./settings-account.ts";
+import { TWO_LANGUAGES } from "../logic/language.ts";
+import { dodgeWordUrl } from "../art/world/dodge-word.ts";
+import { languageSwitch } from "./language-switch.ts";
 import type { PlayerStats } from "../view/renderer.ts";
 import { defaultEndpoint } from "../net/connection.ts";
 import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
@@ -364,6 +367,11 @@ export class SettingsWindow extends HudWindow {
 
     // ---- หน้าจอ ----
     const screen = pageOf("screen");
+    // (G15.79) ภาษา: แถวแรกของหมวดแรก หัวข้อเขียนสองภาษาให้คนที่อ่านอีกภาษาไม่ออกหาเจอ
+    const language = el("div", "set-language", screen);
+    el("span", "", language).textContent = "ภาษา · Language";
+    language.hidden = !TWO_LANGUAGES;
+    languageSwitch(language);
     const scale = el("div", "set-scale", screen);
     const head = el("label", "set-scale-head", scale);
     head.htmlFor = "set-hud-range";
@@ -472,7 +480,7 @@ export class SettingsWindow extends HudWindow {
     el("div", "set-field-tag", this.field).textContent = SET.fieldTag;
     const hero = el("div", "set-hero", this.field);
     const dodge = el("img", "set-dodge", hero);
-    dodge.dataset.src = `${import.meta.env.BASE_URL}art/v95/dodge-th.png`;
+    dodge.dataset.src = dodgeWordUrl();
     dodge.alt = SET.dodgeAlt;
     const warrior = el("img", "set-warrior", hero);
     warrior.dataset.src = HUD_ASSETS.hero.url;

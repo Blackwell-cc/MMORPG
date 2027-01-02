@@ -1,3 +1,4 @@
+import { DODGE_SIZE, dodgeWordUrl } from "./dodge-word.ts";
 import { CobraView } from "./cobra-view.ts";
 import { MarshalView, millGust } from "./marshal-view.ts";
 import { BellView, ringBell } from "./bell-view.ts";
@@ -288,13 +289,13 @@ interface WarningView {
  * (G15.16 · แชมป์) ภาพคำว่า "หลบ" แบบ A ที่เจ้าของเลือก (public/art/v95/dodge-th.png วาด 96 × 40 พิกเซลจอ 13 KB)
  * เริ่มโหลดตอนสร้างตัววาดโลก คนแรกที่หลบได้จึงเห็นภาพเลย · ถ้ายังโหลดไม่เสร็จใช้ตัวอักษรเดิม
  */
-const DODGE_ART = { url: `${import.meta.env.BASE_URL}art/v95/dodge-th.png`, w: 96, h: 40, gap: 28 } as const;
+const DODGE_ART = { ...DODGE_SIZE, gap: 28 } as const;
 let dodgeImage: HTMLImageElement | undefined;
 function dodgeArt(): HTMLImageElement | undefined {
   if (!dodgeImage) {
     dodgeImage = new Image();
     dodgeImage.decoding = "async";
-    dodgeImage.src = DODGE_ART.url;
+    dodgeImage.src = dodgeWordUrl();
   }
   return dodgeImage.complete && dodgeImage.naturalWidth > 0 ? dodgeImage : undefined;
 }

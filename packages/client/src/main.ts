@@ -8,7 +8,7 @@ import "./ui/archer-ii.css";
 import { initTouchUi } from "./ui/touch-ui.ts";
 initTouchUi(); // (G15.51) จอสัมผัส: คลาสและตัวแปรของสไตล์มือถือ ก่อนวาดหน้าใด ๆ
 import { requireAccount, accountStatus, accountPost, playingSlot, settingsPost } from "./logic/account.ts";
-import { settingsSync, syncPlace } from "./logic/player-storage.ts";
+import { playerStorage, settingsSync, syncPlace } from "./logic/player-storage.ts";
 import { gameExits, logoutHref } from "./logic/account-exit.ts";
 // (G18.61) ขั้นก่อนเข้าเกมใช้ไฟล์เบา · ColyseusLink (ต่อ Colyseus ข้อมูลแมพ) มากับตัวเกม game-start.ts
 import { defaultEndpoint, getPlayerKey, playerName, playerSlot } from "./net/endpoint.ts";
@@ -21,6 +21,10 @@ import { checkPageBuild } from "./ui/update-notice.ts";
 import { readStay, rememberStay, startGameEarly } from "./logic/boot-start.ts";
 import { clientErrors } from "./logic/client-errors.ts";
 import { LastVisit } from "./logic/last-visit.ts";
+import { followLanguage, startLanguage } from "./logic/language.ts";
+import { loadServerWords } from "./logic/server-words-load.ts";
+
+startLanguage(); // (G15.79) ยังไม่เคยเลือกภาษา: ตามเบราว์เซอร์
 
 clientErrors.watch(window); // (G9.124) หน้าเกมพัง → บันทึกเซิร์ฟเวอร์ · ไม่มีชื่อผู้เล่น รหัส ลิงก์ หรือแชต
 
@@ -60,7 +64,8 @@ async function createLink(): Promise<GameLink> {
   const settings = signedIn?.authenticated && signedIn.settings
     ? settingsSync.start({ post: settingsPost, ...syncPlace(location.search, playingSlot(location.search)) }) : undefined;
   const { ColyseusLink } = await loadGame();
-  await settings;
+  await Promise.all([settings, loadServerWords()]); // (G15.81) หน้าอังกฤษ: ตารางแปลข้อความของเซิร์ฟเวอร์
+  if (settings) followLanguage(playerStorage); // (G15.79) เครื่องใหม่: ภาษาที่บัญชีเลือกไว้
   return new ColyseusLink({ playerKey, name, slot: connectionSlot, inviteCode });
 }
 

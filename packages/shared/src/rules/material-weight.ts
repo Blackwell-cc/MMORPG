@@ -24,6 +24,11 @@ const ORDER = (Object.entries(HEADS) as [Heft, string][])
 export const heftOf = (name: string): Heft => ORDER.find(([word]) => name.startsWith(word))?.[1] ?? "medium";
 export const heftKnown = (name: string): boolean => ORDER.some(([word]) => name.startsWith(word));
 
-export function materialWeight(name: string, monsterLevel: number): number {
-  return Math.round(HEFT_WT[heftOf(name)] * (1 + HEFT_PER_LEVEL * Math.max(0, Math.floor(monsterLevel))));
+/** (G15.79) หน้าอังกฤษ: ชื่อไอเทมไม่ใช่ไทยแล้ว ตอน build จึงแนบเนื้อของที่คิดจากชื่อไทยมา (client i18n/plugin.ts) */
+declare const __UPCLASS_HEFT__: Readonly<Record<string, Heft>> | undefined;
+const itemHeft = (name: string, itemTypeId?: string): Heft =>
+  typeof __UPCLASS_HEFT__ !== "undefined" && itemTypeId !== undefined ? __UPCLASS_HEFT__[itemTypeId] ?? "medium" : heftOf(name);
+
+export function materialWeight(name: string, monsterLevel: number, itemTypeId?: string): number {
+  return Math.round(HEFT_WT[itemHeft(name, itemTypeId)] * (1 + HEFT_PER_LEVEL * Math.max(0, Math.floor(monsterLevel))));
 }

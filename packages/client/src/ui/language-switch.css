@@ -1,0 +1,12 @@
+/* (G15.79) ปุ่มเลือกภาษา */
+.lang-switch{display:inline-flex;gap:4px;padding:3px;border:1px solid #b09153;border-radius:9px;background:#0c1e19}
+.lang-switch button{min-width:76px;min-height:36px;margin:0;padding:0 12px;border:0;border-radius:6px;background:none;color:#d3d9bc;font:inherit;font-size:15px;cursor:pointer}
+.lang-switch button[aria-pressed=true]{background:linear-gradient(#ffe3a0,#d6a84d);color:#392512}
+.lang-switch button:focus-visible{outline:3px solid #ffda80;outline-offset:2px}
+.account-language{display:flex;justify-content:center;width:max-content;margin:0 auto 14px}
+/* หน้าตั้งค่า: แผ่นกระดาษครีม */
+.set-language{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px;padding:0 2px}
+.set-language .lang-switch{border-color:#a98448;background:#e9d5a4}
+.set-language .lang-switch button{color:#573414}
+.set-language .lang-switch button[aria-pressed=true]{background:linear-gradient(#1f5a48,#163f35);color:#fff3cf}
+.touch-ui .lang-switch button{min-height:44px}

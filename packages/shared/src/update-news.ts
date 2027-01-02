@@ -11,6 +11,8 @@ export interface UpdateNews {
   title: string;
   /** ข้อความไทยสั้น ๆ ไม่เกิน NEWS_MAX_ITEMS ข้อ */
   items: readonly string[];
+  /** (G15.81) คำอังกฤษของรายการนี้ · ไม่เขียนในคลังข้างล่าง: เซิร์ฟเวอร์เติมจาก client/i18n/en (englishNews) */
+  en?: { title: string; items: readonly string[] };
 }
 
 export const NEWS_MAX_ITEMS = 8;
@@ -789,6 +791,23 @@ export function newsProblems(list: readonly UpdateNews[] = UPDATE_NEWS): string[
     }
   });
   return out;
+}
+
+/** ยาวสุดของคำอังกฤษหนึ่งข้อ */
+export const NEWS_EN_MAX = 160;
+
+/** (G15.81) เติมคำอังกฤษให้รายการ · words = ไทย → อังกฤษ · ขาดแม้แต่ข้อเดียว = ไม่เติมเลย */
+export function withEnglish(news: UpdateNews, words: Readonly<Record<string, unknown>>): UpdateNews {
+  const en = readEnglish({ title: words[news.title], items: news.items.map((t) => words[t]) }, news.items.length);
+  return en ? { ...news, en } : news;
+}
+
+/** คำอังกฤษที่รูปถูกและไม่มีลิงก์หรือรหัส · ผิด = undefined */
+export function readEnglish(raw: unknown, count: number): UpdateNews["en"] {
+  const e = raw as { title?: unknown; items?: unknown } | null | undefined;
+  if (!e || !Array.isArray(e.items) || e.items.length !== count) return undefined;
+  const ok = (t: unknown): t is string => typeof t === "string" && !!t.trim() && t.length <= NEWS_EN_MAX && !/[ก-๙]|:\/\/|www\.|\.(com|net|org|io|co|dev|app)\b|@|UPC-/i.test(t);
+  return ok(e.title) && e.items.every(ok) ? { title: e.title, items: e.items } : undefined;
 }
 
 /** ประกาศล่วงหน้าว่าเกมจะปิดอัปเดต · เวลาที่เหลือ ไม่ใช่เวลานาฬิกา (นาฬิกาเครื่องผู้เล่นไม่ตรงก็ไม่เป็นไร) */

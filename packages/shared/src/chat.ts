@@ -30,6 +30,8 @@ export interface ChatEvent {
   /** กระซิบ: ผู้รับ (ทั้งผู้ส่งและผู้รับได้ข้อความเดียวกัน) */
   toId?: string;
   toName?: string;
+  /** (G15.81) ข้อความของระบบในภาษาอังกฤษ (ประกาศอัปเดต) · ข้อความของผู้เล่นไม่มีช่องนี้ */
+  en?: string;
 }
 
 export type ChatRejectReason =

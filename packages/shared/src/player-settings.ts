@@ -145,7 +145,12 @@ export interface SettingRule {
 const known = (clean: (v: unknown) => unknown) => (v: unknown): unknown => (isBag(v) ? clean(v) : undefined);
 const percent = (v: unknown): unknown => (typeof v === "number" && Number.isFinite(v) ? cleanHud(v) : undefined);
 
+/** (G15.79) ภาษาที่ผู้เล่นเลือก */
+const language = (v: unknown): "th" | "en" | undefined => v === "th" || v === "en" ? v : undefined;
+
 export const PLAYER_SETTINGS = {
+  /** (G15.79) ภาษาที่เลือกไว้ล่าสุด ใช้กับเครื่องใหม่ที่ยังไม่เคยเลือก (client logic/language.ts) */
+  language: { scope: "account", clean: language },
   sound: { scope: "account", clean: known(cleanSound) },
   display: { scope: "account", clean: known(cleanDisplay) },
   /** ขนาด HUD แยกคอมกับมือถือ เพราะจอต่างกัน */

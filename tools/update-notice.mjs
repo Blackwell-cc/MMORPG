@@ -45,7 +45,12 @@ async function readArchive(folder) {
 /** (G17.55) รายการอัปเดตบนสุดของรุ่นในโฟลเดอร์นี้ */
 export async function nextNews(folder) {
   const [{ id, date, title, items }] = await readArchive(folder);
-  return { id, date, title, items: [...items] };
+  const news = { id, date, title, items: [...items] };
+  // (G15.81) หน้าอังกฤษที่เปิดค้างอยู่ไม่มีคำแปลของรุ่นใหม่ จึงแนบไปกับประกาศ · รุ่นที่ไม่มีไฟล์คำแปล = ไทยอย่างเดียว
+  const words = join(folder, "packages/client/i18n/en/news.json");
+  if (!existsSync(words)) return news;
+  const { withEnglish } = await import(pathToFileURL(newsPath(folder)).href);
+  return withEnglish ? withEnglish(news, JSON.parse(readFileSync(words, "utf8"))) : news;
 }
 
 /** ตรวจว่ารุ่นใหม่มี id ใหม่อยู่บนสุดและยังเก็บรายการเก่าครบ */

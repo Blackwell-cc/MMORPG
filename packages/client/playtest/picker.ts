@@ -1,4 +1,5 @@
 import { initTouchPage } from "../src/ui/touch-page.ts";
+import { entryEnglish, startLanguage } from "../src/logic/language.ts";
 import { accountStatus, accountHref, accountPost } from "../src/logic/account.ts";
 import archer from "./archer.png?url";
 import mage from "./mage-03.png?url";
@@ -14,6 +15,7 @@ const online = import.meta.env.PROD;
 const sharedServer = pickerUsesSharedServer(location.search, online, /^(1|true)$/i.test(import.meta.env.VITE_UPCLASS_CLASSES ?? ""));
 
 // (G17.42) หน้านี้เปิดค้างไว้แล้วเกมอัปเดต: ขึ้นแผงให้รีเฟรช
+startLanguage(); // (G15.79)
 initTouchPage();
 if (online) watchUpdates(() => fetchBetaInfo(defaultEndpoint()));
 
@@ -111,7 +113,7 @@ const showOldPicker=()=>{
 // (G18.67) สคริปต์ของหน้าโหลดไม่ได้ (เน็ตหลุด หรือเซิร์ฟเวอร์อัปเดตแล้ว ไฟล์ชื่อเดิมหายไป): บอกตรง ๆ พร้อมปุ่มโหลดใหม่ ไม่ปล่อยหน้าว่าง
 const reloadLine=()=>{
  if(document.querySelector(".reload-line"))return;
- const en=localStorage.getItem("upclass.entry.language")==="en";
+ const en=entryEnglish();
  const line=document.createElement("p");
  line.className="account-line reload-line";line.setAttribute("role","alert");
  line.textContent=en?"Some game files did not load · ":"โหลดไฟล์ของหน้าไม่ครบ · ";
