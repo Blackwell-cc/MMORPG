@@ -1,6 +1,6 @@
 {
   "date": "2 ม.ค. 2570",
-  "release": "d43feb3bf",
+  "release": "de3031257",
   "branch": "main",
   "maps": [
     {
@@ -59,7 +59,7 @@
       "exits": [
         "ที่ราบอัสนีบาต"
       ],
-      "state": "drops",
+      "state": "fit",
       "species": [
         [
           "เมล็ดถ่านอัคนี",
