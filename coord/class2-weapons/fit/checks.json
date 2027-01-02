@@ -327,6 +327,154 @@
   "scale": 0.28044,
   "visibleSlotChanges": 10,
   "accessoryStatChanges": 2,
+  "handOnly": [
+    {
+      "face": 1,
+      "mode": "idle",
+      "ms": 0,
+      "pixels": 4654,
+      "width": 79,
+      "height": 83,
+      "bounds": [
+        128,
+        286,
+        206,
+        368
+      ]
+    },
+    {
+      "face": 1,
+      "mode": "walk",
+      "ms": 300,
+      "pixels": 4653,
+      "width": 77,
+      "height": 83,
+      "bounds": [
+        130,
+        263,
+        206,
+        345
+      ]
+    },
+    {
+      "face": 1,
+      "mode": "attack",
+      "ms": 350,
+      "pixels": 2413,
+      "width": 65,
+      "height": 74,
+      "bounds": [
+        204,
+        267,
+        268,
+        340
+      ]
+    },
+    {
+      "face": 1,
+      "mode": "attack",
+      "ms": 470,
+      "pixels": 3641,
+      "width": 96,
+      "height": 110,
+      "bounds": [
+        427,
+        232,
+        522,
+        341
+      ]
+    },
+    {
+      "face": 1,
+      "mode": "attack",
+      "ms": 838,
+      "pixels": 2412,
+      "width": 65,
+      "height": 75,
+      "bounds": [
+        225,
+        251,
+        289,
+        325
+      ]
+    },
+    {
+      "face": -1,
+      "mode": "idle",
+      "ms": 0,
+      "pixels": 4664,
+      "width": 80,
+      "height": 84,
+      "bounds": [
+        391,
+        288,
+        470,
+        371
+      ]
+    },
+    {
+      "face": -1,
+      "mode": "walk",
+      "ms": 300,
+      "pixels": 4649,
+      "width": 77,
+      "height": 82,
+      "bounds": [
+        393,
+        266,
+        469,
+        347
+      ]
+    },
+    {
+      "face": -1,
+      "mode": "attack",
+      "ms": 350,
+      "pixels": 2414,
+      "width": 66,
+      "height": 75,
+      "bounds": [
+        331,
+        263,
+        396,
+        337
+      ]
+    },
+    {
+      "face": -1,
+      "mode": "attack",
+      "ms": 470,
+      "pixels": 3634,
+      "width": 96,
+      "height": 109,
+      "bounds": [
+        77,
+        231,
+        172,
+        339
+      ]
+    },
+    {
+      "face": -1,
+      "mode": "attack",
+      "ms": 838,
+      "pixels": 2421,
+      "width": 65,
+      "height": 74,
+      "bounds": [
+        310,
+        252,
+        374,
+        325
+      ]
+    }
+  ],
+  "galeApprovedV2PixelComparison": {
+    "pixels": 494490,
+    "changed": 4,
+    "materialChanges": 0,
+    "maxChannelDelta": 1
+  },
   "frames": 252,
   "extraAttackFrames": 106,
   "errors": []

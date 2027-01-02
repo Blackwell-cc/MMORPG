@@ -54,7 +54,7 @@ async function init(){
  const mage=createRig([images.fire,images.stone],{grip:images.mageGrip,face:images.mageFace,parts:images.mageParts});
  const worn=roleDefs.map(full);
  let mode='idle',side=1,paused=false,manualTime=0,last=0,clock=0;
- const iconFiles=iconImages(images.icons);
+ const iconFiles=iconImages(images.icons,images.fist);
  const thumbs=Object.fromEntries(items.map(item=>[item.itemTypeId,item===plan.earring?window.ASSETS.earring:iconFiles[item.art.label-1]]));
  const cards=roleDefs.map((def,i)=>{
   const card=document.createElement('section');card.className='card';
@@ -121,6 +121,49 @@ async function init(){
  requestAnimationFrame(frame);
  window.review={
   exportIcons:()=>iconFiles,
+  handAudit(){
+   const oldState=full(roleDefs[1]),newState=full(roleDefs[1]);oldState['right-hand']='starter';
+   const canvas=document.createElement('canvas');canvas.width=600;canvas.height=540;
+   const ctx=canvas.getContext('2d');
+   function sample(state,face,mode,ms){
+    ctx.clearRect(0,0,600,540);
+    actor(ctx,1,state,300,470,1,ms,face,mode);
+    return ctx.getImageData(0,0,600,540).data;
+   }
+   const results=[];
+   for(const face of [1,-1])for(const [mode,ms] of [['idle',0],['walk',300],['attack',350],['attack',470],['attack',838]]){
+    mage.advance(.18,mode==='walk'?face:0,mode==='walk'?40:0);
+    const before=sample(oldState,face,mode,ms),after=sample(newState,face,mode,ms);
+    let x0=600,y0=540,x1=0,y1=0,pixels=0;
+    for(let y=0;y<540;y++)for(let x=0;x<600;x++){
+     const i=(y*600+x)*4;
+     const difference=Math.max(Math.abs(before[i]-after[i]),Math.abs(before[i+1]-after[i+1]),Math.abs(before[i+2]-after[i+2]),Math.abs(before[i+3]-after[i+3]));
+     if(difference<16)continue;
+     x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);pixels++;
+    }
+    const width=x1-x0+1,height=y1-y0+1;
+    if(!pixels||width>130||height>130)throw Error('Hand-only comparison changed outside the glove: '+mode+' '+face+' '+width+'x'+height);
+    results.push({face,mode,ms,pixels,width,height,bounds:[x0,y0,x1,y1]});
+   }
+   return results;
+  },
+  // Compare the approved original posture with old and redesigned gloves on the new outfit.
+  referencePose(action='idle',time=0){
+   const canvas=document.createElement('canvas');canvas.width=1620;canvas.height=580;
+   const c=canvas.getContext('2d');
+   const original=empty(),oldGlove=full(roleDefs[1]),newGlove=full(roleDefs[1]);
+   oldGlove['right-hand']='starter';
+   const labels=['Thunderstone Mage ต้นแบบ','ชุด Lv.60 + หมัดต้นแบบ','ชุด Lv.60 + หมัดใหม่ V3'];
+   for(const [i,state] of [original,oldGlove,newGlove].entries()){
+    const x=i*540;
+    c.fillStyle=i===1?'#293c4b':'#192a36';c.fillRect(x,0,540,580);
+    c.save();c.beginPath();c.rect(x,0,540,580);c.clip();
+    actor(c,1,state,x+270,495,.86,time,1,action);
+    c.restore();
+    c.fillStyle='#eef2f5';c.font='bold 19px Tahoma';c.textAlign='center';c.fillText(labels[i],x+270,45);
+   }
+   return canvas.toDataURL('image/png');
+  },
   // Fixed-camera views for inspecting edges over dark and light backgrounds.
   proof(){
    const canvas=document.createElement('canvas');canvas.width=1680;canvas.height=570;
