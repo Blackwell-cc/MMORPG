@@ -76,7 +76,7 @@ test("G7.126 เซต: ข้อความโบนัสมาจาก SETS
     const mine = Object.keys(catalog).filter((i) => catalog[i] === family && allowsEquipment(equipmentOf(i)!, role));
     // (G6.105) ชุดผู้พิทักษ์เตาเกลียวมีของ Warrior กับ Cleric (Mage ใช้คทาและตำราร่วมได้)
     // ชุดผู้นำทางวิญญาณมีของ Mage (Cleric ใช้คทาและตำราร่วมได้)
-    const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"], jadeseal: ["mage"] };
+    const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"], jadeseal: ["mage"], whitecrownlion: [], whitecrowndrake: [] };
     // ชุดผู้พิทักษ์ผนึกหยกมีของ Cleric (Mage ใช้คทาและคัมภีร์ร่วมได้) และไม่มีเครื่องประดับในเซต (G6.223)
     // (G7.193) สายที่ไม่มีของเซ็ตนี้เหลือแค่เครื่องประดับที่สวมได้ทุกอาชีพ
     const shared: Record<string, string> = { coilguard: "acc-iron-spiral", spiritguide: "acc-spirit-anchor" };
@@ -158,4 +158,19 @@ test("G7.110 กล่องสูงแค่ไหนก็อยู่ใน�
   assert.equal(fits.shifted, undefined);
   assert.equal(fits.y, 100 + 68 + V88_POPUP.arrow);
   assert.match(src("ui/bag-v88.ts"), /arrow\.style\.visibility = at\.shifted \? "hidden" : ""/);
+});
+
+test("G6.228 · Whitecrown class-II sets show all five slots but cannot count as worn by a first-class player",()=>{
+  for(const family of ["whitecrownlion","whitecrowndrake"] as const){
+    const rows=Object.keys(SET_BY_ID).filter(id=>SET_BY_ID[id]===family);
+    assert.equal(rows.length,5);
+    const equipped=rows.map(itemTypeId=>({itemTypeId,slot:equipmentOf(itemTypeId)!.slot}));
+    for(const role of ["warrior","archer"] as const)for(const id of rows){
+      const card=setCard(id,{equipped,equipmentClass:role})!;
+      assert.equal(card.need,5);
+      assert.equal(card.have,0);
+      assert.equal(card.parts.length,5);
+      assert.ok(card.parts.every(p=>!p.worn));
+    }
+  }
 });

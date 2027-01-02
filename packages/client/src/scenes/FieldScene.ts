@@ -4020,14 +4020,14 @@ export class FieldScene extends Phaser.Scene {
     if (e.actorKind === "player" && e.path) this.world.setStrikePath?.(e.actorId, e.moveId, e.path);
 
     if (e.area) {
-      const life = Math.max(0, e.resolvesAt - e.startedAt) + TUNING.telegraphLingerMs + 2000;
-      this.telegraphs.set(e.actionId, {
-        handle: this.world.createTelegraph(e.area, { hostile: e.actorKind === "monster", actorId: e.actorId, moveId: e.moveId, actionId: e.actionId }),
-        startedAt: e.startedAt,
-        resolvesAt: e.resolvesAt,
-        dieAtLocal: performance.now() + life,
-        actorId: e.actorId,
-        hostile: e.actorKind === "monster",
+      const warnings=[{area:e.area,resolvesAt:e.resolvesAt},...(e.followup?[e.followup]:[])];
+      warnings.forEach((warning,index)=>{
+        const id=index?e.actionId+":"+index:e.actionId;
+        const life=Math.max(0,warning.resolvesAt-e.startedAt)+TUNING.telegraphLingerMs+2000;
+        this.telegraphs.set(id,{
+          handle:this.world.createTelegraph(warning.area,{hostile:e.actorKind==="monster",...(index===0?{actorId:e.actorId}:{}),moveId:e.moveId,actionId:id}),
+          startedAt:e.startedAt,resolvesAt:warning.resolvesAt,dieAtLocal:performance.now()+life,actorId:e.actorId,hostile:e.actorKind==="monster",
+        });
       });
     }
 

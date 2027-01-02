@@ -106,6 +106,9 @@ export const SURVEY_PLACES: Readonly<Record<string, { readonly x: number; readon
   "regional-inspect-wildwood-01-1": { x: 9140, y: 340 },
   "regional-inspect-wildwood-01-2": { x: 7160, y: 400 },
   "regional-inspect-wildwood-01-3": { x: 300, y: 1700 },
+  // whitecrown-glacier-01 (G6.228) หลักหินข้างประตูใต้ และคริสตัลใต้ประตูตะวันตก ไม่ทับจุดที่ผู้เล่นโผล่
+  "survey-inspect-whitecrown-glacier-01-1": { x: 6550, y: 6670 },
+  "survey-inspect-whitecrown-glacier-01-2": { x: 950, y: 4170 },
   // jadecrag-valley-01 (G6.223 · ผังฝูงใหม่) จุดพักหน้าประตูย้ายไปข้างคริสตัลริมประตู ไม่ชิดหยก
   "regional-inspect-jadecrag-valley-01-1": { x: 540, y: 3000 },
   "regional-inspect-jadecrag-valley-01-2": { x: 3940, y: 580 },

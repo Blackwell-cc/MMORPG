@@ -1,3 +1,4 @@
+import {WHITECROWN_ROLES} from "./whitecrown-gear.ts";
 import {EMBERCLIFF_ROLES} from "./embercliff-gear.ts";
 import {RING_ROLES} from "./moon-storm-gear.ts";
 import {PLUM_ROLES} from "./plum-gear.ts";
@@ -58,8 +59,11 @@ export function classHatRole(id?: string) {
   return id && Object.hasOwn(CLASS_HATS,id) ? CLASS_HATS[id as keyof typeof CLASS_HATS] : undefined;
 }
 
-export type GearRole = EquipmentClass | "shadow-fang" | "gale-dancer" | "venom-sovereign" | "berserker";
+export type GearRole = EquipmentClass | "shadow-fang" | "gale-dancer" | "venom-sovereign" | "berserker" | "lion-knight" | "drake-ranger";
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: GearRole): boolean {
+  if(def.itemTypeId && Object.hasOwn(WHITECROWN_ROLES,def.itemTypeId))return WHITECROWN_ROLES[def.itemTypeId as keyof typeof WHITECROWN_ROLES]===role;
+  if(role==="lion-knight")role="warrior";
+  if(role==="drake-ranger")role="archer";
   if(def.itemTypeId && Object.hasOwn(EMBERCLIFF_ROLES,def.itemTypeId))return role==="berserker";
   if(role==="berserker")role="warrior";
   const special=def.itemTypeId && (RING_ROLES[def.itemTypeId] ?? PLUM_ROLES[def.itemTypeId] ?? PINE_ROLES[def.itemTypeId] ?? WIND_ROLES[def.itemTypeId]);
@@ -90,7 +94,7 @@ export const fitsSlot = (def: Pick<EquipmentDef, "slot"> | undefined, slot: stri
 
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
 export function activeEquipment(slot: string, id: string, role: GearRole): boolean {
-  if (!Object.hasOwn(EMBERCLIFF_ROLES,id) && !RING_ROLES[id] && !PLUM_ROLES[id] && !PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
+  if (!Object.hasOwn(WHITECROWN_ROLES,id) && !Object.hasOwn(EMBERCLIFF_ROLES,id) && !RING_ROLES[id] && !PLUM_ROLES[id] && !PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
   return !!def && fitsSlot(def, slot) && allowsEquipment(def, role);
 }

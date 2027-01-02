@@ -1,3 +1,4 @@
+import {WHITECROWN_ITEMS,WHITECROWN_GEAR,WHITECROWN_SETS,WHITECROWN_FAMILIES} from "./whitecrown-gear.ts";
 import {EMBERCLIFF_ITEMS,EMBERCLIFF_GEAR,EMBERCLIFF_SET,EMBERCLIFF_FAMILIES} from "./embercliff-gear.ts";
 import {RING_ITEMS,RING_GEAR,RING_SETS,RING_SET_BY_ID} from "./moon-storm-gear.ts";
 import {PLUM_GEAR_ITEMS,PLUM_GEAR,PLUM_SETS,PLUM_SET_BY_ID} from "./plum-gear.ts";
@@ -30,7 +31,7 @@ export const KNIFE_SETS = {
   moon:knifeSet("จ่าฝูงจันทรา",["top.moon-alpha-outfit","bottom.moon-alpha-pants"],10,75),
   wasp:knifeSet("เหล็กในปีกใส",["hw-fin-collar","hw-burr-knees"],8,55),
 };
-const BASE_SETS={...KNIFE_SETS,...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,...WIND_SETS,...RING_SETS,moltenfury:EMBERCLIFF_SET,...PINE_SETS,...PLUM_SETS,furnace:FURNACE_SET,sunscythe:QUEEN_SET,guardian:GUARDIAN_SET,oakheart:OAK_SET,warden:WARDEN_SET};
+const BASE_SETS={...KNIFE_SETS,...stairs.SETS,...TOWER_SETS,...CAMP_SETS,...MILL_SETS,...AMBER_SETS,...CRYSTAL_SETS,...POLLEN_SETS,...WIND_SETS,...RING_SETS,moltenfury:EMBERCLIFF_SET,...WHITECROWN_SETS,...PINE_SETS,...PLUM_SETS,furnace:FURNACE_SET,sunscythe:QUEEN_SET,guardian:GUARDIAN_SET,oakheart:OAK_SET,warden:WARDEN_SET};
 type SetId=keyof typeof BASE_SETS;
 // (G7.193) Steps of a set come from the accepted register: 3/4 pieces, or 3/4/5 with its accessory. Rime Lion uses 4/5/6.
 // The six old dagger sets have no matching head, so they keep 2/3 until one exists. Names still come from each set's own file.
@@ -40,7 +41,7 @@ export const SETS=Object.fromEntries(Object.entries(BASE_SETS).map(([id,set])=>[
 export const SET_BY_ID:Readonly<Record<string,SetId>>={...stairs.SET_BY_ID,
   ...Object.fromEntries(PAIRS.flatMap(({id,family})=>[[id,family],[id+"-off",family]] as const)),
   ...Object.fromEntries(hollow.HOLLOW_SET_ADDITIONS.map(id=>[id,id.startsWith("hw-maple-")?"maple" as const:"slate" as const])),
-  ...TOWER_SET_BY_ID,...CAMP_SET_BY_ID,...MILL_SET_BY_ID,...AMBER_SET_BY_ID,...CRYSTAL_SET_BY_ID,...POLLEN_SET_BY_ID,...WIND_SET_BY_ID,...RING_SET_BY_ID,...EMBERCLIFF_FAMILIES,...PINE_SET_BY_ID,...PLUM_SET_BY_ID,
+  ...TOWER_SET_BY_ID,...CAMP_SET_BY_ID,...MILL_SET_BY_ID,...AMBER_SET_BY_ID,...CRYSTAL_SET_BY_ID,...POLLEN_SET_BY_ID,...WIND_SET_BY_ID,...RING_SET_BY_ID,...EMBERCLIFF_FAMILIES,...WHITECROWN_FAMILIES,...PINE_SET_BY_ID,...PLUM_SET_BY_ID,
   ...Object.fromEntries(FURNACE_GEAR.filter(i=>i.slot!=="accessory-1" && i.slot!=="left-hand").map(i=>[i.id,"furnace" as const])),
   ...Object.fromEntries(QUEEN_GEAR.filter(i=>i.slot!=="accessory-1" && i.slot!=="left-hand").map(i=>[i.id,"sunscythe" as const])),
   ...Object.fromEntries(GUARDIAN_GEAR.filter(i=>i.slot!=="accessory-1").map(i=>[i.id,"guardian" as const])),
@@ -53,12 +54,13 @@ export const ASSASSIN_SET_BY_ID:typeof SET_BY_ID={...SET_BY_ID,
 };
 import * as hollow from "./forest-loot.generated.ts";
 import {STAIRS_GEAR, STAIRS_ITEMS} from "./stairs.generated.ts";
-const DROPPED_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR,...WIND_GEAR,...PINE_GEAR,...PLUM_GEAR,...QUEEN_GEAR,...FURNACE_GEAR,...RING_GEAR,...EMBERCLIFF_GEAR] as const;
+const DROPPED_GEAR = [...hollow.FOREST_GEAR,...STAIRS_GEAR,...TOWER_GEAR,...CAMP_GEAR,...MILL_GEAR,...AMBER_GEAR,...CRYSTAL_GEAR,...POLLEN_GEAR,...WARDEN_GEAR,...OAK_GEAR,...KNIVES,...GUARDIAN_GEAR,...WIND_GEAR,...PINE_GEAR,...PLUM_GEAR,...QUEEN_GEAR,...FURNACE_GEAR,...RING_GEAR,...EMBERCLIFF_GEAR,...WHITECROWN_GEAR] as const;
 export const FIELD_GEAR = [...DROPPED_GEAR,...NEW_ACCESSORIES.map(({id,level,stats,bonus})=>({id,slot:"accessory-1" as const,kind:null,level,stats,bonus}))] as const;
 // Only worn pieces with a visible sprite occupy appearance digits.
 export const FOREST_GEAR = FIELD_GEAR.filter(i=>i.slot!=="accessory-1");
-const DROPPED_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...CAMP_ITEMS,...MILL_ITEMS,...AMBER_ITEMS,...CRYSTAL_ITEMS,...POLLEN_ITEMS,...WARDEN_ITEMS,...OAK_ITEMS,...KNIFE_ITEMS,...GUARDIAN_ITEMS,...WIND_ITEMS,...PINE_ITEMS,...PLUM_ITEMS,...PLUM_GEAR_ITEMS,...QUEEN_ITEMS,...FURNACE_ITEMS,...RING_ITEMS,...EMBERCLIFF_ITEMS] as const;
-const accessorySell = accessorySellPrices(DROPPED_ITEMS, DROPPED_GEAR);
+const DROPPED_ITEMS = [...hollow.FOREST_ITEMS,...STAIRS_ITEMS,...TOWER_ITEMS,...CAMP_ITEMS,...MILL_ITEMS,...AMBER_ITEMS,...CRYSTAL_ITEMS,...POLLEN_ITEMS,...WARDEN_ITEMS,...OAK_ITEMS,...KNIFE_ITEMS,...GUARDIAN_ITEMS,...WIND_ITEMS,...PINE_ITEMS,...PLUM_ITEMS,...PLUM_GEAR_ITEMS,...QUEEN_ITEMS,...FURNACE_ITEMS,...RING_ITEMS,...EMBERCLIFF_ITEMS,...WHITECROWN_ITEMS] as const;
+// Whitecrown has its own approved accessory price; its class-II sword must not set prices for other unreleased maps.
+const accessorySell = accessorySellPrices(DROPPED_ITEMS, DROPPED_GEAR.filter(g=>!g.id.startsWith("wc-")));
 /** sell 0 = no price yet: an accessory of a map that is not open, above every level with a price to follow. */
 export const FOREST_ITEMS = [...DROPPED_ITEMS,...NEW_ACCESSORIES.map(({id,name,level,description})=>
-  ({id,name,maxStack:1,pool:"mapRare",sell:(id==="acc-shadow-veil"||id==="acc-ember-core")?1760:accessorySell(level),grade:"common" as const,description}))] as const;
+  ({id,name,maxStack:1,pool:"mapRare",sell:id==="acc-whitecrown"?2288:(id==="acc-shadow-veil"||id==="acc-ember-core")?1760:accessorySell(level),grade:"common" as const,description}))] as const;

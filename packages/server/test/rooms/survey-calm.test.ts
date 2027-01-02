@@ -19,7 +19,7 @@ const spots = SURVEY_POINTS.filter((p) => SURVEY_PLACES[p.id]);
 const maps = [...new Set(spots.map((p) => p.mapId))];
 
 test("ทุกแมพที่ย้ายจุดสำรวจเปิดห้องได้", () => {
-  assert.equal(maps.length, 21);
+  assert.equal(maps.length, 22); // G6.228 ธารน้ำแข็งมงกุฎขาว
   for (const id of maps) assert.ok(roomForMap(id), id);
 });
 

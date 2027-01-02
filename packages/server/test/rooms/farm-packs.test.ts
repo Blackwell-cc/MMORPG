@@ -182,7 +182,7 @@ test("ฝูงแมพว่าง: กติกาฝูงเดียวก
 const MOST_MONSTERS = 464;
 test("(G6.111) กระจายเต็มแมพ: จำนวนรวมตรง FIELD_TOTAL ไม่เกินที่ลองโหลดแล้ว · ตัวในฝูงไม่เกิน 45% ของแมพ (หอคอย 49%: จุดเดิมของ Codex 38 จุดอยู่ในฝูง) · ฝูง 5 ตัวเป็นส่วนน้อย", () => {
   const all = [...PACKED.map((m) => m.layout), ...WILD_PACKED];
-  assert.deepEqual(Object.keys(FIELD_TOTAL).sort(), [...all.map((m) => m.id), EMBERCLIFF_FLATS.id].sort());
+  assert.deepEqual(Object.keys(FIELD_TOTAL).sort(), [...all.map((m) => m.id), EMBERCLIFF_FLATS.id, "whitecrown-glacier-01"].sort());
   assert.equal(PACK_SHARE, 0.45);
   assert.deepEqual(PACK_FLOOR, { "watchtower-01": 40 });
   for (const { id } of all) {
