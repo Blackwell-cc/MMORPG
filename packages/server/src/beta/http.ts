@@ -10,6 +10,7 @@ import { open, type FileHandle } from "node:fs/promises";
 import { pipeline } from "node:stream";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, normalize, resolve, sep } from "node:path";
+import { DISCORD_PATH, discordInvite } from "@upclass/shared/discord-community.ts";
 import { BETA_INFO_PATH, BETA_INVITE_PATH, type BetaInfo } from "@upclass/shared/beta.ts";
 import { accountCookie } from "../auth/cookie.ts";
 import { pageFor } from "./language.ts";
@@ -326,6 +327,16 @@ export function mountBetaHttp(app: MiddlewareHost, opts: BetaHttpOptions): void 
     const method = req.method ?? "GET";
     try {
       if (path === "/health" && (method === "GET" || method === "HEAD")) return sendJson(res, 200, healthBody(opts, startedAt, windowsParam(query)));
+      if (path === DISCORD_PATH && (method === "GET" || method === "HEAD")) {
+        const invite = discordInvite(process.env.UPCLASS_DISCORD_INVITE);
+        res.setHeader("Cache-Control", "no-store");
+        if (!invite) return sendJson(res, 503, { ok: false, reason: "discord-unavailable" });
+        res.statusCode = 302;
+        res.setHeader("Location", invite);
+        res.setHeader("Referrer-Policy", "no-referrer");
+        res.end();
+        return;
+      }
       if (path === BETA_INFO_PATH && method === "GET") {
         // (G18.29) trialClasses = หน้าเกมพาไปหน้าเลือก Warrior Mage Archer (ทดลอง) · ปิด = Warrior อย่างเดียวเหมือนเดิม
         const info: BetaInfo = { beta: opts.production, inviteRequired: inviteGate().required, version: opts.version, trialClasses: trialClassesAllowed(), ...updateNotice()?.info() };
