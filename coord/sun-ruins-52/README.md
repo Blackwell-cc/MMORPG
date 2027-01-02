@@ -2,7 +2,9 @@
 
 2 ม.ค. 2027 · Codex G6.104 บน codex/sun-ruins-52 จาก main 9ba32551c เฉพาะ coord/sun-ruins-52 ภาพร่าง V4 และสถานะ coord/ring-two-roster กับ task-board.md สืบต่อข้อเสนอเก่า ไม่แตะบอส สวิตช์ แผนที่จริง หรือรหัสเกม
 
-## ภาพสวมรอตรวจ
+## Lion Knight ผ่านแล้ว · รอตรวจแขน Mage
+
+[ชุดเต็มกับเสื้อคราส](fit/mage.png) · [ตรวจรอยต่อและสีถุงมือ](fit/arms.png)
 
 [ภาพครบชุด](fit/party.png) · [สลับกับชุดคราส](fit/mix.png) · [แยกชิ้นและผลตรวจ](fit/README.md)
 

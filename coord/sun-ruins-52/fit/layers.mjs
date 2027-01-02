@@ -81,6 +81,10 @@ export async function init(atlas){
  window.sunLayers=(l,tone,bookPainter,skin)=>{
   const n=window.setIndex,d=designs[n],mask=window.mask,cut=(c,k,...args)=>draw(c,n+'-'+k,...args);
 
+  if(n&&!window.shared){
+   if(mask&2)l.robeDye=['#071d27','#09414a','#2a9994','#115e68','#082732'];
+   else if(window.legacy&2)l.robeDye=['#210f31','#412359','#9961c7','#623780','#2a143f'];
+  }
   if(mask&1){
    const [x,y,sx,sy]=d.hood;
    l.headBack=c=>{
@@ -119,6 +123,18 @@ export async function init(atlas){
    };
    l.arm=(c,r,side)=>{
     const j=side==='left'?1:0,b=r[side],{shoulder:s,elbow:e,hand:h}=b;
+    if(n&&!j&&l.robeDye){
+     // Fold into the armhole behind the scroll. Shorten it when the arm hangs down.
+     const span=Math.max(0,Math.min(1,(s.x-e.x)/36));
+     joint(c,{...s,a:r.chest.a},()=>{
+      c.scale(1,.64+.36*span);
+      const lining=c.createLinearGradient(-17,22,13,60);
+      ['#177f77','#075563','#082d3a','#0e1f28'].forEach((v,i)=>lining.addColorStop(i/3,v));
+      shape(c,'M-32 22 Q-6 8 21 17 L26 41 Q24 52 13 59 Q3 63 -11 63 Q-24 63 -32 54Z',lining,2.4);
+      shape(c,'M-7 55 Q11 42 16 31 L8 51 L15 49 Q9 57 -7 59Z','#06283a');
+      shape(c,'M-12 59 Q0 56 11 54 L4 57Z','#24a298');
+     });
+    }
     if(n&&j&&b.cover){
       c.save();c.lineWidth=32;c.lineCap="round";c.strokeStyle=d.fabric;c.beginPath();c.moveTo(s.x,s.y);c.lineTo(e.x,e.y);c.stroke();c.restore();return;
     }
@@ -128,6 +144,12 @@ export async function init(atlas){
      const a=k?e:s,z=k?h:e;
      c.save();c.translate(a.x,a.y);c.rotate(Math.atan2(z.y-a.y,z.x-a.x));c.scale(Math.hypot(z.y-a.y,z.x-a.x)/Math.hypot(u-x,v-y),.54);c.rotate(-Math.atan2(v-y,u-x));
      cut(c,'arm'+j+k,x,y);c.restore();
+    }
+    if(n&&!j&&l.robeDye){
+     c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x));
+     shape(c,'M0 -15 Q15 -22 26 -15 Q34 -7 28 9 L20 18 L3 16Z',l.robeDye[1],2);
+     shape(c,'M15 -17 L20 -17 Q29 -2 21 16 L16 17 Q22 0 15 -17Z','#ffce67',1.6);
+     c.restore();
     }
     if(!j)pad(c,r,0);
    };
@@ -156,8 +178,8 @@ export async function init(atlas){
   if(n&&(mask&16))l.grimoire=parts.book;
   if(n&&bookPainter){
    const cover=mask&16?book:bookPainter;
-   const fabric=mask&2?['#104e52','#f2c980','#207876']:window.legacy&2?['#402351','#925cb5','#381348']:undefined;
-   l.book=(c,b)=>cover(c,b,false,fabric,skin);
+   const fabric=mask&2?['#094351','#20938f','#0b5c61','#08283a']:window.legacy&2?['#402351','#925cb5','#381348']:undefined;
+   l.book=(c,b)=>cover(c,b,false,fabric,skin,undefined,l.robeDye);
   }
   if(!n&&(mask&8)){
     l.paintedGrip=false;

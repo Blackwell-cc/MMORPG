@@ -23,7 +23,7 @@ module.exports=async({quick,gear})=>{
   const job=shared?'cleric':n?'mage':'warrior',items={};
   for(let i=0;i<5;i++)if(mask&(1<<i))items[slots[i]]=(n?'sw-mage-':'fg-warrior-')+i;
   else if(old&(1<<i))items[slots[i]]='mm-eclipse-'+job+'-'+i;
-  window.legacy=old;window.setIndex=n;window.mask=mask;window.probes=[];window.anchors={};
+  window.shared=shared;window.legacy=old;window.setIndex=n;window.mask=mask;window.probes=[];window.anchors={};
   const c=mk(388,524);await paintCharacter(c,{job,appearance:style,gear:items});c.probe=window.probes;c.joints=window.anchors;return c;
  }
  const group=async(mask=31,old=0,ss=styles)=>{const out=[];for(const n of [0,1])for(const style of ss.slice(0,2))out.push(await draw(n,mask,style,old));return out};
@@ -31,13 +31,14 @@ module.exports=async({quick,gear})=>{
  for(const c of [full[0],full[2]])console.log(JSON.stringify(c.probe),JSON.stringify(c.joints));
 
  async function board(name,title,rows,w=368,h=497,detail=false){
+  const mage=name==='mage';
   const W=40+4*w+36,H=88+rows.length*(h+74),el=mk(W,H),g=el.getContext('2d');
   const label=(a,x,y,size,color='#fff3da',align='left')=>{g.font='bold '+size+'px Tahoma';g.textAlign=align;g.fillStyle=color;g.fillText(a,x,y)};
   g.fillStyle='#0a1c2a';g.fillRect(0,0,W,H);g.fillStyle='#cfab70';g.fillRect(0,0,W,4);
   label('UPCLASS ONLINE    /    W-02     •     ซากนครสุริยศิลา',20,34,16,'#f6d492');
-  label(title,20,71,26);label(name==='shared'?'CLERIC    /    SHARED GEAR':'LION KNIGHT    /    MAGE',W-20,35,15,'#9dc2d9','right');
+  label(title,20,71,26);label(mage?'MAGE    /    Lv.45':name==='shared'?'CLERIC    /    SHARED GEAR':'LION KNIGHT    /    MAGE',W-20,35,15,'#9dc2d9','right');
   rows.forEach(([desc,cells],j)=>{
-   const y=118+j*(h+74);label(desc,20,y-10,18,'#a7e3dc');
+   const y=118+j*(h+74);label(desc,20,y-10,18,'#a7e3dc');if(mage)label('สลับเสื้อผู้พิทักษ์คราส',20+2*(w+12),y-10,18,'#a7e3dc');
    cells.forEach((im,i)=>{
     const x=20+i*(w+12);g.save();g.beginPath();g.roundRect(x,y,w,h+29,11);g.clip();
     const grad=g.createRadialGradient(x+w/2,y+h*.48,5,x+w/2,y+h*.48,h*.73);
@@ -47,14 +48,24 @@ module.exports=async({quick,gear})=>{
     else{
      const k=Math.min(w/388,h/535),base=y+h-17;
      g.fillStyle='#06152069';g.beginPath();g.ellipse(x+w*.51,base,w*.302,w*.027,0,0,Math.PI*2);g.fill();
-     g.drawImage(im,x+(w-388*k)/2,base-(i<2?498:507)*k,388*k,524*k);
+     g.drawImage(im,x+(w-388*k)/2,base-(!mage&&i<2?498:507)*k,388*k,524*k);
     }
     g.fillStyle='#07161db3';g.fillRect(x,y+h,w,29);
-    label((name==='shared'?'Cleric':i<2?'Lion Knight':'Mage')+(i%2?'  /  หญิง':'  /  ชาย'),x+w/2,y+h+21,16,'#fff1cd','center');g.restore()
+    label((mage?(i<2?'เนตรสุริย์':'เสื้อคราส'):name==='shared'?'Cleric':i<2?'Lion Knight':'Mage')+(i%2?'  /  หญิง':'  /  ชาย'),x+w/2,y+h+21,16,'#fff1cd','center');g.restore()
    });
   });await save(name+'.png',el.toDataURL());
  }
  const mixA=await group(27,7),mixB=await group(29,7),alt=await group(31,0,styles.slice(2));
+ await board('mage','ผู้จารึกเนตรสุริย์   /   เทียบสีถุงมือและรอยต่อแขน',[['ชุดเต็ม',[...full.slice(2),...mixB.slice(2)]]],388,534);
+ const focus=mk(1320,682),fc=focus.getContext('2d');
+ fc.fillStyle='#0a1c2a';fc.fillRect(0,0,1320,682);fc.font='bold 21px Tahoma';
+ for(const [j,im] of [...full.slice(2),...mixB.slice(2)].entries()){
+   const x=12+656*(j%2),y=12+338*Math.floor(j/2);
+   fc.fillStyle='#ffe2a9';fc.fillText((j<2?'เนตรสุริย์':'เสื้อคราส')+(j%2?'   /   หญิง':'   /   ชาย'),x,y+19);
+   fc.fillStyle=j<2?'#395560':'#44516a';fc.fillRect(x,y+33,640,280);
+   fc.drawImage(im,6,241,320,140,x,y+33,640,280);
+ }
+ await save('arms.png',focus.toDataURL());
  await board('party','ราชสีห์จักรตะวัน Lv.50   /   ผู้จารึกเนตรสุริย์ Lv.45',[['สวมครบ 5 ชิ้น',full]],388,534);
  await board('mix','สลับชุดกับผู้พิทักษ์คราส Lv.45',[['เสื้อใหม่ + กางเกงคราส',mixA],['เสื้อคราส + กางเกงใหม่',mixB]],328,440);
  await board('detail','ตรวจปีกหมวก คอ หัวไหล่ และมือ',[['ทรงผมและสีผิวเพิ่มเติม',alt],['ถอดหมวก',await group(30)]],388,276,true);
@@ -97,6 +108,28 @@ module.exports=async({quick,gear})=>{
   const floor=[baseline(await draw(n,4,s)),baseline(await draw(n,0,s)),baseline(await draw(n,0,s,4))];
   if(Math.abs(floor[0]-floor[1])>4)issues.push({n,s,floor});
   const stat={floor,branch:gear[n*5].branch,style:s,base:base.probe,full:withGear.probe,neck:throat,mixed,oldThroat,oldMixed,eyes:changedPixels(withGear,withoutBrim,eyes),newMasks:0,mixedMasks:0};
+  if(n){
+   // Idle at 388 x 524. Sweep across the underarm, then sample the two grips independently.
+   const testCuffs=(im,teal)=>{
+    const ctx=im.getContext('2d');
+    const count=(x,y)=>{
+     const data=ctx.getImageData(x,y,26,23).data;
+     let count=0;
+     for(let i=0;i<data.length;i+=4){
+      const [r,g,b,a]=data.subarray(i,i+4);
+      if(a>=240&&(teal?g-r>23&&b-r>23:b-g>22&&r-g>12))count++;
+     }
+     return count;
+    };
+    return [count(42,307),count(204,317)];
+   };
+   const fullDye=testCuffs(withGear,true),mixDye=testCuffs(await draw(1,29,s,2),false);
+   const join=withGear.getContext('2d').getImageData(133,306,55,16).data;
+   let holes=0;
+   for(let i=3;i<join.length;i+=4)if(join[i]<245)holes++;
+   stat.sleeves={holes,fullDye,mixDye};
+   if(holes||Math.min(...fullDye,...mixDye)<140)issues.push(stat.sleeves);
+  }
   console.log(n,s,throat,mixed,oldThroat,oldMixed,stat.eyes,JSON.stringify(base.probe));
   if(!throat||throat!==mixed||!oldThroat||oldThroat!==oldMixed||stat.eyes||JSON.stringify(base.probe)!==JSON.stringify(withGear.probe))issues.push(stat);
   for(const old of [0,previous]){
