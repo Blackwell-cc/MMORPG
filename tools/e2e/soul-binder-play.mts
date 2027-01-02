@@ -107,7 +107,7 @@ try {
     if (touch) { await page.locator(".tch-menu").first().tap(); await sleep(700); await shot("s0-menu"); await page.getByText("ตัวละคร", { exact: true }).first().tap(); } else await page.keyboard.press("c");
     await button.waitFor({ state: "visible" }); await sleep(900); await shot("s1-page");
     await button.click(); await sleep(500); await shot("s2-ask");
-    check("the first press only asks", added() === was && (await button.textContent()) === (LEVEL <= 30 ? "ยืนยัน" : "รีเซ็ต"), { was, now: added(), text: await button.textContent() });
+    check("the first press only asks", added() === was && (await button.textContent()) === (LEVEL <= 30 ? "กดอีกครั้ง" : "รีเซ็ต"), { was, now: added(), text: await button.textContent() });
     if (LEVEL <= 30) {
       await button.click(); await sleep(1500); await shot("s3-done");
       check("the second press returns every point for free", was > 0 && added() === 0, { was, now: added(), points: await points(), text: await button.textContent() });
