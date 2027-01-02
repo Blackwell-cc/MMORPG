@@ -1,6 +1,7 @@
 import { createSoulBoard, saved } from "./board.mjs";
 import { byId, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
 import { soulCastNow, soulOpen, soulReady } from "../../logic/soul-cast.ts";
+import { serverText } from "../../logic/server-words.ts";
 import atlas from "./atlas.png?url";
 import { portal, soldier } from "./paint.mjs";
 import { rendGround, rendFront } from "./rend-fx.mjs";
@@ -44,11 +45,11 @@ export function connect(room) {
   latest = null;
   units.clear();
   document.querySelectorAll(".sb-active").forEach((n) => n.remove());
-  room.onMessage("soul:error", (text) => scene?.soulRefused?.(text));
+  room.onMessage("soul:error", (text) => scene?.soulRefused?.(serverText(text)));
   room.onMessage("soul:state", (data) => {
     if (room !== socket) return;
     if (data.error) {
-      scene?.hud.notice(data.error, "warn");
+      scene?.hud.notice(serverText(data.error), "warn");
       return;
     }
     for (const a of data.alerts) {
