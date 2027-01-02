@@ -16,12 +16,14 @@ function transform(src){
     const isBody=['body','shoulder','upper','fore','hand'].includes(name)&&fit.body;
     const isLeg=['thigh','shin','boot'].includes(name)&&fit.legs;
     if(id!==1||!(isHead||isBody||isLeg)){c.drawImage(sheets[i],...atlas[i][name],...dst);return;}
-    const local={head:[22,6,440,401],body:[484,24,312,385],shoulder:[864,106,326,258],upper:[109,428,203,350],fore:[515,448,195,332],hand:[927,466,269,270],thigh:[89,815,218,402],shin:[470,814,240,286],boot:[481,1062,245,158]};
+    if(name==='hand'){c.drawImage(sheets[3],...dst);return;}
+    const local={head:[22,6,440,401],body:[484,24,312,385],shoulder:[864,106,326,258],upper:[109,428,203,350],fore:[515,448,195,282],thigh:[89,815,218,402],shin:[470,814,240,286],boot:[481,1062,245,158]};
     if(isHead)dst=[dst[0],dst[1],dst[2]*440/421,dst[3]];
     c.drawImage(sheets[2],...local[name],...dst);
   }`);
  s=patch(s,'c.fillStyle=legs?"#46393a":"#472415";','c.fillStyle=fit.legs?"#4e2720":legs?"#46393a":"#472415";');
- s=patch(s,'if(!armor&&!back)cloth(c,','if(!armor&&!fit.body&&!back)cloth(c,');
+ // Retain the original grip silhouette and position, tinting only the material.
+ s=patch(s,'if(!armor&&!back)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z","#c67146");','if(!armor&&!back)cloth(c,"M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z",fit.body?"#783529":"#c67146");');
  s=patch(s,'c.drawImage(sheets[0],781,851,260,316,-56,-114,102,218);\n      c.drawImage(sheets[0],1036,851,215,316,43,-114,144,218);',`if(fit[far?'off':'main']){
         // Align the shaft to the actual original wrist; keep proportions constant between hands.
         c.drawImage(sheets[2],774,851,462,315,-76,-112,244,218);
@@ -29,11 +31,20 @@ function transform(src){
         c.drawImage(sheets[0],781,851,260,316,-56,-114,102,218);
         c.drawImage(sheets[0],1036,851,215,316,43,-114,144,218);
       }`);
- s=patch(s,'if(armor)return;\n      if(back){','if(armor||fit.body)return;\n      if(back){');
- s=patch(s,'if(armor)fist(b,far);','if(armor||fit.body)fist(b,far);');
+ s=patch(s,'const tone=fade(c,-4,-21,2,20,["#ffe2b4","#ffbd84","#ec915d","#ae5438"]);','const tone=fade(c,-4,-21,2,20,fit.body?["#d9956e","#b86549","#91422f","#5d2923"]:["#ffe2b4","#ffbd84","#ec915d","#ae5438"]);');
+ s=patch(s,'const skin=fade(c,0,-18,0,21,["#ffe4b5","#ffbd87","#e38959","#ab5135"]);','const skin=fade(c,0,-18,0,21,fit.body?["#d9956e","#b86549","#91422f","#5d2923"]:["#ffe4b5","#ffbd87","#e38959","#ab5135"]);');
+ for(const [from,to] of [[`"#ffd2a0",null,0);`,`fit.body?"#e2a17c":"#ffd2a0",null,0);`],[`null,"#8d412c",1.8);`,`null,fit.body?"#512720":"#8d412c",1.8);`],[`null,"#f8b87f",1.9);`,`null,fit.body?"#c68061":"#f8b87f",1.9);`],[`null,"#a55138",1.7);`,`null,fit.body?"#512720":"#a55138",1.7);`],[`"#ffe3af",null,0);`,`fit.body?"#e2a17c":"#ffe3af",null,0);`]])s=patch(s,from,to);
+ s=patch(s,'part(armor,"fore",-27,-14,54,71);',`if(fit.body){
+        // The original shoulder/elbow/hand joints are untouched. Bridge the cuff to the existing wrist.
+        cloth(c,"M-14 34 Q0 30 14 34 L15 54 Q0 61 -14 54Z",fade(c,-13,37,14,55,["#55261e","#974936","#51251f"]),"#351b1b",2.2);
+        part(armor,"fore",-27,-14,54,65);
+      }else part(armor,"fore",-27,-14,54,71);`);
  s=patch(s,'else pivot(c,r.chest,r.chest.a+weight*19+trail+','else if(!fit.body) pivot(c,r.chest,r.chest.a+weight*19+trail+');
  s=patch(s,'if(armor)pivot(c,r.left.shoulder,0,()=>{c.scale(-1,1);part(1,"shoulder",-44,-28,82,65)});','if(fit.body)pivot(c,r.left.shoulder,r.chest.a*.5,()=>{c.scale(-1,1);part(0,"shoulder",-42,-35,85,63)});\n  else if(armor)pivot(c,r.left.shoulder,0,()=>{c.scale(-1,1);part(1,"shoulder",-44,-28,82,65)});');
- s=patch(s,'else pivot(c,{x:12,y:0},trail+weight*15,()=>{','else if(!fit.body) pivot(c,{x:12,y:0},trail+weight*15,()=>{');
+ // Keep the Berserker's original hanging fabric, reusing its hip-relative cut and movement.
+ s=patch(s,'fade(c,-21,8,21,30,["#6a1c25","#db4831","#992424","#681323"])','fade(c,-21,8,21,30,fit.body?["#4e211e","#c65232","#8e3023","#411c20"]:["#6a1c25","#db4831","#992424","#681323"])');
+ s=patch(s,'cloth(c,"M-11 1 L10 5 L-5 61Z","#e15635",null,0);','cloth(c,"M-11 1 L10 5 L-5 61Z",fit.body?"#dd7547":"#e15635",null,0);');
+ s=patch(s,'cloth(c,"M7 24 L20 4 L0 72Z","#671c22",null,0);','cloth(c,"M7 24 L20 4 L0 72Z",fit.body?"#62251e":"#671c22",null,0);\n      if(fit.body){\n        cloth(c,"M-16 -9 Q-9 32 -23 78 M10 -8 Q17 35 -5 84",null,"#c68b4d",2.8);\n      }');
  s=patch(s,'part(armor,"body",-72,-135,151,155);','part(armor,"body",-72,-135,151,155);\n    if(fit.body) fittedNeck(c,r,insetNeck,0,{fabric:"#6b2e23",trim:"#dba35d",depth:-1});');
  s=patch(s,'else part(0,"shoulder",-112,-72,153,98);','else if(fit.body)part(0,"shoulder",-75,-44,110,78);\n    else part(0,"shoulder",-112,-72,153,98);');
  s=patch(s,'return {paint,poseFor,advance,swap,hands,','return {paint,poseFor,advance,swap,hands,fit,');

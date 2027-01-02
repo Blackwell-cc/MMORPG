@@ -8,7 +8,14 @@ const a=atlas.getContext('2d');a.drawImage(fit,0,0);
 // Retain the exact original eyes, cheek marks, nose, grin and skin within the face opening.
 // Atlas reference points were aligned from the two 1254px sheets; source pixels are not stretched.
 a.save();a.clip(new Path2D('M215 277 Q234 257 261 259 L295 270 L319 274 L345 257 L367 274 Q374 292 369 322 Q366 348 344 367 Q318 390 287 391 Q256 385 230 371 Q210 358 201 333 Q194 310 205 289 Z'));a.drawImage(old,0,0);a.restore();
-const rig=createRig([old,old,atlas]);rig.advance(.016,0,0);
+// Use the exact clenched-fist texture from the approved Berserker atlas for empty hands.
+// Tint the RGB only: original silhouette, fingers and alpha remain untouched.
+const hand=document.createElement('canvas');hand.width=269;hand.height=271;
+const hc=hand.getContext('2d');hc.drawImage(old,927,466,269,271,0,0,269,271);
+const hp=hc.getImageData(0,0,269,271);
+for(let i=0;i<hp.data.length;i+=4){hp.data[i]=Math.round(hp.data[i]*.83);hp.data[i+1]=Math.round(hp.data[i+1]*.61);hp.data[i+2]=Math.round(hp.data[i+2]*.57);}
+hc.putImageData(hp,0,0);
+const rig=createRig([old,old,atlas,hand]);rig.advance(.016,0,0);
 const pose=rig.poseFor(1),poseKey=JSON.stringify(pose);
 const keys=['head','body','legs','main','off'];
 const all=31;
@@ -57,9 +64,9 @@ function detail(label,source,rect){
  const ctx=canvas.getContext('2d'),[x,y,w,h]=rect,factor=Math.min(560/w,420/h);ctx.drawImage(source,x,y,w,h,(580-w*factor)/2,(440-h*factor)/2,w*factor,h*factor);cell.append(title,canvas);grid.append(cell);
 }
 if(view==='detail'){
- detail('หมวก คอ และไหล่ · ด้านขวา',draw(31,1),[270,39,250,260]);
- detail('หมวก คอ และไหล่ · กลับด้าน',draw(31,-1),[245,39,245,260]);
- detail('รองเท้า สนับเข่า และด้ามขวาน',draw(31,1),[35,260,690,245]);
+ detail('ข้อมือและมือจับขวานหลัก',draw(31,1),[180,276,160,152]);
+ detail('ข้อมือและมือจับขวานรอง',draw(31,1),[442,276,160,152]);
+ detail('ชายผ้าจากเอวและแนวขา',draw(31,1),[247,310,266,180]);
 }else for(const [label,mask,side,h] of items){const cell=document.createElement('section');cell.className='cell';const title=document.createElement('h2');title.textContent=label;cell.append(title,draw(mask,side,h));grid.append(cell);}
 if(view==='party'){
  const sc=$('scale');sc.append(draw(0,1,3,scale),draw(31,1,3,scale));const label=document.createElement('div');label.textContent='เทียบขนาดในเกม · ชุดเดิมและชุดใหม่ใช้ world scale เดียวกัน';sc.append(label);

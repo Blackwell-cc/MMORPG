@@ -823,7 +823,11 @@
           c.drawImage(sheets[i], ...atlas[i][name], ...dst);
           return;
         }
-        const local = { head: [22, 6, 440, 401], body: [484, 24, 312, 385], shoulder: [864, 106, 326, 258], upper: [109, 428, 203, 350], fore: [515, 448, 195, 332], hand: [927, 466, 269, 270], thigh: [89, 815, 218, 402], shin: [470, 814, 240, 286], boot: [481, 1062, 245, 158] };
+        if (name === "hand") {
+          c.drawImage(sheets[3], ...dst);
+          return;
+        }
+        const local = { head: [22, 6, 440, 401], body: [484, 24, 312, 385], shoulder: [864, 106, 326, 258], upper: [109, 428, 203, 350], fore: [515, 448, 195, 282], thigh: [89, 815, 218, 402], shin: [470, 814, 240, 286], boot: [481, 1062, 245, 158] };
         if (isHead) dst = [dst[0], dst[1], dst[2] * 440 / 421, dst[3]];
         c.drawImage(sheets[2], ...local[name], ...dst);
       }
@@ -858,7 +862,10 @@
             c.rect(-27, -14, 54, 33);
             c.clip();
           }
-          part(armor, "fore", -27, -14, 54, 71);
+          if (fit.body) {
+            cloth(c, "M-14 34 Q0 30 14 34 L15 54 Q0 61 -14 54Z", fade(c, -13, 37, 14, 55, ["#55261e", "#974936", "#51251f"]), "#351b1b", 2.2);
+            part(armor, "fore", -27, -14, 54, 65);
+          } else part(armor, "fore", -27, -14, 54, 71);
         });
       }
       function fist(b, far) {
@@ -873,7 +880,7 @@
         pivot2(c, b.hand, a, () => {
           c.save();
           c.scale(width, 1);
-          if (!armor && !fit.body && !back) cloth(c, "M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z", "#c67146");
+          if (!armor && !back) cloth(c, "M-23 -12 Q-13 -27 4 -19 L18 -10 L15 12 L-16 14Z", fit.body ? "#783529" : "#c67146");
           if (!far) c.translate(offset, 0);
           c.scale(size, size);
           if (fit[far ? "off" : "main"]) {
@@ -883,25 +890,25 @@
             c.drawImage(sheets[0], 1036, 851, 215, 316, 43, -114, 144, 218);
           }
           c.restore();
-          if (armor || fit.body) return;
+          if (armor) return;
           if (back) {
             const tilt = Math.min(0.43, Math.max(0, Math.sin((b.elbow.a - 90 - a) * RAD) * 0.6));
             c.transform(1, 0, -tilt, 1, 0, 0);
-            const tone = fade(c, -4, -21, 2, 20, ["#ffe2b4", "#ffbd84", "#ec915d", "#ae5438"]);
+            const tone = fade(c, -4, -21, 2, 20, fit.body ? ["#d9956e", "#b86549", "#91422f", "#5d2923"] : ["#ffe2b4", "#ffbd84", "#ec915d", "#ae5438"]);
             cloth(c, "M-14 -17 Q-3 -25 13 -18 L20 -7 Q24 1 20 9 Q17 16 11 15 Q7 21 0 18 Q-6 22 -12 17 Q-20 18 -22 9 Q-24 1 -19 -8Z", tone, "#421f1c", 3);
-            cloth(c, "M-18 -4 Q-13 -16 -6 -17 L8 -16 Q10 -12 4 -9 L-9 -6Z", "#ffd2a0", null, 0);
-            cloth(c, "M-12 16 Q-15 11 -12 6 M0 17 Q-3 11 -1 5 M11 14 Q9 9 11 4", null, "#8d412c", 1.8);
-            cloth(c, "M-19 6 Q-18 4 -16 5 M-10 4 Q-9 2 -6 3 M1 3 Q3 1 5 2 M12 1 Q14 0 15 1", null, "#f8b87f", 1.9);
+            cloth(c, "M-18 -4 Q-13 -16 -6 -17 L8 -16 Q10 -12 4 -9 L-9 -6Z", fit.body ? "#e2a17c" : "#ffd2a0", null, 0);
+            cloth(c, "M-12 16 Q-15 11 -12 6 M0 17 Q-3 11 -1 5 M11 14 Q9 9 11 4", null, fit.body ? "#512720" : "#8d412c", 1.8);
+            cloth(c, "M-19 6 Q-18 4 -16 5 M-10 4 Q-9 2 -6 3 M1 3 Q3 1 5 2 M12 1 Q14 0 15 1", null, fit.body ? "#c68061" : "#f8b87f", 1.9);
             return;
           }
           if (turn < 0) c.scale(-1, 1);
-          const skin = fade(c, 0, -18, 0, 21, ["#ffe4b5", "#ffbd87", "#e38959", "#ab5135"]);
+          const skin = fade(c, 0, -18, 0, 21, fit.body ? ["#d9956e", "#b86549", "#91422f", "#5d2923"] : ["#ffe4b5", "#ffbd87", "#e38959", "#ab5135"]);
           cloth(c, "M-21 -6 Q-26 8 -19 14 Q-10 22 7 20 Q23 17 21 2 Q20 -5 15 -4 Q11 -8 6 -6 Q1 -10 -5 -7 L-10 -8Z", skin);
-          cloth(c, "M-10 -5 Q-5 6 -12 16 M1 -5 Q7 9 -2 18 M12 -3 Q17 8 9 18", null, "#a55138", 1.7);
+          cloth(c, "M-10 -5 Q-5 6 -12 16 M1 -5 Q7 9 -2 18 M12 -3 Q17 8 9 18", null, fit.body ? "#512720" : "#a55138", 1.7);
           cloth(c, "M-20 -12 Q-9 -28 9 -18 Q22 -14 18 -3 Q15 6 6 4 L-3 -3 Q-5 8 -16 8", skin, "#53261e", 2.3);
-          cloth(c, "M-12 -14 Q-1 -22 10 -13 L4 -12 Q-1 -15 -12 -10Z", "#ffe3af", null, 0);
+          cloth(c, "M-12 -14 Q-1 -22 10 -13 L4 -12 Q-1 -15 -12 -10Z", fit.body ? "#e2a17c" : "#ffe3af", null, 0);
         });
-        if (armor || fit.body) fist(b, far);
+        if (armor) fist(b, far);
       }
       function weapon(b, far) {
         if (!hands[far ? "off" : "main"]) {
@@ -958,10 +965,13 @@
       if (!armor || motion2) weapon(r.left, true);
       pivot2(c, r.chest, r.chest.a, () => {
         if (armor) part(1, "skirt", -83, -17, 181, 81);
-        else if (!fit.body) pivot2(c, { x: 12, y: 0 }, trail + weight * 15, () => {
-          cloth(c, "M-20 -17 L27 -16 Q20 44 -10 97 L-10 71 L-28 92 Q-12 57 -20 -17Z", fade(c, -21, 8, 21, 30, ["#6a1c25", "#db4831", "#992424", "#681323"]));
-          cloth(c, "M-11 1 L10 5 L-5 61Z", "#e15635", null, 0);
-          cloth(c, "M7 24 L20 4 L0 72Z", "#671c22", null, 0);
+        else pivot2(c, { x: 12, y: 0 }, trail + weight * 15, () => {
+          cloth(c, "M-20 -17 L27 -16 Q20 44 -10 97 L-10 71 L-28 92 Q-12 57 -20 -17Z", fade(c, -21, 8, 21, 30, fit.body ? ["#4e211e", "#c65232", "#8e3023", "#411c20"] : ["#6a1c25", "#db4831", "#992424", "#681323"]));
+          cloth(c, "M-11 1 L10 5 L-5 61Z", fit.body ? "#dd7547" : "#e15635", null, 0);
+          cloth(c, "M7 24 L20 4 L0 72Z", fit.body ? "#62251e" : "#671c22", null, 0);
+          if (fit.body) {
+            cloth(c, "M-16 -9 Q-9 32 -23 78 M10 -8 Q17 35 -5 84", null, "#c68b4d", 2.8);
+          }
         });
         part(armor, "body", -72, -135, 151, 155);
         if (fit.body) fittedNeck(c, r, insetNeck, 0, { fabric: "#6b2e23", trim: "#dba35d", depth: -1 });
@@ -1036,7 +1046,19 @@
     a.clip(new Path2D("M215 277 Q234 257 261 259 L295 270 L319 274 L345 257 L367 274 Q374 292 369 322 Q366 348 344 367 Q318 390 287 391 Q256 385 230 371 Q210 358 201 333 Q194 310 205 289 Z"));
     a.drawImage(old, 0, 0);
     a.restore();
-    const rig = createRig([old, old, atlas2]);
+    const hand = document.createElement("canvas");
+    hand.width = 269;
+    hand.height = 271;
+    const hc = hand.getContext("2d");
+    hc.drawImage(old, 927, 466, 269, 271, 0, 0, 269, 271);
+    const hp = hc.getImageData(0, 0, 269, 271);
+    for (let i = 0; i < hp.data.length; i += 4) {
+      hp.data[i] = Math.round(hp.data[i] * 0.83);
+      hp.data[i + 1] = Math.round(hp.data[i + 1] * 0.61);
+      hp.data[i + 2] = Math.round(hp.data[i + 2] * 0.57);
+    }
+    hc.putImageData(hp, 0, 0);
+    const rig = createRig([old, old, atlas2, hand]);
     rig.advance(0.016, 0, 0);
     const pose = rig.poseFor(1), poseKey = JSON.stringify(pose);
     const keys2 = ["head", "body", "legs", "main", "off"];
@@ -1124,9 +1146,9 @@
       grid.append(cell);
     }
     if (view === "detail") {
-      detail("\u0E2B\u0E21\u0E27\u0E01 \u0E04\u0E2D \u0E41\u0E25\u0E30\u0E44\u0E2B\u0E25\u0E48 \xB7 \u0E14\u0E49\u0E32\u0E19\u0E02\u0E27\u0E32", draw(31, 1), [270, 39, 250, 260]);
-      detail("\u0E2B\u0E21\u0E27\u0E01 \u0E04\u0E2D \u0E41\u0E25\u0E30\u0E44\u0E2B\u0E25\u0E48 \xB7 \u0E01\u0E25\u0E31\u0E1A\u0E14\u0E49\u0E32\u0E19", draw(31, -1), [245, 39, 245, 260]);
-      detail("\u0E23\u0E2D\u0E07\u0E40\u0E17\u0E49\u0E32 \u0E2A\u0E19\u0E31\u0E1A\u0E40\u0E02\u0E48\u0E32 \u0E41\u0E25\u0E30\u0E14\u0E49\u0E32\u0E21\u0E02\u0E27\u0E32\u0E19", draw(31, 1), [35, 260, 690, 245]);
+      detail("\u0E02\u0E49\u0E2D\u0E21\u0E37\u0E2D\u0E41\u0E25\u0E30\u0E21\u0E37\u0E2D\u0E08\u0E31\u0E1A\u0E02\u0E27\u0E32\u0E19\u0E2B\u0E25\u0E31\u0E01", draw(31, 1), [180, 276, 160, 152]);
+      detail("\u0E02\u0E49\u0E2D\u0E21\u0E37\u0E2D\u0E41\u0E25\u0E30\u0E21\u0E37\u0E2D\u0E08\u0E31\u0E1A\u0E02\u0E27\u0E32\u0E19\u0E23\u0E2D\u0E07", draw(31, 1), [442, 276, 160, 152]);
+      detail("\u0E0A\u0E32\u0E22\u0E1C\u0E49\u0E32\u0E08\u0E32\u0E01\u0E40\u0E2D\u0E27\u0E41\u0E25\u0E30\u0E41\u0E19\u0E27\u0E02\u0E32", draw(31, 1), [247, 310, 266, 180]);
     } else for (const [label, mask, side, h] of items) {
       const cell = document.createElement("section");
       cell.className = "cell";
