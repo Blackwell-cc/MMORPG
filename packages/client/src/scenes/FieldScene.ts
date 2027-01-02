@@ -75,7 +75,6 @@ import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import { noviceClassOf } from "@upclass/shared/rules/novice.ts";
 import { moveForClass, NOVICE_SKILL_BOOK } from "@upclass/shared/data/novice-skills.ts";
 import { skillMoveOf, skillMpOf } from "../logic/novice-tree.ts";
-import { countNear } from "@upclass/shared/rules/near-box.ts";
 import { ITEM, isSkillResetCard } from "@upclass/shared/data/items.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 import { classOfSkill, skillCooldownMs, skillOf } from "@upclass/shared/data/class-books.ts";
@@ -4688,9 +4687,8 @@ export class FieldScene extends Phaser.Scene {
       this.lastPerfAt = now;
       this.hud.setPerf({
         fps: this.game.loop.actualFps,
-        players: state?.players?.size ?? 0,
-        // (G18.73) มอนใกล้ตัว: กล่องเดียวกับที่ห้องใช้ส่งมอน ไม่ขึ้นกับสวิตช์ (เดิมนับทุกตัวที่เครื่องรู้ สวิตช์เปิดแล้วเลขลดดูเหมือนมอนหาย)
-        monsters: state && mine && !this.town ? countNear(mine, this.mapSize(), state.monsters) : 0,
+        // (G15.86 เจ้าของสั่ง 2 ม.ค. 2027) ผู้เล่นทั้งเซิร์ฟเวอร์ ไม่ใช่เฉพาะแมพนี้ · เลขมอนเอาออก
+        players: this.link.onlineCount?.() ?? state?.players?.size ?? 0,
         pingMs: this.link.rttMs(),
       });
     }

@@ -1426,7 +1426,7 @@ export class ArtHud implements HudView {
   }
 
   setPerf(p: PerfStats): void {
-    const text = TH.perf(p.fps, p.players, p.monsters, p.pingMs);
+    const text = TH.perf(p.players, p.fps, p.pingMs);
     if (text === this.perfKey) return;
     this.perfKey = text;
     this.perf.textContent = text;

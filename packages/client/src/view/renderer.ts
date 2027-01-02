@@ -400,9 +400,9 @@ export interface MinimapView {
 }
 
 export interface PerfStats {
-  fps: number;
+  /** ผู้เล่นที่อยู่ในเกมตอนนี้ทุกแมพรวมกัน */
   players: number;
-  monsters: number;
+  fps: number;
   pingMs: number;
 }
 

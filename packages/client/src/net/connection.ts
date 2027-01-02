@@ -428,6 +428,11 @@ export class ColyseusLink implements GameLink {
     return this.rtt;
   }
 
+  private online: number | undefined;
+  onlineCount(): number | undefined {
+    return this.online;
+  }
+
   /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด · 0 = ยังไม่เคยได้ */
   rttSampleAt(): number {
     return this.rttAt;
@@ -951,6 +956,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.rescueResult, (e: import("@upclass/shared").RescueResult) => this.emitter.emit("rescueResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
     room.onMessage(S2C.dummyMeter, (e) => this.emitter.emit("dummyMeter", e));
+    room.onMessage(S2C.online, (n: number) => { if (Number.isInteger(n) && n > 0) this.online = n; });
     room.onMessage(S2C.updateNotice, (e: UpdateNoticeEvent) => this.emitter.emit("updateNotice", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 

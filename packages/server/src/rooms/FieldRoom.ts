@@ -195,6 +195,7 @@ import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachBagRoom, type BagRoomHooks } from "../bag/bag-room.ts";
 import { speciesOf } from "../guild/guild-offers.ts";
+import { attachOnlineCount, sendOnline } from "../world/online-count.ts";
 import { attachBattlePassRoom, sendBattlePass } from "../rooms/battle-pass-room.ts";
 import { attachMarketRoom } from "../market/market-gate.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
@@ -554,6 +555,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       loading: (sid) => { const rt = this.runtimes.get(sid); return !!rt && this.arrival.loading(rt, this.readClock()); },
     };
     attachBagRoom(this, { ...hands, room: this.fieldLayout.id, inventory: (id) => this.inventoryOf(id) }); // (G7.159 G7.161) จัดช่องและทิ้งของ
+    attachOnlineCount(this);
     attachBattlePassRoom(this,{...hands,refreshBag:(client,id)=>void this.sendInventory(this.holderOf(id,client as Client),id)});
     attachMarketRoom(this, { // (G14.10) ตลาดโลก: ความถี่ เลเวลลงขาย ดวล แลก จอโหลด
       ...hands,
@@ -746,6 +748,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     sendBattlePass(client,rt.playerId);
+    sendOnline(client);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -797,6 +800,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     sendBattlePass(client,rt.playerId);
+    sendOnline(client);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)

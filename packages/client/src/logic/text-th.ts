@@ -157,8 +157,8 @@ export const TH = {
   level: (level: number) => `เลเวล ${level}`,
   exp: (exp: number, next: number) => (next > 0 ? `EXP ${exp}/${next}` : `EXP ${exp}`),
   hp: (hp: number, max: number) => `HP ${Math.max(0, Math.round(hp))}/${Math.round(max)}`,
-  perf: (fps: number, players: number, monsters: number, pingMs: number) =>
-    `เฟรมเรต ${Math.round(fps)} · ผู้เล่น ${players} · มอนใกล้ตัว ${monsters} · หน่วง ${Math.round(pingMs)} ms`,
+  perf: (players: number, fps: number, pingMs: number) =>
+    `ผู้เล่นออนไลน์ ${players} · เฟรมเรต ${Math.round(fps)} · หน่วง ${Math.round(pingMs)} ms`,
   /** pct = มอนเลเวลต่ำกว่าเรามาก ได้ EXP ไม่เต็ม (G4.27) */
   expGained: (n: number, pct?: number) => pct ? `+${n} EXP (มอนเลเวลต่ำ ได้ ${pct}%)` : `+${n} EXP`,
   levelUp: (level: number) => `เลเวลอัป! ตอนนี้เลเวล ${level}`,

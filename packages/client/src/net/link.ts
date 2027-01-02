@@ -319,6 +319,8 @@ export interface GameLink {
   on<K extends keyof LinkEvents>(event: K, cb: LinkEvents[K]): () => void;
   /** เวลาไปกลับล่าสุด มิลลิวินาที */
   rttMs(): number;
+  /** (G15.86) ผู้เล่นที่อยู่ในเกมตอนนี้ทุกแมพรวมกัน · undefined = เซิร์ฟเวอร์ยังไม่บอก */
+  onlineCount?(): number | undefined;
   /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด (performance.now) · 0 = ยังไม่เคยได้ */
   rttSampleAt?(): number;
   /** (G9.77) จอโหลดปิดแล้ว (ย้ายแมพหรือเข้าเกม): จบช่วงกันโดนตอนมาถึงของห้องทุ่ง · เมืองไม่ส่ง */

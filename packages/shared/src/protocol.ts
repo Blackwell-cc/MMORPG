@@ -404,6 +404,8 @@ export interface UseItemMessage {
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
 export const S2C = {
+  /** (G15.86) number: characters in the game right now, all maps together */
+  online: "online",
   changeJobResult: "changeJobResult",
   oakNotice: "oakNotice",
   action: "action",
