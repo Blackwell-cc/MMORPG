@@ -1,0 +1,187 @@
+{
+  "stage": "item concept only",
+  "source": "equipment.png",
+  "map": "W-01",
+  "items": [
+    {
+      "file": "dawn/head.png",
+      "id": "draft-wildwood-dawn-head",
+      "slot": "head",
+      "name": "มงกุฎสุริยพฤกษา",
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "level": 55,
+      "sourceRect": [
+        0,
+        0,
+        411,
+        400
+      ],
+      "offset": [
+        18,
+        24
+      ]
+    },
+    {
+      "file": "dawn/body.png",
+      "id": "draft-wildwood-dawn-body",
+      "slot": "body",
+      "name": "จีวรแสงพฤกษาศักดิ์สิทธิ์",
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "level": 55,
+      "sourceRect": [
+        411,
+        0,
+        427,
+        393
+      ],
+      "offset": [
+        10,
+        27
+      ]
+    },
+    {
+      "file": "dawn/legs.png",
+      "id": "draft-wildwood-dawn-legs",
+      "slot": "legs",
+      "name": "สนับขาธารศักดิ์สิทธิ์",
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "level": 55,
+      "sourceRect": [
+        838,
+        0,
+        333,
+        392
+      ],
+      "offset": [
+        57,
+        28
+      ]
+    },
+    {
+      "file": "dawn/right-hand.png",
+      "id": "draft-wildwood-dawn-right-hand",
+      "slot": "right-hand",
+      "name": "คทาตะวันแก่นพฤกษา",
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "level": 55,
+      "sourceRect": [
+        1171,
+        0,
+        427,
+        383
+      ],
+      "offset": [
+        10,
+        32
+      ]
+    },
+    {
+      "file": "dawn/left-hand.png",
+      "id": "draft-wildwood-dawn-left-hand",
+      "slot": "left-hand",
+      "name": "คัมภีร์สุริยรากทอง",
+      "set": "สุริยพฤกษาศักดิ์สิทธิ์",
+      "level": 55,
+      "sourceRect": [
+        1598,
+        0,
+        385,
+        402
+      ],
+      "offset": [
+        31,
+        23
+      ]
+    },
+    {
+      "file": "apostate/head.png",
+      "id": "draft-wildwood-apostate-head",
+      "slot": "head",
+      "name": "ฮู้ดหนามเนตรทมิฬ",
+      "set": "พันธนาการรากทมิฬ",
+      "level": 60,
+      "sourceRect": [
+        0,
+        400,
+        411,
+        393
+      ],
+      "offset": [
+        18,
+        27
+      ]
+    },
+    {
+      "file": "apostate/body.png",
+      "id": "draft-wildwood-apostate-body",
+      "slot": "body",
+      "name": "อาภรณ์รากต้องสาป",
+      "set": "พันธนาการรากทมิฬ",
+      "level": 60,
+      "sourceRect": [
+        411,
+        393,
+        427,
+        400
+      ],
+      "offset": [
+        10,
+        24
+      ]
+    },
+    {
+      "file": "apostate/legs.png",
+      "id": "draft-wildwood-apostate-legs",
+      "slot": "legs",
+      "name": "สนับขาอาคมหนามรัตติกาล",
+      "set": "พันธนาการรากทมิฬ",
+      "level": 60,
+      "sourceRect": [
+        838,
+        392,
+        333,
+        401
+      ],
+      "offset": [
+        57,
+        23
+      ]
+    },
+    {
+      "file": "apostate/right-hand.png",
+      "id": "draft-wildwood-apostate-right-hand",
+      "slot": "right-hand",
+      "name": "คทาตะเกียงแก่นพฤกษาผนึกมาร",
+      "set": "พันธนาการรากทมิฬ",
+      "level": 60,
+      "sourceRect": [
+        1171,
+        383,
+        427,
+        410
+      ],
+      "offset": [
+        10,
+        19
+      ]
+    },
+    {
+      "file": "apostate/left-hand.png",
+      "id": "draft-wildwood-apostate-left-hand",
+      "slot": "left-hand",
+      "name": "คัมภีร์เนตรรากต้องสาป",
+      "set": "พันธนาการรากทมิฬ",
+      "level": 60,
+      "sourceRect": [
+        1598,
+        402,
+        385,
+        391
+      ],
+      "offset": [
+        31,
+        28
+      ]
+    }
+  ]
+}

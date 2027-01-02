@@ -87,9 +87,13 @@ test("a monster next to the player ignores a soldier far behind; when the soldie
     x.struck.length = 0;
     x.step(8000, back);
     assert.ok(unit.hp < full, "ทหารเข้ามาสู้: มอนหันไปตีทหาร");
+    // มอนที่ไล่ไม่ถึงหรือเดินตามจนสุดระยะจะเลิกสู้และกลับบ้านเองเป็นปกติ (ปูกรวดในทุ่งใบอ่อน) ให้เริ่มสู้ใหม่ที่บ้านของมัน
+    const again = () => { if (m.targetSession) return; Object.assign(m.state, { x: m.home.x, y: m.home.y }); near(); m.passiveUntilHit = false; m.provoke?.(x.p.sid); m.damageBy.set(x.p.playerId, 5); };
+    again();
     unit.hp = 1;
-    x.step(9000, back);
+    x.step(9000, () => { back(); if (x.o.units.length) Object.assign(unit, { x: m.state.x - 40, y: m.state.y }); });
     assert.equal(x.o.units.length, 0, "เลือดหมด ทหารหายไป");
+    again();
     x.struck.length = 0;
     x.step(6000, near);
     assert.ok(x.struck.length > 0, "ไม่มีทหารแล้ว: กลับมาตีเรา");

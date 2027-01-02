@@ -97,7 +97,7 @@ test("G12.10 only walking takes control back from AUTO", () => {
   for (const reason of ["ตัวละครล้ม", "ออกจากพื้นที่ล่า", "หยุดล่าแล้ว", "กระเป๋าเต็ม"]) assert.ok(control.includes(`"${reason}"`), reason);
   assert.ok(field.includes(`this.auto.stop("เปลี่ยนแผนที่")`), "เปลี่ยนแผนที่");
   // (G12.15) หลุดชั่วครู่ AUTO รอได้ราว 2 วินาที: FieldScene ส่งสถานะให้ linkStatus ซึ่งหยุดด้วยเหตุผลเดิม
-  assert.ok(control.includes(`this.stop("ขาดการเชื่อมต่อ")`), "ขาดการเชื่อมต่อ");
+  assert.ok(control.includes(`this.lose("ขาดการเชื่อมต่อ")`), "ขาดการเชื่อมต่อ");
 });
 
 test("21 ธ.ค. AUTO settings are per map: targets come from the map, default ticks every type there", () => {

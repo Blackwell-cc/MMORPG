@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>W-01 • ห้องลองชุด Cleric II</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#151f1e;color:#faf1de;font:15px/1.5 Tahoma,system-ui,sans-serif}
+main{width:min(1090px,96%);margin:auto;padding:18px 6px 24px}
+header,.bar,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:14px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(21px,3.1vw,29px);letter-spacing:-.02em}header p{color:#b8c8be;font-size:14px}
+small{color:#e0bb76;font:600 11px system-ui;letter-spacing:.16em}section{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+article{--accent:#1b5a45;--soft:#e4efe4;min-width:0;overflow:hidden;border-radius:18px;background:#f8f3e8;color:#272219;box-shadow:0 8px 24px #0b111266;border:1px solid #c5ab77}
+article+article{--accent:#813344;--soft:#f3e1dd}
+.bar{padding:13px 18px 6px}h2{font:700 23px/1.2 Georgia,serif;color:var(--accent)}.bar p{margin-top:3px;font-size:14px}
+.count{background:var(--soft);color:var(--accent);padding:5px 10px;border-radius:20px;font-weight:700;white-space:nowrap}
+button{font:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #d89a36;outline-offset:2px}
+header button,footer button{border:1px solid #728781;background:transparent;color:inherit;border-radius:20px;padding:6px 14px}
+header button:hover,header button[aria-pressed=true]{background:#e4c789;color:#17231f}
+.stage{position:relative;display:grid;place-items:center;overflow:hidden;height:clamp(365px,calc(100svh - 418px),607px);background:radial-gradient(ellipse,var(--soft),transparent 72%)}
+.stage:before{position:absolute;width:53%;height:4%;bottom:2.8%;background:#39251522;border-radius:100%;filter:blur(6px);content:""}
+canvas{display:block;position:relative;width:100%;height:100%;min-height:0;object-fit:contain;cursor:zoom-in}
+.row{justify-content:center;flex-wrap:wrap;gap:6px}
+.tools{padding:13px;background:#fffcf6;border-top:1px solid #e9dcc6}
+.gear{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.gear button{padding:5px 1px;background:#efe9df;color:#615949;border:1px solid #cec6ba;border-radius:10px;font-size:13px}
+.gear button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent);background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.gear button:hover{border-color:var(--accent);background:#fff3c9}
+i{display:block;margin:auto;height:clamp(46px,7vh,64px);max-width:100%;aspect-ratio:1;background-repeat:no-repeat;background-size:contain}
+[aria-pressed=false] i{filter:grayscale(.96);opacity:.5}
+b{display:block;font-size:12px;font-weight:500}
+output{display:block;margin-top:7px;text-align:center;font-size:13px;color:var(--accent);min-height:20px}
+footer{color:#b8c8be;margin-top:13px;font-size:13px;flex-wrap:wrap}
+dialog{max-width:97vw;max-height:98vh;background:#faf5ec;border:1px solid #bb975d;border-radius:15px;padding:0;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#0c1514dd}dialog img{display:block;width:min(1040px,93vw);height:auto}dialog button{position:sticky;float:right;top:10px;right:10px;border:0;border-radius:50%;background:#1c2a25;color:white;font-size:25px;width:42px;height:42px;margin-bottom:-42px}
+@media(max-width:720px){section{grid-template-columns:1fr}main{width:min(99%,530px)}header{justify-content:center;text-align:center}.gear{gap:4px}.bar{padding-inline:12px}.tools{padding:10px}.stage{height:clamp(360px,108vw,475px)}h2{font-size:21px}header button{font-size:13px;padding:6px 11px}}
+</style></head>
+<body><main>
+<header><div><small>UPCLASS ONLINE　 /　 W-01</small><h1>ลองชุดป่าพฤกษาบรรพกาล</h1><p>เลือกไอเท็มเพื่อสลับกับของประจำคลาส · แตะตัวละครเพื่อขยาย</p></div>
+<div class="row"><button id="reset">ชุดประจำคลาส</button><button id="all">ชุด W-01</button><button id="mirror" aria-pressed="false">กลับด้าน</button></div></header>
+<section></section>
+<footer><span>ภาพจำลองท่ายืน · คทาและคัมภีร์สลับได้อย่างเดียว · ไม่มีผลกับเซฟเกม</span><button id="pieces">ดูชิ้นส่วนทั้งสองชุด</button></footer>
+</main>
+<dialog><button aria-label="ปิด">×</button><img alt="ภาพขยาย"></dialog>
+<script>
+const layers=/*PARTS*/,files=/*IMAGES*/,names=/*NAMES*/;
+const icons=/*ICONS*/;
+const slots=['head','body','legs','right-hand','left-hand'],title=['หมวก','เสื้อ','กางเกง','คทา','คัมภีร์'],sets=['Dawn Bishop','Apostate'],levels=[55,60],m=[31,31],tiles={};
+let flip=false;
+const by=s=>document.querySelector(s),dialog=by('dialog'),close=()=>dialog.close();
+function openPlate(url){by('dialog img').src=url;dialog.showModal();dialog.scrollTop=0}
+by('dialog button').onclick=close;dialog.onclick=e=>{if(e.target===dialog)close()};
+by('#pieces').onclick=()=>openPlate('/*SPLIT*/');
+const cards=sets.map((name,id)=>{
+ const el=document.createElement('article');
+ el.innerHTML='<div class="bar"><div><h2>'+name+'</h2><p>'+names[id*5].set+' · Lv.'+levels[id]+'</p></div><span class="count"></span></div><div class="stage"><canvas width="1040" height="1360" role="button" tabindex="0" aria-label="ขยาย '+name+'"></canvas></div><div class="tools"><div class="gear"></div><output aria-live="polite">ชุด W-01 ครบทั้ง 5 ชิ้น</output></div>';
+ by('section').append(el);
+ const canvas=el.querySelector('canvas');
+ canvas.onclick=()=>openPlate(canvas.toDataURL());canvas.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();canvas.click()}};
+ const buttons=slots.map((slot,j)=>{
+  const btn=document.createElement('button'),n=names[id*5+j].name;
+  btn.innerHTML='<i></i>'+title[j]+'<b></b>';btn.firstElementChild.style.backgroundImage='url('+icons[id*5+j]+')';
+  btn.title=n;btn.setAttribute('aria-label',n);
+  btn.onclick=()=>{m[id]^=1<<j;paint(id);el.querySelector('output').textContent=m[id]&(1<<j)?'สวม'+n:'ใช้'+title[j]+'ประจำคลาส'};
+  el.querySelector('.gear').append(btn);return btn;
+ });
+ return {el,canvas,buttons};
+});
+function paint(id){
+ const {el,canvas,buttons}=cards[id],c=canvas.getContext('2d');
+ c.save();c.clearRect(0,0,1040,1360);
+ if(flip){c.translate(1040,0);c.scale(-1,1)}
+ for(const p of layers[id])if(p.kind==='base'||(p.kind==='set')===!!(m[id]&(1<<slots.indexOf(p.slot))))c.drawImage(tiles[p.file],p.x,p.y);
+ c.restore();canvas.dataset.mask=m[id];let count=0;
+ buttons.forEach((b,j)=>{let active=!!(m[id]&(1<<j));count+=Number(active);b.setAttribute('aria-pressed',String(active));b.querySelector('b').textContent=active?'W-01':'ประจำคลาส'});
+ el.querySelector('.count').textContent='W-01　'+count+'/5';
+}
+function both(value){for(let i=0;i<2;i++){m[i]=value;paint(i);cards[i].el.querySelector('output').textContent=value?'ชุด W-01 ครบทั้ง 5 ชิ้น':'ชุดประจำคลาส'}}
+by('#all').onclick=()=>both(31);by('#reset').onclick=()=>both(0);
+by('#mirror').onclick=e=>{flip=!flip;e.currentTarget.setAttribute('aria-pressed',String(flip));paint(0);paint(1)};
+Promise.all(Object.entries(files).map(async([key,src])=>{const im=new Image;im.src=src;await im.decode();tiles[key]=im})).then(()=>{both(31);document.body.dataset.ready='yes'});
+</script></body></html>
