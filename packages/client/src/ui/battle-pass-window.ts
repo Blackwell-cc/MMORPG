@@ -93,6 +93,7 @@ export class BattlePassWindow {
   private pendingAt = 0;
   private notice = "";
   private scroll = 0;
+  private scrollPitch = 110;
   private activeMilestone = 10;
 
   constructor(private readonly host: HTMLElement, private readonly send: (action: BattlePassAction) => boolean) {}
@@ -176,6 +177,7 @@ export class BattlePassWindow {
       const width = el.getBoundingClientRect().width + 6;
       const visible = Math.max(1, Math.floor((sc.clientWidth + 6) / width));
       const first = Math.max(0, level - 1 - Math.floor(visible / 2));
+      this.scrollPitch = width;
       sc.scrollLeft = first * width;
       this.scroll = sc.scrollLeft;
     }
@@ -276,10 +278,14 @@ export class BattlePassWindow {
     const previous = btn(labels, "bp-rail-arrow bp-previous", "‹", () => move(-1));
     previous.ariaLabel = "เลื่อนไปทางซ้าย";
     const freeLabel = node(labels, "div", "bp-free-label");
-    hudIcon(freeLabel, ICON.gift);
+    const freeEmblem = node(freeLabel, "img", "bp-track-emblem");
+    freeEmblem.src = art + "free-emblem.webp";
+    freeEmblem.alt = "";
     node(freeLabel, "strong", "", "ฟรี");
     const premiumLabel = node(labels, "div", "bp-premium-label");
-    hudIcon(premiumLabel, ICON.trophy);
+    const premiumEmblem = node(premiumLabel, "img", "bp-track-emblem");
+    premiumEmblem.src = art + "premium-emblem.webp";
+    premiumEmblem.alt = "";
     node(premiumLabel, "strong", "", "Premium");
     const soon = node(premiumLabel, "small", "", "เร็ว ๆ นี้");
     soon.prepend(lock(soon));
@@ -309,14 +315,14 @@ export class BattlePassWindow {
         }
       };
       const items = node(free, "div", "bp-card-items");
-      for (const reward of tier.free) rewardIcon(items, reward, tier.free.length > 1 ? 40 : 66);
+      for (const reward of tier.free) rewardIcon(items, reward, tier.free.length > 1 ? 38 : 60);
       if (claimed) node(free, "span", "bp-badge bp-done", "✓").setAttribute("aria-hidden", "true");
       else if (claimable) {
         const b = btn(free, "bp-gold bp-claim", "รับรางวัล", () => this.inspect(tier));
         b.onclick = e => { e.stopPropagation(); this.inspect(tier); };
       } else lock(node(free, "span", "bp-badge bp-locked"));
       const paidItems = node(premium, "div", "bp-card-items");
-      for (const reward of tier.premium) rewardIcon(paidItems, reward, 66);
+      for (const reward of tier.premium) rewardIcon(paidItems, reward, 60);
       lock(node(premium, "span", "bp-badge bp-locked"));
     }
 
@@ -346,7 +352,14 @@ export class BattlePassWindow {
       next.disabled = forward.disabled = sc.scrollLeft >= max - 1;
     };
     sc.onscroll = sync;
-    slider.oninput = () => { sc.scrollLeft = Number(slider.value); sync(); };
+    slider.oninput = () => {
+      sc.scrollLeft = Number(slider.value);
+      sync();
+    };
+    slider.onchange = () => {
+      sc.scrollLeft = Math.round(sc.scrollLeft / this.scrollPitch) * this.scrollPitch;
+      sync();
+    };
     sc.addEventListener("wheel", e => {
       if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const max = sc.scrollWidth - sc.clientWidth;
@@ -363,9 +376,20 @@ export class BattlePassWindow {
         move(e.key === "ArrowLeft" ? -1 : 1);
       }
     });
-    sc.scrollLeft = this.scroll;
-    sync();
-    this.scrollObserver = new ResizeObserver(sync);
+    const fitCells = () => {
+      if (!sc.clientWidth) return;
+      const gap = 6;
+      const available = sc.clientWidth;
+      const visible = Math.max(1, Math.floor((available + gap) / (98 + gap)));
+      const cell = (available - (visible - 1) * gap) / visible;
+      const first = Math.round(this.scroll / this.scrollPitch);
+      this.scrollPitch = cell + gap;
+      track.style.setProperty("--bp-cell", cell + "px");
+      sc.scrollLeft = first * this.scrollPitch;
+      sync();
+    };
+    fitCells();
+    this.scrollObserver = new ResizeObserver(fitCells);
     this.scrollObserver.observe(sc);
 
     const showcase = node(content, "aside", "bp-showcase");

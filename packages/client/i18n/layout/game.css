@@ -35,3 +35,5 @@ html[lang="en"].touch-ui .d2-tab[data-tab="buyback"] { letter-spacing: -0.4px; p
 html[lang="en"] .frd-gear-cell { font-size: 12px; }
 /* Item set list: "Accessory" ran into the piece's name */
 html[lang="en"] .icb-part { grid-template-columns: 15px 74px minmax(0, 1fr) auto; }
+/* (G15.92) Phone quest box: "Navigate" was cut to "Navigat" */
+html[lang="en"].touch-ui .tch-quests .ahud-quest-go { padding: 0; font-size: calc(10.5px * var(--tk)); letter-spacing: -0.2px; }

@@ -403,7 +403,15 @@ export interface UseItemMessage {
 
 // ---------- เซิร์ฟเวอร์ → เครื่องผู้เล่น (นอกจากสถานะที่ซิงก์เอง) ----------
 
+/** (G15.86 G15.87) Real people (accounts), all maps together: in the game now, and in the last 24 hours. */
+export interface OnlineEvent {
+  now: number;
+  day: number;
+}
+
 export const S2C = {
+  /** (G15.86) OnlineEvent */
+  online: "online",
   changeJobResult: "changeJobResult",
   oakNotice: "oakNotice",
   action: "action",
@@ -1376,6 +1384,8 @@ export interface ResetSkillsMessage {
   requestId: string;
   /** G7.155: ใช้การ์ดคืนแต้มสเตตัสจากกองนี้ แทนการคืนแต้มสกิล */
   statStackId?: string;
+  /** (G4.66 เจ้าของสั่ง 2 ม.ค. 2027) คืนแต้มสเตตัสแทนแต้มสกิล จากหน้าตัวละคร · เลเวลไม่เกิน SKILL_RESET.freeUntilLevel ฟรี ไม่ใช้การ์ด ทำที่ไหนก็ได้ */
+  stats?: true;
 }
 
 /**

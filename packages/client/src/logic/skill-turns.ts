@@ -72,6 +72,27 @@ export interface TurnScene {
   cooled(id: string): boolean;
 }
 
+/** (G15.89) ของที่ท่าต้องจ่ายนอกจากมานา: วิญญาณของ Soul Binder */
+export interface Purse {
+  have: number;
+  cost(id: string): number;
+  /** เรียนแล้ว คูลดาวน์หมด และยังไม่มีผลเดิมอยู่ (ไม่ดูว่าจ่ายพอไหม) */
+  cooled(id: string): boolean;
+}
+
+/**
+ * ท่าที่ต้องรอ เพราะจ่ายแล้วจะไม่พอให้ท่าที่ถึงคิว · ids = ทุกท่าที่ติ๊ก (โจมตีและบัฟ)
+ * ไม่มีข้อนี้ ท่า 1 ดวงใช้วิญญาณหมดทุกครั้ง ท่า 2–3 ดวงไม่เคยออก · ปิดตีธรรมดา = ไม่เก็บ (ไม่ยืนเฉย)
+ */
+export function purseHolds(ids: readonly string[], purse: Purse | undefined, s: Pick<TurnScene, "turns" | "now" | "basic">): ReadonlySet<string> {
+  const held = new Set<string>();
+  if (!purse || !s.basic) return held;
+  const paid = s.turns.order(ids.filter((id) => purse.cost(id) > 0).map((id) => ({ id })), s.now).map((t) => t.id);
+  const first = paid.find((id) => purse.cooled(id));
+  if (first) for (const id of paid) if (id !== first && purse.have - purse.cost(id) < purse.cost(first)) held.add(id);
+  return held;
+}
+
 /** มานาไม่พอตอนนี้ แต่มานาเต็มถังพอจ่าย */
 const mustSave = (id: string, s: TurnScene): boolean => s.mp !== undefined && s.mp < s.cost(id) && s.cost(id) <= s.maxMp;
 

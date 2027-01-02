@@ -10,6 +10,15 @@ type ManaTable = Readonly<Record<string, readonly number[]>>;
 export const MANA_BY_RANK: { plan: ManaPlan } = { plan: "medium" };
 
 const LIGHT: ManaTable = {
+  "soul.grasp": [8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+  "soul.keeper": [18, 18, 18, 18, 18, 18, 18, 18, 18, 18],
+  "soul.ward": [20, 21, 22, 23, 24],
+  "soul.crescent": [8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+  "soul.hook": [14, 14, 14, 14, 14, 14, 14, 14, 14, 14],
+  "soul.edge": [22, 23, 24, 25, 26],
+  "soul.seeker": [9, 9, 9, 9, 9, 9, 9, 9, 9, 9],
+  "soul.rend": [15, 15, 15, 15, 15, 15, 15, 15, 15, 15],
+  "soul.recall": [28, 29, 30, 31, 32],
   "novice.slash": [6, 6, 6, 6, 6],
   "novice.push": [8, 8, 8, 8, 8],
   "novice.breath": [10, 11, 11, 12, 13],
@@ -65,6 +74,15 @@ const LIGHT: ManaTable = {
   "cleric.temple": [30, 31, 32, 33, 34],
 };
 const MEDIUM: ManaTable = {
+  "soul.grasp": [8, 8, 8, 9, 9, 9, 10, 10, 10, 11],
+  "soul.keeper": [18, 18, 19, 19, 20, 20, 21, 21, 22, 22],
+  "soul.ward": [20, 21, 22, 23, 24],
+  "soul.crescent": [8, 8, 8, 9, 9, 9, 10, 10, 10, 11],
+  "soul.hook": [14, 14, 15, 15, 16, 16, 17, 17, 18, 18],
+  "soul.edge": [22, 23, 24, 25, 26],
+  "soul.seeker": [9, 9, 9, 10, 10, 10, 11, 11, 11, 12],
+  "soul.rend": [15, 15, 16, 16, 17, 17, 18, 18, 19, 19],
+  "soul.recall": [28, 29, 30, 31, 32],
   "novice.slash": [6, 6, 6, 6, 7],
   "novice.push": [8, 8, 9, 9, 10],
   "novice.breath": [10, 11, 12, 13, 14],

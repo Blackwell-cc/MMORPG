@@ -117,6 +117,7 @@ import { handleRemakeCharacter } from "../naming/remake-messages.ts";
 import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachBagRoom, type BagRoomHooks } from "../bag/bag-room.ts";
+import { attachOnlineCount, sendOnline } from "../world/online-count.ts";
 import { attachBattlePassRoom, sendBattlePass } from "../rooms/battle-pass-room.ts";
 import { attachMarketRoom } from "../market/market-gate.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
@@ -331,6 +332,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
       frozen: (id) => this.exits.isFrozen(id, this.readClock()),
     };
     attachBagRoom(this, { ...hands, room: TOWN_MAP_ID, inventory: (id) => this.inventoryOf(id) }); // (G7.159 G7.161) จัดช่องและทิ้งของ
+    attachOnlineCount(this);
     attachBattlePassRoom(this,{...hands,refreshBag:(client,id)=>void this.sendInventory(this.holderOf(id,client as Client),id)});
     attachMarketRoom(this, { // (G14.10) ตลาดโลก: ความถี่ เลเวลลงขาย ดวล แลก จอโหลด
       ...hands,
@@ -397,7 +399,8 @@ export class TownRoom extends Room<{ state: FieldState }> {
     } else {
       rt = this.createRuntime(client.sessionId, progress, ticket, growth, firstVisit, spot);
       rt.state.mageTrial = mageTrial;
-      rt.state.clericTrial = clericTrial;
+      rt.state.soulBinder = growth.jobId === "soul-binder";
+    rt.state.clericTrial = clericTrial;
       rt.state.starterOutfit = noviceModeOn();
       rt.state.novice = rt.state.starterOutfit && noviceClassOf(growth.jobId) === "novice";
       rt.state.archerTrial = archerTrial;
@@ -432,6 +435,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     sendBattlePass(client,rt.playerId);
+    sendOnline(client);
     await this.sendInventory(client, rt.playerId);
     await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
@@ -507,6 +511,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     sendBattlePass(client,rt.playerId);
+    sendOnline(client);
     await this.sendInventory(client, rt.playerId);
     await sendHotbar(client, rt.playerId); // (G2.26)
     await sendVisitedMaps(client, rt.playerId, TOWN_MAP_ID);
@@ -606,6 +611,7 @@ export class TownRoom extends Room<{ state: FieldState }> {
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.assassinTrial = o.assassinTrial;
+    st.soulBinder = o.soulBinder;
     st.clericTrial = o.clericTrial;
     st.name = o.name;
     st.appearance = o.appearance;
@@ -778,8 +784,10 @@ export class TownRoom extends Room<{ state: FieldState }> {
       clients: this.clients,
       show: (type, msg, by) => {
         const duel=this.party?.duelOf(by);
-        const reach = { at: [duel ? rt.state : TOWN_DUMMY], always: (sid: string) => sid === by || sid===duel?.rival.sid };
+        const reach = { at: [duel || type === "soul:view" ? rt.state : TOWN_DUMMY], always: (sid: string) => sid === by || sid===duel?.rival.sid };
         const except = farFrom(this.clients, (sid) => this.runtimes.get(sid)?.state, this.cfg.layout, reach);
+        const own = type === "soul:view" && this.clients.getById(by); // (G5.249) เจ้าของวาดจาก soul:state
+        if (own) except.push(own);
         this.broadcast(type, msg, { except });
       },
     }, this.now);

@@ -1,3 +1,4 @@
+import {tick as tickSoul,order as soulState} from "../../src/rooms/soul/index.mjs";
 // (G4.50 แชมป์ ทีม H 31 ธ.ค. 2026) ตรวจมานาตามระดับสกิลกับตัวละครจริงในเซฟ ครบทุกอาชีพและทุกสกิลที่ใช้มานา
 // - สามแบบ (flat light medium) ที่ระดับ 1 กลาง และสูงสุด: มานาที่เซิร์ฟเวอร์หัก = เลขที่หน้าสกิล แถบลัด และ AUTO ใช้
 // - อัปสกิลในทุ่ง หลุดแล้วต่อใหม่ และรีเซ็ตในเมือง: ใช้มานาของระดับใหม่ทันที
@@ -78,8 +79,17 @@ async function press(seat: Seat, id: string, mp: number, requestId = newRequestI
   rt.buffered = rt.thrust = null;
   Object.assign(rt.state, { ...HOME, hp: rt.state.maxHp - 1, wingReadyAt: 0, burstReadyAt: 0, rootsReadyAt: 0 });
   Object.assign(foe, { ...FOE, maxHp: 1e7, hp: 1e7 });
+  if(id.startsWith("soul.")){
+    // This fixture isolates MP from the class-specific soul and cooldown requirements.
+    Object.assign(soulState(rt),{souls:5,ready:{},events:[],units:[]});
+  }
   rt.growth.mp = mp;
   await sendAndWait(seat.room, seat.p, C2S.attack, { kind: "skill", skillId: id, requestId, aimX: FOE.x, aimY: FOE.y, ...(SUPPORT_SKILLS.has(id) ? {} : { targetId: "slime-1" }) });
+  if(id==="soul.edge"||id==="soul.ward"){
+    // Resolve just the channel, not an extra 1.2 seconds of world MP regeneration.
+    const event=soulState(rt).events[0] as {at:number}|undefined;
+    if(event){event.at-=1200;tickSoul.call(seat.room);}
+  }
   return rt.growth.mp;
 }
 /** เลขแรกในหน้าสกิล "16 → 17 MP" ที่ระดับซึ่งเซิร์ฟเวอร์บอกเครื่องผู้เล่นล่าสุด */
@@ -121,7 +131,7 @@ for (const job of SKILL_CLASSES) test(`G4.50 ${job}: ทุกสกิลหั
   assert.ok(p.rejected.every((r) => r.reason === "no-mp"), JSON.stringify(p.rejected.filter((r) => r.reason !== "no-mp")));
 });
 
-const FIRST: Record<NoviceClass, string> = { novice: "novice.slash", warrior: "warrior.thrust", mage: "mage541.fire.1", archer: "archer.volley", assassin: "assassin.gust", cleric: "cleric.lance" };
+const FIRST: Record<NoviceClass, string> = { novice: "novice.slash", warrior: "warrior.thrust", mage: "mage541.fire.1", archer: "archer.volley", assassin: "assassin.gust", "soul-binder":"soul.grasp", cleric: "cleric.lance" };
 for (const job of SKILL_CLASSES) test(`G4.50 ${job}: อัปในทุ่ง ต่อใหม่ และรีเซ็ตในเมือง ใช้มานาของระดับใหม่ทันที`, async () => {
   MANA_BY_RANK.plan = "medium";
   const id = FIRST[job], max = skillOf(id)!.maxRank, { key, playerId } = await saved(job);

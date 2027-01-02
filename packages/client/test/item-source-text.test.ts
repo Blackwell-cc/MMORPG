@@ -1,3 +1,4 @@
+import { mapsOf } from "./placed-monsters.ts"; // first: opens every map like the server
 import { GEODE_LOOT,GEODE_ID,GEODE_OPEN } from "@upclass/shared/data/crystal-geode.ts";
 import { COBRA_LOOT,COBRA_ID,COBRA_OPEN } from "@upclass/shared/data/amber-cobra.ts";
 import { MARSHAL_LOOT,MARSHAL_ID,MARSHAL_OPEN } from "@upclass/shared/data/mill-marshal.ts";
@@ -7,7 +8,7 @@ import {BOAR_NAME} from "@upclass/shared/data/furnace-boar.ts";
 import {FURNACE_LOOT} from "@upclass/shared/data/furnace-gear.ts";
 import {QUEEN_LOOT,QUEEN_NAME} from "@upclass/shared/data/queen.ts";
 import {GUARDIAN_LOOT,GUARDIAN_NAME} from "@upclass/shared/data/guardian.ts";
-import { BLADE_HUNTS,fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
+import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { OAK_LOOT, OAK_NAME } from "@upclass/shared/data/oakheart.ts";
 // (G7.30 แชมป์ 22 ธ.ค. 2026) แผงไอเทม "ได้จาก" ต้องตรงกับทางที่เซิร์ฟเวอร์ให้ของจริงทุกชิ้น
 // ค่าที่คาดคิดใหม่ในเทสต์จากฟังก์ชันและตารางที่ฝั่งเซิร์ฟเวอร์เรียกเอง ไม่ใช่จาก itemOrigins:
@@ -34,10 +35,10 @@ import { npcInSentence, npcLabel } from "@upclass/shared/data/npc-names.ts";
 import { itemFromLines } from "../src/logic/bag-v88.ts";
 import { TH } from "../src/logic/text-th.ts";
 import { LORE } from "../src/ui/gear-quality.ts";
-import { accessoryOf } from "@upclass/shared/data/accessories.ts";
-import { ACCESSORY_DROP_GROUPS } from "@upclass/shared/data/accessories.generated.ts";
 
 const T = TH.v88.origin;
+
+const DROPPERS = Object.values(MONSTER_TYPES).map((m) => ({ name: m.name, items: new Set(mapsOf(m.typeId).flatMap((map) => fieldDrops(map, m).map((d) => d.itemTypeId))) }));
 
 /** What the panel must say, rebuilt from the calls the server makes when it gives the item. */
 function expected(id: string): string[] {
@@ -53,9 +54,8 @@ function expected(id: string): string[] {
     .filter((q) => q.reward?.items?.some((it) => it.itemTypeId === id)).map((q) => q.title);
   if (quests.length === 1) lines.push(T.mainQuest(quests[0]!));
   if (quests.length > 1) lines.push(T.mainQuests(quests.length));
-  // (G7.193) เครื่องประดับตกเฉพาะแมพของตัวเอง จึงถามตารางด้วยแมพที่มอนชนิดนั้นเกิดจริง
-  const maps = accessoryOf(id) ? (m: { typeId: string }) => [ACCESSORY_DROP_GROUPS.find((g) => (g.typeIds as readonly string[]).includes(m.typeId))?.mapId ?? "meadow-01"] : () => Object.keys(BLADE_HUNTS);
-  const monsters = Object.values(MONSTER_TYPES).filter((m) => maps(m).some(map=>fieldDrops(map,m).some(d=>d.itemTypeId===id))).map((m) => m.name);
+  // (G7.214) ถามตารางของทุกแมพที่เซิร์ฟเวอร์วางมอนตัวนั้นจริง เดิมถามเฉพาะแมพที่มีมีดคู่ จึงไม่เห็นของ Soul Binder ในแมพอื่น
+  const monsters = DROPPERS.filter((m) => m.items.has(id)).map((m) => m.name);
   if(GEODE_OPEN && GEODE_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[GEODE_ID]!.name);
   if(COBRA_OPEN && COBRA_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[COBRA_ID]!.name);
   if(MARSHAL_OPEN && MARSHAL_LOOT.some(row=>row.id===id)) monsters.unshift(MONSTER_TYPES[MARSHAL_ID]!.name);

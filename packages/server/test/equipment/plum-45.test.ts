@@ -14,10 +14,11 @@ import { gearSets } from "@upclass/shared/rules/gear-sets.ts";
 import { dropOdds, rollDrops } from "@upclass/shared/rules/combat.ts";
 import { fieldDrops } from "@upclass/shared/rules/assassin-drops.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
+import { SOUL_HUNTS } from "@upclass/shared/data/soul-gear.ts";
 
 const roles = ["warrior", "mage", "archer", "assassin", "cleric"] as const;
 
-test("All Lv.45 equipment stays registered; native Plum Ridge drops Warrior gear only", () => {
+test("All Lv.45 equipment stays registered; native Plum Ridge drops Warrior gear only, next to one Soul Binder piece", () => {
   assert.equal(PLUM_GEAR.length,25);
   const warriorItems = PLUM_GEAR.filter(item=>item.id.startsWith("pr-warrior-"));
   const warriorIds = new Set(warriorItems.map(item=>item.id));
@@ -32,7 +33,10 @@ test("All Lv.45 equipment stays registered; native Plum Ridge drops Warrior gear
   }
   for (const monster of PLUM_TYPES) {
     const drops=fieldDrops("plum-ridge-01",monster);
-    const rows=drops.filter(row=>row.pool==="equipment");
+    // (G5.243) the Soul Binder piece of this monster comes on top: the two Warrior rows below keep their full odds
+    const soul=drops.filter(row=>row.itemTypeId.startsWith("sb-gear-")).map(row=>row.itemTypeId);
+    assert.deepEqual(soul,[SOUL_HUNTS["plum-ridge-01/"+monster.codexKey]].filter(Boolean),monster.typeId);
+    const rows=drops.filter(row=>row.pool==="equipment"&&!soul.includes(row.itemTypeId));
     assert.equal(rows.length,2);
     assert.ok(rows.every(row=>warriorIds.has(row.itemTypeId)));
     const odds=dropOdds(drops,monster.level);

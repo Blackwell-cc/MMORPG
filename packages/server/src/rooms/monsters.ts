@@ -1,3 +1,4 @@
+import {slow as soulSlow} from "./soul/index.mjs";
 import {whitecrownMove,whitecrownAreas,whitecrownRearFactor} from "@upclass/shared/rules/whitecrown.ts";
 import { BOSS_CONTROL } from "@upclass/shared/data/boss-control.ts";
 // สมองของมอน: เดินเล่น ไล่ผู้เล่น โจมตีตามวงท่า (ชน หรือทุบมีวงเตือน) ตาย และเกิดใหม่ · เจ้าของไฟล์: ลูกทีม ก
@@ -18,6 +19,7 @@ import { knockbackProgress } from "@upclass/shared/rules/skill-area.ts";
 import { randomBetween, type Rng } from "@upclass/shared/rules/random.ts";
 import { currentFieldRoomConfig, type GiveUpReset } from "./config.ts";
 import { MonsterState, type PlayerState } from "./state.ts";
+import type { Soldier } from "./soul/guard.mjs";
 import { compileStreamBanks, type StreamBanks } from "./stream-banks.ts";
 import { RESPAWN_RETRY_MS, respawnSpot } from "./respawn-spot.ts";
 import { packMayReturn } from "./pack-return.ts";
@@ -51,6 +53,8 @@ export interface MonsterHost {
   targetablePlayer(sessionId: string): PlayerState | undefined;
   /** ผู้เล่นที่ตีได้ทั้งหมด [sessionId, state] */
   targetablePlayers(): Iterable<[string, PlayerState]>;
+  /** (G6.231) ทหารกระดูกที่มอนตัวนี้ควรตีแทนผู้เล่นคนนี้ · undefined = ตีคน */
+  soldierFor?(monster: MonsterBrain, player: PlayerState): Soldier | undefined;
   /** หา sessionId ปัจจุบันของผู้เล่นจากรหัสถาวร */
   sessionOfPlayer(playerId: string): string | undefined;
   newActionId(): string;
@@ -87,6 +91,8 @@ export interface TurnSense {
 }
 
 export interface PendingAttack {
+  /** (G6.231) ท่านี้เล็งทหารกระดูก ไม่ใช่ผู้เล่น */
+  soldier?: Soldier;
   cartContact?:string;
   cartTravel?:number;
   pillarHits?:Set<string>;
@@ -129,6 +135,10 @@ interface ChargeRun {
 /** (G5.14) ก้าวย่อยตอนกระเด็น (พิกเซล) เท่า V102b control.mjs */
 const KNOCK_STEP = 5;
 
+/** ผู้เล่นคนเดิมแต่ยืนตรงที่ทหารอยู่: สมองมอนใช้แค่ตำแหน่ง */
+const inPlaceOf = (p: PlayerState, s: Soldier): PlayerState =>
+  Object.create(p, { x: { get: () => s.x }, y: { get: () => s.y } }) as PlayerState;
+
 export class MonsterBrain {
   readonly state = new MonsterState();
   /** (G6.76) จุดเกิดตามข้อมูล ทุกชีวิตใหม่เริ่มหาจุดเกิดจากตรงนี้ */
@@ -146,6 +156,8 @@ export class MonsterBrain {
   turns: TurnSense | undefined = undefined;
   /** (G6.96) ตาตีที่ถืออยู่: ผู้เล่นและเวลาที่คูลดาวน์ของท่าล่าสุดหมด */
   private turnFor: string | null = null;
+  /** (G6.231) ทหารกระดูกที่กำลังสู้ด้วยแทนผู้เล่น (targetSession ยังเป็นเจ้าของเป้าเดิม) */
+  soldier: Soldier | null = null;
   private turnUntil = 0;
   /** (G6.96) ยืนรอตาตีคนนี้ตั้งแต่เวลานี้ */
   private waitFor: string | null = null;
@@ -233,6 +245,8 @@ export class MonsterBrain {
   private detour = 0;
   /** เป้าเดินตอนนี้คือบ้าน (เดินกลับ) ใช้เลือกว่าจะเลี้ยงหลบหรือไม่ */
   private veilCycle=0;
+  private solarRushReady=0;
+  private solarEngaged=false;
   private sidestepReady=0;
   private mirrorTrack?:{session:string; samples:{at:number;point:Point}[]};
   private frostCycle=0;
@@ -384,6 +398,7 @@ export class MonsterBrain {
    * คืนจุดที่จะไปถึง (คำนวณแบบเดียวกับที่ใช้ขยับจริง) ให้ห้องส่งใน HitEvent.knockback
    */
   knockBack(world: CollisionWorld, from: Point, distanceTotal: number, ms: number, now: number): Point {
+    if(this.def.codexKey==="sr-column" && this.attack && this.state.shield>0)distanceTotal*=.4;
     if (this.state.rootUntil > now) return {x:this.state.x, y:this.state.y};
     const d = distance(from, this.state);
     const dx = d > 1e-6 ? (this.state.x - from.x) / d : Math.cos(this.state.facing + Math.PI);
@@ -448,7 +463,7 @@ export class MonsterBrain {
   private vinePct=0;
   vineSlow(until:number,pct:number){this.vineUntil=until;this.vinePct=pct}
   private frostSpeed(now:number) {
-    return Math.min(now<this.vineUntil ? 1-this.vinePct/100 : 1,now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1);
+    return Math.min(soulSlow(this,now)?.75:1,now<this.vineUntil ? 1-this.vinePct/100 : 1,now<this.mageChillUntil ? .65 : now<this.lanceChillUntil ? .7 : 1);
   }
   mageChill(until:number) { this.mageChillUntil = Math.max(this.mageChillUntil,until); }
 
@@ -492,6 +507,8 @@ export class MonsterBrain {
     this.goingHome = false;
     this.lampRushUntil=undefined;
     this.veilCycle=0;
+    this.solarRushReady=0;
+    this.solarEngaged=false;
     this.sidestepReady=0;
     this.mirrorTrack=undefined;
     this.frostCycle=0;
@@ -669,7 +686,7 @@ export class MonsterBrain {
     }
 
     if(this.def.codexKey==="sv-echo" && this.targetSession){
-      const p=host.targetablePlayer(this.targetSession);
+      const p=this.foe(host,this.targetSession);
       if(p){
         if(this.mirrorTrack?.session!==this.targetSession)this.mirrorTrack={session:this.targetSession,samples:[]};
         const track=this.mirrorTrack.samples;
@@ -686,7 +703,7 @@ export class MonsterBrain {
           this.attack.origin.y+offset*Math.sin(angle)-this.state.y);
       }
       if(skill==="fg-rift" && !this.attack.locked){
-        const t=host.targetablePlayer(this.attack.targetSession);
+        const t=this.foe(host,this.attack.targetSession);
         if(t){
           const angle=angleTo(this.state,t);
           this.attack.angle=this.state.facing=angle;
@@ -703,7 +720,7 @@ export class MonsterBrain {
         if(area)this.attack.area=area;
       }
       if(skill==="sw-prow"){
-        const a=this.attack, target=host.targetablePlayer(a.targetSession);
+        const a=this.attack, target=a.soldier?undefined:host.targetablePlayer(a.targetSession);
         const amount=40*Math.min(1,(now-a.startedAt)/400), step=amount-(a.pullDone??0);
         if(step>0 && target && distance(this.state,target)<=188 &&
            Math.cos(angleTo(this.state,target)-(a.angle??0))>=Math.cos(35*Math.PI/180))
@@ -713,7 +730,7 @@ export class MonsterBrain {
       if(skill==="iq-cart" && !rooted)this.rollCart(host,this.attack);
       if(skill==="mm-light-maw"){
         const amount=Math.min(141,141*(now-this.attack.startedAt)/1680);
-        host.pullToMaw?.(this.attack.targetSession,this.state,amount-(this.attack.pullDone??0));
+        if(!this.attack.soldier)host.pullToMaw?.(this.attack.targetSession,this.state,amount-(this.attack.pullDone??0));
         this.attack.pullDone=amount;
       }
       const flight=this.attack.flight;
@@ -735,7 +752,7 @@ export class MonsterBrain {
         }
         const attack = this.attack;
         const nextBeat=attack.move.beats[1];
-        if(nextBeat && !attack.ringPass && (skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
+        if(nextBeat && !attack.ringPass && (skill==="sr-dial"||skill==="sr-codex"||skill==="wc-cascade"||skill==="wc-crown"||skill==="ec-steam"||skill==="ec-troll"||skill==="sv-silk"||skill==="sv-hall"||skill==="fg-salt"||skill==="jc-current"||skill==="jc-rift"||skill?.startsWith("mm-")||skill?.startsWith("tp-"))){
           host.resolveMonsterAttack(this,attack);
           if(this.attack!==attack)return;
           attack.ringPass=1;
@@ -758,6 +775,8 @@ export class MonsterBrain {
         // (G6.3) กระต่ายกลับถึงจุดเริ่มท่าตอนเตะ (ตัดสินด้วยพื้นที่ที่ล็อกไว้ตอนเริ่มง้างอยู่แล้ว)
         if (!rooted && attack.motion?.kind === "hop-back" && attack.origin) this.moveTo(host, attack.origin);
         if(!attack.sweep && (skill!=="iq-cart" || attack.cartContact))host.resolveMonsterAttack(this,attack);
+        if(skill==="sr-lotus" && !rooted)
+          this.startCharge({kind:"charge",distance:62,ms:340},(attack.angle??this.state.facing)+(this.attackCount%2?1:-1)*Math.PI/2,now);
         if(skill==="sv-lamp" && !attack.landed && !rooted && now>=this.sidestepReady){
           const angle=(attack.angle??this.state.facing)+Math.PI/2;
           this.moveBy(host,60*Math.cos(angle),60*Math.sin(angle));
@@ -805,6 +824,11 @@ export class MonsterBrain {
     }
     if (this.charge) {
       const angle=Math.atan2(this.charge.uy,this.charge.ux);
+      if(this.def.codexKey?.startsWith("sr-")){
+        const p=this.targetSession && this.foe(host,this.targetSession);
+        if(rooted || (this.def.codexKey==="sr-seal" && (!p || distance(this.state,p)<=this.nextAttack!.triggerRange))) this.charge=null;
+        else { this.runCharge(host,dt,now); return; }
+      }
       this.runCharge(host, dt, now);
       if(!this.charge && this.returnDive){
         this.returnDive=false;
@@ -822,7 +846,10 @@ export class MonsterBrain {
       return;
     }
 
-    const target = this.pickTarget(host);
+    const picked = this.pickTarget(host);
+    this.soldier = (picked && this.state.tauntUntil <= 0 && host.soldierFor?.(this, picked[1])) || null;
+    const target: typeof picked = picked && this.soldier ? [picked[0], inPlaceOf(picked[1], this.soldier)] : picked;
+    if(!target)this.solarEngaged=false;
     const next = this.nextAttack;
     if (target && next) {
       const [sessionId, p] = target;
@@ -832,6 +859,16 @@ export class MonsterBrain {
       }
       const d = distance(this.state, p);
       this.state.facing = angleTo(this.state, p);
+      if(this.def.codexKey==="sr-seal" && !this.solarEngaged){
+        this.solarEngaged=true;
+        if(!rooted && !this.holdGround && d>next.triggerRange && now>=this.solarRushReady){
+          const length=Math.min(145,d-next.triggerRange);
+          this.startCharge({kind:"charge",distance:length,ms:length*1000/(this.def.chaseSpeed*1.65)},this.state.facing,now);
+          this.solarRushReady=now+8000;
+          this.setMode("chase");
+          return;
+        }
+      }
       if(this.def.codexKey==="sw-lamp"||this.def.codexKey==="fg-spark"){
         const spark=this.def.codexKey==="fg-spark";
         this.lampRushUntil??=now+(spark?600:650);
@@ -850,7 +887,7 @@ export class MonsterBrain {
       }
       const ready = this.def.codexKey!=="tp-wraith" && d <= next.triggerRange && now >= this.attackReadyAt;
       // (G6.96) ผู้เล่นเลเวลต่ำ: ตาตีเต็มแล้วยืนรอใกล้ ๆ (ไล่ต่อด้านล่าง ไม่ตี) · ได้ตาแล้วเลิกรอ
-      const waiting = ready && !!this.turns && !this.turns.mayStrike(this, sessionId, p.level, now);
+      const waiting = ready && !this.soldier && !!this.turns && !this.turns.mayStrike(this, sessionId, p.level, now);
       if (!waiting) this.waitFor = null;
       else if (this.waitFor !== sessionId) { this.waitFor = sessionId; this.waitSince = now; }
       if (ready && !waiting) {
@@ -900,6 +937,12 @@ export class MonsterBrain {
 
     if (rooted) { this.setMode("idle"); return; }
     this.wander(host, dt);
+  }
+
+  /** ตัวที่ท่านี้เล็ง: ทหารกระดูกที่สู้ด้วยอยู่ หรือผู้เล่น */
+  private foe(host: MonsterHost, sessionId: string): PlayerState | undefined {
+    const p = host.targetablePlayer(sessionId), s = this.attack ? this.attack.soldier : this.soldier;
+    return p && s ? inPlaceOf(p, s) : p;
   }
 
   private pickTarget(host: MonsterHost): [string, PlayerState] | undefined {
@@ -1005,10 +1048,20 @@ export class MonsterBrain {
     if (!beat) return;
     const now = host.now;
     const area = attackArea(move, this.state, this.state.facing);
-    const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession };
+    const attack: PendingAttack = { actionId: host.newActionId(), move, startedAt: now, resolvesAt: now + beat.atMs, targetSession, ...(this.soldier && { soldier: this.soldier }) };
     if (area) attack.area = area;
     const species=this.def.codexKey;
-    const target=counter??host.targetablePlayer(targetSession);
+    const target=counter??this.foe(host,targetSession);
+    if(species?.startsWith("sr-")){
+      attack.angle=this.state.facing;
+      if(species==="sr-dial" && area?.shape==="cone"){
+        const offset=(this.attackCount%2?-1:1)*35*Math.PI/180;
+        attack.lanes=[{...area,angle:area.angle+offset},{...area,angle:area.angle-offset}];
+        attack.area=attack.lanes[0];
+      }
+      if(species==="sr-codex" && area?.shape==="rect" && move.beats[1])
+        attack.lanes=[area,{...area,length:move.beats[1].reach}];
+    }
     if(species?.startsWith("wc-")){
       attack.angle=this.state.facing;
       attack.origin={x:this.state.x,y:this.state.y};
@@ -1077,7 +1130,7 @@ export class MonsterBrain {
       }
     }
     if(species==="bp-root-lynx" || species==="bp-crest-pecker" || species==="bp-needle-fin"){
-      const target=host.targetablePlayer(targetSession);
+      const target=this.foe(host,targetSession);
       if(target){
         const lynx=species==="bp-root-lynx";
         const total=Math.max(0,Math.min(step.triggerRange,distance(this.state,target))-(lynx?0:48));
@@ -1086,7 +1139,7 @@ export class MonsterBrain {
       }
     }
     if(this.def.codexKey==="wr-whale" || this.def.codexKey==="wr-wyrm"){
-      const target=host.targetablePlayer(targetSession);
+      const target=this.foe(host,targetSession);
       attack.sweep={distance:0,pass:0,hit:new Set(),turn:182+(target?Math.hypot(target.x-this.state.x,target.y-this.state.y):0)};
     }
     if (step.motion) {
@@ -1097,7 +1150,7 @@ export class MonsterBrain {
     this.attack = attack;
     this.rushing = false;
     this.attackCount += 1;
-    this.turnFor = targetSession;
+    this.turnFor = attack.soldier ? null : targetSession;
     this.turnUntil = now + move.cooldownMs;
     this.wanderTo = null;
     this.setMode("windup");
@@ -1108,10 +1161,11 @@ export class MonsterBrain {
       moveId: move.moveId,
       startedAt: now,
       resolvesAt: attack.resolvesAt,
-      targetId: targetSession,
+      // ท่าที่เล็งทหารไม่บอกว่าเล็งผู้เล่น: AUTO และภาพท่าชนจะไม่นับว่าเราโดน
+      ...(!attack.soldier && { targetId: targetSession }),
     };
     if (attack.area) event.area = attack.area;
-    if(species?.startsWith("wc-") && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
+    if((species?.startsWith("wc-")||species?.startsWith("sr-")) && attack.lanes && move.beats[1])event.followup={area:attack.lanes[1],resolvesAt:now+move.beats[1].atMs};
     if (area && (area.shape === "cone" || area.shape === "rect")) event.angle = area.angle;
     host.broadcastAction(event);
   }
@@ -1223,7 +1277,13 @@ export class MonsterBrain {
     if (!c) return;
     const step = Math.min(c.left, c.speed * dt);
     const before = { x: this.state.x, y: this.state.y };
-    this.moveBy(host, c.ux * step, c.uy * step);
+    if(this.def.codexKey?.startsWith("sr-")){
+      for(let left=step;left>0;left-=4){
+        const s=Math.min(4,left),x=this.state.x,y=this.state.y;
+        this.moveBy(host,c.ux*s,c.uy*s);
+        if(Math.hypot(this.state.x-x-c.ux*s,this.state.y-y-c.uy*s)>.01){this.charge=null;return}
+      }
+    }else this.moveBy(host, c.ux * step, c.uy * step);
     const moved = distance(before, this.state);
     c.left -= step;
     if (c.left <= 0.01 || moved < step * 0.5 || now >= c.until) this.charge = null;

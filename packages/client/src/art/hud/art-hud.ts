@@ -1,3 +1,4 @@
+import * as soulPlayer from "../soul/player.mjs";
 import { skillMpCost } from "@upclass/shared/rules/mana.ts";
 import { flight as sunFlight } from "../world/cleric-art.ts";
 import { KNIFE_MOVES, ASSASSIN_SKILL_BOOK, STEP_DURATION, stepPercent } from "@upclass/shared/data/assassin.ts";
@@ -817,7 +818,7 @@ export class ArtHud implements HudView {
       el("span","ahud-buff-tip",status).setAttribute("role","tooltip");
       return status;
     };
-    this.stepStatus=buffIcon('step',0);
+    soulPlayer.bindBuff(...[0,66,132,198,264].map(x=>buffIcon('step',x)));this.stepStatus=buffIcon('step',0);
     this.wingStatus=buffIcon(WING.codexId,0);
     this.burstStatus=buffIcon(BURST.codexId,66);
     this.rootsStatus=buffIcon(ROOTS.codexId,132);
@@ -1426,7 +1427,7 @@ export class ArtHud implements HudView {
   }
 
   setPerf(p: PerfStats): void {
-    const text = TH.perf(p.fps, p.players, p.monsters, p.pingMs);
+    const text = TH.perf(p.players, p.fps, p.pingMs, p.played);
     if (text === this.perfKey) return;
     this.perfKey = text;
     this.perf.textContent = text;

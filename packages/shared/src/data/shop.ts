@@ -1,6 +1,7 @@
 import { COMMON_POOLS, COMMON_PRICE_RATE } from "./drop-rate.ts";
 import { FOREST_ITEMS } from "./field-catalog.ts";
 import { POTION_RECIPES } from "./recipes.ts";
+import { SUN_ITEMS } from "./sun-gear.ts";
 import { TRAINING } from "./training.ts";
 // ร้านรับซื้อในเมือง · เจ้าของไฟล์: ลูกทีม ข (เพิ่ม 13 ธันวาคม 2026 รอบ 8)
 // เจ้าของ 13 ธ.ค.: มอนไม่ดรอปเงิน ผู้เล่นได้เงินจากการขายของดรอปให้ร้านรับซื้อ (และตลาดกลางในอนาคต)
@@ -27,9 +28,11 @@ const LEGACY_EQUIPMENT_VALUES: Readonly<Record<string, number>> = {
  * **ไม่ขึ้นราคาส่วนผสมยาของพริม** (ชบา ดอกระฆัง เยลลี่ เห็ดม่วง): ถ้าขึ้น ขายส่วนผสมแล้วซื้อยาจะถูกกว่าปรุงเอง
  */
 export function lootPrice(itemTypeId: string, pool: string, price: number): number {
-  return COMMON_POOLS.includes(pool) && !BREW_INGREDIENTS.has(itemTypeId) ? Math.round(price * COMMON_PRICE_RATE) : price;
+  return COMMON_POOLS.includes(pool) && !BREW_INGREDIENTS.has(itemTypeId) && !RAISED_ALREADY.has(itemTypeId) ? Math.round(price * COMMON_PRICE_RATE) : price;
 }
 const BREW_INGREDIENTS: ReadonlySet<string> = new Set(POTION_RECIPES.flatMap((r) => r.ingredients.map((i) => i.itemTypeId)));
+/** (G4.65) ของซากนครสุริยศิลา: ตารางที่รับไว้ (coord/sun-ruins-52/drops/plan.json ช่อง price) คูณ 2.3 มาแล้ว ใช้ตามนั้น ไม่คูณซ้ำ */
+const RAISED_ALREADY: ReadonlySet<string> = new Set(SUN_ITEMS.map((i) => i.id));
 const raised = (pool: string, prices: Readonly<Record<string, number>>) =>
   Object.fromEntries(Object.entries(prices).map(([id, price]) => [id, lootPrice(id, pool, price)]));
 

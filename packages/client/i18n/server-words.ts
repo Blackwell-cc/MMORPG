@@ -12,7 +12,7 @@ const PACKAGES = fileURLToPath(new URL("../../", import.meta.url));
 export const SERVER_FILES = [
   "auth/accounts.ts", "auth/character-entry.ts", "auth/new-year-gifts.ts", "auth/player-settings.ts", "auth/recovery.ts", "auth/redeem.ts", "auth/setup.ts",
   "beta/update-notice.ts", "mail/thanks-gift.ts", "main-quest/main-quest-service.ts", "market/market-gate.ts", "persistence/boost-ledger.ts", "persistence/mailbox-ledger.ts",
-  "persistence/sqlite-backend.ts", "rooms/FieldRoom.ts", "rooms/assassin-ii/combat.mjs", "rooms/cleric-light.ts", "rooms/room-safety.ts", "social/player-interaction.ts",
+  "persistence/sqlite-backend.ts", "rooms/FieldRoom.ts", "rooms/assassin-ii/combat.mjs", "rooms/cleric-light.ts", "rooms/room-safety.ts", "rooms/soul/combat.mjs", "social/player-interaction.ts",
 ].map((f) => `server/src/${f}`);
 /** ข้อมูลที่เซิร์ฟเวอร์อ่านแล้วส่งเป็นข้อความ (เควส) */
 export const SERVER_DATA = ["shared/src/beta.ts", "shared/src/data/world-market-site.ts", "shared/src/data/main-quests.ts", "shared/src/data/class-power-quest.ts", "shared/src/data/quest-catalogue.ts", "shared/src/data/regional-quest-npcs.ts", "shared/src/update-news.ts"];

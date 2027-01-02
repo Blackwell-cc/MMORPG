@@ -100,6 +100,20 @@ test("คนที่รับเควสเนินรวงลมไว้�
   assert.deepEqual([v.questId, v.status, v.objective!.progress], [id, "active", 1]);
 });
 
+test("(G10.99) ซากนคร: คนที่ล่าค้างไว้นับต่อจากเดิม และมอนเลเวลที่เพิ่มเข้าเป้านับด้วย · งานที่สามรับได้ก่อนเพดานเลเวล", async (t) => {
+  const s = memorySaves(t), service = createMainQuestService(s.save, bagRulesOf(), { mapAvailable: () => true });
+  const lane = "sun-ruins-01", id = "regional-sun-ruins-01-02";
+  const who = await hero(s, "sun", 48, [id], lane);
+  for (const questId of ["regional-sun-ruins-01-01"]) for (let i = 0; i < 2; i++) await s.save.advanceQuest({ playerId: who, questId, goal: 2, eventId: "done" + i });
+  for (let i = 0; i < 7; i++) await s.save.advanceQuest({ playerId: who, questId: id + ".hunt", goal: 25, eventId: "before" + i });
+  let v = await service.view(who);
+  assert.deepEqual([v.questId, v.status, v.objective!.progress], [id, "active", 7]);
+  await service.kill(who, { key: "new-level", typeId: "hollow.sr-codex.48", level: 48, mapId: lane });
+  v = await service.view(who);
+  assert.equal(v.objective!.progress, 8);
+  assert.ok(questMinLevel(quests.find((q) => q.id === "regional-sun-ruins-01-03")!) <= 50);
+});
+
 test("เควสที่รับไว้ในแมพซึ่งปิดอยู่: พักไว้ ไม่นำทางไปแมพที่เข้าไม่ได้ เปิดแมพแล้วทำต่อ", async (t) => {
   const s = memorySaves(t), closed = new Set(["frostglass-basin-01", "winterstorm-pass-01"]);
   const service = createMainQuestService(s.save, bagRulesOf(), { mapAvailable: (id: string) => !closed.has(id) });

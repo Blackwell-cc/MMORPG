@@ -925,8 +925,8 @@ function sleeve(c, b, kind) {
     f("M36 -14 Q26 -4 32 14 L41 12 L43 -13Z", "#110e1a46");
   });
 }
-function fist(c, b, kind, gripping = false, mirror = false) {
-  const { p, f, g } = brush(c), dye = glove[kind];
+function fist(c,b,kind,gripping=false,mirror=false,robeDye){
+  const { p, f, g } = brush(c), dye = robeDye ?? glove[kind];
   joint(c, b.hand, () => {
     if (mirror) c.scale(-1, 1);
     if (gripping) {
@@ -1348,8 +1348,8 @@ function portrait(c, img, id, k, r) {
   }
 }
 function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
-  const pose0 = motion2?.pose ?? rig(k, motion2),r=(img.outfit03?.stormBow||img.outfit03?.eclipseBow)?{...pose0,left:{...pose0.left,elbow:{...pose0.left.elbow,x:pose0.left.elbow.x+17},hand:{...pose0.left.hand,x:pose0.left.hand.x+(img.outfit03.eclipseBow?41:30)}}}:pose0, top = img.tailor[k.body];
-  function projected(p, q, len, draw) {
+  const pose0 = motion2?.pose ?? rig(k, motion2),r=(img.outfit03?.stormBow||img.outfit03?.eclipseBow)?{...pose0,left:{...pose0.left,elbow:{...pose0.left.elbow,x:pose0.left.elbow.x+17},hand:{...pose0.left.hand,x:pose0.left.hand.x+(img.outfit03.eclipseBow?41:30)}}}:img.outfit03?.solarMage?{...pose0}:pose0, top = img.tailor[k.body];
+  if(id==="mage" && img.outfit03?.solarMage && img.outfit03.staff)r.right={...r.right,hand:{...r.right.hand,a:r.right.hand.a+(img.outfit03.solarRod?0:-.75),x:r.right.hand.x-(img.outfit03.solarRod?9:5)}};function projected(p, q, len, draw) {
     const t = p.a * RAD;
     c.save();
     c.translate(p.x, p.y);
@@ -1394,7 +1394,7 @@ function actor(c, img, id, k, x, y, size, side = 1, shadow = true, motion2) {
   function glove3(b, grip = false, mirror = false) {
     if (!grip && layers?.hand && !motion2?.drawHand) return joint(c, b.hand, () => layers.hand(c, mirror ? "left" : "right", false));
     if (k.wrists === "steel" && !grip) joint(c, b.hand, () => glove2(c));
-    else fist(c, b, layers?.pineMage ? "bark" : k.wrists, grip, mirror);
+    else fist(c, b, layers?.pineMage ? "bark" : k.wrists, grip, mirror, layers?.robeDye);
   }
   c.save();
   c.translate(x, y);

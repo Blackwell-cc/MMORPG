@@ -1,3 +1,4 @@
+import { SOUL_SKILLS } from "@upclass/shared/data/soul-skills.ts";
 // (G5.128 แชมป์ 30 ธ.ค. 2026) สกิลไหนใช้ช่องไหนของแผ่นไอคอนรวม (Mage Assassin Cleric) · ไฟล์ภาพอยู่ที่ art/hud/skill-sprite.ts
 // แถบลัด ภาพที่ลาก มือถือ และหน้าต่าง AUTO อ่านจากที่นี่ที่เดียว · Warrior Novice = skillArt (v109-art.ts) · Archer = archer-skill-board.ts
 // อาชีพใหม่ที่มีแผ่นไอคอน = เพิ่มที่นี่ (class-skills-guard.test.ts ไม่ผ่านถ้าสกิลไม่มีภาพ)
@@ -5,7 +6,7 @@ import { ASSASSIN_SKILL_BOOK } from "@upclass/shared/data/assassin.ts";
 import { book as CLERIC_SKILL_BOOK, byId as CLERIC_SKILLS, keyOf } from "@upclass/shared/data/cleric-plan.ts";
 import { MAGE_SKILL_BOOK } from "@upclass/shared/data/mage-skills.ts";
 
-export type SkillSheet = "mage" | "assassin" | "cleric";
+export type SkillSheet = "soul-binder" | "mage" | "assassin" | "cleric";
 export interface SheetIcon {
   sheet: SkillSheet;
   columns: number;
@@ -16,6 +17,7 @@ export interface SheetIcon {
 }
 
 export function sheetIconOf(id: string): SheetIcon | undefined {
+  if(SOUL_SKILLS.has(id))return {sheet:"soul-binder",columns:4,rows:4,cell:Array.from(SOUL_SKILLS.keys()).indexOf(id)};
   const knife = ASSASSIN_SKILL_BOOK.get(id);
   if (knife) return { sheet: "assassin", columns: 5, rows: 3, cell: knife.cell };
   // แผ่นของ Cleric 404 px ช่องละ 101 px ตัดขอบครึ่งพิกเซล (ตามกระดานสกิลของ Codex)

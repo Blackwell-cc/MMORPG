@@ -221,6 +221,8 @@ export interface SkillResetCommit {
   playerId: string;
   requestId: string;
   statStackId?: string;
+  /** (G4.66) คืนแต้มสเตตัส · ไม่มี statStackId = ไม่หักการ์ด */
+  stats?: true;
   decide: (current: GrowthRecord) => SkillResetDecision;
 }
 export type SkillResetOutcome =
@@ -498,6 +500,8 @@ export interface TownScrollLedger {
 }
 
 export interface SaveBackend extends ForgeLedger, WarpFee, TownScrollLedger, SaveStore, PickupLedger, WorldStore, ShopLedger, GrowthLedger, ItemLedger, EquipLedger, StorageLedger, TutorialLedger, FriendLedger, RewardPruner, PickupPruner, CharacterDeleter {
+  /** (G15.87) accounts whose character was last saved at or after this time (ms) */
+  playedSince(ms: number): string[];
   readonly fashion: import("./fashion-ledger.ts").FashionLedger;
   readonly guilds: import("../guild/guild-store.ts").GuildStore;
   readonly parties: import("../party/party-store.ts").PartyStore;

@@ -60,6 +60,7 @@ export function startArrival() {
   if (!root) return;
   const scene = root.querySelector<HTMLImageElement>(".arrival-scene");
   const picture = scene ? new LoadingPicture(root, scene) : undefined;
+  picture?.show();
   const title = root.querySelector("h1")!;
   const label = root.querySelector(".arrival-readout span")!;
   const number = root.querySelector("strong")!;
@@ -209,7 +210,7 @@ export function startArrival() {
     /** (G18.60) มีไบต์เข้ามา (ไม่รู้สัดส่วน) */
     progress,
     /** bytesAt = (G9.80 ต่อ) เวลาที่ไบต์ของไฟล์ภาพมาถึงล่าสุด (performance.now) · มาใหม่ = ยังคืบหน้า (ปุ่มลองใหม่ไม่ขึ้น) */
-    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number, maxMs?: number, rest?: number, mapId?: string) {
+    tick(status: LinkStatus, locationName: string | undefined, coverage: number | undefined, bytesAt?: number, maxMs?: number, rest?: number, _mapId?: string) {
       if (removed) return true;
       if (bytesAt !== undefined && bytesAt > seenBytesAt && bytesAt <= performance.now()) {
         seenBytesAt = bytesAt;
@@ -220,7 +221,6 @@ export function startArrival() {
         return true;
       }
       if (leaving) return false;
-      if (mapId) picture?.setMap(mapId);
       if (locationName && title.textContent !== locationName) title.textContent = locationName;
       const connected = status === "connected";
       const available = arrivalPercent(1, connected, coverage === undefined ? undefined : coverProgress(coverage, rest));

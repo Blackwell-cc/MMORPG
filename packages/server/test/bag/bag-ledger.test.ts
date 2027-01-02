@@ -71,6 +71,8 @@ test("rules: automatic order is gear, consumables, materials, others, then rarit
   assert.equal(discardDefaultQty(stacks[2]!), 1);
   assert.deepEqual(stacks.filter(discardNeedsSure).map((s) => s.stackId), ["rare", "plus"]);
   assert.equal(bagKindOf("quest.letter"), "quest");
+  // (G7.214) the scythe sits with the weapons, the lantern with the other off-hand gear like the spellbook
+  assert.deepEqual(["sb-gear-bud-scythe", "sb-gear-bud-lantern", "hw-maple-staff"].map(bagKindOf), ["weapon", "gear", "weapon"]);
 });
 
 test("positions: move, swap, gaps, new and sold stacks; the same after a restart and on another machine", async (t) => {

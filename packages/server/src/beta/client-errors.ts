@@ -12,7 +12,7 @@ import { betaLog } from "./log.ts";
 export const ERRORS_PER_CONNECTION = 5;
 export const ERRORS_PER_SERVER = 60;
 export const ERROR_WINDOW_MS = 60_000;
-const JOBS = new Set(["hunter-trainee", "novice", "warrior", "mage", "archer", "assassin", "cleric"]);
+const JOBS = new Set(["hunter-trainee", "novice", "warrior", "mage", "archer", "assassin", "cleric", "soul-binder"]);
 
 /** ที่นั่งของคนส่งในห้องนี้ ใช้เติมช่องที่หน้าเกมไม่รู้ · names = ชื่อที่ต้องลบออกจากข้อความ */
 export interface ErrorSeat {

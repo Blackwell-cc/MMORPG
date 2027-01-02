@@ -1,3 +1,4 @@
+import { SOUL_SKILLS } from "@upclass/shared/data/soul-skills.ts";
 import {book as clericBook,limit as clericLimit} from "@upclass/shared/data/cleric-plan.ts";
 import { CLERIC_SKILLS } from "@upclass/shared/data/cleric.ts";
 import { ASSASSIN_SKILL_BOOK, TRIAL_POINTS, DAGGERS, critPoints } from "@upclass/shared/data/assassin.ts";
@@ -337,6 +338,11 @@ export class GrowthSeat {
       result.skillPoints = noviceSkillPointsLeft(this.jobLevel, this.record.skillsLearned);
     }
     result.skillTree = this.assassinTrial ? "assassin" : this.noviceTree ? "novice" : this.archerTrial ? "archer" : this.mageSkills ? "mage" : "warrior";
+    if (this.jobId==="soul-binder") {
+      result.skillRanks = skillRanksOf(this.record.skillsLearned, SOUL_SKILLS.values());
+      result.skillPoints = skillPointsLeft(this.jobLevel, this.record.skillsLearned, this.classPoints, this.jobId);
+      delete result.skillTree;
+    }
     if (this.clericTrial) {
       result.jobId = "cleric";
       result.skillRanks = this.clericLight ? skillRanksOf(this.record.skillsLearned,(this.clericFull?clericBook:CLERIC_SKILLS).values()) : {};
@@ -505,6 +511,7 @@ async function decideGrowth(
       if (locked) return {ok:false,reason:"class-locked",skillId:locked};
       return decideLearn(jobLevel,noviceLearned(cur.skillsLearned),ranks,NOVICE_SKILL_BOOK);
     }
+    if (seat.jobId==="soul-binder") return decideLearn(jobLevel, cur.skillsLearned, raw["ranks"], SOUL_SKILLS, seat.classPoints, seat.jobId);
     if (seat.assassinTrial) return decideLearn(jobLevel, cur.skillsLearned, raw["ranks"], ASSASSIN_SKILL_BOOK, seat.classPoints, seat.jobId);
     return decideLearn(jobLevel,seat.archerTrial ? archerLearned(cur.skillsLearned) : seat.mageSkills ? mageLearned(cur.skillsLearned) : cur.skillsLearned,raw["ranks"],
       seat.archerTrial ? ARCHER_SKILL_BOOK : seat.mageSkills ? MAGE_SKILL_BOOK : undefined,seat.classPoints+seat.mageBonusPoints,seat.jobId);

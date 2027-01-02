@@ -124,6 +124,11 @@ export class PresenceBoard {
   get size(): number {
     return this.#seats.size;
   }
+
+  /** (G15.87) ตัวละครที่อยู่ในเกมตอนนี้ */
+  ids(): string[] {
+    return [...this.#seats.keys()];
+  }
 }
 
 let shared: PresenceBoard | null = null;

@@ -91,7 +91,7 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
       const s = map.sites[i]!;
       assert.equal(p.def.respawnMs, FARM_CROWD_RESPAWN_MS, p.id);
       assert.deepEqual(p.home, xy(s), p.id);
-      const herd = { "crystal-cavern-01": "cave-", "wind-rise-01": "wr-", "bell-pines-01": "bp-", "plum-ridge-01": "pr-", "moon-mirror-01": "mm-", "thunder-plateau-01": "tp-", "ironwhorl-quarry-01":"iq-", "spirit-wreck-01":"sw-", "shadowveil-pavilion-01":"sv-", "frostglass-basin-01":"fg-" }[layout.id];
+      const herd = { "sun-ruins-01":"sr-", "crystal-cavern-01": "cave-", "wind-rise-01": "wr-", "bell-pines-01": "bp-", "plum-ridge-01": "pr-", "moon-mirror-01": "mm-", "thunder-plateau-01": "tp-", "ironwhorl-quarry-01":"iq-", "spirit-wreck-01":"sw-", "shadowveil-pavilion-01":"sv-", "frostglass-basin-01":"fg-" }[layout.id];
       if (herd) {
         // The packed coordinates still use the original seed table. Levels now come from the map's own species (G6.48 for Wind Rise).
         const cave = MONSTER_TYPES[p.def.typeId]!;
@@ -120,7 +120,7 @@ test("แมพว่าง: ชนิดที่มีอยู่ ค่า�
     }
     // เลเวลครบป้ายของแมพ (ต่ำสุดฝั่งที่มาจากแมพเลเวลต่ำ ถึงสูงสุด) · ศาลาเงาหมอก 39–44 ได้ถึง Lv 42 ที่มีแถว
     const levels = all.map((p) => p.def.level!);
-    assert.deepEqual([Math.min(...levels), Math.max(...levels)], [lo, (layout.id==="shadowveil-pavilion-01"||layout.id==="bell-pines-01"||layout.id==="plum-ridge-01"||layout.id==="moon-mirror-01"||layout.id==="thunder-plateau-01"||layout.id==="frostglass-basin-01"||layout.id==="spirit-wreck-01"||layout.id==="ironwhorl-quarry-01") ? hi : Math.min(hi, TOP_LEVEL)], `${layout.id} เลเวลไม่ครบป้าย`);
+    assert.deepEqual([Math.min(...levels), Math.max(...levels)], [lo, (layout.id==="sun-ruins-01"||layout.id==="shadowveil-pavilion-01"||layout.id==="bell-pines-01"||layout.id==="plum-ridge-01"||layout.id==="moon-mirror-01"||layout.id==="thunder-plateau-01"||layout.id==="frostglass-basin-01"||layout.id==="spirit-wreck-01"||layout.id==="ironwhorl-quarry-01") ? hi : Math.min(hi, TOP_LEVEL)], `${layout.id} เลเวลไม่ครบป้าย`);
     // ตรวจชนิดของจุดตั้งต้น ถ้ำผลึกแปลงจุดเหล่านี้เป็น 6 ชนิดจริงใน crystalPopulation
     const keys = [...new Set(map.habitats.map((h) => h.key))];
     assert.ok(keys.length >= (layout.id === "crystal-cavern-01" ? 4 : 5) && keys.length <= 6, `${layout.id} ${keys.length} ชนิด`);

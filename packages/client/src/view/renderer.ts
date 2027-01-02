@@ -54,6 +54,7 @@ export interface PlayerSprite {
   /** (G1.40) cleric: ตัววาดของ Cleric (ใช้คทาชุดเดียวกับ Mage) · หน้าและผมมาจาก setAppearance เสมอ */
   setMageTrial?(enabled: boolean, cleric?: boolean): void;
   setRootShield?(remainingMs:number, shield:number): void;
+  setSoulBinder?(enabled:boolean):void;
   setAssassinTrial?(enabled: boolean,step?:boolean): void;
   setArcherTrial?(enabled: boolean, wingMs?: number, burstMs?:number, burstRank?:number): void;
   setStarterOutfit?(enabled: boolean): void;
@@ -295,6 +296,8 @@ export interface WorldRenderer {
   setMapLayout?(layout: MapLayout, opts: { collision: CollisionWorld; showColliders: boolean }): void;
   /** (ลูกทีม ค เพิ่ม 12 ธ.ค.) NPC ในเมือง ฉากสร้างเมื่อเข้าแมพและลบเมื่อออกแมพ · ตัวที่อยู่ล่างจอบังตัวที่อยู่บน (เรียงกับผู้เล่นตามเท้า) */
   createNpc?(init: NpcInit): NpcSprite;
+  /** (G15.88) NPC นักผจญภัยเดินเล่นในเมือง ส่งเวลาเซิร์ฟเวอร์ทุกเฟรม · จำนวนคงที่ตลอดที่อยู่ในเมือง · undefined = เอาออกทั้งหมด */
+  setAdventurers?(view: { serverNow: number; count: number; touch: boolean } | undefined): void;
   /** (แชมป์ G10.19) เครื่องหมายเควสเหนือป้าย NPC: accept = ! ทอง · report = ? เขียว · undefined = ไม่มี (ตัวที่มีเครื่องหมายไม่แสดงปุ่ม E) */
   setQuestMark?(mark: { npcId: string; kind: "accept" | "report" } | undefined): void;
   setQuestMarks?(marks: readonly { npcId: string; kind: "accept" | "report" }[]): void;
@@ -400,9 +403,11 @@ export interface MinimapView {
 }
 
 export interface PerfStats {
-  fps: number;
+  /** ผู้เล่นที่อยู่ในเกมตอนนี้ทุกแมพรวมกัน */
   players: number;
-  monsters: number;
+  /** (G15.87) ผู้เล่นที่เข้าเล่นใน 24 ชั่วโมงล่าสุด · undefined = ไม่แสดง */
+  played?: number | undefined;
+  fps: number;
   pingMs: number;
 }
 
@@ -560,6 +565,8 @@ export interface ShopActions {
   /** (Session B เพิ่ม 14 ธ.ค. อุปกรณ์ขั้น B) สวมกองนี้ / ถอดช่องนี้ · false = ไม่ได้ส่ง (มีคำขอค้าง ไม่ได้เชื่อมต่อ เซิร์ฟเวอร์ไม่รองรับ) · ไม่มี = ไม่มีปุ่มสวม/ถอด */
   useBoost?(stackId:string):boolean;
   useStatResetCard?(stackId: string): boolean;
+  /** (G4.66) คืนแต้มสเตตัสฟรีถึงเลเวล 30 · ไม่ใช้การ์ด */
+  resetStatsFree?(): boolean;
   openSkillResetCard?(): boolean;
   /** (G7.175) ใช้ใบวาปกลับเมือง 1 ใบ · false = ไม่ได้ส่ง (ฉากบอกเหตุผลแล้ว) */
   useTownScroll?(): boolean;

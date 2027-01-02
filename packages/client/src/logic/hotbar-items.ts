@@ -116,6 +116,7 @@ export function hotbarJob(
   me?: { archerTrial?: boolean; mageTrial?: boolean; clericTrial?: boolean },
 ): HotbarJob | undefined {
   // (G5.128) Cleric ในห้องเป็น mageTrial ด้วย (ใช้ท่ายิงเวทร่วมกัน) ต้องดูก่อน Mage ไม่งั้นได้แถบของ Mage
+  if (growth?.jobId === "soul-binder") return "soul-binder";
   if (growth?.jobId === "cleric" || me?.clericTrial) return "cleric";
   if (me?.archerTrial) return "archer";
   if (me?.mageTrial) return "mage";
