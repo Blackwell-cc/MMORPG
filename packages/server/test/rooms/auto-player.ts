@@ -131,7 +131,7 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
   const actors = new Map<string, string>();
   // ห้องส่งอะไรถึงคนนี้บ้าง (ผลใช้ของ กระเป๋า คำปฏิเสธ)
   let auto: any, soulSeen: any;
-  const { isSoulSkill, soulCastNow, soulReady } = await client("logic/soul-cast");
+  const { isSoulSkill, soulCastNow, soulOpen, soulReady } = await client("logic/soul-cast");
   const send = seat.send.bind(seat), lastSkill = new Map<string, string>();
   seat.send = (type: any, msg: any, ...rest: any[]) => {
     if (type === S2C.inventory) bag = msg.stacks ?? msg.items;
@@ -238,6 +238,8 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
       void Promise.resolve((room as any).messages[C2S.useItem](seat, { requestId: newRequestId("u"), itemTypeId: item })).finally(() => { using = false; });
     } },
     read: () => ({ state: (room as any).state, me: rt()?.state, ranks, bag, mp: rt()?.growth.mp, maxMp: rt()?.growth.maxMp ?? 0, connected: true, blocked: false, serverNow: clock() }),
+    // (G15.89 G5.252) ทางเดียวกับ art/soul/player.mjs purse: เก็บวิญญาณไว้ให้ท่าที่ถึงคิว
+    purse: () => build.job === "soul-binder" ? { have: soulOf(rt()).souls, cost: soulCost, cooled: (id: string) => soulOpen(id, soulOf(rt()), clock()) } : undefined,
     available: (id: string) => isSoulSkill(id) ? cooled(id) : (rt().skillReadyAt.get(id) ?? 0) <= clock() + 80,
     rangedSkillReady: rangedReady, offCooldown: cooled, feet: () => rt()?.state && { x: rt().state.x, y: rt().state.y }, requested: (id: string) => asked.has(id),
     castBusy: () => clock() < castUntil, cancel: () => { walk.cancel("replaced", undefined, clock()); route = undefined; }, act,

@@ -8,4 +8,4 @@ export function multiplier(rt:unknown,m:unknown,h:unknown,t:number):number;
 export function onHit(rt:unknown,m:unknown,h:unknown,t:number,rng:()=>number):void;
 export function ward(rt:unknown,t:number,hit:unknown):void;
 export function tick(this:unknown):void;
-export function order(rt:unknown):{r:Record<string,number>;souls:number;spent:number;ward:{hp:number;until:number}|null;edge:{until:number}|null;cycle?:{until:number}|null;marks:Map<string,unknown>;ready:Record<string,number>;events:unknown[];units:unknown[]};
+export function order(rt:unknown):{next:number;r:Record<string,number>;souls:number;spent:number;ward:{hp:number;until:number}|null;edge:{until:number}|null;cycle?:{until:number}|null;marks:Map<string,unknown>;ready:Record<string,number>;events:unknown[];units:unknown[]};

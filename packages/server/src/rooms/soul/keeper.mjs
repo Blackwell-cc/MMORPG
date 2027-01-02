@@ -1,4 +1,6 @@
 import {combo} from './combo.mjs'
+import {provoke} from './guard.mjs'
+import {SPELL_BASE} from '@upclass/shared/data/soul-plan.mjs'
 const routes=new WeakMap(),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const commandRange=800,acquireRange=355,escort=[[-105,60]]
 export function focus(o,mode,target){
@@ -125,7 +127,8 @@ export function companion(RouteGrid,findRoute,isBlocked,lineOfSight,nearestFree)
    const {seq}=u.strike
    u.strike=null
    if(target.alive&&seq===target.spawnSeq&&dist(u,m)<=72&&visible(target)){
-    const beat={...combo[0].beats[0],push:0}
+    const beat={...combo[0].beats[0],push:0,damage:SPELL_BASE}
+    provoke(u,target.id,t)
     room.hitMonster(rt,target,{actionId:room.newActionId(),at:t,move:{moveId:'warrior.basic'},hitIndex:0,beat,cast:{},necroSource:'summon'},u.power/100,true)
    }
    return

@@ -162,7 +162,7 @@ test("ลูกหลงไม่กินลูกธนู: บอสขวา
   });
 });
 
-test("Soul Binder: ตีบอสครบสามคอมโบได้วิญญาณ 1 ดวง ไม่ถี่กว่า 6 วินาที · ทหารกระดูกตีบอสเฉพาะที่ตั้งใจตีแล้ว", async () => {
+test("Soul Binder: ตีบอสครบสามจังหวะได้วิญญาณ 1 ดวง ไม่ถี่กว่า 4 วินาที (G5.252) · ทหารกระดูกตีบอสเฉพาะที่ตั้งใจตีแล้ว", async () => {
   await using(open[0]!, async ({ a, room, boss, mob, home, spot, cast, hits }) => {
     const p = await add(a, "soul-binder", "Lantern"), rt = p.rt(), o = soulState(rt);
     await cast(p, "soul.keeper", "self");
@@ -180,8 +180,8 @@ test("Soul Binder: ตีบอสครบสามคอมโบได้ว�
       if (o.souls > last) gains.push(a.clock.t);
       last = o.souls;
     }
-    assert.ok(gains.length === 2 || gains.length === 3, `${gains.length} ดวงใน 15 วิ`);
-    gains.slice(1).forEach((t, i) => assert.ok(t - gains[i]! >= 6000, "ถี่เกินไป"));
+    assert.ok(gains.length === 3 || gains.length === 4, `${gains.length} ดวงใน 15 วิ`);
+    gains.slice(1).forEach((t, i) => assert.ok(t - gains[i]! >= 4000, "ถี่เกินไป"));
   });
 });
 

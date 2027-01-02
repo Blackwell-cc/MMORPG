@@ -26,15 +26,15 @@ export function lantern(ui, art, ranks) {
  <dl><dt>ผู้เล่นกำจัดมอนทั่วไป</dt><dd>+1 ดวง</dd>
  <dt>บริวารกำจัดมอน</dt><dd>0 ดวง</dd>
  <dt>ผู้เล่นกำจัดบอส</dt><dd>เติมเต็ม</dd></dl>
- <p>เมื่อโจมตีปกติครบ 3 ชุดใส่บอส รับ 1 ดวง ทุก 6 วิ</p>
+ <p>โจมตีปกติครบ 3 จังหวะโดนเป้า รับ 1 ดวง ทุก 4 วิ · วิญญาณไล่ล่าโดนเป้า รับ 1 ดวง</p>
  <b>ลองปรับจำนวนวิญญาณ</b>
  <div class="orbs"></div>
  <label><input aria-label="จำนวนวิญญาณจำลอง" type="range" min="0" step="1"><output></output></label>
- <dl><dt>มือจากสุสาน · เสี้ยวจันทร์โลหิต</dt><dd>ไม่ใช้</dd>
+ <dl><dt>มือจากสุสาน · เสี้ยวจันทร์โลหิต · วิญญาณไล่ล่า</dt><dd>ไม่ใช้</dd>
  <dt>ผู้เฝ้าสุสาน · คมเกี่ยววิญญาณ</dt><dd>1 ดวง</dd>
- <dt>วิญญาณไล่ล่า · โคมคร่าวิญญาณ</dt><dd>1 ดวง</dd>
+ <dt>โคมคร่าวิญญาณ</dt><dd>1 ดวง</dd>
  <dt>ปราการกระดูก · คมเคียวทมิฬ</dt><dd>2 ดวง</dd>
- <dt>วิญญาณหวนคืน</dt><dd>3 ดวง</dd></dl>
+ <dt>วิญญาณหวนคืน</dt><dd>${byId.recall.cost} ดวง</dd></dl>
  <div class="total" aria-live="polite"></div>
  <p>ตะเกียงเริ่มต้นจุ 5 ดวง อัปภาชนะอนันต์เพิ่มได้ถึง 10 ดวง</p>
  </section>`;
@@ -46,7 +46,7 @@ export function lantern(ui, art, ranks) {
     const sum = recallDamage(rank);
     dialog.querySelector("output").textContent = n + " / " + cap + " ดวง";
     dialog.querySelector(".orbs").innerHTML = Array.from({ length: cap }, (_, i) => i < n ? '<i class="full"></i>' : "<i></i>").join("");
-    dialog.querySelector(".total").textContent = n < 3 ? "เก็บอีก " + (3 - n) + " ดวงเพื่อใช้วิญญาณหวนคืน" : "ตัวอย่าง " + byId.recall.name + " Lv." + rank + " รวม " + sum + "% สองทาง · โบนัสภาชนะ +" + vesselBonus(plan.vessel, n) + "%";
+    dialog.querySelector(".total").textContent = n < byId.recall.cost ? "เก็บอีก " + (byId.recall.cost - n) + " ดวงเพื่อใช้วิญญาณหวนคืน" : "ตัวอย่าง " + byId.recall.name + " Lv." + rank + " รวม " + sum + "% สองทาง · โบนัสภาชนะ +" + vesselBonus(plan.vessel, n) + "%";
   };
   range.oninput = paint;
   open.onclick = () => {

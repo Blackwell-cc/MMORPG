@@ -21,10 +21,10 @@ test("the room's Soul Binder refusals pass through the word table on the way to 
   const heard: Record<string, (data: unknown) => void> = {}, shown: string[] = [];
   player.bindScene({ soulRefused: (t: string) => shown.push(t), hud: { notice: (t: string) => shown.push(t) } });
   player.connect({ onMessage: (name: string, f: (data: unknown) => void) => { heard[name] = f; } });
-  const few = "ต้องใช้ 2 วิญญาณ · ใช้มือจากสุสานหรือเคียวสังหารมอนก่อน";
+  const few = "ต้องใช้ 2 วิญญาณ · ตีปกติครบ 3 จังหวะหรือสังหารมอนก่อน";
   heard["soul:error"]!(few); // หน้าไทย: ไม่มีตาราง ข้อความเดิม
   useServerWords(serverWords(readWords()));
   heard["soul:error"]!(few);
   heard["soul:state"]!({ error: "กำลังร่ายบัฟ" });
-  assert.deepEqual(shown, [few, "Needs 2 souls · Kill monsters with Grave Grasp or scythe", "Casting a buff"]);
+  assert.deepEqual(shown, [few, "Needs 2 souls · Land a full 3-hit combo or defeat monsters first", "Casting a buff"]);
 });

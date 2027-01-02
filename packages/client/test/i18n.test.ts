@@ -127,8 +127,8 @@ test("every text the server can send is in the table, and the sign-in page gets 
 
 test("G15.91 the reasons the room gives a Soul Binder are in the table", () => {
   useServerWords(serverWords(words));
-  assert.equal(serverText("ต้องใช้ 1 วิญญาณ · ใช้มือจากสุสานหรือเคียวสังหารมอนก่อน"), "Needs 1 soul · Kill monsters with Grave Grasp or scythe");
-  assert.equal(serverText("ต้องใช้ 3 วิญญาณ · ใช้มือจากสุสานหรือเคียวสังหารมอนก่อน"), "Needs 3 souls · Kill monsters with Grave Grasp or scythe");
+  assert.equal(serverText("ต้องใช้ 1 วิญญาณ · ตีปกติครบ 3 จังหวะหรือสังหารมอนก่อน"), "Needs 1 soul · Land a full 3-hit combo or defeat monsters first");
+  assert.equal(serverText("ต้องใช้ 3 วิญญาณ · ตีปกติครบ 3 จังหวะหรือสังหารมอนก่อน"), "Needs 3 souls · Land a full 3-hit combo or defeat monsters first");
   for (const text of ["กำลังร่ายบัฟ", "รอสกิลพร้อมอีกครั้ง", "ไม่มีเป้าหมายในระยะ · ลองขยับเข้าใกล้"]) assert.ok(!THAI.test(serverText(text)), text);
 });
 

@@ -1,6 +1,8 @@
 import {begin,advance,fresh,boost,landed,shield,chanting} from "./combat.mjs"
 import {companion,focus} from "./keeper.mjs"
+import {post} from "./guard.mjs"
 import {combo} from "./combo.mjs"
+import {SPELL_BASE,SCYTHE_BASIC} from "@upclass/shared/data/soul-plan.mjs"
 import {edgeRate,cycleWalk} from "@upclass/shared/data/soul-timing.mjs"
 import {lineOfSight} from "@upclass/shared/rules/skill-area.ts"
 import {isBlocked,nearestFree} from "@upclass/shared/rules/collision.ts"
@@ -59,7 +61,8 @@ export function slow(m,now){
 }
 export function ward(rt,t,hit){if(book.has(rt))shield(book.get(rt),rt.state,t,hit)}
 export function multiplier(rt,m,h,t){
- return boost(order(rt),m,{...h,blade:h.blade||!h.soulSpell&&!h.necroSource},t)
+ const scythe=!h.soulSpell&&!h.necroSource
+ return boost(order(rt),m,{...h,blade:h.blade||scythe},t)*(scythe?SCYTHE_BASIC:1)
 }
 export function onHit(rt,m,h,t,rng){
  const o=order(rt)
@@ -67,6 +70,7 @@ export function onHit(rt,m,h,t,rng){
  landed(o,rt.state,m,{...h,blade:h.blade||!h.soulSpell&&!h.necroSource},t,rng)
 }
 export function tick(){
+  const soldiers=[]
   for(const [sid,rt] of this.runtimes){
    if(!rt.state.soulBinder)continue
    const o=order(rt),t=this.now,dt=Math.min(100,t-(o.last??t))
@@ -78,11 +82,12 @@ export function tick(){
     advance(this,rt,o,lineOfSight,(m,until)=>m.seat?m.seat.soulSlowUntil=Math.max(m.seat.soulSlowUntil,until):slowed.set(m,{seq:m.spawnSeq,until}), (e,m,i,power)=>{
      const hp=m.state.hp,bar=m.state.shield
      this.hitMonster(rt,m,{actionId:e.actionId,at:t,soulSpell:true,sourceSkillId:'soul.'+(e.id==='break'?'ward':e.id),move:{moveId:'warrior.basic'},targetId:m.id,
-      hitIndex:i,beat:{...combo[0].beats[0],push:0},cast:{},blade:['hook','crescent'].includes(e.id)},
+      hitIndex:i,beat:{...combo[0].beats[0],push:0,damage:SPELL_BASE},cast:{},blade:['hook','crescent'].includes(e.id)},
       power/100*(1+e.boost/100),true)
      return m.state.hp<hp||m.state.shield<bar
     })
     step.call(this,rt,o,dt)
+    for(const u of o.units)soldiers.push({u,rt})
    }
    for(const [id,v] of o.marks){
     const m=this.targets(rt).get(id)
@@ -101,4 +106,5 @@ export function tick(){
    this.clients.getById(sid)?.send('soul:state',{t,r,points:skillPointsLeft(rt.growth.jobLevel,rt.growth.record.skillsLearned,rt.growth.classPoints,rt.growth.jobId),souls,spent,mp:rt.growth.mp,ward,edge,cycle,events,ready,alerts,
     marks:[...o.marks.keys()],units:o.units.map(({strike,...u})=>u)})
   }
+  post(this,soldiers)
  }

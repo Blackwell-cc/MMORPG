@@ -43,13 +43,13 @@ for (const place of PLACES) {
     }
   });
 
-  test(`${place}: the third combo strike fills the lantern, at most one soul in 6 s`, () => {
+  test(`${place}: the third combo strike fills the lantern, at most one soul in 4 s (G5.252)`, () => {
     const b = new Bench(place, soul(), warrior, () => 0.3, 60).begin(), o = soulOf(b, "a"), foe = b.seats.get("b")!.self;
     const gains: number[] = [];
     let last = o.souls;
     for (let i = 0; i < 20; i++) { foe.hp = foe.maxHp; swing(b, "a", 1000); if (o.souls > last) gains.push(b.now); last = o.souls; }
-    assert.ok(gains.length >= 2 && gains.length <= 4, `${gains.length} ดวงใน 20 วิ`);
-    gains.slice(1).forEach((t, i) => assert.ok(t - gains[i]! >= 5000, "ถี่เกินไป"));
+    assert.ok(gains.length >= 2 && gains.length <= 5, `${gains.length} ดวงใน 20 วิ`);
+    gains.slice(1).forEach((t, i) => assert.ok(t - gains[i]! >= 4000, "ถี่เกินไป"));
   });
 
   test(`${place}: the bone ward takes the rival's blows, then its shards hit only the rival`, () => {

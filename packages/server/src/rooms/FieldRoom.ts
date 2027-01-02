@@ -1,4 +1,5 @@
 import * as soul from "./soul/index.mjs";
+import { soldierFor, strike as strikeSoldiers } from "./soul/guard.mjs";
 import {GEODE_ID,GEODE_OPEN,GEODE_LOOT,GEODE_HANDS} from "@upclass/shared/data/crystal-geode.ts";
 import {COBRA_ID,COBRA_OPEN,COBRA_LOOT,COBRA_HANDS,leafFan,rootBand} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_LOOT,MARSHAL_HANDS} from "@upclass/shared/data/mill-marshal.ts";
@@ -3814,6 +3815,16 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return this.runtimeByPlayerId(playerId)?.sessionId;
   }
 
+  /** (G6.231) มอนธรรมดาสู้ทหารกระดูกที่ใกล้กว่าหรือเพิ่งตีมันก่อน · บอสเลือกเป้าเอง */
+  soldierFor(m: MonsterBrain, p: PlayerState) {
+    return m instanceof OakBrain ? undefined : soldierFor(this, m, p);
+  }
+
+  /** ทหารกระดูกของคนนี้โดนตี: ส่งเลือดใหม่ให้เห็นทันที */
+  soldierHurt(rt: PlayerRuntime) {
+    soul.order(rt).next = 0;
+  }
+
   newActionId(): string {
     this.actionSeq += 1;
     return `${this.actionSalt}${this.actionSeq.toString(36)}`;
@@ -3960,6 +3971,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   resolveMonsterAttack(m: MonsterBrain, attack: PendingAttack) {
     const beat = attack.move.beats[attack.ringPass??0];
     if (!beat) return;
+    if (!(m instanceof OakBrain)) strikeSoldiers(this, m, attack, beat, (area, u) => isInArea(area, u.x, u.y, 12), (rt: PlayerRuntime, damage) =>
+      Math.max(1, Math.round(hitFromMonster(damage, m.def.typeId) * noviceDefenseFactor(seatCombatStats(rt.growth, rt.state.level).def))));
     if(m.def.codexKey==="iq-cart"){
       const sid=attack.cartContact,rt=sid && this.runtimes.get(sid);
       if(sid && rt && this.isHittablePlayer(rt) && distance(m.state,rt.state)<=beat.reach &&
@@ -4035,6 +4048,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       }
       return;
     }
+    if (attack.soldier) return;
     const rt = this.runtimes.get(attack.targetSession);
     if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage, m.state, m.def.codexKey, m);
   }
