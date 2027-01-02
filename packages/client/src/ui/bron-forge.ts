@@ -26,6 +26,9 @@ function add<K extends keyof HTMLElementTagNameMap>(host: HTMLElement, tag: K, c
   return el;
 }
 const num = (n: number) => n.toLocaleString("en-US");
+/** (G7.215) กดข้ามแล้วภาพผลค้างไว้เท่านี้ ก่อนกลับเป็นภาพขั้นถัดไป (เท่ากับช่วงโชว์ผลของภาพเต็ม) */
+const STILL_MS = 1500;
+type Forged = Extract<ForgeDecision, { ok: true }>;
 
 export class BronForge {
   active = false;
@@ -38,6 +41,10 @@ export class BronForge {
   private foot: HTMLElement | undefined;
   private frame?: number;
   private draw?: ReturnType<Motion["forgeMotion"]>;
+  /** (G7.215) ผลที่ค้างให้ดูหลังกดข้าม */
+  private still?: Forged;
+  private stillTimer?: ReturnType<typeof setTimeout>;
+  private preview?: () => void;
   get busy() { return this.frame !== undefined; }
   private view?: ShopView;
 
@@ -58,6 +65,8 @@ export class BronForge {
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;
     this.draw = undefined;
+    clearTimeout(this.stillTimer);
+    this.still = this.preview = undefined;
     this.list.replaceChildren();
     this.mode();
   }
@@ -134,15 +143,18 @@ export class BronForge {
     const stage = add(this.main, "div", "bf-stage");
     stage.setAttribute("role", "img");
     stage.setAttribute("aria-label", step ? "จาก +" + lv + " เป็น +" + target : "สูงสุด +" + lv);
-    this.draw = undefined;
+    this.draw = this.preview = undefined;
     if (step && motion) {
       const canvas = add(stage, "canvas", "bf-motion");
       canvas.width = 1050;
       canvas.height = 450;
       const icon = itemIcon(id, canvas, 100) as HTMLImageElement;
       const draw = this.draw = motion.forgeMotion(canvas, icon);
-      const preview = () => {
-        if (this.draw === draw && !this.busy) draw(0, true, lv, lv, true);
+      const preview = this.preview = () => {
+        if (this.draw !== draw || this.busy) return;
+        const r = this.still?.stackId === selected.stackId ? this.still : undefined;
+        if (r) draw(motion!.FORGE_MOTION_SECONDS, r.success, r.before, r.after, true);
+        else draw(0, true, lv, lv, true);
       };
       if (!icon.complete) icon.addEventListener("load", preview, { once: true });
       preview();
@@ -220,12 +232,13 @@ export class BronForge {
     btn.disabled = !!warning || !!v.forgePending;
     btn.onclick = () => {
       if (!this.active || this.view !== v || btn.disabled || !btn.isConnected) return;
+      this.still = undefined;
       if (!this.send(selected.stackId, lv)) note.textContent = "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้";
     };
   }
 
   // Keep the old selection and price on screen until the server result is revealed.
-  private play(result: Extract<ForgeDecision, { ok: true }>) {
+  private play(result: Forged) {
     const draw = this.draw!;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = performance.now();
@@ -235,6 +248,11 @@ export class BronForge {
     const balance = this.side.querySelector(".bf-cost .bf-row:nth-child(2) span");
     if (balance) balance.textContent = "เงินก่อนตีบวก";
     stage.setAttribute("aria-busy", "true");
+    stage.setAttribute("role", "group");
+    const skip = add(stage as HTMLElement, "button", "bf-skip");
+    skip.type = "button";
+    add(skip, "span", "", "ข้าม");
+    skip.onclick = () => this.skip(result);
     for (const b of this.list.querySelectorAll("button")) b.disabled = true;
     const btn = this.shop.querySelector<HTMLButtonElement>(".bf-go");
     if (btn) {
@@ -252,5 +270,16 @@ export class BronForge {
       this.frame = requestAnimationFrame(tick);
     };
     tick(start);
+  }
+
+  /** (G7.215) ปุ่มข้ามมีเฉพาะตอนภาพเล่น ซึ่งเริ่มหลังได้ผลจากเซิร์ฟเวอร์แล้ว: แค่จบภาพ ไม่ส่งอะไร และตีบวกต่อได้ทันที */
+  private skip(result: Forged) {
+    if (this.frame === undefined) return;
+    cancelAnimationFrame(this.frame);
+    this.frame = undefined;
+    clearTimeout(this.stillTimer);
+    this.still = result;
+    this.stillTimer = setTimeout(() => { this.still = undefined; this.preview?.(); }, STILL_MS);
+    if (this.view) this.render(this.view);
   }
 }
