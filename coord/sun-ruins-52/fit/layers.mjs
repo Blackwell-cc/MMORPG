@@ -26,6 +26,7 @@ const shape=(c,p,v,w=0)=>{const d=new Path2D(p);c.fillStyle=v;c.fill(d);if(w){c.
 const joint=(c,j,f,a=0)=>{c.save();c.translate(j.x,j.y);c.rotate((j.a-a)*Math.PI/180);f();c.restore()};
 export async function init(atlas){
  const silk=new Image();silk.src='/robe.png';await silk.decode();
+ const eclipse=new Image();eclipse.src='/eclipse-silk.png';await eclipse.decode();
  const cuts={};
  for(const [i,d] of designs.entries()){
    const add=(k,path)=>cuts[i+'-'+k]=path;
@@ -48,7 +49,10 @@ export async function init(atlas){
    if(name.startsWith('1')){
     g.clip(new Path2D('M756 217L870 217L856 269L835 319L750 323Z M1101 168L1150 151L1212 149L1211 275L1150 256L1135 223Z'));g.drawImage(atlas,0,0)
    }
-  }else g.drawImage(['moonSleeve','sunSleeve','doublet'].includes(name)?silk:atlas,0,0);
+  }else if(name==='moonSleeve'){
+   // Fit the isolated painted replacement into the original 768 × 444 sleeve socket.
+   g.imageSmoothingQuality='high';g.drawImage(eclipse,50,61,768,444);
+  }else g.drawImage(['sunSleeve','doublet'].includes(name)?silk:atlas,0,0);
   const rgba=g.getImageData(0,0,temp.width,temp.height),pixels=rgba.data;
   // Only key the connected mint regions. Protect the isolated polished jewel highlights.
   const seen=new Uint8Array(temp.width*temp.height),stack=[];

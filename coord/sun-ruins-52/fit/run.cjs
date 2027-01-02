@@ -46,7 +46,7 @@ function transform(src,id){
  page.on('pageerror',e=>console.log(e.message));page.on('console',m=>{if(m.type()!=='warning')console.log(m.text().slice(0,330))});page.on('response',r=>{if(r.status()>=400)console.log('HTTP',r.status(),r.url().slice(0,165))});
  if(process.env.UPCLASS_ART)await page.route('**/art/moon-storm/*',r=>r.fulfill({path:path.join(root,'packages/client/public/art/moon-storm',path.basename(new URL(r.request().url()).pathname))}));
  await page.route('**/sun-fit',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}));
- for(const f of ['source.png','robe.png','layers.mjs','../../../skills/upclass-equipment-fit/scripts/probes.mjs','../../../skills/upclass-equipment-fit/scripts/anchors.mjs'])await page.route('**/'+path.basename(f),r=>r.fulfill({path:path.resolve(__dirname,f),contentType:f.endsWith('png')?'image/png':'text/javascript'}));
+ for(const f of ['source.png','robe.png','eclipse-silk.png','layers.mjs','../../../skills/upclass-equipment-fit/scripts/probes.mjs','../../../skills/upclass-equipment-fit/scripts/anchors.mjs'])await page.route('**/'+path.basename(f),r=>r.fulfill({path:path.resolve(__dirname,f),contentType:f.endsWith('png')?'image/png':'text/javascript'}));
 
  await page.addInitScript(()=>window.process={env:{}});await page.goto(v.resolvedUrls.local[0]+'sun-fit');
  await page.exposeFunction('save',(file,data)=>{const dst=path.join(__dirname,file);fs.mkdirSync(path.dirname(dst),{recursive:true});fs.writeFileSync(dst,data.startsWith('data:')?Buffer.from(data.split(',')[1],'base64'):data)});
