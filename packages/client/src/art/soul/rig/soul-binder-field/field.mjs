@@ -7,7 +7,7 @@ export {contact,impacts}
 
 const kit=outfit('necro'),walkers=new WeakMap()
 import {prepareArt,drawBinder} from './wear.mjs'
-export async function init(art){startLab(await load(art),actor)}
+export async function init(art){prepareArt(await load(art),actor)}
 export {select,icon} from "./wear.mjs"
 // Rig units, measured from the feet. The hook reaches 131 during a stride
 // and 146 at the apex of the second cut. One steady anchor avoids label bob.

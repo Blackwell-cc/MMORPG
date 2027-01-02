@@ -1,6 +1,8 @@
+import {drawSoulCrown} from "../../../world/outfit-layers.ts"
 import {sets} from './design.mjs'
 const clips=new Map(sets.map(s=>[s.id,s.clip]))
 export function hairClip(c,img,key,role='binder'){
+ if(key==="crown"){drawSoulCrown(c);return}
  const box=clips.get(key)
  if(!box)return
  const [cx,cy,size]=role==='keeper'?[-52,-111,89]:role==='reaper'?[-56,-117,90]:[-50,-104,76]

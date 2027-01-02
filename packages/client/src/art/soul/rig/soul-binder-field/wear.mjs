@@ -134,7 +134,7 @@ function variant(id){
  return c
 }
 function sync(list){
- const worn=Object.fromEntries(list.map(it=>[it.slot,byId.get(it.itemTypeId)?.set]))
+ const worn=Object.fromEntries(list.map(it=>[it.slot,it.itemTypeId==="fashion.soul-crown"?"crown":byId.get(it.itemTypeId)?.set]))
  const main=worn['right-hand']
  role="binder"
  wear={head:worn.head||'base',body:worn.body||'base',legs:worn.legs||'base',scythe:main||'off',lantern:worn['left-hand']||'off'}

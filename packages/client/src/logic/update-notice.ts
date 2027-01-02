@@ -93,15 +93,24 @@ export function tellNewsOnce(id: string, store: Store | undefined = browserStore
 export const readSite = (raw: unknown): string | undefined => (typeof raw === "string" && /^[a-z0-9.-]{3,60}(:\d{1,5})?$/i.test(raw) ? raw : undefined);
 /** เครื่องที่กดปิดป้ายก่อน G17.75 จดไว้แบบนี้ */
 const GRAND_CLOSED = "grand:" + GRAND_NEWS;
+
+// G17.79 · The launch supersedes the older domain banner in the same account slot.
+export const BINDER_SIGN = "2027-01-02-soul-binder";
+const lastSign = (store: Store) => PLAYER_SETTINGS.signSeen.clean(readJson(read(store, SETTING_KEYS.signSeen)));
+export const binderDue = (store: Store = playerStorage): boolean => lastSign(store) !== BINDER_SIGN;
+export function binderRelease(news: UpdateNews, jobs: readonly string[]): boolean {
+  return jobs.includes("soul-binder") && (news.id === BINDER_SIGN ||
+    (news.date === "2027-01-02" && /soul[ -]?binder|ผู้พันธนาวิญญาณ/i.test([news.id, news.title, ...news.items].join(" "))));
+}
 /** บัญชีนี้ยังไม่อ่านเรื่องชื่อเว็บใหม่ (ผู้เล่นใหม่ = อ่านครบแล้ว) และป้ายยังไม่เคยขึ้นให้บัญชีนี้ */
 export function grandDue(unread: number, store: Store = playerStorage): boolean {
   const at = UPDATE_NEWS.findIndex((n) => n.id === GRAND_NEWS);
-  return at >= 0 && at < unread && PLAYER_SETTINGS.signSeen.clean(readJson(store.getItem(SETTING_KEYS.signSeen))) !== GRAND_NEWS && !newsTold(GRAND_CLOSED);
+  return at >= 0 && at < unread && lastSign(store) !== GRAND_NEWS && binderDue(store) && !newsTold(GRAND_CLOSED);
 }
 /** (G17.75 เจ้าของสั่ง: ขึ้นครั้งเดียวต่อคน) จดกับบัญชีทันทีที่ป้ายขึ้น ไม่รอกดปิด · เขียนลงเครื่องไม่ได้ = playerStorage จำในหน้านี้ให้ */
-export function grandShown(store: Store = playerStorage): void {
+export function grandShown(store: Store = playerStorage, id: string = GRAND_NEWS): void {
   try {
-    store.setItem(SETTING_KEYS.signSeen, JSON.stringify(GRAND_NEWS));
+    store.setItem(SETTING_KEYS.signSeen, JSON.stringify(id));
   } catch {
     /* จำเฉพาะหน้านี้ */
   }
