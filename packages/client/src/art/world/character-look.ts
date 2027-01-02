@@ -12,6 +12,8 @@ export interface CharacterHead {
   hatSheet?(): boolean;
   back(c: Context): void;
   front(c: Context): void;
+  /** (G7.223) หัวเดียวกันตอนหันหลัง: ผมทรงและสีของผู้เล่นคลุมทั้งหัว ไม่เห็นหน้า (รวม back แล้ว) */
+  behind?(c: Context): void;
 }
 
 /** (G7.222) ภาพตัวละคร 388×524 ของทุกอาชีพ: ใส่เขากวางแล้ววาดเล็กลงนิดเดียวรอบเท้า ปลายเขาจึงไม่โดนขอบบนตัด */
@@ -21,6 +23,9 @@ export function roomForAntlers(c: Context, bits: number): void {
   c.translate(194 * (1 - k), 498 * (1 - k));
   c.scale(k, k);
 }
+
+/** (G7.223) ของที่หัวที่ปิดแค่ใบหน้า: ตอนหันหลังมองไม่เห็น · หมวก มงกุฎ ฮู้ด และหน้ากากที่ห้อยข้างหัว (tp-stormseal-assassin-0) ยังเห็น */
+export const FACE_MASKS: ReadonlySet<string> = new Set(["wr-wind-mask", "wb-diadem", "ag-diadem", "bp-assassin-0", "pr-assassin-0", "mm-eclipse-assassin-0"]);
 
 // Resolve the local or remote head slot at draw time. A cached face can
 // be worn by several actors with different headgear at the same time.
@@ -38,14 +43,16 @@ export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: 
   const fitted = cover && head?.fit ? head.fit(cover) : head;
   const rear = outfit?.headBack;
   if (!rear || !fitted) return fitted;
-  if(id?.startsWith("mm-eclipse-"))return { ...fitted, front(c:Context) {
+  // (G7.223) หันหลัง: ผ้าซับในของฮู้ดและหมวกยังอยู่หลังผม
+  const behind = fitted.behind && ((c: Context) => { rear(c); fitted.behind!(c); });
+  if(id?.startsWith("mm-eclipse-"))return { ...fitted, behind, front(c:Context) {
   if(id==="mm-eclipse-warrior-0"){
    c.save();c.clip(new Path2D("M-88 -73 Q-55 -160 7 -159 Q93 -159 90 -46 L76 -7 L21 10 L-47 -25 Z"));fitted.front(c);c.restore();return;
   }
   if(id!=="mm-eclipse-archer-0" && id!=="mm-eclipse-mage-0")return fitted.front(c);
   c.save();c.clip(new Path2D(id==="mm-eclipse-archer-0"?"M-53 -33 Q-27 -111 54 -116 Q94 -102 84 -23 L46 13 L-28 9Z":"M-94 -43 L26 -119 L78 -106 L108 -83 L97 12 L-126 13Z"));fitted.front(c);c.restore();
  }, back(c: Context) { rear(c); fitted.back(c); } };
-  if(id==="jc-seal45-0"||id==="sw-mage-0"||id?.startsWith("tp-stormseal-")||id?.startsWith("fg-")||id?.startsWith("iq-"))return { ...fitted, front(c:Context) {
+  if(id==="jc-seal45-0"||id==="sw-mage-0"||id?.startsWith("tp-stormseal-")||id?.startsWith("fg-")||id?.startsWith("iq-"))return { ...fitted, behind, front(c:Context) {
   if(id==="jc-seal45-0"||id==="tp-stormseal-cleric-0"||id==="iq-cleric-0"){c.save();c.clip(new Path2D("M-165 -71 Q29 -166 159 -72 L158 80 H-160Z"));fitted.front(c);c.restore();return;}
   if((id==="iq-warrior-0"||id==="fg-warrior-0")){
    c.save();c.clip(new Path2D("M-65 -70 Q-51 -138 7 -140 Q80 -140 74 -44 L75 24 L-42 24 Z"));fitted.front(c);c.restore();return;
@@ -56,7 +63,7 @@ export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: 
   if(id!=="tp-stormseal-archer-0" && id!=="tp-stormseal-mage-0" && id!=="sw-mage-0")return fitted.front(c);
   c.save();c.clip(new Path2D(id==="tp-stormseal-archer-0"?"M-53 -33 Q-27 -111 54 -116 Q94 -102 84 -23 L46 13 L-28 9Z":"M-94 -43 L26 -119 L78 -106 L108 -83 L97 12 L-126 13Z"));fitted.front(c);c.restore();
  }, back(c: Context) { rear(c); if(id==="tp-stormseal-warrior-0"||(id==="iq-warrior-0"||id==="fg-warrior-0")){c.save();c.clip(new Path2D("M-59 -96 Q0 -175 65 -90 L67 -11 L-42 -20Z"));fitted.back(c);c.restore();}else fitted.back(c); } };
-  return { ...fitted, back(c: Context) { rear(c); fitted.back(c); } };
+  return { ...fitted, behind, back(c: Context) { rear(c); fitted.back(c); } };
 }
 
 async function bake(key: string): Promise<CharacterHead> {

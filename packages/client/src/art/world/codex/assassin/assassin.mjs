@@ -1438,10 +1438,11 @@ function draw(c, img, k, x, y, size, facing, r, showRig = false, id = "assassin"
   }
   mantle(c, img, r, k.cape);
   joint(c, r.neck, () => {
-    if (img.customHead && !r.back) img.customHead.front(c);
+    // (G7.223) Turned away: the player's own hair from behind. The worn head piece stays on, except a face mask.
+    if (img.customHead) (r.back && img.customHead.behind ? img.customHead.behind : img.customHead.front)(c);
     else if (k.head === "atlas") cap(c, img, () => head2(c, img, r, id));
     else head2(c, img, r, id);
-    if (!r.back) layers?.head?.(c);
+    if (!r.back || (img.customHead && !layers?.faceMask)) layers?.head?.(c);
   });
   hand(c, img, r, "right", k);
   if (showRig) guide(c, r);

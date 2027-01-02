@@ -1,5 +1,5 @@
 import { classLayers } from "./class-costume.ts";
-import { fittedHead, type CharacterHead } from "./character-look.ts";
+import { FACE_MASKS, fittedHead, type CharacterHead } from "./character-look.ts";
 import { outfitLayers, outfitReady } from "./outfit-layers.ts";
 import { guardianDaggerOn, hasMain, hasOff } from "../../logic/warrior-look.ts";
 import { technique, blinkSmoke, windOrbit } from "./assassin-fx.ts";
@@ -51,8 +51,8 @@ export function set(p:WarriorView,on:boolean,step=false) {
 type PreviewBlades = {dagger?:HTMLImageElement;offDagger?:HTMLImageElement};
 function dressed(img:object,bits:number,equipped:boolean,head?:CharacterHead,preview?:PreviewBlades) {
   if(!equipped)return img;
-  const layers=classLayers(outfitLayers({},bits,head?.key),bits);
-  return {...img, layers:preview?{...layers,...preview}:layers, customHead:fittedHead(head,layers,"hood")};
+  const layers={...classLayers(outfitLayers({},bits,head?.key),bits)};
+  return {...img, layers:{...layers,...preview,faceMask:FACE_MASKS.has(layers.headId??"")}, customHead:fittedHead(head,layers,"hood")};
 }
 function kit(bits:number, equipped = false) {
   const k={...art!.rig.sets.assassin};
