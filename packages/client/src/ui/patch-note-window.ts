@@ -72,6 +72,11 @@ export class PatchNoteWindow {
       date.dateTime = news.date;
       if (news.id === UPDATE_NEWS[0]?.id) node(meta, "span", "pn-new", "ล่าสุด");
       node(detail, "h3", "pn-release-title", news.title);
+      if (news.image) {
+        const picture = node(detail, "img", "pn-release-image");
+        picture.src = `${import.meta.env?.BASE_URL ?? "/"}${news.image}`;
+        picture.alt = news.title;
+      }
       const items = node(detail, "ul", "pn-changes");
       for (const item of news.items) node(items, "li", "", item);
       detail.scrollTop = 0;

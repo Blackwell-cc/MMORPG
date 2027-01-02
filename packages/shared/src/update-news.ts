@@ -11,6 +11,8 @@ export interface UpdateNews {
   title: string;
   /** ข้อความไทยสั้น ๆ ไม่เกิน NEWS_MAX_ITEMS ข้อ */
   items: readonly string[];
+  /** ภาพประกอบจาก asset ของเกม */
+  image?: string;
 }
 
 export const NEWS_MAX_ITEMS = 8;
@@ -21,6 +23,13 @@ export const GRAND_NEWS = "2027-01-01-web-name";
 
 /** ล่าสุดก่อน */
 export const UPDATE_NEWS: readonly UpdateNews[] = [
+  {id:"2027-01-02-world-market-plaza",date:"2027-01-02",title:"ศาลาตลาดโลกกลางลานเมือง",image:"art/v69/world-market-pavilion.png",items:[
+    "ตลาดโลกมีร้านประจำกลางลานเมือง พบเจ้าหน้าที่ตลาดที่เคาน์เตอร์",
+    "ศาลาอยู่กลางวงลานหมู่บ้านนักผจญภัย ใกล้น้ำพุ",
+    "เปิดดูและค้นหาตลาดโลกได้ตามปกติทุกที่จากปุ่มตลาด",
+    "ซื้อ ลงขาย หรือยกเลิกรายการ ต้องมาที่ศาลาตลาด · ลงขายตั้งแต่ Lv. 30",
+    "ในเมืองกดเดินไปที่ร้านได้จากหน้าต่างตลาดโลก",
+  ]},
   {
     id: "2027-01-02-cobra",
     date: "2027-01-02",

@@ -129,7 +129,7 @@ test("bad stored values are dropped", () => {
 test("the HUD opens the log and the market through the functions that clear the numbers", () => {
   const hud = readFileSync(new URL("../src/art/hud/art-hud.ts", import.meta.url), "utf8");
   assert.equal(hud.match(/patchNotes\.open\(\)/g)?.length, 1);
-  assert.equal(hud.match(/market\?\.open\(\)/g)?.length, 1);
+  assert.equal(hud.match(/market\?\.open\(access\)/g)?.length, 1);
   const scene = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
   assert.match(scene, /this\.hud\.unreadNews\?\.\(me\.level\)/);
 });

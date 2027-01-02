@@ -54,3 +54,4 @@
   .pn-detail { height: auto; overflow: visible; min-height: 170px; padding: 14px; }
   .pn-release-title { font-size: 18px; margin: 6px 0 10px; }
 }
+.pn-release-image{display:block;float:right;width:clamp(88px,27%,155px);height:auto;object-fit:contain;margin:0 0 8px 12px;filter:drop-shadow(0 2px 2px #86643f44)}
