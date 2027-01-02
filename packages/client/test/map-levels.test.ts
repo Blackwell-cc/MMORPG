@@ -48,7 +48,8 @@ test("G9.113 town gate signs and both map windows read that one table (no second
   assert.equal(gates.length, 4);
   for (const g of gates) assert.ok(ranges.includes(`"${g.id}": mapLevels("${g.to}")`), g.id);
   assert.match(src("ui/atlas.ts"), /const range = \(k:Key\):Range\|undefined => mapLevels\(ids\[k\]\);/);
-  assert.match(src("ui/atlas-field.ts"), /const levels = forest\?fieldTypes\.map\(m=>m\.level!\):monsters\.flatMap\(meadowLevels\);/);
+  // (G9.129) การ์ดแมพอ่านเลเวลจากมอนของแมพ เทียบกับ mapLevels ทุกแมพใน map-drops.test.ts
+  assert.match(src("ui/atlas-field.ts"), /const levels = monsters\.flatMap\(m=>m\.levels\);/);
   assert.ok(Object.keys(suggested).length >= 21);
 });
 

@@ -4,6 +4,7 @@ import { calmRoute } from "../logic/calm-route.ts";
 import { TH } from "../logic/text-th.ts";
 import { mapPicture, MAP_UI_ART } from "../art/ui/v71-art.ts";
 import { mapLevels } from "../logic/map-levels.ts";
+import { mapMonsters } from "../logic/map-drops.ts";
 import { gateStatus, type Range } from "../art/world/paint-village.ts";
 import { geometry as g } from "./atlas-geometry.ts";
 import { personGlyph } from "./player-badge.ts";
@@ -286,8 +287,9 @@ export class Atlas {
         <p class="ua-how">${TH.atlas.unseenHow}</p>${route}<h4>${TH.atlas.ways} · ${routes.length} ประตู</h4>${row}</div>`;
       return;
     }
-    if(k===frost || k===jadecrag || k===wreck || k===iron || k===moon || k===thunder || k===plum || k===pine || k===wind || k===pollen || k==="e" || k==="ne" || k==="n" || k==="nw" || k==="w" || k==="sw" || k==="s" || k==="se"){
-      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,k===frost||k===jadecrag||k===wreck||k===iron||k===moon||k===thunder||k===plum||k===pine||k===wind||k===pollen||k==="e"||k==="n"||k==="nw"||k==="w"||k==="sw"||k==="s"||k==="se",k==="nw",k==="w",k==="sw",k==="s",k==="se",k==="e",k===pollen,k===wind,k===pine,k===plum,k===frost?"fg-":k===jadecrag?"jc-":k===wreck?"sw-":k===iron?"iq-":k===moon?"mm-":k===thunder?"tp-":"");
+    // (G9.129) แมพที่มีมอนประจำ = การ์ดเดียวกันทุกแมพ มอนและของดรอปอ่านจากทะเบียน (logic/map-drops.ts)
+    if(mapMonsters(ids[k]).length){
+      meadowCard(box,this.current===k,risk,route,spots??"",row,routes.length,ids[k]);
       return;
     }
     const picture=mapPicture(ids[k]);
