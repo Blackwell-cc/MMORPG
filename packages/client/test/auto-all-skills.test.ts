@@ -1,3 +1,4 @@
+import { ranges as soulRanges, recoveryMs } from "@upclass/shared/data/soul-timing.mjs";
 // (G12.36 แชมป์ 31 ธ.ค. 2026) เจ้าของสั่ง: AUTO ใช้ทุกสกิลที่ติ๊กอยู่ ไม่ใช่ท่าเดิมที่คูลดาวน์หมดก่อนทุกครั้ง
 // อ่านอาชีพและสกิลจากทะเบียนกลาง (class-books.ts): อาชีพหรือสกิลใหม่ถูกตรวจเองโดยไม่ต้องแก้ไฟล์นี้
 // เดินรอบตัดสินใจของ AUTO จริงทีละ 140 ms ด้วยคูลดาวน์ เวลาออกท่า และมานาจริงของแต่ละอาชีพ
@@ -27,7 +28,7 @@ const STEP = 140;
 const TIME = 90_000;
 const RANGED: readonly NoviceClass[] = ["mage", "cleric", "archer"];
 const keyOf = (id: string) => trialMageCooldownId(skillMoveOf(id));
-const durationOf = (id: string, rank: number) => trialMageAttack(id, rank)?.move.durationMs ?? getMove(skillMoveOf(id))?.durationMs ?? ARCHER_BASIC.durationMs;
+const durationOf = (id: string, rank: number) => id.startsWith("soul.") ? recoveryMs(id.slice(5)) : trialMageAttack(id, rank)?.move.durationMs ?? getMove(skillMoveOf(id))?.durationMs ?? ARCHER_BASIC.durationMs;
 
 interface Plan { level: number; rank?: number; config?: Partial<AutoChoice>; potions?: boolean; time?: number; hp?: (now: number) => number; turns?: SkillTurns }
 
@@ -68,7 +69,7 @@ function fight(job: NoviceClass, plan: Plan) {
     }
     if (now < busy) { idleFrom = now; continue; }
     const scene = { turns, now, mp, maxMp, basic: config.basic, cost: (id: string) => skillMpOf(id, ranks), cooled: cooled(now) };
-    const reach = (id: string) => RANGED.includes(job) ? Infinity : skillReach(getMove(skillMoveOf(id))!);
+    const reach = (id: string) => job === "soul-binder" ? (soulRanges[id.slice(5)] ?? 500) : RANGED.includes(job) ? Infinity : skillReach(getMove(skillMoveOf(id))!);
     let ready = skillsInTurn(huntingSkills(config, slots, ranks), scene).map((id) => ({ id, reach: reach(id) }));
     const decide = () => huntOrder({ me, anchor: me, config, mage: job === "mage" || job === "cleric", archer: job === "archer", ...(job === "assassin" ? { melee: KNIFE_HOLD.auto } : {}),
       mobs: [mob], drops: [], ready, focus: "m", avoid: () => false, clear: () => true });
@@ -184,7 +185,7 @@ test("the scene feeds every confirmed cast and every refusal to the turns, and s
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const control = read("../src/scenes/auto-control.ts"), field = read("../src/scenes/FieldScene.ts");
   assert.match(control, /this\.turnsOwner\(\);\n    this\.turns\.acted\(e\.moveId\);/, "by hand too: no check for a running AUTO");
-  assert.match(control, /this\.turns\.own\(\[this\.host\.sessionId\?\.\(\), me\?\.novice, me\?\.mageTrial, me\?\.clericTrial, me\?\.archerTrial, me\?\.assassinTrial\]/);
+  assert.match(control, /this\.turns\.own\(\[this\.host\.sessionId\?\.\(\), me\?\.novice, me\?\.mageTrial, me\?\.clericTrial, me\?\.archerTrial, me\?\.assassinTrial, me\?\.soulBinder\]/);
   assert.match(field, /if \(own\) this\.auto\.acted\(/);
   assert.match(field, /this\.auto\.refused\(e\.requestId && this\.link\.skillOfRequest\?\.\(e\.requestId\), e\.reason\);/);
 });
