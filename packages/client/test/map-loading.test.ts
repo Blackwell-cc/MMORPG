@@ -12,7 +12,7 @@ import { ARRIVAL_MAX_MS, ARRIVAL_TOWN_MAX_MS } from "../src/logic/loading.ts";
 import { TOWN_MAP_ID } from "@upclass/shared/data/world.ts";
 import { ARRIVAL_GUARD_MS } from "@upclass/shared";
 import { MAP_COVER_TEXT, MapLoadingScreen } from "../src/ui/map-loading.ts";
-import { isOptionalLoadingResource } from "../src/ui/loading-picture.ts";
+import { isOptionalLoadingResource, LOADING_SCENES } from "../src/ui/loading-picture.ts";
 import { MapArt } from "../src/art/world/map-art.ts";
 import { SlimeView } from "../src/art/world/slime.ts";
 import { YoungleafView, retryYoungleafAtlas } from "../src/art/world/youngleaf-view.ts";
@@ -322,7 +322,7 @@ let clock = 0;
 const realNow = performance.now.bind(performance);
 const reloads: number[] = [];
 let current: MapLoadingScreen | undefined;
-function screenPage() {
+function screenPage(portrait = true) {
   winKeys.length = 0;
   reloads.length = 0;
   clock = 10_000;
@@ -337,7 +337,7 @@ function screenPage() {
         if (t === "keydown" && i >= 0) winKeys.splice(i, 1);
       },
     },
-    matchMedia: () => ({ matches: true }),
+    matchMedia: (query: string) => ({ matches: query === "(orientation: portrait)" ? portrait : true }),
     location: { reload: () => void reloads.push(1) },
   });
   const body = new FakeNode("body");
@@ -394,51 +394,51 @@ test("(G9.117) loading picture is one sharp image to every edge: no blurred copy
   assert.match(css, /#arrival\.naming \.arrival-scene \{ filter: brightness\(\.7\) \}/, "หน้าตั้งชื่อมืดลงอย่างเดียว");
 });
 
-test("S24: destination art loads lazily at low priority, falls back on failures, and ignores stale redirects", () => {
-  const { screen, root, created } = screenPage();
+test("G9.131: each cover selects one random portrait background without repeats, redirect flicker or stalled gameplay", () => {
+  const { screen, root, created } = screenPage(true);
   const scene = root.all().find(n => n.className === "arrival-scene")!;
-  const pending = (key: string) => created.filter(n => !root.all().includes(n) && n.src.endsWith(`/${key}.webp`)).at(-1)!;
-  assert.equal(created.filter(n => n.src.includes("/art/loading/")).length, 1);
+  const requests = () => created.filter(n => !root.all().includes(n) && /\/class1-.*-mobile\.webp$/.test(n.src));
+  assert.equal(requests().length, 0);
   screen.show("ทุ่งใบอ่อน", "meadow-01");
-  const meadow = pending("youngleaf");
-  assert.equal(meadow.fetchPriority, "low");
+  const first = requests().at(-1)!;
+  const firstUrl = first.src;
+  assert.equal(first.fetchPriority, "low");
   assert.match(scene.src, /village-clean\.webp$/);
-  const stale = meadow.onload;
   screen.tick("connected", { joined: false, mapName: "ป่าโพรงไม้", mapId: "hollowwood-01" }, () => 0);
+  assert.equal(requests().length, 1, "redirect keeps the selected scene");
+  const stale = first.onload;
+  screen.show("อื่น ๆ", "unknown-map");
+  const second = requests().at(-1)!;
+  assert.notEqual(second.src, firstUrl, "next cover has a different illustration");
   stale?.();
   assert.match(scene.src, /village-clean\.webp$/);
-  const forest = pending("hollowwood");
-  forest.onload?.();
-  assert.match(scene.src, /hollowwood\.webp$/);
+  second.onload?.();
+  assert.equal(scene.src, second.src);
   assert.equal(scene.fetchPriority, "low");
-  assert.equal(root.getAttribute("data-loading-scene"), "hollowwood");
-  screen.show("หมู่บ้านนักผจญภัย", "town-01");
-  assert.match(scene.src, /village-clean\.webp$/);
-  assert.equal(scene.fetchPriority, "");
-  assert.equal(root.getAttribute("data-loading-scene"), "");
+  assert.ok(LOADING_SCENES.some(key => root.getAttribute("data-loading-scene") === key));
   screen.show("ถ้ำผลึก", "crystal-cavern-01");
-  pending("crystal-cavern").onerror?.();
+  requests().at(-1)!.onerror?.();
   assert.match(scene.src, /village-clean\.webp$/);
-  for (const [mapId, key] of [["meadow-01", "youngleaf"], ["crystal-cavern-01", "crystal-cavern"], ["caravan-camp-01", "caravan-camp"], ["thunder-plateau-01", "thunder-plateau"]] as const) {
-    screen.show(mapId, mapId);
-    pending(key).onload?.();
-    assert.ok(scene.src.endsWith(`/${key}.webp`));
-    assert.equal(root.getAttribute("data-loading-scene"), key);
-  }
-  screen.show("อื่น ๆ", "unknown-map");
-  assert.match(scene.src, /village-clean\.webp$/);
-  assert.equal(created.some(n => /01-village|village-v2/.test(n.src)), false);
+  assert.equal(root.getAttribute("data-loading-scene"), "");
 });
 
-test("S24: only decorative destination images are excluded from loading progress resource timing", () => {
+test("G9.131: desktop requests a single landscape image and all 12 variants are decorative", () => {
+  const { screen, root, created } = screenPage(false);
+  screen.show("หมู่บ้าน", "town-01");
+  const requests = created.filter(n => !root.all().includes(n) && n.src.includes("/class1-"));
+  assert.equal(requests.length, 1);
+  assert.ok(LOADING_SCENES.some(key => requests[0]!.src.endsWith(`/${key}.webp`)));
+  for (const key of LOADING_SCENES) {
+    assert.equal(isOptionalLoadingResource(`https://example.test/art/loading/${key}.webp?v=1`), true);
+    assert.equal(isOptionalLoadingResource(`/art/loading/${key}-mobile.webp`), true);
+  }
   for (const key of ["youngleaf", "hollowwood", "crystal-cavern", "caravan-camp", "thunder-plateau"]) {
-    assert.equal(isOptionalLoadingResource(`https://example.test/game/art/loading/${key}.webp?v=1`), true);
+    assert.equal(isOptionalLoadingResource(`/art/loading/${key}.webp`), true);
   }
   assert.equal(isOptionalLoadingResource("/art/loading/village-clean.webp"), false);
   assert.equal(isOptionalLoadingResource("/art/v71/map/thunder-plateau.webp"), false);
   assert.equal(isOptionalLoadingResource("/art/loading/01-village-v2.webp"), false);
 });
-
 test("G9.77 screen: closes only when the arrival view is ready; real percent; keys blocked until then (keyup is never blocked)", () => {
   const { screen, root } = screenPage();
   screen.show("ทุ่งใบอ่อน", "meadow-01");
