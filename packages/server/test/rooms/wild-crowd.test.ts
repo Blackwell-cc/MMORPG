@@ -49,7 +49,7 @@ const MAPS: { layout: MapLayout; room: WildRoomClass }[] = [
   { layout: SHADOWVEIL_PAVILION, room: ShadowveilPavilionRoom },
 ];
 /** เลเวลสูงสุดที่มีแถวให้ยืม (ภูตรากหัวใจ Lv 42) · ป้ายที่สูงกว่านี้ได้ถึงแค่เลเวลนี้ */
-const TOP_LEVEL = Math.max(...Object.keys(MONSTER_TYPES).filter((id) => id.startsWith("hollow.") && !id.startsWith("hollow.bp-")&&!id.startsWith("hollow.pr-")&&!/^hollow\.(fg|sw|iq|mm|tp)-/.test(id)).map((id) => Number(id.split(".").at(-1))));
+const TOP_LEVEL = Math.max(...Object.keys(MONSTER_TYPES).filter((id) => id.startsWith("hollow.") && !id.startsWith("hollow.bp-")&&!id.startsWith("hollow.pr-")&&!/^hollow\.(jc|fg|sw|iq|mm|tp)-/.test(id)).map((id) => Number(id.split(".").at(-1))));
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const xy = (p: { x: number; y: number }) => ({ x: p.x, y: p.y });
 

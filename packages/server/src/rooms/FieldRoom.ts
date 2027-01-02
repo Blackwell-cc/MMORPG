@@ -3949,7 +3949,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           if(m.def.codexKey==="sw-bell" && area.shape==="circle" &&
             (distance(m.state,rt.state)<64)!==(area.radius===64))continue;
         }
-        if(/^(fg|sw|iq|wr|mm|tp)-/.test(m.def.codexKey??"") && area.shape==="rect"){
+        if(/^(fg|sw|iq|wr|mm|tp|jc)-/.test(m.def.codexKey??"") && area.shape==="rect"){
           const dx=rt.state.x-area.x,dy=rt.state.y-area.y;
           const forward=dx*Math.cos(area.angle)+dy*Math.sin(area.angle);
           const side=Math.abs(dy*Math.cos(area.angle)-dx*Math.sin(area.angle));
@@ -3961,7 +3961,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
-        if(area.shape==="cone" && m.def.codexKey?.startsWith("iq-") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
+        if(area.shape==="cone" && /^(iq|jc)-/.test(m.def.codexKey??"") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
         if (this.isHittablePlayer(rt) && isInArea(area, rt.state.x, rt.state.y, PLAYER.bodyRadius) && (!m.def.typeId.startsWith("hollow.") || lineOfSight(this.cfg.sight,m.state,rt.state))) this.hitPlayer(sid, rt, attack, beat.damage, m.state, m.def.codexKey, m);
       }
       return;
@@ -4024,6 +4024,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       this.knotReady.set(rt,this.now+4000);
       this.monsterSlow.set(rt,{until:this.now+1200,factor:.8});
     }
+    // (G6.223) ยางรากคำสาป: โดนซ้ำต่อเวลาใหม่ ไม่สะสมแรง
+    if(sourceKey==="jc-root")this.monsterSlow.set(rt,{until:this.now+700,factor:.7});
     if(sourceKey==="iq-hook" && (this.hookReady.get(rt)??0)<=this.now){
       this.hookReady.set(rt,this.now+3000);
       const angle=Math.atan2(from.y-p.y,from.x-p.x);

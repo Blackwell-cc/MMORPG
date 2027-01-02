@@ -24,7 +24,7 @@ export const pollenMonsterUrl=(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}
 export const plumMonsterUrl=(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/plum-ridge/monsters/${key}-motion.png`;
 export const pineMonsterUrl=(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/pine-watch/monsters/${key}.png`;
 export const windMonsterUrl=(key:string)=>`${import.meta.env?.BASE_URL ?? "/"}art/wind-rise/monsters/${key}.png`;
-const atlasUrlOf=(typeId:string)=>/^hollow\.(fg|sw|iq|mm|tp)-/.test(typeId)?`${import.meta.env?.BASE_URL ?? "/"}art/moon-storm/${typeId.split(".")[1]}.png`:typeId.startsWith("hollow.pr-")?plumMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.bp-")?pineMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.wr-")?windMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.pb-")?pollenMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.cave-")?crystalMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.grove-")?groveUrl:typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
+const atlasUrlOf=(typeId:string)=>/^hollow\.(fg|sw|iq|jc|mm|tp)-/.test(typeId)?`${import.meta.env?.BASE_URL ?? "/"}art/moon-storm/${typeId.split(".")[1]}.png`:typeId.startsWith("hollow.pr-")?plumMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.bp-")?pineMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.wr-")?windMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.pb-")?pollenMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.cave-")?crystalMonsterUrl(typeId.split(".")[1]!):typeId.startsWith("hollow.grove-")?groveUrl:typeId.startsWith("hollow.mill-")?millUrl:typeId.startsWith("hollow.camp-")?campUrl:typeId.startsWith("hollow.tower-")?towerUrl:typeId.startsWith("hollow.stairs-")?stairsUrl:forestAtlasUrl;
 /** (G9.77) แผ่นภาพมอนป่าที่โหลดพลาด: ขอใหม่ (ต่อท้ายเลขรอบ ไม่ใช้แคชของครั้งที่พลาด) · คืนจำนวนที่ขอใหม่ */
 let sheetRetries=0;
 export function retryForestSheets():number{
@@ -73,8 +73,8 @@ export class ForestView extends SlimeView {
     }
   }
   // Approved camp heights use the 152-world-pixel crested Warrior, including plume.
-  override bodyHeight(){return (((this.art.key.startsWith("pr-")||/^(fg|sw|iq|mm|tp|bp)-/.test(this.art.key))||this.art.key.startsWith("wr-")||this.art.key.startsWith("pb-")||this.art.key.startsWith("cave-"))?125.333/UNIT:this.art.key.startsWith("grove-")?136/UNIT:this.art.key.startsWith("mill-")?125/UNIT:this.art.key.startsWith("camp-")?152/UNIT:WARRIOR_HEIGHT_DEMO)*this.art.ratio;}
-  override barOffset(){return this.bodyHeight()+24+("lift" in this.art?this.art.lift/(this.art.key.startsWith("grove-")||this.art.key.startsWith("camp-")||this.art.key.startsWith("mill-")||this.art.key.startsWith("cave-")||(this.art.key.startsWith("pr-")||/^(fg|sw|iq|mm|tp|bp)-/.test(this.art.key))||this.art.key.startsWith("wr-")||this.art.key.startsWith("pb-")?UNIT:1):this.art.key==="stairs-gale-hawk"?34:0);}
+  override bodyHeight(){return (((this.art.key.startsWith("pr-")||/^(fg|sw|iq|jc|mm|tp|bp)-/.test(this.art.key))||this.art.key.startsWith("wr-")||this.art.key.startsWith("pb-")||this.art.key.startsWith("cave-"))?125.333/UNIT:this.art.key.startsWith("grove-")?136/UNIT:this.art.key.startsWith("mill-")?125/UNIT:this.art.key.startsWith("camp-")?152/UNIT:WARRIOR_HEIGHT_DEMO)*this.art.ratio;}
+  override barOffset(){return this.bodyHeight()+24+("lift" in this.art?this.art.lift/(this.art.key.startsWith("grove-")||this.art.key.startsWith("camp-")||this.art.key.startsWith("mill-")||this.art.key.startsWith("cave-")||(this.art.key.startsWith("pr-")||/^(fg|sw|iq|jc|mm|tp|bp)-/.test(this.art.key))||this.art.key.startsWith("wr-")||this.art.key.startsWith("pb-")?UNIT:1):this.art.key==="stairs-gale-hawk"?34:0);}
   override tick(now:number){
     const result=super.tick(now);
     if(this.deadAt!==null && now-this.deadAt>.48)this.hidden=true;
@@ -90,7 +90,7 @@ export class ForestView extends SlimeView {
   private quarryStart=-Infinity;
   private quarryWind=0;
   startStrike(now:number,elapsed:number,wind:number,id=""){
-    if(/^(fg|sw|iq)-/.test(this.art.key)){this.quarryStart=now-elapsed;this.quarryWind=wind;}
+    if(/^(fg|sw|iq|jc)-/.test(this.art.key)){this.quarryStart=now-elapsed;this.quarryWind=wind;}
     if(this.art.key==="wr-whale")this.soundAt=now-elapsed+wind;
     this.clock.onAction(id,(now-elapsed)*1000,(now-elapsed+wind)*1000);
   }
@@ -106,9 +106,9 @@ export class ForestView extends SlimeView {
     const calm=calmNow();
     const step=this.moving&&!calm&&!plum?Math.sin(now*15):0;
     const flight=a.key==="longwing-hornet";
-    const quarry=/^(fg|sw|iq)-/.test(a.key);
+    const quarry=/^(fg|sw|iq|jc)-/.test(a.key);
     const jump=!quarry&&pose==="attack"&&!calm&&!stun&&!plum?Math.sin(Math.PI*u):0;
-    const lift=(a.key.startsWith("grove-")||a.key.startsWith("camp-")||a.key.startsWith("mill-")||a.key.startsWith("cave-")||(a.key.startsWith("pr-")||/^(fg|sw|iq|mm|tp|bp)-/.test(a.key))||a.key.startsWith("wr-")||a.key.startsWith("pb-"))&&"lift" in a&&a.lift?a.lift/UNIT+(calm?0:Math.sin(now*5)*2):"lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
+    const lift=(a.key.startsWith("grove-")||a.key.startsWith("camp-")||a.key.startsWith("mill-")||a.key.startsWith("cave-")||(a.key.startsWith("pr-")||/^(fg|sw|iq|jc|mm|tp|bp)-/.test(a.key))||a.key.startsWith("wr-")||a.key.startsWith("pb-"))&&"lift" in a&&a.lift?a.lift/UNIT+(calm?0:Math.sin(now*5)*2):"lift" in a && a.lift?a.lift:a.key==="stairs-gale-hawk"?34:flight?12+(calm?0:Math.sin(now*6)*4):Math.abs(step)*3;
     c.save();
     if(a.key==="wr-whale" && !calm && !stun && !dying){
       c.save();c.translate(this.x,this.y-h*.45);c.rotate(this.facingAngle);
@@ -141,6 +141,12 @@ export class ForestView extends SlimeView {
         case "fg-salt": c.scale(1+.13*flex,1-.12*flex);break;
         case "fg-chime": c.rotate(.24*Math.sin(2*Math.PI*t));break;
         case "fg-rift": c.scale(elapsed<.55?.88:1.1,1+.06*flex);break;
+        case "jc-fang": c.rotate(.2*flex);c.scale(1+.06*flex,1-.06*flex);break;
+        case "jc-root": c.scale(1+.08*flex,1+.1*flex);break;
+        case "jc-eye": c.scale(1+.06*flex,1+.06*flex);break;
+        case "jc-current": c.rotate(-.12*flex);c.scale(1-.08*flex,1+.1*flex);break;
+        case "jc-executioner": c.rotate(-.14*flex);break;
+        case "jc-rift": c.scale(1+.1*flex,1+.05*flex);break;
         case "sw-lamp": c.rotate(-.18*flex);break;
         case "sw-knot": c.scale(1+.09*flex,1-.11*flex);break;
         case "sw-bell": c.rotate(.29*Math.sin(2*Math.PI*t));break;

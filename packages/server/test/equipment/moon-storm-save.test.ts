@@ -13,9 +13,10 @@ import { RING_GEAR,RING_ROLES,RING_SETS } from "@upclass/shared/data/moon-storm-
 const roles = ["warrior", "mage", "archer", "assassin", "cleric"] as const;
 
 // Isolated SQLite proof for each released outfit. No live characters or accounts.
-for(const setId of ["eclipse","stormseal","coilguard","spiritguide","rimelion"] as const)
+for(const setId of ["eclipse","stormseal","coilguard","spiritguide","rimelion","jadeseal"] as const)
 for(const role of roles){
  const frost=setId==="rimelion";
+ if(setId==="jadeseal"&&role!=="cleric")continue;
  if(frost&&role!=="warrior")continue;
  if(setId==="spiritguide"&&role!=="mage")continue;
  if(setId==="coilguard"&&role!=="warrior"&&role!=="cleric")continue;
@@ -27,7 +28,7 @@ for(const role of roles){
   let s=open();
   try {
     const {playerId}=await s.save.loadOrCreatePlayer(randomUUID(),"Fit");
-    const pieces:{id:string}[]=RING_GEAR.filter(item=>item.id.includes(frost?"fg-warrior-":setId==="spiritguide"?"sw-mage-":setId==="coilguard"?`iq-${role}-`:`-${setId}-${role}-`));
+    const pieces:{id:string}[]=RING_GEAR.filter(item=>item.id.includes(frost?"fg-warrior-":setId==="jadeseal"?"jc-seal45-":setId==="spiritguide"?"sw-mage-":setId==="coilguard"?`iq-${role}-`:`-${setId}-${role}-`));
     assert.equal(pieces.length,5);
     if(frost)pieces.push({id:"acc-frost-salt"});
     for(const item of pieces){

@@ -106,6 +106,10 @@ export const SURVEY_PLACES: Readonly<Record<string, { readonly x: number; readon
   "regional-inspect-wildwood-01-1": { x: 9140, y: 340 },
   "regional-inspect-wildwood-01-2": { x: 7160, y: 400 },
   "regional-inspect-wildwood-01-3": { x: 300, y: 1700 },
+  // jadecrag-valley-01 (G6.223)
+  "regional-inspect-jadecrag-valley-01-1": { x: 1540, y: 2540 },
+  "regional-inspect-jadecrag-valley-01-2": { x: 4360, y: 1880 },
+  "regional-inspect-jadecrag-valley-01-3": { x: 2260, y: 3860 },
 };
 
 /** จุดเดิมที่ย้ายแล้ว · รหัสที่ไม่มีในตารางคืนตัวเดิม */
