@@ -26,6 +26,15 @@ export const GRAND_NEWS = "2027-01-01-web-name";
 /** ล่าสุดก่อน */
 export const UPDATE_NEWS: readonly UpdateNews[] = [
   {
+    id: "2027-01-03-random-loading-art",
+    date: "2027-01-03",
+    title: "ภาพหน้าโหลดใหม่ 6 ฉาก",
+    items: [
+      "สุ่มภาพผจญภัยคลาสแรกเมื่อเข้าเกมหรือเปลี่ยนแผนที่ พร้อมโลโก้ UPCLASS Online",
+      "รองรับภาพแนวนอนบนคอมและภาพแนวตั้งบนมือถือโดยเฉพาะ",
+    ],
+  },
+  {
     id: "2027-01-03-soul-skills",
     date: "2027-01-03",
     title: "Soul Binder เก่งขึ้นทุกสาย",
