@@ -1,0 +1,88 @@
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";
+import {paths as roadArtwork} from "../../previews/jadecrag-valley/roads.mjs";
+import {JADECRAG_BASE} from "../../packages/shared/src/data/jadecrag-valley.generated.ts";
+import {JADECRAG_SPECIES} from "../../packages/shared/src/data/jadecrag-monsters.ts";
+import {JADECRAG_CROWD_RULES as rules} from "../../packages/shared/src/data/jadecrag-population.ts";
+import {compileCollision} from "../../packages/shared/src/rules/collision.ts";
+import {openGround} from "../../packages/shared/src/data/field-crowd.ts";
+import {planPacks,planLoose,matchMin} from "../../packages/shared/src/data/field-packs.ts";
+import {FARM_PACK_RULES,FARM_LOOSE_RULES,PACK_SHARE,wildPackInput,farmLooseInput} from "../../packages/shared/src/data/farm-packs.ts";
+
+const here=path.dirname(fileURLToPath(import.meta.url));
+const world=compileCollision(JADECRAG_BASE);
+const total=216,perSpecies=36;
+const habitats=JADECRAG_SPECIES.flatMap(s=>s.profiles.map(p=>({key:s.key,level:p.level,x:s.xy[0],y:s.xy[1]})));
+const open=openGround(JADECRAG_BASE,world,rules,JADECRAG_BASE.spawn);
+const low=JADECRAG_BASE.spawn;
+
+// Sample the actual authored quadratic road paths in world coordinates.
+// Source artwork uses 1672 x 941 coordinates and the existing map scaling.
+function roadsFromPath(text,index){
+  const tokens=text.match(/[MQL]|-?\d+(?:\.\d+)?/g);
+  const result=[];
+  let points=[],previous=[0,0];
+  const add=(x,y)=>points.push([Math.round(x*world.width/1672),Math.round(y*world.height/941)]);
+  const flush=()=>{if(points.length>1)result.push({half:index===0?69:35,line:points});points=[];};
+  for(let i=0;i<tokens.length;){
+    const command=tokens[i++];
+    if(command==="M"){flush();previous=[Number(tokens[i++]),Number(tokens[i++])];add(...previous);}
+    else if(command==="L"){previous=[Number(tokens[i++]),Number(tokens[i++])];add(...previous);}
+    else if(command==="Q"){
+      const from=previous,handle=[Number(tokens[i++]),Number(tokens[i++])],end=[Number(tokens[i++]),Number(tokens[i++])];
+      for(let step=1;step<=12;step++){
+        const t=step/12,a=1-t;add(a*a*from[0]+2*a*t*handle[0]+t*t*end[0],a*a*from[1]+2*a*t*handle[1]+t*t*end[1]);
+      }
+      previous=end;
+    }else throw Error("Unexpected road command "+command);
+  }
+  flush();return result;
+}
+const roads=roadArtwork.flatMap(roadsFromPath);
+const packRules={...FARM_PACK_RULES,limit:Math.round(total*PACK_SHARE),memberMin:100,memberMax:135};
+const looseRules={...FARM_LOOSE_RULES,limit:total,pairMin:100};
+const packs=planPacks(wildPackInput(world,rules.edge,open,habitats,low,roads,packRules));
+const loose=planLoose(farmLooseInput(world,rules.edge,open,packs,habitats,low,roads,[],looseRules));
+const members=groups=>groups.reduce((n,g)=>n+g.members.length,0);
+assert.equal(members(packs)+members(loose),total,"not enough map points");
+assert.ok(members(packs)<=packRules.limit);
+const groupSet=[...packs.map(g=>({...g,kind:"pack"})),...loose.map(g=>({...g,kind:g.members.length===1?"solo":"pair"}))];
+
+// Preserve all six original 36-member quotas and make each group homogeneous.
+// Large groups are assigned first to the nearest feasible habitat; then
+// independent monsters fill the remaining quotas with a minimum-distance match.
+const quotas=JADECRAG_SPECIES.map(()=>perSpecies);
+const distance=(g,s)=>Math.hypot(g.x-s.xy[0],g.y-s.xy[1]);
+const candidates=g=>JADECRAG_SPECIES.map((s,i)=>({i,d:distance(g,s)})).sort((a,b)=>a.d-b.d);
+const assignment=new Map();
+const grouped=groupSet.filter(g=>g.members.length>1).sort((a,b)=>{
+  const r=g=>{const c=candidates(g);return c[1].d-c[0].d;};
+  return b.members.length-a.members.length||r(b)-r(a);
+});
+for(const g of grouped){
+ const choice=candidates(g).find(c=>quotas[c.i]>=g.members.length);
+ assert.ok(choice);quotas[choice.i]-=g.members.length;assignment.set(g,choice.i);
+}
+const singles=groupSet.filter(g=>g.members.length===1);
+const remaining=quotas.flatMap((count,i)=>Array.from({length:count},()=>i));
+assert.equal(remaining.length,singles.length);
+const match=matchMin(singles.length,remaining.length,(a,b)=>distance(singles[a],JADECRAG_SPECIES[remaining[b]])**2);
+match.forEach((slot,i)=>{assert.ok(slot>=0);assignment.set(singles[i],remaining[slot]);});
+
+const nextLevel=JADECRAG_SPECIES.map(()=>0),nextSite=JADECRAG_SPECIES.map(()=>0);
+const final=groupSet.map(g=>{
+ const i=assignment.get(g),s=JADECRAG_SPECIES[i];
+ const level=s.profiles[nextLevel[i]++%s.profiles.length].level;
+ return {id:g.kind==="pack"?g.id:"l-"+g.id,kind:g.kind,key:s.key,level,x:g.x,y:g.y,
+   members:g.members.map(p=>({n:++nextSite[i],x:p.x,y:p.y}))};
+});
+assert.deepEqual(nextSite,JADECRAG_SPECIES.map(()=>perSpecies));
+const str=JSON.stringify;
+const target=path.resolve(here,"../../packages/shared/src/data/jadecrag-groups.generated.ts");
+fs.writeFileSync(target,
+  "// Generated by coord/jadecrag-monsters/runtime-spawn-groups.mjs from the authored roads and field pack rules.\n"+
+  "export const JADECRAG_ROADS = [\n"+roads.map(r=>"  "+str(r)+",").join("\n")+"\n] as const;\n"+
+  "export const JADECRAG_GROUPS = [\n"+final.map(g=>"  "+str(g)+",").join("\n")+"\n] as const;\n");
+console.log({packs:packs.length,packMembers:members(packs),solo:loose.filter(g=>g.members.length===1).length,pairs:loose.filter(g=>g.members.length===2).length,total:members(packs)+members(loose),perSpecies:nextSite});

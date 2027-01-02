@@ -1,13 +1,10 @@
-import {JADECRAG_BASE} from "./jadecrag-valley.generated.ts";
-import {JADECRAG_SPECIES,JADECRAG_TYPES} from "./jadecrag-monsters.ts";
-import {compileCollision} from "../rules/collision.ts";
+import {JADECRAG_TYPES} from "./jadecrag-monsters.ts";
 import {withLevelBreak,type MonsterTypeDef} from "./slime.ts";
-import {FARM_BASE_RULES} from "./farm-crowd.ts";
-import {openGround,type CrowdRules} from "./field-crowd.ts";
+import {FARM_BASE_RULES,FARM_PACK_WANDER,looseDef} from "./farm-crowd.ts";
+import {JADECRAG_GROUPS} from "./jadecrag-groups.generated.ts";
+import type {CrowdRules} from "./field-crowd.ts";
 
 /** N-06 native roster. No borrowed species and no spawns in safe areas. */
-const world=compileCollision(JADECRAG_BASE);
-const habitatCount=36;
 export const JADECRAG_CROWD_RULES:CrowdRules={
  ...FARM_BASE_RULES,edge:{top:310,bottom:260,side:230},
  clearance:76,spawnSafe:480,gateSafe:380,
@@ -18,39 +15,20 @@ export const JADECRAG_CROWD_RULES:CrowdRules={
   {x0:4712,y0:597,x1:6312,y1:2102}, // tall jade cliff, visible sprite and base
  ],
 };
-const open=openGround(JADECRAG_BASE,world,JADECRAG_CROWD_RULES,JADECRAG_BASE.spawn);
-type Site={x:number;y:number;habitat:number;rank:number};
-const hash=(a:number,b:number)=>((Math.imul(a+17,73856093)^Math.imul(b+51,19349663))>>>0)/4294967296;
-const candidates:Site[]=[];
-for(let row=1;row*245<world.height-245;row++){
-  for(let col=1;col*245<world.width-245;col++){
-    const x=Math.round(col*245+(hash(col,row)-.5)*64),y=Math.round(row*245+(hash(row,col)-.5)*64);
-    if(!open({x,y}))continue;
-    const nearest=JADECRAG_SPECIES.map((m,i)=>({i,distance:Math.hypot(x-m.xy[0],y-m.xy[1])}))
-      .sort((a,b)=>a.distance-b.distance)[0]!;
-    candidates.push({x,y,habitat:nearest.i,rank:hash(col+row,row*3+col)});
-  }
-}
-type SpawnPlan={id:string;def:MonsterTypeDef;home:{x:number;y:number}};
+type SpawnPlan={id:string;def:MonsterTypeDef;home:{x:number;y:number};groupId:string;kind:"pack"|"solo"|"pair"};
 let plans:SpawnPlan[]|undefined;
-export function jadecragPopulation(){
-  if(plans)return plans;
-  const used=new Set<Site>();
-  const result:SpawnPlan[]=[];
-  for(const [i,species] of JADECRAG_SPECIES.entries()){
-    const profiles=JADECRAG_TYPES.filter(m=>m.codexKey===species.key);
-    const local=candidates.filter(p=>p.habitat===i).sort((a,b)=>a.rank-b.rank);
-    const fallback=candidates.filter(p=>p.habitat!==i).sort((a,b)=>
-      Math.hypot(a.x-species.xy[0],a.y-species.xy[1])-Math.hypot(b.x-species.xy[0],b.y-species.xy[1]));
-    const sites=[...local,...fallback].filter(p=>!used.has(p)).slice(0,habitatCount);
-    for(const [n,site] of sites.entries()){
-      used.add(site);
-      const base=profiles[n%profiles.length]!;
-      const def=withLevelBreak(base);
-      result.push({id:def.typeId+"-jc"+(n+1),def,home:{x:site.x,y:site.y}});
-    }
-  }
-  // Each species has a separate typeId range and each site is reserved once.
-  plans=result;
-  return result;
+export function jadecragPopulation():SpawnPlan[]{
+ if(plans)return plans;
+ const byProfile=new Map(JADECRAG_TYPES.map(def=>[def.codexKey+"."+def.level,def] as const));
+ plans=JADECRAG_GROUPS.flatMap(group=>{
+  const base=byProfile.get(group.key+"."+group.level);
+  if(!base)throw Error("Missing Jadecrag spawn profile "+group.key+"."+group.level);
+  const def=withLevelBreak(group.kind==="pack"
+    ? {...base,wanderRadius:Math.min(base.wanderRadius,FARM_PACK_WANDER)}
+    : looseDef(base));
+  return group.members.map(site=>({
+    id:def.typeId+"-jc"+site.n,def,home:{x:site.x,y:site.y},groupId:group.id,kind:group.kind
+  }));
+ });
+ return plans;
 }

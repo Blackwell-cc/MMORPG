@@ -49,6 +49,7 @@
       "distinctBits": 4
     }
   ],
+  "teamALookFix": "f623845ff",
   "scope": "actual new item IDs, actual runtime fit module; central game registry routed only in offline Vite preview",
   "errors": []
 }
