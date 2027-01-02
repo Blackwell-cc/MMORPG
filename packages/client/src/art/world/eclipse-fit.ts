@@ -1,3 +1,4 @@
+import {sleeve as eclipseSleeve} from "./sun-fit.mjs";
 import {fittedNeck} from "./ring-anchors.mjs";
 import {insetNeck} from "./outfit03.mjs";
 import {sheet} from "./ring-sheets.ts";
@@ -111,7 +112,9 @@ function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
   c.save();c.lineCap="round";c.lineJoin="round";
   const {shoulder:s,elbow:e,hand:h}=b;
   const colors=role==="warrior"?["#301e1a","#766d8a","#282036"]:["#2d183a","#8144a3","#43235e"];
-  if(!short){
+  const silk=role==="mage" && near;
+  if(silk)eclipseSleeve(c,b,false);
+  if(!short&&!silk){
     const line=new Path2D();
     line.moveTo(s.x,s.y);line.lineTo(e.x,e.y);
     if(!covered)line.lineTo(h.x,h.y);
@@ -126,7 +129,7 @@ function sleeve(c:Ctx,r:Rig,side:"left"|"right",role:Role,p:Piece,base:Base){
     fill(c,"M32 -17 L38 -18 Q44 0 38 18 L32 17 Q37 0 32 -17Z","#db9736","#462419",2);
     fill(c,"M34 -14 L37 -14 L39 -1 L36 0Z","#fff1b6","");c.restore();
   }
-  if(!covered){
+  if(!covered&&!silk){
     c.save();c.translate(h.x,h.y);c.rotate(Math.atan2(e.y-h.y,e.x-h.x));
     if(role==="mage"){
       if(!near)c.scale(1,-1);

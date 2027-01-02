@@ -3980,6 +3980,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           if(damage!==undefined && this.isHittablePlayer(rt) && lineOfSight(this.cfg.sight,m.state,rt.state))this.hitPlayer(sid,rt,attack,damage,m.state,m.def.codexKey,m);
           continue;
         }
+        if(m.def.codexKey?.startsWith("sr-") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
         if(m.def.codexKey?.startsWith("sv-")){
           if(!isInArea(area,rt.state.x,rt.state.y,0)||attack.pillarHits?.has(rt.playerId))continue;
         }
@@ -4071,6 +4072,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
     attack.pillarHits?.add(rt.playerId);
+    if(sourceKey==="sr-codex" && !attack.ringPass)this.pullToMaw(sid,from,38);
+    if(sourceKey==="sr-vine" && distance(from,p)>=110 && distance(from,p)<=164 &&
+      (this.knotReady.get(rt)??0)<=this.now && (this.monsterSlow.get(rt)?.until??0)<=this.now){
+      this.knotReady.set(rt,this.now+6000);
+      this.monsterSlow.set(rt,{until:this.now+1300,factor:.82});
+    }
     if(sourceKey==="sv-gate")this.pullToMaw(sid,from,30,attack.actionId);
     if(sourceKey==="sv-thorn" && attack.rootStrike && (this.knotReady.get(rt)??0)<=this.now){
       this.knotReady.set(rt,this.now+6000);

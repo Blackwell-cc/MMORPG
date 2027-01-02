@@ -378,6 +378,7 @@ export class ArtWorld implements WorldRenderer {
 
   /** (G5.91) ภาพของอาชีพนี้และของที่สวมครบ วาดได้ทั้งตัวไหม (ไม่ครบ = แสงค้างรอก่อนสลับชุด) */
   jobArtReady(job: JobKey, gear?: WornGear): boolean {
+    if (job === "soul-binder") return soul.warm();
     const worn = this.gearReady(gear);
     if (job === "assassin") { void assassin.ready(); return assassin.loaded() && worn; }
     if (job === "cleric") { void cleric.ready().catch(() => undefined); return cleric.loaded() && worn; }
@@ -943,7 +944,19 @@ export class ArtWorld implements WorldRenderer {
     // เดิมทิ้งคำขอ: ตัวเราไม่ถูกเรียกซ้ำทุกเฟรมเหมือนคนอื่น จึงค้างชุดเดิมจนกว่ากระเป๋าจะเปลี่ยนอีกครั้ง
     let pending: ReturnType<typeof setTimeout> | undefined;
     let requested: number | undefined;
+    // Self gear arrives via inventory snapshots, sometimes before the class switch.
+    // Soul Binder item IDs are not encoded in the shared numeric look bits.
+    let visibleGear: WornGear | undefined;
+    const syncSoulGear = () => {
+      const key = JSON.stringify(visibleGear ?? {});
+      if (key === view.soulKey) return;
+      view.soulKey = key;
+      view.soulGear = { ...visibleGear };
+      soul.warm();
+    };
     const setGear = (gear: WornGear | undefined) => {
+      visibleGear = gear;
+      if (view.soulBinder) syncSoulGear();
       const bits=lookBits(gear);
       if (requested===bits && (pending || bits===view.rigBits)) return;
       clearTimeout(pending);
@@ -964,7 +977,11 @@ export class ArtWorld implements WorldRenderer {
       apply();
     };
     return {
-      setSoulBinder: (enabled,gear)=>{view.soulBinder=enabled;if(!enabled)return;const key=JSON.stringify(gear??{});if(view.soulKey!==key){view.soulKey=key;view.soulGear={...gear};soul.warm();}},
+      setSoulBinder: enabled => {
+        if (enabled === view.soulBinder) return;
+        view.soulBinder = enabled;
+        if (enabled) syncSoulGear();
+      },
       setAssassinTrial: (enabled,step) => assassin.set(view,enabled,step),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },

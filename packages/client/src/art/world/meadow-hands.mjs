@@ -49,18 +49,18 @@ export function makeBow(img, fitted=false){
 }
 // Wrist faces left in local space. Keep the same cuff on the staff and book
 // arms even though the book-side forearm is painted after the cover.
-export function towerCuff(c){
+export function towerCuff(c,dye){
   c.save()
   const gold=c.createLinearGradient(0,-17,0,17)
   ;['#945126','#f8b949','#fff2ae','#d78a37','#764125'].forEach((v,i)=>gold.addColorStop(i/4,v))
   const edge=new Path2D('M16 -15 Q24 -15 32 -17 L38 0 L32 17 Q24 16 16 15 Q21 0 16 -15Z')
   c.fillStyle=gold;c.fill(edge);c.lineWidth=2.2;c.strokeStyle='#341e17';c.stroke(edge)
-  c.fillStyle='#6b3427';c.fill(new Path2D('M19 -13 L28 -14 L34 0 L28 14 L19 13 Q24 0 19 -13Z'))
+  c.fillStyle=dye?.[1]||'#6b3427';c.fill(new Path2D('M19 -13 L28 -14 L34 0 L28 14 L19 13 Q24 0 19 -13Z'))
   c.fillStyle=gold;c.fill(new Path2D('M24 0 L27 -6 L31 0 L27 6Z'))
   c.restore()
 }
 export function makeBook(img, drawCover){
-  return function book(c,{elbow:e,hand:h,cover:b},wrap=true,fabric,skin,bracer){
+  return function book(c,{elbow:e,hand:h,cover:b},wrap=true,fabric,skin,bracer,dye){
       const path=(s,fill,edge='#351e21',width=2.8)=>{
         const p=new Path2D(s)
         if(fill){c.fillStyle=fill;c.fill(p)}
@@ -95,7 +95,7 @@ export function makeBook(img, drawCover){
       if(bracer){
         c.save(); c.rotate(Math.PI*.36)
         c.drawImage(bracer,112,225,88,80,-15,-47,54,50);c.restore()
-      }else if(fabric) towerCuff(c)
+      }else if(fabric) towerCuff(c,dye)
       if(wrap){
       path('M11 -14 Q24 -11 41 -16 Q49 -5 42 17 L11 16Z',
         gradient(0,-14,0,16,['#b67853','#ffe1bb','#ffd3aa','#b87653']),'#784234',1.6)
@@ -105,11 +105,11 @@ export function makeBook(img, drawCover){
       c.restore()
       // A closed glove silhouette and two short creases keep the grip readable at 100%.
       c.save();c.translate(h.x,h.y);c.rotate(h.a*rad)
-      path('M12 -12 Q17 -16 21 -13 Q28 0 21 15 L12 14Z','#713725','#422522',2.2)
+      path('M12 -12 Q17 -16 21 -13 Q28 0 21 15 L12 14Z',dye?.[1]||'#713725',dye?.[0]||'#422522',2.2)
       path('M19 9 Q16 17 5 17 L-9 16 Q-21 15 -20 6 Q-23 1 -20 -5 Q-21 -11 -17 -13 C-18 -23 -4 -21 6 -17 Q23 -13 19 9Z',
-        gradient(-6,-19,4,17,['#ad6542','#8a472f','#6c3425','#462222']))
-      path('M-17 -13 Q-13 -10 -1 -11 M-19 -4 Q-15 -1 -9 -1 M-19 5 Q-16 8 -11 8',null,'#4a251e',2.2)
-      path('M-14 -16 Q-5 -21 6 -14 Q-5 -16 -14 -16','#d78f61',null)
+        gradient(-6,-19,4,17,dye?[dye[2],dye[3],dye[1],dye[0]]:['#ad6542','#8a472f','#6c3425','#462222']))
+      path('M-17 -13 Q-13 -10 -1 -11 M-19 -4 Q-15 -1 -9 -1 M-19 5 Q-16 8 -11 8',null,dye?.[0]||'#4a251e',2.2)
+      path('M-14 -16 Q-5 -21 6 -14 Q-5 -16 -14 -16',dye?'#fffbef59':'#d78f61',null)
       c.restore()
     }
 }

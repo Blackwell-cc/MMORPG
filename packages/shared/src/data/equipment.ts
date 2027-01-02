@@ -65,6 +65,7 @@ export type GearRole = EquipmentClass | "shadow-fang" | "gale-dancer" | "venom-s
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: GearRole): boolean {
   if(def.itemTypeId?.startsWith("sb-gear-") && role!=="soul-binder")return false;
   if(def.itemTypeId && Object.hasOwn(WHITECROWN_ROLES,def.itemTypeId))return WHITECROWN_ROLES[def.itemTypeId as keyof typeof WHITECROWN_ROLES]===role;
+  if(def.itemTypeId?.startsWith("sr-50-"))return role==="lion-knight";
   if(role==="lion-knight")role="warrior";
   if(role==="drake-ranger")role="archer";
   if(def.itemTypeId && Object.hasOwn(EMBERCLIFF_ROLES,def.itemTypeId))return role==="berserker";

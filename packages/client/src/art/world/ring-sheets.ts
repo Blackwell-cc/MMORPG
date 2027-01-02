@@ -1,3 +1,13 @@
+function solarFiles(id:string){
+ const n=id.startsWith("sr-45-")?1:0;
+ if(id==="mm-eclipse-mage-1")return ["sr-part-moonSleeve"];
+ if(!id.startsWith("sr-"))return;
+ const keys:Record<string,string[]>={head:["rear","brim"],body:["coat","hem","pad0","pad1","arm00","arm01","arm10","arm11"],legs:["boot0","boot1"]};
+ const slot=id.slice(6);
+ if(keys[slot])return [...keys[slot].map(k=>n+"-"+k),...(n&&slot==="body"?["sunSleeve","doublet"]:[])].map(k=>"sr-part-"+k);
+ return ["sr-part-"+(slot==="right-hand"?(n?"rod":"sword"):(n?"book":"shield"))];
+}
+
 // Atlas references are shared by the head, sleeves and trousers. No eager image loads.
 export const ringUrl=(file:string)=>(import.meta.env?.BASE_URL ?? "/")+"art/moon-storm/"+file+".png";
 const pictures=new Map<string,HTMLImageElement>();
@@ -12,6 +22,8 @@ export function sheet(file:string){
   return img;
 }
 export function ringFiles(id:string){
+  if(id.startsWith("sr-"))return solarFiles(id);
+  if(id==="mm-eclipse-mage-1")return ["mm-party","mm-gear","sr-part-moonSleeve"];
   if(id.startsWith("sv-assassin-"))return id.endsWith("-0")?["sv-fit"]:id.endsWith("-1")?["sv-gear"]:id.endsWith("-2")?["sv-gear","sv-fit"]:[id];
   if(id.startsWith("jc-seal45-"))return /-[012]$/.test(id)?["jc-fitted","jc-gear"]:[id];
   if(id.startsWith("fg-"))return [/-[012]$/.test(id)?"fg-gear":id];
