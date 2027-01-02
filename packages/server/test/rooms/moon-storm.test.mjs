@@ -94,13 +94,14 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
       continue;
     }
     if(key==='solarscribe'||key==='solarlion'){
-      // G6.104: the mage set counts both hands once (2/3/4), the Lion Knight set waits for class 3 (3/4/5)
+      // G6.104: the mage set counts both hands once and the sun ring as its fifth piece (G7.225), the Lion Knight set waits for class 3
       const scribe=key==='solarscribe',rows=SUN_GEAR.filter(i=>i.id.startsWith(scribe?'sr-45-':'sr-50-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
       assert.equal(rows.length,5);
-      assert.deepEqual(set.tiers.map(t=>t.count),scribe?[2,3,4]:[3,4,5]);
+      if(scribe)rows.push({slot:'accessory-1',itemTypeId:'acc-sun-stone'});
+      assert.deepEqual(set.tiers.map(t=>t.count),scribe?[2,3,4]:[3,4,5]); // the gear table; the accessory register moves the mage set to 3/4/5
       const full={},got=gearSets(rows,key,role);
       for(const t of set.tiers)for(const [id,n] of Object.entries(t.bonus))full[id]=(full[id]??0)+n; // tiers add up
-      assert.equal(got.counts[key],!scribe?0:role==='mage'?4:role==='cleric'?1:0,role);
+      assert.equal(got.counts[key],!scribe?0:role==='mage'?5:role==='cleric'?2:1,role);
       assert.deepEqual(got.bonus,scribe&&role==='mage'?full:{},role);
       if(!scribe)assert.deepEqual(gearSets(rows,key,'lion-knight').bonus,full);
       continue;

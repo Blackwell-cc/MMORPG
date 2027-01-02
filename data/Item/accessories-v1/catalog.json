@@ -1,6 +1,6 @@
 {
-  "version": 5,
-  "basis": "V4 + Jadecrag N-06 G6.191",
+  "version": 6,
+  "basis": "V5 + G7.225 Jade Seal and Solar Scribe sets",
   "unit": "drop probabilities are in integer parts per million per eligible kill/reward; option percentages are basis points",
   "maps": {
     "meadow-01": "ทุ่งใบอ่อน",
@@ -1390,7 +1390,7 @@
       "mapId": "sun-ruins-01",
       "category": "ring",
       "level": 45,
-      "setId": null,
+      "setId": "solarscribe",
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
@@ -1964,7 +1964,7 @@
       "mapId": "jadecrag-valley-01",
       "category": "ring",
       "level": 45,
-      "setId": null,
+      "setId": "jadeseal",
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
@@ -2825,6 +2825,62 @@
           "bonus": {
             "damage": 45,
             "crit": 95
+          }
+        }
+      ]
+    },
+    {
+      "id": "jadeseal",
+      "name": "ผู้พิทักษ์ผนึกหยก",
+      "accessoryId": "acc-jade-sky",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 34,
+            "mp": 24
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "break": 215,
+            "guard": 95
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "mp": 8,
+            "guard": 35
+          }
+        }
+      ]
+    },
+    {
+      "id": "solarscribe",
+      "name": "ผู้จารึกเนตรสุริย์",
+      "accessoryId": "acc-sun-stone",
+      "tiers": [
+        {
+          "count": 3,
+          "bonus": {
+            "hp": 30,
+            "mp": 22
+          }
+        },
+        {
+          "count": 4,
+          "bonus": {
+            "crit": 75,
+            "break": 175
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "damage": 85,
+            "mp": 12
           }
         }
       ]

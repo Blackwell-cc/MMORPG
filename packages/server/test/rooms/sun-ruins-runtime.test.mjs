@@ -63,8 +63,9 @@ test('W-02 · set thresholds, classes, random options and grades',()=>{
    const count=worn.length-(!idx&&(mask&24)===24?1:0);
    const set=gearSets(worn,family,role);
    assert.equal(set.counts[family],count);
-   assert.equal(set.active,count>=2+idx?family:null);
-   if(mask===31)assert.deepEqual(set.bonus,drops.sets[idx].total);
+   assert.equal(set.active,count>=3?family:null);
+   // (G7.225) the mage set counts the sun ring as its fifth piece
+   if(mask===31)assert.deepEqual(gearSets(idx?worn:[...worn,{slot:'accessory-1',itemTypeId:'acc-sun-stone'}],family,role).bonus,drops.sets[idx].total);
   }
  }
 });

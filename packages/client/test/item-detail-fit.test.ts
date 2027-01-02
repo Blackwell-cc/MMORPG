@@ -79,7 +79,7 @@ test("G7.126 เซต: ข้อความโบนัสมาจาก SETS
     const owners: Record<string, EquipmentClass[]> = { coilguard: ["warrior", "mage"], spiritguide: ["mage"], jadeseal: ["mage"], whitecrownlion: [], whitecrowndrake: [], solarscribe: ["mage"], solarlion: [], mistbell: ["mage"], amberspear: ["archer"] }; // (G6.104) ชุดจารึกของ Mage · ชุดราชสีห์รออาชีพขั้น 3
     // ชุดผู้พิทักษ์ผนึกหยกมีของ Cleric (Mage ใช้คทาและคัมภีร์ร่วมได้) และไม่มีเครื่องประดับในเซต (G6.223)
     // (G7.193) สายที่ไม่มีของเซ็ตนี้เหลือแค่เครื่องประดับที่สวมได้ทุกอาชีพ
-    const shared: Record<string, string> = { coilguard: "acc-iron-spiral", spiritguide: "acc-spirit-anchor" };
+    const shared: Record<string, string> = { coilguard: "acc-iron-spiral", spiritguide: "acc-spirit-anchor", jadeseal: "acc-jade-sky", solarscribe: "acc-sun-stone" }; // (G7.225) the ring fits every class
     if (owners[family] && !owners[family]!.includes(role)) { assert.deepEqual(mine, shared[family] ? [shared[family]] : [], `${family} ${role}`); continue; }
     assert.ok(mine.length > 0, `${family} ${role}`);
     // ใส่ทีละช่องจนครบ

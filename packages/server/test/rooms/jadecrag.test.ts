@@ -229,7 +229,7 @@ test("ของทั้ง 21 ชิ้นและแหวนตกจาก�
   await ask(a, "equip", RING);
   on = await worn();
   const set = gearSets(on, "maple", "cleric");
-  assert.deepEqual([set.active, set.counts.jadeseal], ["jadeseal", 4]);
+  assert.deepEqual([set.active, set.counts.jadeseal], ["jadeseal", 5]); // (G7.225) the ring is the fifth piece
   const { key } = a;
   await a.p.sdk.leave();
   a = await t.enter(key);
