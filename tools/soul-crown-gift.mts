@@ -14,14 +14,14 @@ const TITLE = "ของขวัญฉลองเปิดตัว Soul Binde
 const BODY = "ขอบคุณที่เข้ามาร่วมทดสอบ UPCLASS Online กับพวกเรานะครับ! ฉลองการเปิดตัวอาชีพ Soul Binder ทีมงานขอมอบมงกุฎราชันวิญญาณเป็นแฟชั่นที่ระลึกให้กับผู้ที่เข้าเกมในช่วง 21:00–21:30 น. ของวันที่ 2 มกราคม ขอบคุณทุกคำแนะนำและทุกการผจญภัยที่ช่วยให้เกมของเราดีขึ้น แล้วมาร่วมเติบโตไปด้วยกันนะครับ!\n\nทีม UPCLASS Online";
 
 export interface Entry { name: string; at: number }
-export function entriesFromLogs(logs: readonly string[]): Entry[] {
+export function entriesFromLogs(logs: readonly string[], start=OPEN_AT, end=CLOSE_AT): Entry[] {
   const firstByName = new Map<string,number>();
   for (const log of logs) for (const line of log.split(/\r?\n/)) {
     let event: {t?:unknown;ev?:unknown;name?:unknown};
     try { event=JSON.parse(line); } catch { continue; }
     if (!event || (event.ev!=="join" && event.ev!=="reconnect") || typeof event.name!=="string" || !event.name) continue;
     const at=typeof event.t==="string"?Date.parse(event.t):NaN;
-    if (!Number.isFinite(at) || at<OPEN_AT || at>=CLOSE_AT) continue;
+    if (!Number.isFinite(at) || at<start || at>=end) continue;
     firstByName.set(event.name,Math.min(firstByName.get(event.name)??at,at));
   }
   return [...firstByName].map(([name,at])=>({name,at})).sort((a,b)=>a.at-b.at || a.name.localeCompare(b.name));
@@ -67,7 +67,7 @@ export function deliverSoulCrowns(db:DatabaseSync,entries:readonly Entry[],commi
   }
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
+if (process.argv[1] && /soul-crown-gift\.[mc]?[jt]s$/.test(process.argv[1]) && pathToFileURL(process.argv[1]).href===import.meta.url) {
   const {values}=parseArgs({options:{save:{type:"string"},log:{type:"string",multiple:true},commit:{type:"boolean"}}});
   if (!values.save || !values.log?.length) throw Error("Specify --save <sqlite> --log <server log> [--commit]");
   const entries=entriesFromLogs(values.log.map(file=>readFileSync(file,"utf8")));

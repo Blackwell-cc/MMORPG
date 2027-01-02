@@ -1,10 +1,12 @@
+import {SUN_GEAR} from '@upclass/shared/data/sun-gear.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MonsterBrain } from '../../src/rooms/monsters.ts';
 import { BaseFieldRoom } from '../../src/rooms/FieldRoom.ts';
 import { RING_TYPES, RING_SPECIES } from '@upclass/shared/data/moon-storm.ts';
 import { RING_ITEMS, RING_GEAR, RING_SETS, RING_ROLES } from '@upclass/shared/data/moon-storm-gear.ts';
-import { fieldDrops } from '@upclass/shared/rules/assassin-drops.ts';
+import {withAccessories} from '@upclass/shared/rules/accessory-drops.ts';
+import { bladeDrops, fieldDrops } from '@upclass/shared/rules/assassin-drops.ts';
 import { PINE_GEAR } from '@upclass/shared/data/pine-gear.ts';
 import { wildCrowdPlans } from '@upclass/shared/data/wild-crowd.ts';
 import { sellPriceOf,lootPrice } from '@upclass/shared/data/shop.ts';
@@ -53,6 +55,13 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
      for(const [draw,n] of /^(sv|fg)-/.test(i.id)?[[0,0],[.62,1],[.85,2],[.96,3],[.99,3]]:[[0,0],[.62,1],[.95,2]])assert.equal(rollForestQuality(i.id,'sample',()=>draw).options.length,n,i.id);
    }
    for(const [key,set] of Object.entries(RING_SETS)){
+    if(key==='solarscribe'||key==='solarlion'){
+      // Independent slot and tier checks live in sun-ruins-runtime.test.mjs.
+      const rows=SUN_GEAR.filter(i=>i.level===(key==='solarscribe'?45:50)).map(i=>({slot:i.slot,itemTypeId:i.id}));
+      assert.equal(rows.length,5);
+      assert.equal(gearSets(rows,key,role).counts[key],key==='solarlion'?0:role==='mage'?4:role==='cleric'?1:0);
+      continue;
+    }
     if(key==='mirrorfang'){
       const parts=RING_GEAR.filter(i=>i.id.startsWith('sv-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
       for(const part of parts){
@@ -148,8 +157,17 @@ test("Ironwhorl · actual rates after global adjustment and independent hand slo
  const rows=RING_TYPES.filter(d=>d.codexKey.startsWith("iq-"));
  assert.equal(rows.length,18);
  for(const def of rows){
-  const table=fieldDrops("ironwhorl-quarry-01",def);
+  const table=withAccessories("ironwhorl-quarry-01",def.typeId,bladeDrops("ironwhorl-quarry-01",def));
   const odds=dropOdds(table,def.level);
+  const liveOdds=dropOdds(fieldDrops("ironwhorl-quarry-01",def),def.level);
+  for(const drop of table){
+    const id=drop.itemTypeId;
+    assert.ok(liveOdds.get(id)>0,id);
+    // Soul Binder may take at most one sixth of the equipment budget.
+    const min=drop.pool==='equipment'?5/6:1;
+    assert.ok(liveOdds.get(id)>=min*odds.get(id)-1e-10,id);
+    assert.ok(liveOdds.get(id)<=odds.get(id)+1e-10,id);
+  }
   for(const drop of table){
    assert.ok(Math.abs(odds.get(drop.itemTypeId)-drop.winnerChance)<1e-10,drop.itemTypeId);
   }
@@ -164,8 +182,17 @@ test("Spirit Wreck · actual rates after global adjustment and independent hand 
  const rows=RING_TYPES.filter(d=>d.codexKey.startsWith("sw-"));
  assert.equal(rows.length,18);
  for(const def of rows){
-  const table=fieldDrops("spirit-wreck-01",def);
+  const table=withAccessories("spirit-wreck-01",def.typeId,bladeDrops("spirit-wreck-01",def));
   const odds=dropOdds(table,def.level);
+  const liveOdds=dropOdds(fieldDrops("spirit-wreck-01",def),def.level);
+  for(const drop of table){
+    const id=drop.itemTypeId;
+    assert.ok(liveOdds.get(id)>0,id);
+    // Soul Binder may take at most one sixth of the equipment budget.
+    const min=drop.pool==='equipment'?5/6:1;
+    assert.ok(liveOdds.get(id)>=min*odds.get(id)-1e-10,id);
+    assert.ok(liveOdds.get(id)<=odds.get(id)+1e-10,id);
+  }
   for(const drop of table){
    assert.ok(Math.abs(odds.get(drop.itemTypeId)-drop.winnerChance)<1e-10,drop.itemTypeId);
   }

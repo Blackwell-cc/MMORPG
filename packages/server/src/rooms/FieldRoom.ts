@@ -323,6 +323,8 @@ interface ThrustRun {
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
   soulSpell?: boolean; necroSource?:string;
+  /** (G11.131) จังหวะ 3 ของคอมโบ Soul Binder: คมเคียวทมิฬ และวิญญาณจากบอสหรือคู่ประลอง */
+  finish?: boolean;
   /** Original learned skill when a class reuses another move for damage calculation. */
   sourceSkillId?: string;
   pathTask?:()=>void;
@@ -1160,8 +1162,15 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       rt.shadows?.clear();
       if(d) this.duels.set(rt,d);
       else this.duels.delete(rt);
+      if(rt.state.soulBinder)soul.duel(rt,!!d);
     }
     return d;
+  }
+
+  /** (G6.230) สกิล Soul Binder ตั้งรหัสท่าเอง: จดบอสที่เล็งก่อนเลือกเป้า แล้วคืนรหัสบอสตัวนั้น */
+  protected aimSoul(rt:PlayerRuntime,msg:AttackMessage,actionId:string):string|undefined {
+    for(const boss of [this.bossHere(this.oak),this.bossHere(this.mini)])this.bossAim.start(actionId,rt.playerId,rt.state,msg,boss,this.now);
+    return this.bossAim["aims"].get(actionId)?.bossId;
   }
 
   private targets(rt:PlayerRuntime) {
@@ -1200,7 +1209,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
     // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
     if (rt.state.soulBinder && msg.kind !== "basic") {
-      if (duel || msg.kind!=="skill" || !handsAllowCast(rt.state,rt.state.gear))return this.reject(client,msg.requestId,"class-locked");
+      if (msg.kind!=="skill" || !handsAllowCast(rt.state,rt.state.gear))return this.reject(client,msg.requestId,"class-locked");
       const reason=soul.cast(this,rt,msg);
       if(reason)this.reject(client,msg.requestId,reason);
       return;
@@ -1857,6 +1866,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         // (G5.81) มือใหม่ไฟแรง (ติดตัว Novice): ตีธรรมดาแรงขึ้นตามเปอร์เซ็นต์ของระดับ
         const vigor = rt.growth.noviceValue(NOVICE_VIGOR);
         this.pendingHits.push({ cast: new CastProgress(0), at: event.resolvesAt, actionId, hitIndex: 0, sessionId: rt.sessionId, move, beat, push: beat.push / speed, targetId: target.id, angle: p.facing,
+          ...(p.soulBinder && index === WARRIOR_BASIC_COMBO.length - 1 ? { finish: true } : {}),
           ...(vigor ? { baseDamage: Math.round(beat.damage * (100 + vigor) / 100) } : {}) });
       }
     } else {
@@ -1924,7 +1934,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return true;
   }
 
+  /** ท่าที่ถึงเวลา แล้วสกิล Soul Binder (G11.131 อยู่ที่นี่ สนามประลองและหุ่นในเมืองจึงเดินด้วย) */
   protected resolveDueHits() {
+    this.landDueHits();
+    soul.tick.call(this);
+  }
+  private landDueHits() {
     if (this.pendingHits.length === 0) return;
     const due: PendingHit[] = [];
     const later: PendingHit[] = [];
@@ -2690,6 +2705,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           const keeper=this.keeperOf(defender.sessionId);
           keeper.now=this.now;
           const reduced=keeper.defend(defender,damage,m.seat.self.hp);
+          if(defender.state.soulBinder)soul.ward(defender,this.now,reduced);
           if(reduced.guarded || reduced.absorbed) hit.guarded=true;
           if(reduced.absorbed) hit.absorbed=reduced.absorbed;
           hit.damage=m.seat.hit(reduced.amount-reduced.absorbed,this.now,h.actionId);
@@ -3358,7 +3374,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if(this.oak)this.tickOak(this.oak);
     if(this.mini)this.tickOak(this.mini);
-    try { this.resolveDueHits(); soul.tick.call(this); } catch (err) { this.stepFailed("hits", err); }
+    try { this.resolveDueHits(); } catch (err) { this.stepFailed("hits", err); }
     for (const m of this.monsterBrains.values()) {
       try { m.update(this, dt); } catch (err) { this.stepFailed("monster", err); }
     }

@@ -185,7 +185,7 @@ test("the scene feeds every confirmed cast and every refusal to the turns, and s
   const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
   const control = read("../src/scenes/auto-control.ts"), field = read("../src/scenes/FieldScene.ts");
   assert.match(control, /this\.turnsOwner\(\);\n    this\.turns\.acted\(e\.moveId\);/, "by hand too: no check for a running AUTO");
-  assert.match(control, /this\.turns\.own\(\[this\.host\.sessionId\?\.\(\), me\?\.novice, me\?\.mageTrial, me\?\.clericTrial, me\?\.archerTrial, me\?\.assassinTrial\]/);
+  assert.match(control, /this\.turns\.own\(\[this\.host\.sessionId\?\.\(\), me\?\.novice, me\?\.mageTrial, me\?\.clericTrial, me\?\.archerTrial, me\?\.assassinTrial, me\?\.soulBinder\]/);
   assert.match(field, /if \(own\) this\.auto\.acted\(/);
   assert.match(field, /this\.auto\.refused\(e\.requestId && this\.link\.skillOfRequest\?\.\(e\.requestId\), e\.reason\);/);
 });

@@ -1427,13 +1427,32 @@
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.sr-column.45",
+          "hollow.sr-vine.45",
+          "hollow.sr-vine.46",
+          "hollow.sr-vine.47",
+          "hollow.sr-codex.46",
+          "hollow.sr-codex.47",
+          "hollow.sr-codex.48",
+          "hollow.sr-lotus.48",
+          "hollow.sr-lotus.49",
+          "hollow.sr-lotus.50",
+          "hollow.sr-dial.50",
+          "hollow.sr-dial.51",
+          "hollow.sr-dial.52"
+        ],
+        "monsterNames": [
+          "โกเลมเสาหัก",
+          "บุปผาคัมภีร์โบราณ",
+          "มีมิคคัมภีร์ต้องห้าม",
+          "ภูตธาราโมเสก",
+          "จักรพิทักษ์สุริยะ"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
-      "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
+      "stage": "new",
       "futureSetDecision": true
     },
     {
@@ -7197,6 +7216,215 @@
       ],
       "rawNoDropBeforePpm": 99400,
       "rawNoDropAfterPpm": 99300
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-seal.42",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-seal.43",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-seal.44",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-column.43",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-column.44",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-column.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99520,
+      "rawNoDropAfterPpm": 99420
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-vine.45",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98800,
+      "rawNoDropAfterPpm": 98700
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-vine.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98800,
+      "rawNoDropAfterPpm": 98700
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-vine.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98800,
+      "rawNoDropAfterPpm": 98700
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-codex.46",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99280,
+      "rawNoDropAfterPpm": 99180
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-codex.47",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99280,
+      "rawNoDropAfterPpm": 99180
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-codex.48",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99280,
+      "rawNoDropAfterPpm": 99180
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-lotus.48",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99520,
+      "rawNoDropAfterPpm": 99420
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-lotus.49",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99520,
+      "rawNoDropAfterPpm": 99420
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-lotus.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98120,
+      "rawNoDropAfterPpm": 98020
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-dial.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98100,
+      "rawNoDropAfterPpm": 98000
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-dial.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98100,
+      "rawNoDropAfterPpm": 98000
+    },
+    {
+      "mapId": "sun-ruins-01",
+      "typeId": "hollow.sr-dial.52",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-sun-stone",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98100,
+      "rawNoDropAfterPpm": 98000
     },
     {
       "mapId": "whitecrown-glacier-01",

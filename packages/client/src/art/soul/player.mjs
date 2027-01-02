@@ -1,6 +1,6 @@
 import { createSoulBoard, saved } from "./board.mjs";
-import { byId, manaCost, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
-import { soulCastNow, soulReady } from "../../logic/soul-cast.ts";
+import { byId, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
+import { soulCastNow, soulOpen, soulReady } from "../../logic/soul-cast.ts";
 import atlas from "./atlas.png?url";
 import { portal, soldier } from "./paint.mjs";
 import { rendGround, rendFront } from "./rend-fx.mjs";
@@ -19,6 +19,8 @@ export function bindBuff(...nodes) {
 }
 // (G12.48 G15.89) The shared skill bar and AUTO cast through FieldScene; these answer what the room last said.
 export const ready = (id, now) => soulReady(id, byId[id.slice(5)]?.cost ?? 0, latest ?? undefined, now);
+// Souls are a second purse: AUTO saves them for the skill whose turn it is (skill-turns.ts purseHolds).
+export const purse = (now) => latest ? { have: latest.souls, cost: (id) => byId[id.slice(5)]?.cost ?? 0, cooled: (id) => soulOpen(id, latest, now) } : undefined;
 export const readyAt = (id) => latest?.ready[id.slice(5)] ?? 0;
 const drag = (begin) => (el, id) => el.addEventListener("pointerdown", (e) => begin?.("soul." + id, e));
 // (G15.90) One board per skill window: it stays open after confirming and gets the room's answers through the returned board.

@@ -16,16 +16,19 @@ const ARMOUR: Record<number, readonly string[]> = {
   10: ["hw-moss-crown", "hw-fin-collar", "hw-burr-knees"], 20: ["fs-maple-band", "fs-slate-vest", "fs-slate-legs"],
   30: ["cc-crest", "cc-coat", "cc-legs"], 40: ["ag-crest", "ag-coat", "ag-legs"],
 };
+const soulSet = (name: string) => ["scythe", "lantern", "head", "body", "legs"].map((part) => `sb-gear-${name}-${part}`);
 const HANDS: Partial<Record<NoviceClass, Record<number, readonly string[]>>> = {
   novice: { 10: ["weapon.tracker-sword", "offhand.tracker-shield"] },
   warrior: { 10: ["hw-wasp-foil", "hw-log-buckler"], 20: ["fs-ember-blade", "fs-tide-wall"], 30: ["cc-saber", "cc-wall"], 40: ["ag-saber", "ag-wall"] },
   mage: { 10: ["hw-fin-staff", "hw-mossring-book"], 20: ["fs-ember-staff", "fs-tide-book"], 30: ["cc-staff", "cc-book"], 40: ["ag-staff", "ag-book"] },
   cleric: { 10: ["hw-fin-staff", "hw-mossring-book"], 20: ["fs-ember-staff", "fs-tide-book"], 30: ["cc-staff", "cc-book"], 40: ["wr-bell-scepter", "wr-hymnal"] },
+  "soul-binder": { 10: soulSet("bud"), 20: soulSet("solar"), 30: soulSet("censer"), 40: soulSet("hart") },
   archer: { 10: ["hw-amberwing-bow", "offhand.oakwing-quiver"], 20: ["fs-ember-bow", "fs-ember-quiver"], 30: ["cc-bow", "cc-guard-quiver"], 40: ["ag-bow", "wr-oat-quiver"] },
   assassin: { 10: ["hw-wasp-dagger", "hw-wasp-dagger-off"], 20: ["fs-ember-dagger", "fs-ember-dagger-off"], 30: ["cc-dagger", "cc-dagger-off"], 40: ["ag-dagger", "ag-dagger-off"] },
 };
 /** ชุดของเลเวลนั้น · Lv 50 = ชุดเนินเหมย Lv 45 (สูงสุดในเกมตอนนี้) */
 function gearAt(job: NoviceClass, level: number): readonly string[] {
+  if (job === "soul-binder") return level >= 45 ? soulSet("plum") : HANDS[job]![level]!; // ชุดของอาชีพนี้มีครบห้าชิ้น
   if (level >= 45 && job !== "novice") return [0, 1, 2, 3, 4].map((n) => `pr-${job}-${n}`);
   return [...(HANDS[job]?.[level] ?? HANDS[job]?.[10] ?? []), ...(ARMOUR[level] ?? ARMOUR[40]!)];
 }
@@ -57,7 +60,7 @@ export function rng(seed: number) {
   return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
-const MELEE = new Set<NoviceClass>(["novice", "warrior", "assassin"]);
+const MELEE = new Set<NoviceClass>(["novice", "warrior", "assassin", "soul-binder"]);
 /** ผู้เล่นอัตโนมัติ: เดินเข้าระยะ ใช้บัฟ รักษาเมื่อเลือดต่ำกว่า 60% ใช้สกิลคูลดาวน์ยาวก่อน แล้วตีปกติ */
 export function pilot(b: Bench, sid: "a" | "b", h: Hero) {
   const rt = b.rt(sid), foe = b.rt(sid === "a" ? "b" : "a").state, p = rt.state, foeId = sid === "a" ? "b" : "a";

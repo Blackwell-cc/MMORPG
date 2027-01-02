@@ -42,5 +42,8 @@
  },
  "@client/src/logic/qty-text.ts": {
   "/[๐-๙]/g": "/[๐-๙]/g"
+ },
+ "@client/src/logic/update-notice.ts": {
+  "/soul[ -]?binder|ผู้พันธนาวิญญาณ/i": "/soul[ -]?binder/i"
  }
 }

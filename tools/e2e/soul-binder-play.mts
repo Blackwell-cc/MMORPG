@@ -15,6 +15,8 @@ import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
 import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
 import { createServer } from "../../packages/server/src/app.ts";
 import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
+import { growthLedger, SKILL_TREE_REFUND } from "../../packages/server/src/growth/room-growth.ts";
+import { buildFor } from "../../packages/server/test/rooms/auto-player.ts";
 import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
 import { applyServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
 import { freePort } from "../../packages/server/test/rooms/boot-free-port.ts";
@@ -43,19 +45,23 @@ await server.listen(port, "127.0.0.1");
 
 // แถบที่จัดเอง: ไม่เรียงแบบเดิมของอาชีพ และมียาที่ช่อง 2
 const skills = castableSkills(JOB as never).map((s) => s.id), order = [...skills].reverse();
-const KEYS = ["1", "3", "4", "5", "6", "7", "8", "9", "0", "p1", "p2"];
+const KEYS = ["1", "3", "4", "5", "6", "7", "8", "9", "0", "b1", "b2"];
 const key = randomUUID(), name = "SoulTester", now = Date.now();
 const { playerId } = await services.save.loadOrCreatePlayer(key, name);
 await services.save.applyKillReward({ playerId, rewardId: "level", expGained: EXP_TO_NEXT.slice(0, LEVEL - 1).reduce((a, b) => a + b, 0), newLevel: LEVEL, newExp: 0 });
 if (!(await services.save.changeFirstClass({ playerId, jobId: JOB, level: LEVEL } as never)).ok) throw new Error("เปลี่ยนอาชีพไม่ได้");
 const db = new DatabaseSync(file, { timeout: 5000 });
-db.prepare("UPDATE players SET name_chosen=1, name_key=?, job_level=40, int_added=60, vit_added=30 WHERE player_id=?").run(playerNameKey(name), playerId);
+const build = buildFor(JOB as never, LEVEL) as any, n = (k: string) => build.stats[k] ?? 0;
+db.prepare("UPDATE players SET name_chosen=1, name_key=?, job_level=40, str_added=?, agi_added=?, dex_added=?, vit_added=?, int_added=? WHERE player_id=?").run(playerNameKey(name), n("str"), n("agi"), n("dex"), n("vit"), n("int"), playerId);
+await growthLedger().resetSkills!({ playerId, requestId: SKILL_TREE_REFUND, decide: () => ({ ok: true, refunded: 0 }) } as never);
+db.prepare("DELETE FROM equipped_items WHERE player_id=?").run(playerId);
+for (const [slot, item] of build.gear) db.prepare("INSERT INTO equipped_items(player_id,slot,stack_id,item_type_id,locked,created_at,equipped_at) VALUES(?,?,?,?,0,?,?)").run(playerId, slot, key + "-" + slot, item, now, now);
 db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(playerId);
 for (const s of (CLASS_SKILLS as any)[JOB].book.values()) db.prepare("INSERT INTO skill_ranks(player_id,skill_id,learned,updated_at) VALUES(?,?,?,?)").run(playerId, s.id, Math.min(5, s.maxRank), now);
-for (const r of ["class-skills:from-zero:v1"]) db.prepare("INSERT OR IGNORE INTO applied_rewards(player_id,reward_id,exp_gained,applied_at) VALUES(?,?,0,?)").run(playerId, r, now);
+for (const r of ["starter-kit:class-kit:v1", "class-skills:from-zero:v1"]) db.prepare("INSERT OR IGNORE INTO applied_rewards(player_id,reward_id,exp_gained,applied_at) VALUES(?,?,0,?)").run(playerId, r, now);
 for (const type of [ITEM.hpPotionS, ITEM.mpPotionS]) db.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,?)").run(randomUUID(), playerId, type, 99, now);
 const layout = { ...Object.fromEntries(order.map((id, i) => [KEYS[i]!, { kind: "skill", id }])), "2": { kind: "item", id: ITEM.hpPotionS } };
-db.prepare("INSERT OR REPLACE INTO player_hotbars(player_id,layout,saved_at) VALUES(?,?,?)").run(playerId, JSON.stringify(layout), now);
+db.prepare("INSERT OR REPLACE INTO player_hotbars(player_id,layout,saved_at) VALUES(?,?,?)").run(playerId, JSON.stringify({ job: JOB, slots: layout }), now);
 const homes = (wildCrowdPlans(MAP) as any[]).map((p) => p.home as { x: number; y: number });
 const beside = (h: { x: number; y: number }) => homes.filter((o) => Math.hypot(o.x - h.x, o.y - h.y) < 260).length;
 const at = homes.reduce((a, b) => (beside(b) > beside(a) ? b : a));
@@ -85,7 +91,7 @@ try {
   for (let i = 0; i < 4 && await page.locator(".un-window .un-go").count(); i++) { await page.locator(".un-window .un-go").first().click(); await sleep(500); }
   await shot("1-bar");
   // ที่เห็นบนแถบ = ที่กดแล้วออก
-  const bar = await page.evaluate(`[...document.querySelectorAll(".ahud-hit[data-key]")].map(c=>[c.dataset.key,__upclass.scene.hotbar.skillAt(c.dataset.key)??__upclass.scene.hotbar.slots.get?.(c.dataset.key)?.id??null])`) as [string, string | null][];
+  const bar = await page.evaluate(`[...document.querySelectorAll(".ahud-hit[data-key]")].map(c=>[c.dataset.key,__upclass.scene.hotbar.skillAt(c.dataset.key)??null])`) as [string, string | null][];
   check("the bar shows the arranged layout", bar.filter(([k, id]) => id?.startsWith("soul.") && (layout as any)[k]?.id === id).length >= 5, bar);
   const press = async (k: string) => {
     if (touch) { const b = await page.evaluate(`(()=>{const c=document.querySelector('.ahud-hit[data-key="${k}"]'),r=c?.getBoundingClientRect();return r&&{x:r.x+r.width/2,y:r.y+r.height/2}})()`) as any; if (b) await page.touchscreen.tap(b.x, b.y); }
@@ -93,11 +99,19 @@ try {
   };
   const hp = () => live().rt.state.hp as number;
   live().rt.state.hp = Math.round(live().rt.state.maxHp * 0.3);
+  await sleep(600); // หน้าเกมต้องรู้ก่อนว่าเลือดไม่เต็ม
   const before = hp(), qty = () => (db.prepare("SELECT SUM(qty) q FROM item_stacks WHERE player_id=? AND item_type_id=?").get(playerId, ITEM.hpPotionS) as any).q as number, had = qty();
-  await press("2"); await sleep(1200);
+  if (touch) await page.locator("[data-touch=potion1]").first().tap(); else await press("2");
+  await sleep(1200);
   check("key 2 drinks the potion placed there", qty() === had - 1 || hp() > before * 1.2, { before, after: hp(), had, now: qty() });
   live().rt.state.hp = live().rt.state.maxHp; live().rt.mp = 9999;
-  for (const k of ["1", "3", "4"]) {
+  const barSkills = Object.values(layout as Record<string, { id: string }>).map((v) => v.id);
+  // มือถือ: ปุ่มวงกลม 4 ปุ่มแสดงสกิลของหน้าปัจจุบัน แตะแล้วต้องออกท่าที่อยู่บนแถบ
+  if (touch) for (const k of ["skill1", "skill2", "skill3", "skill4"]) {
+    await page.evaluate("__sent.length=0"); await page.locator("[data-touch=" + k + "]").first().tap(); await sleep(1500);
+    const sent = (await page.evaluate("__sent") as any[]).map((m) => m[1]).filter((s) => s.startsWith("soul."));
+    check("phone button " + k + " casts a skill of the bar", sent.length > 0 && barSkills.includes(sent[0]), sent);
+  } else for (const k of ["1", "3", "4"]) {
     await page.evaluate("__sent.length=0"); await press(k); await sleep(1500);
     const sent = (await page.evaluate("__sent") as any[]).map((m) => m[1]).filter((s) => s.startsWith("soul."));
     check(`slot ${k} casts what it shows`, sent[0] === (layout as any)[k].id, { shows: (layout as any)[k].id, sent });
