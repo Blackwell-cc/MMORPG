@@ -103,3 +103,8 @@
   .world-market[data-tab="buy"] .wm-list { max-height:46dvh; }
   .world-market[data-tab="buy"] .wm-levels .wm-level-select { width:95px; }
 }
+/* (G14.14) ของสวมใส่ใช้กรอบเดียวกับช่องกระเป๋า (ui/gear-quality.ts) · มุมขวาบน = ขีดระดับ ซ้ายล่าง = เลเวล ป้ายตีบวกกับกุญแจจึงย้ายไปซ้ายบน */
+.wm-slot[data-grade],.wm-bag-grid .wm-bag-slot[data-grade]{border:0;box-shadow:none}
+.wm-bag-grid .wm-bag-slot.selected[data-grade]{outline:3px solid #dba137;outline-offset:0;box-shadow:none}
+[data-grade]>:is(.wm-plus,.wm-lock){z-index:2;right:auto;bottom:auto;left:2px;top:2px}
+[data-grade]>.wm-plus~.wm-lock{top:20px}

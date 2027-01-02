@@ -5,6 +5,7 @@ import { HUD_ASSETS, iconBackground } from "../art/hud/assets.ts";
 import { ICON } from "../art/hud/paint.ts";
 import { itemName } from "../logic/text-th.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
+import { gearMark, paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 import { portraitInto } from "./class-portrait.ts";
 import { el } from "./town-panels.ts";
@@ -34,12 +35,14 @@ function select(parent: HTMLElement,label: string,choices: [string,string][],val
   for (const [key,label] of choices) { const opt = el("option", "", n); opt.value = key; opt.textContent = label; }
   n.value = value; n.onchange = () => change(n.value); return n;
 }
+/** (G14.14) กรอบ ขีดระดับ และเลเวลเดียวกับช่องกระเป๋า · รายละเอียดอยู่ในกล่องที่ขึ้นตอนชี้ ไม่ใช้ป้ายของเบราว์เซอร์ */
+function frame(slot: HTMLElement, item: MarketItem) { paintQuality(slot,item); slot.removeAttribute("title"); }
 function details(parent: HTMLElement, item: MarketItem, size = 48) {
   const row = el("div", "wm-item", parent), slot = el("span", "wm-slot", row);
-  slot.dataset.tier = marketTier(item); itemIcon(item.itemTypeId,slot,size);
+  slot.dataset.tier = marketTier(item); frame(slot,item); itemIcon(item.itemTypeId,slot,size);
   if (item.forgeLevel) text(slot,"wm-plus",`+${item.forgeLevel}`);
   const labels = el("div","wm-item-text",row); text(labels,"wm-name",name(item));
-  const level = marketLevel(item.itemTypeId); text(labels,"wm-meta",`${level ? `Lv. ${level} · ` : ""}${tiers[marketTier(item)]}`);
+  const mark = gearMark(item), level = mark?.level ?? marketLevel(item.itemTypeId); text(labels,"wm-meta",`${level ? `Lv. ${level} · ` : ""}${tiers[mark?.grade ?? marketTier(item)]}`);
   hoverItem(row,()=>({...item,name:name(item)})); return row;
 }
 
@@ -193,7 +196,7 @@ export class MarketWindow {
     const cats=el("div","wm-bag-cats",bag);this.categoryButtons(cats,this.bagCategory,category=>{this.bagCategory=category;this.bagScroll=0;this.render();});
     const grid=el("div","wm-bag-grid",bag);
     const fill=()=>{grid.replaceChildren();const items=state.bag.filter(i=>(this.bagCategory==="all"||marketCategory(i.itemTypeId)===this.bagCategory)&&name(i).toLocaleLowerCase().includes(this.bagQuery.toLocaleLowerCase()));
-      for(const i of items) {const b=button(grid,`wm-bag-slot${i.stackId===this.selected?" selected":""}${i.sellable?"":" locked"}`,"",()=>{if(!i.sellable)return;this.selected=i.stackId;this.price="";this.qty=1;this.render();});b.dataset.stackId=i.stackId;b.dataset.itemId=i.itemTypeId;b.dataset.tier=marketTier(i);b.ariaLabel=name(i)+(i.sellable?"":" · ลงขายไม่ได้");itemIcon(i.itemTypeId,b,54);if(i.forgeLevel)text(b,"wm-plus",`+${i.forgeLevel}`);if(i.qty>1)text(b,"wm-stack-count",fmt(i.qty));if(!i.sellable)text(b,"wm-lock","🔒");hoverItem(b,()=>({...i,name:name(i)}));}
+      for(const i of items) {const b=button(grid,`wm-bag-slot${i.stackId===this.selected?" selected":""}${i.sellable?"":" locked"}`,"",()=>{if(!i.sellable)return;this.selected=i.stackId;this.price="";this.qty=1;this.render();});b.dataset.stackId=i.stackId;b.dataset.itemId=i.itemTypeId;b.dataset.tier=marketTier(i);b.ariaLabel=name(i)+(i.sellable?"":" · ลงขายไม่ได้");frame(b,i);itemIcon(i.itemTypeId,b,54);if(i.forgeLevel)text(b,"wm-plus",`+${i.forgeLevel}`);if(i.qty>1)text(b,"wm-stack-count",fmt(i.qty));if(!i.sellable)text(b,"wm-lock","🔒");hoverItem(b,()=>({...i,name:name(i)}));}
       if(!items.length)text(grid,"wm-empty","ไม่พบไอเทม");
       if(this.bagCategory==="all"&&!this.bagQuery) for(let i=items.length;i<24;i++){const empty=el("span","wm-bag-slot wm-empty-slot",grid);empty.setAttribute("aria-hidden","true");}
     };

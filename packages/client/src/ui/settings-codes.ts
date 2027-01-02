@@ -12,6 +12,7 @@ import { itemInfo } from "../logic/bag-v88.ts";
 import { TH } from "../logic/text-th.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 
 const nameOf = (item: MailItem): string => ITEM_TYPES[item.itemTypeId]?.name ?? "ไอเทม";
@@ -97,6 +98,8 @@ export function giftTiles(parent: HTMLElement, items: readonly MailItem[], coins
     tile.type = "button";
     tile.dataset.item = item.itemTypeId;
     const slot = add("span", "set-gift-slot", tile);
+    paintQuality(slot, item);
+    slot.removeAttribute("title");
     itemIcon(item.itemTypeId, slot, 48, "", 64);
     add("b", "set-gift-qty", slot, qty);
     put(add("strong", "", tile), phrasesOf(name));
@@ -329,6 +332,7 @@ export const CODES_CSS = `
 .set-gift strong{margin-top:5px;font:600 15px/1.35 Prompt,Tahoma,sans-serif;color:#183f39}
 .set-gift small{font-size:14px;white-space:nowrap}
 .set-gift-slot{position:relative;display:grid;place-items:center;width:62px;height:62px;box-sizing:border-box;border:2px solid #b98750;border-radius:9px;background:#fffae8 linear-gradient(#fffdf0,#f8e6bb);box-shadow:inset 0 0 0 3px #fffbee,0 2px #87592840}
+.set-gift-slot[data-grade]>.set-gift-qty{z-index:2;color:#fff;text-shadow:0 0 3px #08101c,0 0 3px #08101c}
 .set-gift-qty{position:absolute;right:5px;bottom:2px;font:600 15px/1.2 Prompt,Tahoma,sans-serif;color:#3b2a17;text-shadow:0 0 3px #fffdf0,0 0 3px #fffdf0,0 0 2px #fffdf0}
 .set-codes-steps{margin:10px 0 8px;padding:0;list-style:none;counter-reset:step;display:grid;gap:4px}
 .set-codes-steps li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:start}

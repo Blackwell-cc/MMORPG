@@ -597,3 +597,7 @@
     padding: 0.28em;
   }
 }
+/* (G7.202) กรอบระดับ: ขวาบน = ขีด ซ้ายล่าง = เลเวล · ป้ายตีบวกย้ายไปซ้ายบน (ใต้เครื่องหมายว่าวางแล้ว) */
+.tr-window .tr-slot[data-grade]{border:0;box-shadow:none}
+.tr-slot[data-grade]>:is(.tr-badge,.tr-mark){z-index:2;right:auto;bottom:auto;left:0;top:0}
+.tr-slot[data-grade]:has(>.tr-mark)>.tr-badge{top:1.35em}

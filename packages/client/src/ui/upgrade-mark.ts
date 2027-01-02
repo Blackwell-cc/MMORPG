@@ -12,7 +12,9 @@ function ensureStyle(): void {
 .up-mark{position:absolute;right:1px;bottom:1px;z-index:4;box-sizing:border-box;width:20px;height:20px;border:2px solid #fffaec;border-radius:7px;background:#3f7a28;box-shadow:0 1px 3px #0008;pointer-events:none}
 .up-mark::before{content:"";position:absolute;left:3px;top:4px;border:5px solid transparent;border-top-width:0;border-bottom:7px solid #fff}
 .d2-slot-qty~.up-mark,.sta-slot>strong~.up-mark{bottom:19px}
-[data-grade]>.d2-slot-qty~.up-mark{bottom:1px}
+/* (G7.202) ช่องร้านและคลังแคบกว่ากระเป๋า: ▲ เล็กลง อยู่ริมขวาระหว่างขีดระดับกับป้ายเลเวล ไม่ทับทั้งสองป้าย */
+[data-grade]>.d2-slot-qty~.up-mark,.sta-slot[data-grade]>.up-mark,.sta-slot[data-grade]>strong~.up-mark{right:2px;bottom:33%;width:14px;height:14px;border-width:1px;border-radius:5px}
+[data-grade]>.d2-slot-qty~.up-mark::before,.sta-slot[data-grade]>.up-mark::before{left:2px;top:3px;border-width:0 4px 5px}
 .d2-card>.up-mark{right:auto;left:10px;bottom:auto;top:26px}
 `;
   document.head.append(s);

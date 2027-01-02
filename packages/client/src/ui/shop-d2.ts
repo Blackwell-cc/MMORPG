@@ -1238,12 +1238,17 @@ export class D2Shop {
     slot.className = `d2-slot d2-skin${inCart ? " in-cart" : ""}${line.locked ? " locked" : ""}${this.lockPending.has(line.stackId) ? " lock-pending" : ""}`;
     slot.style.setProperty("--d2-skin", d2BorderImage(inCart ? "slot-selected" : "slot-item"));
     itemIcon(line.itemTypeId ?? "", slot, 40, "d2-slot-ico", 64);
-    const q = el("span", "d2-slot-qty", slot);
+    const q = el("span", `d2-slot-qty${line.forgeLevel ? " forged" : ""}`, slot);
     q.textContent = line.forgeLevel ? "+" + line.forgeLevel : inCart && inCart < line.qty ? `${formatCount(inCart)}/${formatCount(line.qty)}` : formatCount(line.qty);
     if (line.locked) sprite("badge-locked", slot, 33, -4, "d2-badge");
     else if (inCart) sprite("badge-checked", slot, 33, -4, "d2-badge");
     if (better) upgradeMark(slot);
     slot.setAttribute("aria-label", `${line.name} ${formatCount(line.qty)}${line.locked ? ` ${TH.d2.lockedTag}` : ""}${better ? ` ${TH.compare.mark}` : ""}`);
+  }
+
+  /** ชิ้นจริงของแถวนี้ (ระดับ ออปชัน ตีบวก) · แท็บซื้อ = ของใหม่จากร้าน ไม่มีชิ้น */
+  private sourceOf(tab: ShopTab, key: string) {
+    return tab === "buyback" ? this.view?.buyback?.find((b) => b.entryId === key) : tab === "sell" ? this.bag.find((b) => b.stackId === key) : undefined;
   }
 
   private renderShop(): void {
@@ -1350,9 +1355,8 @@ export class D2Shop {
       card.type = "button";
       card.dataset.key = s.key;
       card.dataset.item = s.itemTypeId;
-      const source = tab === "buyback" ? v.buyback?.find(b => b.entryId === s.key)
-        : tab === "sell" ? this.bag.find(b => b.stackId === s.key) : undefined;
-      if (source?.quality) paintQuality(card, source);
+      const source = this.sourceOf(tab, s.key);
+      paintQuality(card, source ?? { itemTypeId: s.itemTypeId });
       card.removeAttribute("title");
       skin(card, state === "locked" ? "card-locked" : state === "full" ? "card-full" : state === "selected" ? "card-selected" : "card-item");
       el("span", "d2-card-qty", card).textContent = tab === "buy" ? "" : `×${formatCount(s.max)}`;
@@ -1445,6 +1449,8 @@ export class D2Shop {
     }
     const box = el("span", "d2-detail-slot", d);
     skin(box, "slot-item");
+    paintQuality(box, this.sourceOf(tab, s.key) ?? { itemTypeId: s.itemTypeId });
+    box.removeAttribute("title");
     itemIcon(s.itemTypeId, box, 40, "", 48);
     el("b", "d2-detail-name", d).textContent = s.name;
     const kind = tab === "buyback" ? TH.d2.soldItem : TH.d2.categoryName[categoryOf(s.itemTypeId)];
@@ -1483,7 +1489,10 @@ export class D2Shop {
       const line = el("div", `d2-line${failed ? " failed" : ""}${widePrice ? " wide-price" : ""}`, box);
       skin(line, "cart-line");
       line.dataset.key = key;
-      itemIcon(s.itemTypeId, line, 40, "d2-line-ico", 48);
+      const ico = el("span", "d2-line-ico", line);
+      paintQuality(ico, this.sourceOf(tab, key) ?? { itemTypeId: s.itemTypeId });
+      ico.removeAttribute("title");
+      itemIcon(s.itemTypeId, ico, 40, "", 48);
       const name = el("b", "d2-line-name", line);
       name.textContent = s.name;
       name.title = s.name;
@@ -1570,6 +1579,7 @@ export class D2Shop {
     const each = s?.price === undefined ? "" : TH.d2.each(formatCount(s.price));
     bar.show({
       itemTypeId: s?.itemTypeId,
+      quality: s && this.sourceOf(tab, s.key)?.quality,
       name: s?.name ?? TH.d2.cartHint[tab] ?? "",
       sub: !s ? "" : blocked ? this.el.note.textContent ?? "" : [buy ? effect : `×${formatCount(s.max)}`, each].filter(Boolean).join(" · "),
       qty: s ? cart.get(s.key) ?? 1 : 1,
@@ -1775,17 +1785,20 @@ export function ensureStyle(): void {
 .d2-panel{position:absolute;pointer-events:auto;isolation:isolate}
 .d2-panel::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border:1px solid transparent;border-image:var(--d2-board);filter:drop-shadow(0 6px 8px #1e120a66)}
 .d2-stage [data-smooth="1"]::before{border:none!important;background:var(--panel-surface) center/100% 100% no-repeat}
-[data-grade]>.gear-frame{position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:9px;box-shadow:inset 0 0 0 2px var(--quality),0 2px 4px #02142150}
+[data-grade]>.gear-frame{position:absolute;inset:0;z-index:1;container-type:inline-size;pointer-events:none;border-radius:9px;box-shadow:inset 0 0 0 2px var(--quality),0 2px 4px #02142150}
 [data-grade].d2-card>.gear-frame{inset:5px auto auto 37.5px;width:50px;height:50px}
 [data-grade].d2-card>.d2-card-ico{position:absolute}
 [data-grade]:not(.d2-card)::before{content:none!important}
 [data-grade]:not(.d2-card){isolation:isolate;border-radius:9px;background:radial-gradient(ellipse at 52% 48%,color-mix(in srgb,var(--quality) 42%,#182133) 0%,#1b2537 80%)!important}
-[data-grade] .gear-frame::before,[data-grade] .gear-frame::after{position:absolute;display:block;z-index:3;font:bold 13px/16px Arial,sans-serif}
+[data-grade] .gear-frame::before,[data-grade] .gear-frame::after{position:absolute;display:block;z-index:3;font:bold 13px/16px Arial,sans-serif;font-size:clamp(9px,26cqw,13px);line-height:1.23}
 [data-grade] .gear-frame::before{content:attr(data-rank);top:0;right:0;border-radius:0 9px 0 6px;color:#09182a;background:var(--quality);padding:1px 4px}
 [data-grade] .gear-frame::after{content:attr(data-level);bottom:2px;left:2px;padding:0 3px;color:white;background:#08101cf5;border-radius:0 5px 0 7px}
+/* (G7.202) ภาพเล็กกว่า 27 px (แถวเก็บของ): เหลือสีกรอบ ขีดและเลเวลอ่านไม่ออก */
+@container (max-width:26px){[data-grade] .gear-frame::before,[data-grade] .gear-frame::after{display:none}}
 [data-grade]>.ui-item{position:relative;z-index:0;pointer-events:none;filter:drop-shadow(0 1px 2px #0e1529b0)}
 [data-grade].open,[data-grade].in-cart{outline:2px solid #da922c;outline-offset:1px}
 [data-grade]>.d2-slot-qty{display:none}
+[data-grade]>.d2-slot-qty.forged{display:block;z-index:2;right:auto;bottom:auto;left:3px;top:1px}
 [data-grade]>.d2-badge{z-index:2}
 .d2-skin{position:relative;isolation:isolate}
 .d2-skin.d2-abs{position:absolute}
@@ -1886,7 +1899,7 @@ export function ensureStyle(): void {
 .d2-cart-empty{margin-top:110px}
 .d2-line{position:relative;flex:none;width:328px;height:88px}
 .d2-line.failed{outline:3px solid #b8432c;outline-offset:-2px;border-radius:12px}
-.d2-line-ico{position:absolute;left:8px;top:24px;pointer-events:none}
+.d2-line-ico{position:absolute;left:8px;top:24px;width:40px;height:40px;pointer-events:none}
 .d2-line-name{position:absolute;left:55px;top:8px;width:170px;font:${T.emphasis} 17px/26px ${font};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d2-line-sum{position:absolute;right:45px;top:8px;display:flex;align-items:center;gap:6px;font:${T.emphasis} 17px/26px ${font}}
 .d2-line-x{position:absolute;left:296px;top:9px;width:24px;height:24px;border:0;background:none;padding:0;cursor:pointer;font:${T.emphasis} 13px/24px ${font};color:${C.ink}}

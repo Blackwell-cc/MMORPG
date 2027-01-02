@@ -7,6 +7,7 @@ import { forgeStat, forgeStep, FORGE_MAX, type ForgeDecision, type ForgeFailure 
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import {forgeMaterialCount,forgeMaterialIds} from "@upclass/shared/data/forge-materials.ts";
 import type { ShopView } from "../view/renderer.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 import { touchMode } from "../logic/touch-mode.ts";
 import "./bron-forge.css";
@@ -104,6 +105,9 @@ export class BronForge {
       b.title = ITEM_TYPES[row.itemTypeId]!.name + " +" + (row.forgeLevel ?? 0) + ("slot" in row ? " · สวมอยู่" : "") + (row.locked ? " · ล็อก" : "");
       b.setAttribute("aria-label", b.title);
       b.setAttribute("aria-pressed", String(row === selected));
+      const title = b.title;
+      paintQuality(b, row);
+      b.title = title;
       itemIcon(row.itemTypeId, b, 44);
       if ("slot" in row) add(b, "i", "bf-worn");
       if (row.forgeLevel) add(b, "b", "", "+" + row.forgeLevel);

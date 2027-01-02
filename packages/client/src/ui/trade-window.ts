@@ -14,6 +14,7 @@ import { handWords, touchMode } from "../logic/touch-mode.ts";
 import { categoryOf, type CategoryFilter } from "../logic/shop-cart.ts";
 import { moveModeOf, moveQty, type MoveMode } from "../logic/storage.ts";
 import { hoverItem, itemTip } from "./item-hover.ts";
+import { paintQuality } from "./gear-quality.ts";
 import { itemIcon } from "./item-icon.ts";
 import { MoveBox } from "./move-box.ts";
 import { portraitInto } from "./class-portrait.ts";
@@ -48,9 +49,11 @@ function slot(parent: HTMLElement, line: Line, action: string, run: (e: MouseEve
   n.dataset.item = line.itemTypeId;
   const name = nameOf(line);
   n.ariaLabel = name + " ×" + line.qty;
+  paintQuality(n, line);
+  n.removeAttribute("title");
   itemIcon(line.itemTypeId, n, 64);
   if (line.forgeLevel) text(n, "tr-badge", "+" + line.forgeLevel);
-  if (!line.stackId) text(n, "tr-count", number(line.qty));
+  if (!line.stackId && !n.dataset.grade) text(n, "tr-count", number(line.qty));
   const details = () => ({ ...line, name });
   hoverItem(n, details);
   n.onfocus = () => {
