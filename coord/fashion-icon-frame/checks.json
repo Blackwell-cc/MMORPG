@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "assets": [
+    {
+      "path": "frame.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 256,
+      "height": 256,
+      "bytes": 20177,
+      "color_count": 4267,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 42646,
+      "content_bounds": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "problems": []
+    },
+    {
+      "path": "compact.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 256,
+      "height": 256,
+      "bytes": 12047,
+      "color_count": 1414,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 40053,
+      "content_bounds": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "problems": []
+    },
+    {
+      "path": "backing.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 256,
+      "height": 256,
+      "bytes": 43610,
+      "color_count": 3488,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 7024,
+      "content_bounds": [
+        6,
+        6,
+        250,
+        250
+      ],
+      "problems": []
+    },
+    {
+      "path": "wisp-fashion.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 256,
+      "height": 256,
+      "bytes": 88318,
+      "color_count": 24745,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "transparent_pixels": 1439,
+      "content_bounds": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "problems": []
+    },
+    {
+      "path": "wisp-icon.png",
+      "format": "PNG",
+      "mode": "RGBA",
+      "width": 256,
+      "height": 256,
+      "bytes": 79910,
+      "color_count": 27334,
+      "has_alpha": true,
+      "alpha_min": 0,
+      "alpha_max": 254,
+      "transparent_pixels": 29482,
+      "content_bounds": [
+        6,
+        5,
+        242,
+        254
+      ],
+      "problems": []
+    }
+  ]
+}

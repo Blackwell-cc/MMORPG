@@ -209,9 +209,9 @@
  "มีนา · เนินเหมยชายสน · ล่าเมล็ดเหมยจอมงับ Lv40–42 แล้วตรวจแนวล่า": "Mina · Plum Ridge · Hunt Snapping Plum Seeds (Lv 40–42), then check the hunting trail",
  "ไค · เนินเหมยชายสน · ล่าหอยทากเปลือกสน Lv44–46 แล้วตรวจแนวล่า": "Kai · Plum Ridge · Hunt Pinebark Snails (Lv 44–46), then check the hunting trail",
  "ลูน่า · เนินเหมยชายสน · ล่าตอเหมยศิลา Lv47–49 แล้วตรวจแนวล่า": "Luna · Plum Ridge · Hunt Stone Plum Stumps (Lv 47–49), then check the hunting trail",
- "มีนา · ซากนครสุริยศิลา · ล่าหนอนขอนไม้ Lv14–15 แล้วตรวจแนวล่า": "Mina · Sun Ruins · Hunt Log Grubs (Lv 14–15), then check the hunting trail",
- "ไค · ซากนครสุริยศิลา · ล่าเขี้ยวเมเปิล Lv16–17 แล้วตรวจแนวล่า": "Kai · Sun Ruins · Hunt Maple Fangs (Lv 16–17), then check the hunting trail",
- "ลูน่า · ซากนครสุริยศิลา · ล่าเหยี่ยวปีกวายุ Lv18 แล้วตรวจแนวล่า": "Luna · Sun Ruins · Hunt Galewing Hawks (Lv 18), then check the hunting trail",
+ "มีนา · ซากนครสุริยศิลา · ล่าผนึกอัคนีตื่น Lv42–44 แล้วตรวจแนวล่า": "Mina · Sun Ruins · Hunt Awakened Flame Seals (Lv 42–44), then check the hunting trail",
+ "ไค · ซากนครสุริยศิลา · ล่ามีมิคคัมภีร์ต้องห้าม Lv46–48 แล้วตรวจแนวล่า": "Kai · Sun Ruins · Hunt Forbidden Tome Mimics (Lv 46–48), then check the hunting trail",
+ "ลูน่า · ซากนครสุริยศิลา · ล่าจักรพิทักษ์สุริยะ Lv50–52 แล้วตรวจแนวล่า": "Luna · Sun Ruins · Hunt Sunwheel Guardians (Lv 50–52), then check the hunting trail",
  "มีนา · ป่าพฤกษาบรรพกาล · ล่าเขี้ยวเมเปิล Lv16–17 แล้วตรวจแนวล่า": "Mina · Wildwood · Hunt Maple Fangs (Lv 16–17), then check the hunting trail",
  "ไค · ป่าพฤกษาบรรพกาล · ล่าเหยี่ยวปีกวายุ Lv18–19 แล้วตรวจแนวล่า": "Kai · Wildwood · Hunt Galewing Hawks (Lv 18–19), then check the hunting trail",
  "ลูน่า · ป่าพฤกษาบรรพกาล · ล่าแกะเขาสุริยัน Lv20 แล้วตรวจแนวล่า": "Luna · Wildwood · Hunt Sunhorn Rams (Lv 20), then check the hunting trail",
@@ -608,9 +608,9 @@
  "ช่วยล่าเมล็ดเหมยจอมงับ 20 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ": "Please hunt 20 Snapping Plum Seeds on Plum Ridge, and check the hunting trail too.",
  "ช่วยล่าหอยทากเปลือกสน 25 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ": "Please hunt 25 Pinebark Snails on Plum Ridge, and check the hunting trail too.",
  "ช่วยล่าตอเหมยศิลา 30 ตัวที่เนินเหมยชายสน แล้วตรวจแนวล่าด้วยนะ": "Please hunt 30 Stone Plum Stumps on Plum Ridge, and check the hunting trail too.",
- "ช่วยล่าหนอนขอนไม้ 20 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ": "Please hunt 20 Log Grubs in the Sun Ruins, and check the hunting trail too.",
- "ช่วยล่าเขี้ยวเมเปิล 25 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ": "Please hunt 25 Maple Fangs in the Sun Ruins, and check the hunting trail too.",
- "ช่วยล่าเหยี่ยวปีกวายุ 30 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ": "Please hunt 30 Galewing Hawks in the Sun Ruins, and check the hunting trail too.",
+ "ช่วยล่าผนึกอัคนีตื่น 20 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ": "Please hunt 20 Awakened Flame Seals in the Sun Ruins, and check the hunting trail too.",
+ "ช่วยล่ามีมิคคัมภีร์ต้องห้าม 25 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ": "Please hunt 25 Forbidden Tome Mimics in the Sun Ruins, and check the hunting trail too.",
+ "ช่วยล่าจักรพิทักษ์สุริยะ 30 ตัวที่ซากนครสุริยศิลา แล้วตรวจแนวล่าด้วยนะ": "Please hunt 30 Sunwheel Guardians in the Sun Ruins, and check the hunting trail too.",
  "ช่วยล่าเขี้ยวเมเปิล 20 ตัวที่ป่าพฤกษาบรรพกาล แล้วตรวจแนวล่าด้วยนะ": "Please hunt 20 Maple Fangs in Wildwood, and check the hunting trail too.",
  "ช่วยล่าเหยี่ยวปีกวายุ 25 ตัวที่ป่าพฤกษาบรรพกาล แล้วตรวจแนวล่าด้วยนะ": "Please hunt 25 Galewing Hawks in Wildwood, and check the hunting trail too.",
  "ช่วยล่าแกะเขาสุริยัน 30 ตัวที่ป่าพฤกษาบรรพกาล แล้วตรวจแนวล่าด้วยนะ": "Please hunt 30 Sunhorn Rams in Wildwood, and check the hunting trail too.",
@@ -702,6 +702,9 @@
  "แนวล่าเมล็ดวิ่งใบพัด": "Whirling Oat Runner trail",
  "แนวล่าปูเข็มทิศ": "Compass Crab trail",
  "แนวล่าแกะเขาศิลา": "Stonehorn Ram trail",
+ "แนวล่าผนึกอัคนีตื่น": "Awakened Flame Seal trail",
+ "แนวล่ามีมิคคัมภีร์ต้องห้าม": "Forbidden Tome Mimic trail",
+ "แนวล่าจักรพิทักษ์สุริยะ": "Sunwheel Guardian trail",
  "แนวล่าหอยเกราะลูกสน": "Pinecone Snail trail",
  "แนวล่าแมงมุมยางอำพัน": "Amber Resin Spider trail",
  "แนวล่าเต่าระฆังโบราณ": "Ancient Bell Tortoise trail",
@@ -982,6 +985,9 @@
  "เห็นเลข +1 บนของแล้วใช่ไหม ค่านี้ติดกับอุปกรณ์ ถอดหรือเข้าเกมใหม่ก็ยังอยู่ ปิดร้านแล้วคุยกับฉันเพื่อส่งเควสได้เลย": "See the +1 on your gear? It belongs to the item, so it stays even if you take it off or sign in again. Close the shop and talk to me to turn in the quest.",
  "เก่งมาก ครั้งต่อไปดูโอกาสสำเร็จกับผลเมื่อพลาดทุกครั้งนะ ของไม่แตก แต่บางขั้นอาจลดระดับได้ ไม่ต้องรีบตีต่อถ้ายังไม่พร้อม": "Well done. From now on, check the success chance and what happens on a failure every time. Gear never breaks, but at some steps it can lose a level. No rush to keep forging if you're not ready.",
  "เข้าใจแล้วครับ ผมจะเช็กของที่ใช้กับค่าตีก่อนทุกครั้ง": "Got it. I'll check the materials and the fee every time before I start.",
+ "@client/src/logic/quest-key.ts": {
+  "ไปต่อ": "Go"
+ },
  "@client/src/ui/quest-offer.ts": {
   "เป้าหมาย": "Objectives"
  },
@@ -1028,5 +1034,8 @@
  "ลูน่า · ลานผาอัคนี · ล่าภูตไอน้ำเดือด Lv50–52 แล้วตรวจแนวล่า": "Luna · Embercliff Flats · Hunt Boiling Steam Wraith Lv50–52 and inspect the hunting area",
  "ช่วยล่าภูตไอน้ำเดือด 30 ตัวที่ลานผาอัคนี แล้วตรวจแนวล่าด้วยนะ": "Please hunt 30 Boiling Steam Wraith in Embercliff Flats and inspect the hunting area.",
  "แนวล่าภูตไอน้ำเดือด": "Boiling Steam Wraith hunting area",
- "ภูตไอน้ำเดือด Lv50–52": "Boiling Steam Wraith Lv50–52"
+ "ภูตไอน้ำเดือด Lv50–52": "Boiling Steam Wraith Lv50–52",
+ "ผนึกอัคนีตื่น Lv42–44": "Awakened Flame Seal Lv 42–44",
+ "มีมิคคัมภีร์ต้องห้าม Lv46–48": "Forbidden Tome Mimic Lv 46–48",
+ "จักรพิทักษ์สุริยะ Lv50–52": "Sunwheel Guardian Lv 50–52"
 }

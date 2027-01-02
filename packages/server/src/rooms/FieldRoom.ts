@@ -1,3 +1,5 @@
+import * as soul from "./soul/index.mjs";
+import { soldierFor, strike as strikeSoldiers } from "./soul/guard.mjs";
 import {GEODE_ID,GEODE_OPEN,GEODE_LOOT,GEODE_HANDS} from "@upclass/shared/data/crystal-geode.ts";
 import {COBRA_ID,COBRA_OPEN,COBRA_LOOT,COBRA_HANDS,leafFan,rootBand} from "@upclass/shared/data/amber-cobra.ts";
 import {MARSHAL_ID,MARSHAL_OPEN,MARSHAL_LOOT,MARSHAL_HANDS} from "@upclass/shared/data/mill-marshal.ts";
@@ -195,6 +197,7 @@ import { attachChatRoom, type ChatRoomHandle } from "../chat/chat-room.ts";
 import { attachFeedbackRoom } from "../feedback/feedback-room.ts";
 import { attachBagRoom, type BagRoomHooks } from "../bag/bag-room.ts";
 import { speciesOf } from "../guild/guild-offers.ts";
+import { attachOnlineCount, sendOnline } from "../world/online-count.ts";
 import { attachBattlePassRoom, sendBattlePass } from "../rooms/battle-pass-room.ts";
 import { attachMarketRoom } from "../market/market-gate.ts";
 import { attachHotbarRoom, sendHotbar } from "../hotbar/hotbar-room.ts";
@@ -320,6 +323,9 @@ interface ThrustRun {
 
 /** จังหวะโดนของผู้เล่นที่รอถึงเวลา */
 interface PendingHit {
+  soulSpell?: boolean; necroSource?:string;
+  /** (G11.131) จังหวะ 3 ของคอมโบ Soul Binder: คมเคียวทมิฬ และวิญญาณจากบอสหรือคู่ประลอง */
+  finish?: boolean;
   /** Original learned skill when a class reuses another move for damage calculation. */
   sourceSkillId?: string;
   pathTask?:()=>void;
@@ -554,6 +560,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       loading: (sid) => { const rt = this.runtimes.get(sid); return !!rt && this.arrival.loading(rt, this.readClock()); },
     };
     attachBagRoom(this, { ...hands, room: this.fieldLayout.id, inventory: (id) => this.inventoryOf(id) }); // (G7.159 G7.161) จัดช่องและทิ้งของ
+    attachOnlineCount(this);
     attachBattlePassRoom(this,{...hands,refreshBag:(client,id)=>void this.sendInventory(this.holderOf(id,client as Client),id)});
     attachMarketRoom(this, { // (G14.10) ตลาดโลก: ความถี่ เลเวลลงขาย ดวล แลก จอโหลด
       ...hands,
@@ -746,6 +753,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     sendBattlePass(client,rt.playerId);
+    sendOnline(client);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -797,6 +805,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     if (mailbox) client.send("mailboxState", mailbox.summary(rt.playerId));
     if (getServices().market) client.send("marketState", getServices().market!.act(rt.playerId, { action: "list" }));
     sendBattlePass(client,rt.playerId);
+    sendOnline(client);
     await this.sendInventory(client, rt.playerId);
     this.resendTransfer(client, rt);
     await sendHotbar(client, rt.playerId); // (G2.26)
@@ -893,6 +902,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.mageTrial = progress.mageTrial;
     st.archerTrial = progress.archerTrial;
     st.assassinTrial = progress.assassinTrial;
+    st.soulBinder = progress.growth.jobId === "soul-binder";
     st.clericTrial = progress.clericTrial;
     st.jobLevel = progress.growth.jobLevel;
     st.appearance = progress.appearance ?? "";
@@ -964,6 +974,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     st.starterOutfit = o.starterOutfit;
     st.archerTrial = o.archerTrial;
     st.assassinTrial = o.assassinTrial;
+    st.soulBinder = o.soulBinder;
     st.clericTrial = o.clericTrial;
     st.sightRank = old.growth.sightRank;
     st.facing = o.facing;
@@ -1152,8 +1163,15 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       rt.shadows?.clear();
       if(d) this.duels.set(rt,d);
       else this.duels.delete(rt);
+      if(rt.state.soulBinder)soul.duel(rt,!!d);
     }
     return d;
+  }
+
+  /** (G6.230) สกิล Soul Binder ตั้งรหัสท่าเอง: จดบอสที่เล็งก่อนเลือกเป้า แล้วคืนรหัสบอสตัวนั้น */
+  protected aimSoul(rt:PlayerRuntime,msg:AttackMessage,actionId:string):string|undefined {
+    for(const boss of [this.bossHere(this.oak),this.bossHere(this.mini)])this.bossAim.start(actionId,rt.playerId,rt.state,msg,boss,this.now);
+    return this.bossAim["aims"].get(actionId)?.bossId;
   }
 
   private targets(rt:PlayerRuntime) {
@@ -1191,6 +1209,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     this.surveys.stop(rt.playerId, "survey-acted"); // (G10.87)
     // (G5.81 แชมป์ ทีม H) Novice ใช้ได้เฉพาะสกิล Novice: สกิลอาชีพ = class-locked · ฟันฉับ/โล่ผลักเล่นท่าดาบกวาด/กระแทกโล่เดิม
     // (ระดับ มานา ดาเมจ คิดจากสกิล Novice ผ่าน skillRank skillCost) · พักหายใจลึก = ฟื้นเลือดทันที
+    if (rt.state.soulBinder && msg.kind !== "basic") {
+      if (msg.kind!=="skill" || !handsAllowCast(rt.state,rt.state.gear))return this.reject(client,msg.requestId,"class-locked");
+      const reason=soul.cast(this,rt,msg);
+      if(reason)this.reject(client,msg.requestId,reason);
+      return;
+    }
     if (advancedDagger(msg.skillId)) return this.reject(client,msg.requestId,"not-learned");
     const nextPath = msg.kind==="skill" && rt.state.archerTrial ? pathSkill(rt.state.archerPath,msg.skillId) : undefined;
     if (Path.advanced(msg.skillId) && (!nextPath || duel || !handsAllowCast(rt.state,rt.state.gear)))
@@ -1655,7 +1679,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const p = rt.state;
     // (G4.28) ตีไวและร่ายเวทไวของสาย Novice: อ่านครั้งเดียวตอนท่าเริ่ม ค่าที่เปลี่ยนกลางท่าไม่ขยับจังหวะที่ต่อคิวไว้
     const speedStats = rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level) : undefined;
-    const speed = attackRate(speedStats) * stepFactor(p,this.now) * (archerIIPlayable&&p.archerPath&&!this.duels.get(rt)?Path.speed(rt,this.now):1);
+    const speed = attackRate(speedStats) * stepFactor(p,this.now) * (p.soulBinder ? soul.attackRate(rt,this.now) : 1) * (archerIIPlayable&&p.archerPath&&!this.duels.get(rt)?Path.speed(rt,this.now):1);
     const aim = { x: msg.aimX, y: msg.aimY };
     const aimAngle = distance(p, aim) < 1 ? p.facing : angleTo(p, aim);
     const event: ActionEvent = {
@@ -1843,6 +1867,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         // (G5.81) มือใหม่ไฟแรง (ติดตัว Novice): ตีธรรมดาแรงขึ้นตามเปอร์เซ็นต์ของระดับ
         const vigor = rt.growth.noviceValue(NOVICE_VIGOR);
         this.pendingHits.push({ cast: new CastProgress(0), at: event.resolvesAt, actionId, hitIndex: 0, sessionId: rt.sessionId, move, beat, push: beat.push / speed, targetId: target.id, angle: p.facing,
+          ...(p.soulBinder && index === WARRIOR_BASIC_COMBO.length - 1 ? { finish: true } : {}),
           ...(vigor ? { baseDamage: Math.round(beat.damage * (100 + vigor) / 100) } : {}) });
       }
     } else {
@@ -1910,7 +1935,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return true;
   }
 
+  /** ท่าที่ถึงเวลา แล้วสกิล Soul Binder (G11.131 อยู่ที่นี่ สนามประลองและหุ่นในเมืองจึงเดินด้วย) */
   protected resolveDueHits() {
+    this.landDueHits();
+    soul.tick.call(this);
+  }
+  private landDueHits() {
     if (this.pendingHits.length === 0) return;
     const due: PendingHit[] = [];
     const later: PendingHit[] = [];
@@ -2549,7 +2579,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const ranged = role ?? (rt.growth.noviceProfile ? (rt.state.archerTrial ? "archer" : rt.state.mageTrial ? "mage" : undefined) : undefined);
     // (G4.59 เจ้าของสั่ง 2 ม.ค. 2027) โจมตีปกติของ Mage และ Cleric ใช้พลังโจมตี (ATK) กับเจาะเกราะ ไม่ใช้ INT · สกิลใช้พลังโจมตีเวทเหมือนเดิม
     const wand = rt.growth.noviceProfile && rt.state.mageTrial && h.move.moveId === MAGE_BASIC.moveId && h.baseDamage === undefined && !h.sourceSkillId; // สกิลของ Cleric ใช้รหัสท่าเดียวกันแต่มีดาเมจของตัวเอง
-    const magic = rt.state.mageTrial && !wand;
+    if(rt.state.soulBinder)factor*=soul.multiplier(rt,m,h,this.now);
+    const magic = (rt.state.mageTrial && !wand) || !!h.soulSpell || h.necroSource==="summon";
     const basePower = wand ? NOVICE.casterBasic : (h.baseDamage ?? (ranged ? basicPower(ranged, h.move.moveId, h.beat.damage) : h.beat.damage)) * (ranged ? rangedSkillScale(h.move.moveId) : 1);
     const power = rt.growth.noviceProfile ? (magic ? stats.matk : stats.atk) / 10
       : role ? openingFactor(role,rt.state.level,stats) : rt.growth.combatLive ? attackFactor(stats.atk)
@@ -2670,11 +2701,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         const defender=m.defender;
         if (!m.seat.ready(this.now) || !m.seat.inside(defender.state) || !m.seat.inside(rt.state)) return;
         hit.targetKind="player";
-        if(this.evades(defender,damage)) hit.dodged=true;
+        if(this.evades(defender,damage,rt.state.soulBinder && h.necroSource!=="summon" ? soul.sight(rt) : 0)) hit.dodged=true;
         else {
           const keeper=this.keeperOf(defender.sessionId);
           keeper.now=this.now;
           const reduced=keeper.defend(defender,damage,m.seat.self.hp);
+          if(defender.state.soulBinder)soul.ward(defender,this.now,reduced);
           if(reduced.guarded || reduced.absorbed) hit.guarded=true;
           if(reduced.absorbed) hit.absorbed=reduced.absorbed;
           hit.damage=m.seat.hit(reduced.amount-reduced.absorbed,this.now,h.actionId);
@@ -2689,6 +2721,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
         killed = s.hp <= 0;
       }
     }
+    if(rt.state.soulBinder && hit.damage>0)soul.onHit(rt,m,h,this.now,()=>this.rng());
     if(hit.damage>0 && m.def.codexKey==="tp-wraith")m.counterStorm(this,rt.sessionId,rt.state);
     if (emberPct && hit.damage>0) {
       (h.cast.emberTargets ??= new Set()).add(m.id);
@@ -3456,7 +3489,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       const pace = rt.growth.record.skillsLearned["warrior.pace"] ?? 0;
       const factor = guardSpeed(this.now, p.guardUntil, p.paceUntil, this.skillRank(rt, "warrior.guard"));
       const slow = this.monsterSlow.get(rt);
-      const speed = PLAYER.walkSpeed * (duel && duel.slowUntil>this.now ? .65 : 1) * (slow && slow.until > this.now ? slow.factor : 1) * factor * stepFactor(p,this.now) * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
+      const speed = PLAYER.walkSpeed * (duel ? duel.walk(this.now) : 1) * (p.soulBinder ? soul.walkRate(rt,this.now) : 1) * (slow && slow.until > this.now ? slow.factor : 1) * factor * stepFactor(p,this.now) * wingFactor(p,this.now) * (attacking ? warriorMoveFactor(rt.currentMove, PLAYER.attackMoveFactor, pace) : 1);
       // ชนต้นไม้ หิน น้ำ แล้วไถลไปตามขอบ และไม่ออกนอกแมพ
       const next = moveBodyNoSink(this.cfg.collision, p.x, p.y, (rt.move.x / len) * speed * dt, (rt.move.y / len) * speed * dt, PLAYER.bodyRadius);
       p.x = next.x;
@@ -3782,6 +3815,16 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return this.runtimeByPlayerId(playerId)?.sessionId;
   }
 
+  /** (G6.231) มอนธรรมดาสู้ทหารกระดูกที่ใกล้กว่าหรือเพิ่งตีมันก่อน · บอสเลือกเป้าเอง */
+  soldierFor(m: MonsterBrain, p: PlayerState) {
+    return m instanceof OakBrain ? undefined : soldierFor(this, m, p);
+  }
+
+  /** ทหารกระดูกของคนนี้โดนตี: ส่งเลือดใหม่ให้เห็นทันที */
+  soldierHurt(rt: PlayerRuntime) {
+    soul.order(rt).next = 0;
+  }
+
   newActionId(): string {
     this.actionSeq += 1;
     return `${this.actionSalt}${this.actionSeq.toString(36)}`;
@@ -3814,6 +3857,14 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     const except = farFrom(this.clients, (sid) => this.runtimes.get(sid)?.state, this.fieldLayout, reach());
     if (except.length) this.broadcast(type, msg, { except });
     else this.broadcast(type, msg);
+  }
+
+  /** (G5.249) ทหารและท่าของ Soul Binder ให้คนที่อยู่ใกล้จอ · เจ้าของใช้ soul:state ของตัวเอง */
+  protected showSoul(rt:PlayerRuntime,view:unknown):void {
+    const except = farFrom(this.clients, (sid) => sid===rt.sessionId ? undefined : this.runtimes.get(sid)?.state, this.fieldLayout, { at: [rt.state], always: () => false });
+    const own = this.clients.getById(rt.sessionId);
+    if (own) except.push(own);
+    if (except.length < this.clients.length) this.broadcast("soul:view", view, { except });
   }
 
   /** คนที่อยู่ปาร์ตี้เดียวกับผู้เล่นใน players (ผู้ทำ หรือคนที่โดน) */
@@ -3920,6 +3971,8 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
   resolveMonsterAttack(m: MonsterBrain, attack: PendingAttack) {
     const beat = attack.move.beats[attack.ringPass??0];
     if (!beat) return;
+    if (!(m instanceof OakBrain)) strikeSoldiers(this, m, attack, beat, (area, u) => isInArea(area, u.x, u.y, 12), (rt: PlayerRuntime, damage) =>
+      Math.max(1, Math.round(hitFromMonster(damage, m.def.typeId) * noviceDefenseFactor(seatCombatStats(rt.growth, rt.state.level).def))));
     if(m.def.codexKey==="iq-cart"){
       const sid=attack.cartContact,rt=sid && this.runtimes.get(sid);
       if(sid && rt && this.isHittablePlayer(rt) && distance(m.state,rt.state)<=beat.reach &&
@@ -3964,6 +4017,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           if(damage!==undefined && this.isHittablePlayer(rt) && lineOfSight(this.cfg.sight,m.state,rt.state))this.hitPlayer(sid,rt,attack,damage,m.state,m.def.codexKey,m);
           continue;
         }
+        if(m.def.codexKey?.startsWith("sr-") && !isInArea(area,rt.state.x,rt.state.y,0))continue;
         if(m.def.codexKey?.startsWith("sv-")){
           if(!isInArea(area,rt.state.x,rt.state.y,0)||attack.pillarHits?.has(rt.playerId))continue;
         }
@@ -3994,6 +4048,7 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
       }
       return;
     }
+    if (attack.soldier) return;
     const rt = this.runtimes.get(attack.targetSession);
     if (rt && this.isHittablePlayer(rt) && distance(m.state, rt.state) <= beat.reach) this.hitPlayer(attack.targetSession, rt, attack, beat.damage, m.state, m.def.codexKey, m);
   }
@@ -4008,11 +4063,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     return !this.duelOf(rt.sessionId) && rt.state.hp > 0 && !rt.state.disconnected && !this.arrival.active(rt, this.now) && !isSafe(rt, this.now);
   }
 
-  private evades(rt:PlayerRuntime,damage:number){
+  /** aim = ความแม่นยำของคนตี (เปอร์เซ็นต์) หักจากโอกาสหลบ */
+  private evades(rt:PlayerRuntime,damage:number,aim=0){
     const p=rt.state;
     const noviceDodge = damage > 0 && rt.growth.noviceProfile ? seatCombatStats(rt.growth, p.level).dodgePct ?? 0 : 0;
-    return (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < dodgePct(equippedStats(rt.growth).agi) / 100)
-      || (noviceDodge > 0 && this.rng() < noviceDodge / 100));
+    return (rt.dash.dodging(this.now) || (damage > 0 && openingClass(rt.growth) && this.rng() < (dodgePct(equippedStats(rt.growth).agi) - aim) / 100)
+      || (noviceDodge > aim && this.rng() < (noviceDodge - aim) / 100));
   }
 
   private defend(rt:PlayerRuntime,damage:number,health:number){
@@ -4055,6 +4111,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
     attack.pillarHits?.add(rt.playerId);
+    if(sourceKey==="sr-codex" && !attack.ringPass)this.pullToMaw(sid,from,38);
+    if(sourceKey==="sr-vine" && distance(from,p)>=110 && distance(from,p)<=164 &&
+      (this.knotReady.get(rt)??0)<=this.now && (this.monsterSlow.get(rt)?.until??0)<=this.now){
+      this.knotReady.set(rt,this.now+6000);
+      this.monsterSlow.set(rt,{until:this.now+1300,factor:.82});
+    }
     if(sourceKey==="sv-gate")this.pullToMaw(sid,from,30,attack.actionId);
     if(sourceKey==="sv-thorn" && attack.rootStrike && (this.knotReady.get(rt)??0)<=this.now){
       this.knotReady.set(rt,this.now+6000);
@@ -4104,7 +4166,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     if(sourceKey==="wr-silk" || sourceKey==="grove-goldfish-bell" || sourceKey==="tower-cistern-toad")this.monsterSlow.set(rt,{until:this.now+1200,factor:.85});
     if(sourceKey==="camp-pollen-maw" || sourceKey==="mill-samara-scorpion")this.monsterSlow.set(rt,{until:this.now+1250,factor:.82});
-    const {guarded,amount,absorbed}=this.defend(rt,hitFromMonster(damage,by?.def.typeId),p.hp);
+    const defense=this.defend(rt,hitFromMonster(damage,by?.def.typeId),p.hp);
+    if(p.soulBinder)soul.ward(rt,this.now,defense);
+    const {guarded,amount,absorbed}=defense;
     const dealt = Math.min(amount - absorbed, p.hp);
     p.hp -= dealt;
     if(dealt>0 && p.hp>0 && sourceKey==="ec-bloom" && (this.emberSlowReady.get(rt)??0)<=this.now){

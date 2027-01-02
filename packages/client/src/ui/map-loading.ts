@@ -146,8 +146,7 @@ export class MapLoadingScreen {
     this.calmShown = false;
     this.percent = -1;
     this.setPercent(0);
-    this.picture.reset();
-    this.picture.setMap(mapId);
+    this.picture.show();
     this.setDest(mapName, mapId);
     this.label.textContent = MAP_COVER_TEXT.going;
     this.retryButton.hidden = true;
@@ -170,7 +169,6 @@ export class MapLoadingScreen {
     this.onRetry = () => {
       retry();
     };
-    if (frame.mapId) this.picture.setMap(frame.mapId);
     if (frame.mapName) this.setDest(frame.mapName, frame.mapId);
     if (frame.joined && !this.joined) {
       this.joined = true;

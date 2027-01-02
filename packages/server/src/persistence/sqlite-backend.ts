@@ -237,6 +237,23 @@ class SqliteSaveBackend implements SaveBackend {
         db.exec(`PRAGMA wal_autocheckpoint = ${options.walAutocheckpointPages}`);
       }
       migrate(db);
+      // G5-c111. Convert only the Lv.10 class reward, including offline owners.
+      // #giveClassKit stamps each stack with the receipt time. Gear from hunts
+      // keeps its own ID. Never touch stack keys, forge levels, locks or rolls.
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        for (const table of ["equipped_items", "item_stacks", "storage_stacks"]) {
+          db.prepare(`UPDATE ${table} AS gear
+            SET item_type_id=replace(item_type_id,'sb-gear-bud-','sb-gear-requiem-')
+            WHERE item_type_id IN ('sb-gear-bud-scythe','sb-gear-bud-lantern','sb-gear-bud-head','sb-gear-bud-body','sb-gear-bud-legs')
+              AND EXISTS (SELECT 1 FROM applied_rewards AS r WHERE r.player_id=gear.player_id
+                AND r.reward_id=? AND r.applied_at=gear.created_at)`).run(CLASS_KIT_REWARD);
+        }
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
       // Separate world calendar. No changes to player rows or save format.
       // Keep the existing meadow record readable by prior versions. Read the sibling
       // calendar at write time so alternating room ticks never lose another map's visit.
@@ -1996,7 +2013,8 @@ class SqliteSaveBackend implements SaveBackend {
   async resetSkills(input: SkillResetCommit): Promise<SkillResetOutcome> {
     this.#assertOpen();
     const { playerId, requestId, statStackId } = input;
-    const table = statStackId === undefined ? "skill_reset_requests" : "stat_reset_requests";
+    const stats = input.stats === true || statStackId !== undefined;
+    const table = stats ? "stat_reset_requests" : "skill_reset_requests";
     assertText(playerId, "playerId");
     assertText(requestId, "requestId");
     return this.#transaction("resetSkills", (): SkillResetOutcome => {
@@ -2030,7 +2048,7 @@ class SqliteSaveBackend implements SaveBackend {
         else this.#q.takeQty.run(1, stackId);
         ticketUsed = true;
       }
-      if (statStackId !== undefined) this.#q.setStatsAdded.run(0, 0, 0, 0, 0, 0, Date.now(), playerId);
+      if (stats) this.#q.setStatsAdded.run(0, 0, 0, 0, 0, 0, Date.now(), playerId);
       else this.#db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(playerId);
       this.#db.prepare(`INSERT INTO ${table} (player_id,request_id,applied_json) VALUES (?,?,?)`)
         .run(playerId, requestId, JSON.stringify({ reset: { refunded: decision.refunded, ticketUsed } }));
@@ -2088,6 +2106,12 @@ class SqliteSaveBackend implements SaveBackend {
         for (const s of spots) this.#putSpot(s.playerId, mapId, s, now);
       }),
     );
+  }
+
+  /** (G15.87) บัญชีที่ตัวละครถูกบันทึกจุดยืนหรือเลือดล่าสุดตั้งแต่เวลานี้ (ไม่ซ้ำ) · อ่านอย่างเดียว */
+  playedSince(ms: number): string[] {
+    const rows = this.#q.playedSince.all(ms, ms) as { player_id: string; player_key: string }[];
+    return [...new Set(rows.map((r) => /(?:^|^deleted\.\d+\.)account\.([^.]+)\./.exec(r.player_key)?.[1] ?? this.oak?.account(r.player_id) ?? r.player_id))];
   }
 
   /** จุดยืน + (G1.31) เลือดมานาในรายการเดียวกัน เวลาเดียวกัน */
@@ -2465,6 +2489,7 @@ interface Statements {
   putSpot: StatementSync;
   dropSpot: StatementSync;
   putVitals: StatementSync;
+  playedSince: Query;
   vitalsOf: Query;
   spotOf: Query;
   coinsOf: Query;
@@ -2597,6 +2622,10 @@ function prepareStatements(db: DatabaseSync): Statements {
         " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, x = excluded.x, y = excluded.y, saved_at = excluded.saved_at",
     ),
     dropSpot: db.prepare("DELETE FROM player_spots WHERE player_id = ?"),
+    playedSince: q(
+      "SELECT player_id, player_key FROM players WHERE player_id IN" +
+        " (SELECT player_id FROM player_vitals WHERE saved_at >= ? UNION SELECT player_id FROM player_spots WHERE saved_at >= ?)",
+    ),
     putVitals: db.prepare(
       "INSERT INTO player_vitals (player_id, map_id, hp, mp, saved_at) VALUES (?, ?, ?, ?, ?)" +
         " ON CONFLICT (player_id) DO UPDATE SET map_id = excluded.map_id, hp = excluded.hp, mp = excluded.mp, saved_at = excluded.saved_at",

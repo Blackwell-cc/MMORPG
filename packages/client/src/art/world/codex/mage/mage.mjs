@@ -1107,7 +1107,7 @@ function draw(c, img, actor, kit, r, x, y, size, side = 1, guide = false) {
   const drawHand = layers?.hand ? layers.hand : glove;
   const leftHand = layers?.hand ? (c2, holding = true) => layers.hand(c2, "left", holding) : glove;
   const robe = !layers?.chest && kit.body === "robe";
-  if (robe) cloak(c, r);
+  if (robe) cloak(c, r); if(layers?.solarCape)joint(c,r.chest,()=>layers.solarCape(c));
   if (img.customHead) joint(c, r.neck, () => img.customHead.back(c));
   if (layers?.legs) layers.legs(c, r);
   else {

@@ -1,3 +1,4 @@
+import { SOUL_GEAR } from "@upclass/shared/data/soul-gear.ts";
 // ภาพเดิมใช้ manifest V93 ยกเว้น 3 ชิ้นชุด 03 ที่ตรวจจากต้นฉบับที่เจ้าของเลือก
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -50,10 +51,37 @@ const held = (JSON.parse(readFileSync(new URL("../public/art/meadow-hands/held/S
 const manifestPath = fileURLToPath(new URL("../../../art/final/items-v93/manifest.json", import.meta.url));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { items: { id: string; label: string; status: string; sha256: string; cell: number[] }[] };
 
-test("(อุปกรณ์ ขั้น B) ไอคอน 440 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
-  assert.equal(EQUIPMENT_ITEM_IDS.length, 440);
+test("(อุปกรณ์ ขั้น B) ไอคอน 515 ชิ้น: ไบต์ตรง manifest (sha256) ขนาดตาม manifest ชื่อไทยตรง label · เลือกด้วยรหัสไอเทมจริง", () => {
+  assert.equal(EQUIPMENT_ITEM_IDS.length, 515);
 
   for (const type of EQUIPMENT_ITEM_IDS) {
+    if(type.startsWith("sb-gear-")){
+      const item=SOUL_GEAR.find(g=>g.id===type);
+      const url="/art/soul-gear/"+type+".png";
+      for(const size of [34,48,64,96]) assert.deepEqual(pickItemIcon(type,size),{kind:"art",url});
+      assert.equal(itemWorldArt(type)?.url,url);
+      const png=readFileSync(new URL("../public"+url,import.meta.url));
+      assert.equal(png.toString("ascii",1,4),"PNG",type);
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[128,128],type);
+      assert.ok(png.length<60_000,type);
+      assert.equal(item?.name,ITEM_TYPES[type]?.name,type);
+      const fromArt=(file:string)=>readFileSync(new URL("../src/art/soul/"+file,import.meta.url));
+      const rig="rig/soul-binder-field/";
+      if(type.startsWith("sb-gear-requiem-")){
+        assert.ok(fromArt(rig+"wear.mjs").toString().includes("paint('"+type.slice(16)+"',"),type);
+        for(const image of ["gear","souls"]) assert.equal(fromArt("images/"+image+".png").toString("ascii",1,4),"PNG");
+      } else {
+        assert.ok(fromArt(rig+"design.mjs").toString().includes('"id":"'+type+'"'),type);
+      }
+      continue;
+    }
+    if(type.startsWith("sr-")){
+      const icon=pickItemIcon(type,48);
+      assert.deepEqual(icon,{kind:"art",url:"/art/moon-storm/"+type+".png"});
+      assert.equal(itemWorldArt(type)?.url,icon.url);
+      assert.equal(readFileSync(new URL("../public"+icon.url,import.meta.url)).toString("ascii",1,4),"PNG");
+      continue;
+    }
     if(type==="ring.amber"){ // G7.14 ใช้ภาพเดิมของทุ่งใบอ่อน
       const icon=pickItemIcon(type,48);
       assert.deepEqual(icon,{kind:"art",url:"/art/youngleaf/icons/amber.png"});

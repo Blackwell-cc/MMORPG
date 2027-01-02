@@ -112,12 +112,13 @@ test("G12.15 AUTO control: settings keep the hunt, changes are live, the start p
   assert.doesNotMatch(tick, /canHunt\(c,skills\)/, "canHunt is only used inside problem(), which pauses or stops with the reason");
   const link = control.slice(control.indexOf("  linkStatus("), control.indexOf("  destroy()"));
   assert.match(link, /status === "reconnecting" \|\| status === "offline" \|\| status === "connecting"/);
-  assert.match(link, /autoBlip\(r\.lostAt, false, now\)\.stop\) return this\.stop\("ขาดการเชื่อมต่อ"\)/, "back after more than 2 s: stop");
+  assert.match(link, /autoBlip\(r\.lostAt, false, now\)\.stop\) return this\.lose\("ขาดการเชื่อมต่อ"\)/, "back after more than 2 s: stop");
 });
 
 test("G12.15 FieldScene hands link status and hidden-tab blips to AUTO instead of stopping at once", () => {
   const field = src("scenes/FieldScene.ts");
   assert.match(field, /this\.auto\.linkStatus\(status, performance\.now\(\)\);/);
+  assert.match(src("scenes/auto-control.ts"), /private lose\(reason:string\) \{\s*const farm = this\.farm;\s*this\.stop\(reason\);/, "(G12.49) lost = stopped, but the spot is kept for an update");
   assert.doesNotMatch(field, /if \(status !== "connected"\) this\.auto\.stop\("ขาดการเชื่อมต่อ"\);/);
   assert.match(field, /this\.link\.status !== "connected"\) \{\s*this\.auto\.tick\(now\);\s*return;\s*\}/);
   assert.match(field, /if \(this\.transferTo !== undefined\) \{\s*this\.auto\.stop\("ออกจากพื้นที่ล่า"\);/, "a map transfer still stops at once");

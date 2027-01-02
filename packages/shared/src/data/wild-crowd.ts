@@ -1,3 +1,4 @@
+import {SUN_SPECIES} from "./sun-monsters.ts";
 import {RING_TYPES,RING_SPECIES} from "./moon-storm.ts";
 import { jadecragPopulation } from "./jadecrag-population.ts";
 import { PLUM_SPECIES, plumPopulation } from "./plum-ridge-monsters.ts";
@@ -1905,7 +1906,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
     habitats: PLUM_HABITATS, sites: PLUM_SITES,
   }),
   "sun-ruins-01": packedWild("sun-ruins-01", {
-    band: [14, 18], entrance: "plum-arch", low: { x: 6275, y: 1970 },
+    band: [42, 52], entrance: "plum-arch", low: { x: 6275, y: 1970 },
     rules: { ...FARM_BASE_RULES, edge: { top: 440, bottom: 480, side: 420 } },
     spotsPerMonster: 68,
     habitats: SUN_HABITATS, sites: SUN_SITES,
@@ -1972,13 +1973,13 @@ export function wildSiteDef(site: CrowdSite, respawnMs?: number): MonsterTypeDef
 // Keep the collision-tested pack and loose positions. Match the most isolated sites
 // first, so the two southern flocks don't claim each other's nearest neighbours.
 function fieldPopulation(sites: readonly CrowdSite[], pines:boolean, region?:string) {
-  const flocks = region ? RING_SPECIES.filter(m=>m.key.startsWith(region)).map(m=>({x:m.xy[0],y:m.xy[1],types:RING_TYPES.filter(t=>t.codexKey===m.key)})) : pines ? PINE_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:PINE_TYPES.filter(t=>t.codexKey===m.key)}))
+  const flocks = region==="sr-" ? SUN_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:RING_TYPES.filter(t=>t.codexKey===m.key)})) : region ? RING_SPECIES.filter(m=>m.key.startsWith(region)).map(m=>({x:m.xy[0],y:m.xy[1],types:RING_TYPES.filter(t=>t.codexKey===m.key)})) : pines ? PINE_SPECIES.map(m=>({x:m.xy[0],y:m.xy[1],types:PINE_TYPES.filter(t=>t.codexKey===m.key)}))
     : WIND_SPECIES.map(m=>({x:65.28*m.xy[0],y:36.72*m.xy[1],types:WIND_TYPES.filter(t=>t.codexKey===m.key)}));
   const size = Math.ceil(sites.length/flocks.length);
   const remaining = new Set(sites);
   const roster = new Map<CrowdSite,MonsterTypeDef>();
   // E-03: 3 hunt targets meet the guild minimum of 60, the rest share the inner grounds.
-  const limits = flocks.map((_,i)=>region==="sv-" && sites.length>=183
+  const limits = flocks.map((_,i)=>(region==="sv-"||region==="sr-") && sites.length>=183
     ? i<3 ? 60 : Math.ceil((sites.length-180)/(flocks.length-3)) : size);
   const capacity = [...limits];
   while(remaining.size){
@@ -2029,6 +2030,7 @@ function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: rea
 }
 
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  if(mapId==="sun-ruins-01")return fieldPopulation([...map.sites,...loose],false,"sr-");
   if(mapId==="shadowveil-pavilion-01")return fieldPopulation([...map.sites,...loose],false,"sv-");
   if(mapId==="frostglass-basin-01")return fieldPopulation([...map.sites,...loose],false,"fg-");
   if(mapId==="spirit-wreck-01")return fieldPopulation([...map.sites,...loose],false,"sw-");

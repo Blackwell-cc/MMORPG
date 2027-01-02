@@ -46,15 +46,20 @@ const SPOTLIGHT: Record<FirstClass, { role: string; weapon: string; strengths: s
   archer: { role: "โจมตีกายภาพระยะไกล", weapon: "ธนูและซองลูกศร", strengths: ["รักษาระยะและโจมตีจากพื้นที่ปลอดภัย", "ยิงหลายเป้าหมายและเจาะแนวศัตรู", "DEX เพิ่มพลังโจมตี · AGI เพิ่มความเร็ว"], crest: 0 },
   mage: { role: "โจมตีเวทระยะไกล", weapon: "คทาและตำราเวท", strengths: ["ควบคุมไฟ น้ำแข็ง สายฟ้า และดิน", "เวทโจมตีพื้นที่และควบคุมจังหวะการต่อสู้", "INT เพิ่มพลังเวท · DEX ช่วยร่ายเร็วขึ้น"], crest: 4 },
   assassin: { role: "โจมตีระยะประชิดอย่างรวดเร็ว", weapon: "มีดหลักและมีดรอง", strengths: ["โจมตีต่อเนื่องด้วยมีดคู่", "คล่องตัว หลบหลีก และทำคริติคอลได้ดี", "AGI เพิ่มพลังโจมตี · LUK เสริมคริติคอล"], crest: 8 },
+  "soul-binder": {role:"เวท · ควบคุมฝูงศัตรู",weapon:"เคียวและตะเกียง",strengths:["วิญญาณ","โลหิต","ศาสตร์มรณะ"],crest:7},
   cleric: { role: "เวทแสง · สนับสนุนปาร์ตี้", weapon: "คทาและตำราเวท", strengths: ["โจมตีด้วยเวทสุริยันและแสงพิพากษา", "พลังเวทและความอึดเหมาะกับสายสนับสนุน", "INT เพิ่มพลังเวท · VIT เพิ่ม HP และการป้องกัน"], crest: 3 },
 };
 
-function classCrest(parent: HTMLElement, job: FirstClass) {
+type Exhibition = typeof import("./soul-career/index.ts");
+type DisplayPath = PathClass | Exhibition["entry"];
+
+function classCrest(parent: HTMLElement, job: DisplayPath["id"], exhibition?: Exhibition) {
   const mark = el("span", "cp-crest", parent);
   mark.setAttribute("aria-hidden", "true");
-  const index = SPOTLIGHT[job].crest;
+  const index = job === "soul-binder" ? exhibition!.entry.crest : SPOTLIGHT[job].crest;
   mark.style.backgroundPosition = `${(index % 4) * 100 / 3}% ${Math.floor(index / 4) * 50}%`;
-  itemIcon(CLASS_KITS[job]?.[0]?.[1], mark, 34);
+  if (exhibition) exhibition.crest(mark, job);
+  else if (job !== "soul-binder") itemIcon(CLASS_KITS[job]?.[0]?.[1], mark, 34);
 }
 /** C17 ใน data/Town/trainer.md คำต่อคำ: ระหว่างรอผลจากเซิร์ฟเวอร์ */
 const CHECKING = "กำลังตรวจสอบอาชีพของคุณ";
@@ -136,7 +141,7 @@ const style = `
 .wc-compact .cp-arrow{transform:rotate(90deg)}
 `;
 
-function face(parent: HTMLElement, job: FirstClass | "novice", label: string, src = job === "novice" ? undefined : PORTRAIT[job]) {
+function face(parent: HTMLElement, job: DisplayPath["id"] | "novice", label: string, src = job === "novice" || job === "soul-binder" ? undefined : PORTRAIT[job]) {
   const box = el("div", "cp-face", parent);
   box.setAttribute("aria-hidden", "true");
   if (src) {
@@ -147,13 +152,15 @@ function face(parent: HTMLElement, job: FirstClass | "novice", label: string, sr
   } else box.textContent = label;
 }
 
-export class ClassPathPage extends CareerDialog<PathClass> {
+export class ClassPathPage extends CareerDialog<DisplayPath> {
   private confirming: FirstClass | undefined;
   private waiting = false;
   private waitTimer: ReturnType<typeof setTimeout> | undefined;
   private error = "";
   /** อาชีพที่กำลังดู (แผนผังภาพหรือหน้าข้อความ) */
-  private picked: PathClass | undefined;
+  private picked: DisplayPath | undefined;
+  private exhibition?: Exhibition;
+  private previewCareer?: ReturnType<Exhibition["create"]>;
   /** ปุ่มเลือกของหน้าข้อความ (อาชีพที่ยังไม่มีแผนผังภาพ) */
   private textSlot: ChooseSlot | undefined;
   private spotlightSlot: ChooseSlot | undefined;
@@ -164,6 +171,13 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     // หน้าต่างนี้อยู่ใต้ body ตรง ๆ (ไม่ได้อยู่ในหน้าสกิลที่ตั้งฟอนต์ไว้): ครอบด้วยกล่องที่ตั้งฟอนต์ของเกม
     super(el("div", "cp-host", host), deps, "เส้นทางอาชีพ");
     this.content.closest(".wc-dialog")?.classList.add("cp-spotlight");
+    {
+      void import("./soul-career/index.ts").then(mod => {
+        this.exhibition = mod;
+        this.content.closest(".wc-dialog")?.classList.add("cp-six");
+        if (this.isOpen && !this.waiting && !this.confirming) this.map(this.picked?.id);
+      });
+    }
     const brand = el("img", "cp-brand", this.title.parentElement!);
     brand.src = logo;
     brand.alt = "UPCLASS Online";
@@ -190,6 +204,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
 
   /** แผนผังภาพที่เปิดอยู่ */
   private get career() {
+    if (this.previewCareer?.isOpen) return this.previewCareer;
     return Object.values(this.careers).find((c) => c.isOpen);
   }
 
@@ -204,8 +219,18 @@ export class ClassPathPage extends CareerDialog<PathClass> {
       : new ArcherCareer(this.host, { player, growth, choosing }));
   }
 
-  /** หน้าเลือก 4 อาชีพ */
-  private list(focus?: FirstClass) {
+  private showPreviewCareer() {
+    if (!this.exhibition || this.waiting) return;
+    this.previewCareer ??= this.exhibition.create(this.host, {
+      player: this.deps.player, growth: this.deps.growth,
+      choosing: { draw: slot => this.drawSlot(slot), back: () => this.list("soul-binder") },
+    });
+    super.close();
+    this.spotlightSlot = undefined;
+    this.previewCareer.open();
+  }
+
+  private list(focus?: DisplayPath["id"]) {
     if (this.isOpen) this.map(focus);
     else this.open(focus);
   }
@@ -236,7 +261,12 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     this.confirming = undefined;
     this.textSlot = undefined;
     this.error = "";
-    const paths = this.deps.paths();
+    const paths: DisplayPath[] = [...this.deps.paths()];
+    if (this.exhibition) {
+      const order = ["warrior", "mage", "archer", "assassin", "cleric"];
+      paths.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      paths.push(this.exhibition.entry);
+    }
     const job = paths.find(p => p.id === focus) ?? paths.find(p => p.id === this.deps.growth()?.jobId) ?? paths[0];
     this.picked = job;
     this.spotlightSlot = undefined;
@@ -247,6 +277,7 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     const map = el("div", "cp-showcase", this.content);
     const list = el("nav", "cp-select-list", map);
     list.setAttribute("aria-label", "อาชีพที่เลือกได้");
+    if (this.exhibition) list.style.setProperty("--career-count", String(paths.length));
     for (const path of paths) {
       const card = el("article", "cp-class", list);
       card.dataset.career = path.id;
@@ -254,16 +285,19 @@ export class ClassPathPage extends CareerDialog<PathClass> {
       choose.dataset.noviceJob = path.id;
       choose.setAttribute("aria-pressed", String(path.id === job.id));
       choose.setAttribute("aria-label", path.name + " " + path.english);
-      classCrest(choose, path.id);
-      face(choose, path.id, path.english);
+      classCrest(choose, path.id, this.exhibition);
+      if (path.id === "soul-binder") face(choose, path.id, path.english, this.exhibition!.entry.actor);
+      else face(choose, path.id, path.english);
       const label = el("span", "cp-class-name", choose);
       el("small", "", label).textContent = path.english.toUpperCase();
       el("strong", "", label).textContent = path.name;
     }
     const stage = el("section", "cp-stage", map);
     stage.dataset.career = job.id;
-    stage.style.backgroundImage = `url("${art}class-spotlight/${job.id}.webp")`;
-    face(stage, job.id, job.english);
+    const background = job.id === "soul-binder" ? this.exhibition!.entry.scene : `${art}class-spotlight/${job.id}.webp`;
+    stage.style.backgroundImage = `url("${background}")`;
+    if (job.id === "soul-binder") face(stage, job.id, job.english, this.exhibition!.entry.actor);
+    else face(stage, job.id, job.english);
     const novice = el("div", "cp-current", stage);
     const me = this.deps.portrait?.();
     if (me) face(novice, "novice", "Novice", me);
@@ -272,9 +306,9 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     el("span", "", novice).textContent = `${current === "novice" ? "Novice" : paths.find(p => p.id === current)?.english ?? ""} · Lv. ${player?.level ?? 1} · Job Lv. ${this.deps.growth()?.jobLevel ?? 1}`;
     const panel = el("section", "cp-summary", map);
     const summary = el("div", "cp-summary-content", panel);
-    const profile = SPOTLIGHT[job.id];
+    const profile = job.id === "soul-binder" ? this.exhibition!.entry : SPOTLIGHT[job.id];
     const heading = el("div", "cp-hero-heading", summary);
-    classCrest(heading, job.id);
+    classCrest(heading, job.id, this.exhibition);
     const name = el("div", "", heading);
     el("h3", "", name).textContent = job.name;
     el("strong", "", name).textContent = job.english;
@@ -286,13 +320,17 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     el("b", "", gear).textContent = "อุปกรณ์หลัก";
     el("span", "", gear).textContent = profile.weapon;
     const icons = el("span", "cp-gear-icons", gear);
-    for (const [slot, id] of CLASS_KITS[job.id] ?? []) {
-      if (slot === "right-hand" || slot === "left-hand") itemIcon(id, icons, 42);
+    if (job.id === "soul-binder") this.exhibition!.equipment(icons);
+    else {
+      for (const [slot, id] of CLASS_KITS[job.id] ?? []) {
+        if (slot === "right-hand" || slot === "left-hand") itemIcon(id, icons, 42);
+      }
     }
     el("h4", "cp-strength-title", summary).textContent = "จุดเด่นของอาชีพ";
     const strengths = el("ul", "cp-strengths", summary);
     for (const strength of profile.strengths) el("li", "", strengths).textContent = strength;
-    const bonus = Object.entries(CLASS_PROFILES[job.id].bonus).map(([stat, value]) => `${stat.toUpperCase()} +${value}`).join(" · ");
+    const stats = job.id === "soul-binder" ? this.exhibition!.entry.bonus : CLASS_PROFILES[job.id].bonus;
+    const bonus = Object.entries(stats).map(([stat, value]) => `${stat.toUpperCase()} +${value}`).join(" · ");
     el("p", "cp-bonus", summary).textContent = `โบนัสถาวร · ${bonus}`;
     const controls = el("div", "cp-controls", panel);
     const status = el("p", "cp-choice-status", controls);
@@ -373,10 +411,11 @@ export class ClassPathPage extends CareerDialog<PathClass> {
     actions.replaceChildren();
     const state = this.deps.state();
     const spotlight = slot === this.spotlightSlot;
+
     slot.preview.textContent = state === "classed" || (spotlight && this.confirming !== job.id) ? "" : "หลังเลือก: " + this.preview(job.id).replaceAll("\n", " · ");
     if (spotlight) {
       if (this.confirming !== job.id) {
-        const view = button(actions, "ดูรายละเอียดอาชีพ ›", () => this.pick(job));
+        const view = button(actions, "ดูรายละเอียดอาชีพ ›", () => job.id === "soul-binder" ? this.showPreviewCareer() : this.pick(job));
         view.classList.add("cp-detail-action");
         view.disabled = this.waiting;
       }

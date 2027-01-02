@@ -58,3 +58,12 @@ test("ทุกหน้าต่างที่วาดของสวมใ�
     "item-hover", "item-compare-view", "touch-shop-bar", "settings-codes", "loot-feed"])
     assert.match(src(`${f}.ts`), /import \{[^}]*paintQuality[^}]*\} from "\.\/gear-quality\.ts"[\s\S]*paintQuality\(/, f);
 });
+
+test("Opal Rose follows registered fashion IDs, even when callers supply a grade",async()=>{
+  const { FASHION_ITEMS }=await import("@upclass/shared/fashion.ts");
+  const quality={grade:"epic" as const,options:[]};
+  for(const item of FASHION_ITEMS){
+    assert.equal(gearMark({itemTypeId:item.id,quality}),undefined,item.id);
+  }
+  assert.equal(gearMark({itemTypeId:"hat.training-cap",quality})?.grade,"epic");
+});

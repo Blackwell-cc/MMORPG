@@ -1,8 +1,10 @@
-// (G17.77 แชมป์ 2 ม.ค. 2027) ในเบราว์เซอร์จริง: เปิด AUTO ค้างกลางฝูงมอน → เซิร์ฟเวอร์ปิดแล้วเปิดเป็นรุ่นใหม่ → หน้าเก่าขอรีเฟรช
+// (G17.77 แชมป์ 2 ม.ค. 2027) ในเบราว์เซอร์จริง: ยืนค้างกลางฝูงมอนโดยไม่เปิด AUTO → เซิร์ฟเวอร์ปิดแล้วเปิดเป็นรุ่นใหม่ → หน้าเก่าขอรีเฟรช
 //   → หน้าใหม่: ตัวละครยืนพัก มอนตีไม่โดน จนกด "อ่านแล้ว เล่นต่อ" → หลังกดโดนตีตามปกติ (ตัวเทียบว่ามอนดุจริง)
 //   ตั้งสวิตช์ UPCLASS_HOLLOWWOOD=1 UPCLASS_PLUM_RIDGE=1 ทั้งตอนเปิด vite และตอนรันไฟล์นี้
 //   (packages/client) node ../../node_modules/vite/bin/vite.js --port 5290 --strictPort --host 127.0.0.1
 //   node --import tsx tools/e2e/rest-after-update.mts [--client http://127.0.0.1:5290] [--size 1366x768] [--away 40] [--lang en] [--out <folder>]
+// --farm <วินาทีที่เซิร์ฟเวอร์ปิด> (G12.49 เจ้าของสั่ง 3 ม.ค. 2027): เปิด AUTO ทิ้งไว้ ไม่มีใครกดอะไรเลย
+//   → หน้าเก่ารีเฟรชเอง → ล่าต่อรอบจุดเดิมเอง ไม่มีแผง · --hidden = แท็บถูกซ่อนตลอด (ไม่มีเฟรมจอ)
 // เซฟชั่วคราวในเครื่อง เงียบเสมอ ถือล็อกเบราว์เซอร์กลาง · เซิร์ฟเวอร์แต่ละรุ่นเป็นโปรเซสลูกของไฟล์นี้
 import { fork, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -29,7 +31,7 @@ if (process.argv[2] === "serve") {
   await server.listen(Number(port), "127.0.0.1");
   // รุ่นเก่า: เลือดเต็มตลอด ให้ตัวทดลองรอดจนถึงตอนอัปเดต · รุ่นใหม่ไม่มีตัวช่วยนี้
   const { matchMaker } = await import("colyseus");
-  if (build === "build-old") setInterval(() => void matchMaker.query({}).then((rooms) => {
+  if (build === "build-old" || process.argv[6] === "help") setInterval(() => void matchMaker.query({}).then((rooms) => {
     for (const r of rooms) for (const rt of (matchMaker.getLocalRoomById(r.roomId) as any)?.runtimes?.values?.() ?? []) rt.state.hp = rt.state.maxHp;
   }), 60);
   process.on("message", () => void server.gracefullyShutdown(false).then(() => services.save.close()).finally(() => process.exit(0)));
@@ -46,6 +48,7 @@ async function main(): Promise<void> {
   const opt = (name: string, or: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]!; };
   const CLIENT = opt("client", "http://127.0.0.1:5290"), AWAY = Number(opt("away", "40")), LANG = opt("lang", "th"), LOCK = "D:/upclass-tmp/browser.lock";
   if (/:5173|:2567|:809\d|:8080/.test(CLIENT)) throw new Error("พอร์ตของเจ้าของหรือเกมจริง");
+  const FARM = process.argv.includes("--farm"), DOWN = Number(opt("farm", "0")) || 0, HIDDEN = process.argv.includes("--hidden");
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const grab = () => { try { mkdirSync(LOCK); return true; } catch { return false; } };
   while (!grab()) await sleep(1000);
@@ -69,7 +72,7 @@ async function main(): Promise<void> {
 
   const port = await freePort();
   const serve = (build: string) => new Promise<ChildProcess>((ok, no) => {
-    const child = fork(fileURLToPath(import.meta.url), ["serve", build, String(port), file], { execArgv: ["--import", "tsx"], stdio: ["ignore", "ignore", "inherit", "ipc"] });
+    const child = fork(fileURLToPath(import.meta.url), ["serve", build, String(port), file, ...(FARM ? ["help"] : [])], { execArgv: ["--import", "tsx"], stdio: ["ignore", "ignore", "inherit", "ipc"] });
     child.once("message", () => ok(child));
     child.once("exit", (code) => no(new Error(`server ${build} ended ${code}`)));
   });
@@ -77,7 +80,7 @@ async function main(): Promise<void> {
   let server = await serve("build-old");
 
   const browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio", "--use-angle=d3d11", "--ignore-gpu-blocklist"] });
-  try {
+  run: try {
     const [W, H] = opt("size", "1366x768").split("x").map(Number) as [number, number], touch = W < 900;
     const page = await (await browser.newContext({ viewport: { width: W, height: H }, ...(touch ? { isMobile: true, hasTouch: true } : {}) })).newPage();
     page.setDefaultTimeout(40_000);
@@ -90,21 +93,53 @@ async function main(): Promise<void> {
     // (Chrome กันหน้าที่ Playwright สร้างแทนไม่ให้ต่อเครื่องตัวเอง จึงใส่ตราในหน้าแทนการแก้คำตอบ)
     await page.addInitScript({ content: `{const add=()=>{if(!document.head)return false;const m=document.createElement("meta");m.name=${JSON.stringify(PAGE_BUILD_META)};m.content=localStorage.getItem("test.build")??"build-old";document.head.append(m);return true};if(!add())new MutationObserver((_,o)=>{if(add())o.disconnect()}).observe(document,{childList:true,subtree:true})}` });
     await page.addInitScript({ content: `globalThis.__name=(f)=>f;localStorage.setItem(${JSON.stringify("upclass.playerKey." + name)},${JSON.stringify(key)});${LANG === "en" ? 'localStorage.setItem("upclass.language","en");' : ""}setInterval(()=>{const n=globalThis.__upclass?.naming?.();if(n?.flow?.phase==="editing")n.submit()},150)` });
+    // แท็บถูกซ่อน: ไม่มีเฟรมจอเลย เกมเดินด้วยตัวจับเวลาของตัวเองเท่านั้น
+    if (HIDDEN) await page.addInitScript({ content: 'Object.defineProperty(document,"hidden",{get:()=>true});Object.defineProperty(document,"visibilityState",{get:()=>"hidden"});window.requestAnimationFrame=()=>0;' });
     const me = () => page.evaluate(`(()=>{const s=globalThis.__upclass?.scene,p=s?.link.state?.players?.get(s.link.sessionId);return{status:s?.link.status,resting:s?.link.resting,map:s?.mapId,hp:p?.hp,maxHp:p?.maxHp,x:Math.round(p?.x),y:Math.round(p?.y),auto:s?.auto.active,near:[...(s?.link.state?.monsters?.values()??[])].filter(m=>p&&m.hp>0&&Math.hypot(m.x-p.x,m.y-p.y)<260).length}})()`) as Promise<any>;
-    const ready = () => page.waitForFunction("globalThis.__upclass?.view()?.status==='connected'&&!!__upclass.scene.selfPos()&&!__upclass.naming?.()?.open&&!__upclass.scene.arrival", undefined, { timeout: 60_000 }).catch(async (e: Error) => {
+    const ready = () => page.waitForFunction("globalThis.__upclass?.view()?.status==='connected'&&!!__upclass.scene.selfPos()&&!__upclass.naming?.()?.open&&!__upclass.scene.arrival", undefined, { timeout: 60_000, polling: 300 }).catch(async (e: Error) => {
       console.log("not ready", JSON.stringify(await page.evaluate("(()=>{const u=globalThis.__upclass;return{view:u?.view?.().status,map:u?.scene?.mapId,self:!!u?.scene?.selfPos?.(),arrival:!!u?.scene?.arrival,body:document.body.innerText.slice(0,200)}})()").catch(String)), said.slice(-6));
       await shot("not-ready");
       throw e;
     });
     const shot = (what: string) => page.screenshot({ path: join(out, `${W}x${H}-${LANG}-${what}.png`) });
 
-    await page.goto(`${CLIENT}/?${new URLSearchParams({ mute: "1", slot: name, name, port: String(port), ...(touch ? { touch: "1" } : {}) })}`, { timeout: 120_000 });
+    await page.goto(`${CLIENT}/?${new URLSearchParams({ mute: "1", slot: name, name, port: String(port), ...(FARM ? { refreshIn: "10" } : {}), ...(touch ? { touch: "1" } : {}) })}`, { timeout: 120_000 });
     console.log("page open");
     await ready();
     check("an ordinary visit has no panel and does not rest", (await page.locator(".un-root").count()) === 0 && (await me()).resting !== true);
-    await page.evaluate(`document.querySelector('[data-hunt="toggle"]')?.click()`);
-    await sleep(1500);
-    console.log("hunting", JSON.stringify(await me()));
+    if (FARM) {
+      const farm = () => page.evaluate("(()=>{const a=globalThis.__upclass?.scene?.auto,l=globalThis.__upclass?.scene?.link,p=l?.state?.players?.get(l.sessionId);return{on:!!a?.active,farm:a?.farm,exp:p?.exp,level:p?.level,resting:l?.resting===true,panel:document.querySelectorAll('.un-root').length}})()") as Promise<any>;
+      await page.evaluate("globalThis.__upclass.scene.auto.press()");
+      await sleep(6000);
+      const was = await farm();
+      check("AUTO hunts before the update", was.on && was.farm?.map === MAP, was);
+      await shot("farm-1-before");
+      await stop(server);
+      if (DOWN) await sleep(DOWN * 1000);
+      server = await serve("build-new");
+      const before = loads;
+      await page.locator(".un-root .un-left").waitFor();
+      await page.evaluate('localStorage.setItem("test.build","build-new")');
+      console.log("box says", await page.locator(".un-root .un-left").textContent());
+      await shot("farm-2-box");
+      for (let i = 0; i < 40 && loads === before; i++) await sleep(1000);
+      check("nobody pressed: the page refreshed by itself once", loads === before + 1, loads - before);
+      let now = await farm().catch(() => ({}) as any), box = 0;
+      for (let i = 0; i < 90 && !now.on; i++) { await sleep(500); now = await farm().catch(() => ({}) as any); box = Math.max(box, now.panel ?? 0); }
+      check("AUTO is on again with no box and no rest", now.on && !now.resting && !now.panel && !box, { ...now, box });
+      check("it hunts around the same spot as before", now.farm?.map === MAP && Math.hypot(now.farm.x - was.farm.x, now.farm.y - was.farm.y) < 2, [was.farm, now.farm]);
+      await shot("farm-3-back");
+      let later = now;
+      for (let i = 0; i < 60 && later.exp === now.exp && later.level === now.level; i++) { await sleep(1000); later = await farm(); }
+      check("monsters are killed again", later.on && (later.exp !== now.exp || later.level !== now.level), [now.exp, later.exp]);
+      await page.evaluate("globalThis.__upclass.scene.auto.press()");
+      await page.reload();
+      await sleep(12_000);
+      const own = await farm();
+      check("an ordinary refresh does not start AUTO", !own.on && !own.panel && !own.resting, own);
+      check("no page errors", errors === 0);
+      break run;
+    }
 
     await stop(server);
     server = await serve("build-new");

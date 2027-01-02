@@ -1,3 +1,5 @@
+import * as soulPlayer from "../soul/player.mjs";
+import * as soul from "./soul-look.ts";
 import { DODGE_SIZE, dodgeWordUrl } from "./dodge-word.ts";
 import { GeodeView } from "./geode-view.ts";
 import { CobraView } from "./cobra-view.ts";
@@ -115,7 +117,7 @@ const RANGED_HALF_STRIDE = (GAIT.jog.stride * GAIT_SCALE) / 2;
 const RANGED_JUMP_PX = 65;
 
 import {noviceReady} from "./novice-outfit.mjs";
-import { lookItems } from "./character-look.ts";
+import { lookItems, roomForAntlers } from "./character-look.ts";
 import { arrivalShare } from "../../logic/loading.ts";
 
 import { IMPACT_GRACE_S, isNoviceStrike, strikeOf, type StrikeRun } from "./warrior-strikes.ts";
@@ -134,6 +136,7 @@ import { warmSkillFx } from "../skill-warmup.ts";
 import { PropLayer } from "./props.ts";
 import { downloadBytes, hasMapArt, MapArt, type MapArtStats } from "./map-art.ts";
 import { NpcArtView } from "../town/npc-view.ts";
+import { TownAdventurers } from "../town/adventurers.ts";
 import { paintQuestGroundGlow } from "../ui/quest-sign-art.ts";
 import { drawTownTag, QUEST_MARK_HIT, questMarkCenter, townTagWidth } from "../town/town-tags.ts";
 import { levelUpLabelBox, townTagBox, underFlag } from "../../logic/tutorial-flag-layout.ts";
@@ -377,6 +380,7 @@ export class ArtWorld implements WorldRenderer {
   /** (G5.91) ภาพของอาชีพนี้และของที่สวมครบ วาดได้ทั้งตัวไหม (ไม่ครบ = แสงค้างรอก่อนสลับชุด) */
   jobArtReady(job: JobKey, gear?: WornGear): boolean {
     const worn = this.gearReady(gear);
+    if (job === "soul-binder") return soul.warm() && worn;
     if (job === "assassin") { void assassin.ready(); return assassin.loaded() && worn; }
     if (job === "cleric") { void cleric.ready().catch(() => undefined); return cleric.loaded() && worn; }
     if (job === "archer") { this.archer.preload(); return this.archer.ready() && worn; }
@@ -558,6 +562,7 @@ export class ArtWorld implements WorldRenderer {
 
   destroy(): void {
     this.neighbours.stop();
+    this.setAdventurers(undefined);
     this.scene.game.events.off(Phaser.Core.Events.POST_RENDER, this.onRender);
     window.removeEventListener("keydown", this.onKey);
     this.offFonts();
@@ -640,6 +645,25 @@ export class ArtWorld implements WorldRenderer {
     const view: NpcArtView = new NpcArtView(init, () => this.npcs.delete(view));
     this.npcs.add(view);
     return view;
+  }
+
+  /** (G15.88) NPC นักผจญภัยในเมือง แยกจาก players: ไม่มีป้ายผู้เล่น หลอดเลือด เมนู หรือการเลือก */
+  adventurers: TownAdventurers | undefined;
+  setAdventurers(view: { serverNow: number; count: number; touch: boolean } | undefined): void {
+    if (!view) {
+      this.adventurers?.destroy();
+      this.adventurers = undefined;
+      return;
+    }
+    this.adventurers ??= new TownAdventurers({
+      setMage: (id, on) => this.mage.set(id, on),
+      ready: (v, mage) => {
+        const parts = lookItems(v.look, trainingCapOn(v.rigBits), outfitReady(v.rigBits), noviceReady(v.rigBits));
+        return parts.done === parts.total && (!mage || this.mage.ready());
+      },
+      say: (id, text) => this.showSpeech(id, text),
+    }, view.touch, view.count);
+    this.adventurers.update(view.serverNow, nowS());
   }
 
   /** สเกลกล้องที่ใช้ถอดรหัสภาพแมพ (scenes/camera-zoom.ts ตั้งใน registry) ไม่มี = ซูมกล้องตอนนี้ */
@@ -813,7 +837,7 @@ export class ArtWorld implements WorldRenderer {
     // (G7.59) Layers load on first use: keep the cache key apart until they are ready, or the badge keeps the base look.
     // (G9.80 ต่อ 2) หมวกฝึกมาจากแผ่นหมวกที่โหลดทีหลังหัว: แผ่นมาแล้ววาดใหม่ (ไม่สวมหมวกฝึก = ไม่แตะแผ่น)
     const hat = trainingCapOn(p.rigBits) && !!p.look.head?.hatSheet?.();
-    const key = [this.mage.isCleric(p.id),assassin.has(p),p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
+    const key = [p.soulBinder,p.soulKey,this.mage.isCleric(p.id),assassin.has(p),p.look.head?.key, p.rigBits, archer, mage, p.starterOutfit, p.novice, outfitReady(p.rigBits),noviceReady(p.rigBits,!!p.starterOutfit), hat].join(":");
 
     if (this.dressed?.key === key) return this.dressed;
     const img = this.ensureArt();
@@ -822,7 +846,8 @@ export class ArtWorld implements WorldRenderer {
     canvas.width = 388;
     canvas.height = 524;
     const c = canvas.getContext("2d")!;
-    if (this.mage.isCleric(p.id)) {
+    roomForAntlers(c, p.rigBits);
+    if(p.soulBinder){if(!soul.portrait(c,p.soulGear,p.look.head))return;}else if (this.mage.isCleric(p.id)) {
       if (!cleric.drawPortrait(c,p.rigBits,p.look.head)) return;
     } else if (assassin.has(p)) {
       if (!assassin.portrait(c,p.rigBits,p.starterOutfit,p.look.head)) return;
@@ -932,7 +957,7 @@ export class ArtWorld implements WorldRenderer {
     let appearance: string | undefined;
     // Legacy Clerics without saved hair use the same fallback as avatarOfPlayer
     // so the hat can be fitted in the field too. No change to the save.
-    const syncLook = () => view.look.set(appearance || (this.mage.isCleric(init.id) ? DEFAULT_LOOK : trainingCapOn(view.rigBits)
+    const syncLook = () => view.look.set(appearance || (view.soulBinder || this.mage.isCleric(init.id) ? DEFAULT_LOOK : trainingCapOn(view.rigBits)
       ? this.mage.has(init.id) ? "M08:9:0" : this.archer.has(init.id) ? "F05:3:0" : "M01:3:0"
       : undefined));
     // Keep the previous complete look during a swap. A newer selection
@@ -941,7 +966,19 @@ export class ArtWorld implements WorldRenderer {
     // เดิมทิ้งคำขอ: ตัวเราไม่ถูกเรียกซ้ำทุกเฟรมเหมือนคนอื่น จึงค้างชุดเดิมจนกว่ากระเป๋าจะเปลี่ยนอีกครั้ง
     let pending: ReturnType<typeof setTimeout> | undefined;
     let requested: number | undefined;
+    // Self gear arrives via inventory snapshots, sometimes before the class switch.
+    // Soul Binder item IDs are not encoded in the shared numeric look bits.
+    let visibleGear: WornGear | undefined;
+    const syncSoulGear = () => {
+      const key = JSON.stringify(visibleGear ?? {});
+      if (key === view.soulKey) return;
+      view.soulKey = key;
+      view.soulGear = { ...visibleGear };
+      soul.warm();
+    };
     const setGear = (gear: WornGear | undefined) => {
+      visibleGear = gear;
+      if (view.soulBinder) syncSoulGear();
       const bits=lookBits(gear);
       if (requested===bits && (pending || bits===view.rigBits)) return;
       clearTimeout(pending);
@@ -962,6 +999,12 @@ export class ArtWorld implements WorldRenderer {
       apply();
     };
     return {
+      setSoulBinder: enabled => {
+        if (enabled === view.soulBinder) return;
+        view.soulBinder = enabled;
+        if (enabled) syncSoulGear();
+        syncLook();
+      },
       setAssassinTrial: (enabled,step) => assassin.set(view,enabled,step),
       setArcherTrial: (enabled,wingMs,burstMs,rank) => { this.archer.set(init.id,enabled,wingMs,burstMs,rank); syncLook(); },
       setStarterOutfit: (enabled) => { view.starterOutfit=enabled; },
@@ -1807,7 +1850,7 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
-    this.flights.paint(ctx,now,true,rigCalm,this.monsters);
+    const soulMaster=this.selfView(); soulPlayer.ground(ctx,UNIT,rigCalm,this.monsters,soulMaster,this.players); this.flights.paint(ctx,now,true,rigCalm,this.monsters);
     this.scene.events.emit("cleric:paint",ctx,false,rigCalm,this.players,this.monsters);
     this.archer.stormGround(ctx,now,rigCalm);
     this.burst.ground(ctx,now,rigCalm);
@@ -1862,6 +1905,9 @@ export class ArtWorld implements WorldRenderer {
       }
       this.shadow(ctx, img, p.x, p.y, 56, 14, p.disconnected ? 0.4 : 1);
     }
+    const strollers = this.adventurers?.visible(view, now) ?? [];
+    this.adventurers?.repaint(strollers, now, k * UNIT, (c, v) => this.drawWarrior(c, img, v, now, rigCalm));
+    for (const { f, alpha } of strollers) this.shadow(ctx, img, f.view.x, f.view.y, 56, 14, alpha);
     this.drawDropsGround(ctx, now);
 
     // รอยดาบก่อนตัวละคร (เดโม: paintBlade อยู่หลังตัว)
@@ -1889,6 +1935,7 @@ export class ArtWorld implements WorldRenderer {
       this.drawWarrior(ctx, img, p, now, rigCalm);
       this.roots.player(ctx,p,now,rigCalm,true);
     }});
+    for (const { f, alpha } of strollers) actors.push({ y: f.view.y, draw: () => this.adventurers?.paint(ctx, f, alpha) });
     // ของประกอบและคนประกอบฉาก (เมือง v69) ที่มีภาพแยกชิ้น เรียงตามจุดยึดที่โคน วาดในพิกเซลโลก ของที่บังตัวเราโปร่งลง
     let focus: { x: number; y: number } | undefined;
     for (const p of this.players.values()) if (p.isSelf) focus = { x: p.wx, y: p.wy };
@@ -1903,9 +1950,9 @@ export class ArtWorld implements WorldRenderer {
         },
       });
     }
-    actors.sort((a, b) => a.y - b.y);
+    soulPlayer.actors(ctx,UNIT,actors,rigCalm);actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
-    this.flights.paint(ctx,now,false,rigCalm,this.monsters);
+    soulPlayer.foreground(ctx,UNIT,rigCalm,soulMaster,this.monsters,this.players); this.flights.paint(ctx,now,false,rigCalm,this.monsters);
     this.scene.events.emit("cleric:paint",ctx,true,rigCalm,this.players,this.monsters);
     for(let i=this.shatters.length-1;i>=0;i--){
       const fx=this.shatters[i]!,age=now-fx.at;
@@ -2059,6 +2106,11 @@ export class ArtWorld implements WorldRenderer {
     }
     PathFX.labels(ctx,this.monsters,now,rigCalm,lowered);
     this.drawTownTags(ctx, view, now);
+    if (this.adventurers) {
+      const banner = this.bannerBox();
+      this.adventurers.paintTags(ctx, view, now, this.plateZoom, this.townTagBounds, (x, y) =>
+        !!banner && underFlag(townTagBox({ x: (x - view.x) * this.labelZoom, y: (y - view.y) * this.labelZoom }, 200, false, false), banner));
+    }
     this.drawSurveyMark(ctx, view, now);
     this.gateSigns = [];
     if ((village || meadow) && gatePlayer) {
@@ -2885,7 +2937,7 @@ export class ArtWorld implements WorldRenderer {
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.speechAt) / 1000);
     this.speechAt = now;
-    if (this.speech.size > 0) this.speech.prune(now, (id) => this.players.has(id));
+    if (this.speech.size > 0) this.speech.prune(now, (id) => this.players.has(id) || !!this.adventurers?.has(id));
     if (this.speech.size === 0) {
       if (this.speechBoxes.length) this.speechBoxes = [];
       return;
@@ -2902,6 +2954,8 @@ export class ArtWorld implements WorldRenderer {
       fixed.push(plate);
       if (this.speech.get(id)) anchors.push({ id, plate, depth: p.y, self: p.isSelf });
     }
+    // (G15.88) คำแนะนำของ NPC นักผจญภัย: อยู่หลังข้อความของผู้เล่นเสมอ (ผู้เล่นได้ที่ก่อน)
+    for (const { f } of this.adventurers?.visible(view, nowS()) ?? []) if (this.speech.get(f.id)) anchors.push({ id: f.id, plate: this.adventurers!.plateOf(ctx, f, this.plateZoom), depth: f.view.y - 1e6, self: false });
     this.speechBoxes = paintSpeech(ctx, this.speech, anchors, {
       fixed, avoid: this.numberHud().map((r) => ({ left: r.x, right: r.x + r.w, top: r.y, bottom: r.y + r.h })), unit: k * s,
       outside: (b) => boxOutside({ x: (b.left + b.right) / 2, top: b.top, width: b.right - b.left, height: b.bottom - b.top }, 0, view),

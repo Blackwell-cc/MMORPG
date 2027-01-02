@@ -1,6 +1,6 @@
 import { isAppearance } from "@upclass/shared/rules/appearance.ts";
 import type { Cover, Hat } from "./headwear.ts";
-import { TRAINING_CAP } from "../../logic/warrior-look.ts";
+import { antlersOn, TRAINING_CAP } from "../../logic/warrior-look.ts";
 
 type Context = CanvasRenderingContext2D;
 export interface CharacterHead {
@@ -14,10 +14,19 @@ export interface CharacterHead {
   front(c: Context): void;
 }
 
+/** (G7.222) ภาพตัวละคร 388×524 ของทุกอาชีพ: ใส่เขากวางแล้ววาดเล็กลงนิดเดียวรอบเท้า ปลายเขาจึงไม่โดนขอบบนตัด */
+export function roomForAntlers(c: Context, bits: number): void {
+  if (!antlersOn(bits)) return;
+  const k = 0.91;
+  c.translate(194 * (1 - k), 498 * (1 - k));
+  c.scale(k, k);
+}
+
 // Resolve the local or remote head slot at draw time. A cached face can
 // be worn by several actors with different headgear at the same time.
 export function fittedHead(head: CharacterHead | undefined, outfit?: { headId?: string; headBack?: (c: Context) => void }, training: Hat = "steel") {
-  const id = outfit?.headId;
+  // W-02 uses the same hair masks as the accepted fitting rigs.
+  const id = outfit?.headId==="sr-45-head"?"sw-mage-0":outfit?.headId==="sr-50-head"?"fg-warrior-0":outfit?.headId;
   const cover = id==="fg-warrior-0"?"hat.fg":id==="iq-warrior-0"?"hat.iq":id === TRAINING_CAP ? training :
     id==="pr-warrior-0" || id==="bp-warrior-0" || id==="mm-eclipse-warrior-0" || id==="tp-stormseal-warrior-0" || id==="wr-ram-helm" || id==="pb-sunbell-helm" || id==="cv-warden-helm" || id==="cv-explorer-helm" ? "hat.field-helm" :
     id==="hw-slate-helm" || id==="hw-maple-helm" || id==="fs-ember-helm" || id==="fs-solar-helm" || id==="wt-guard-helm" || id==="cc-guard-helm" ? "hat.hw-helm" :

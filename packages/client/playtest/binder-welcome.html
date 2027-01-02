@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPCLASS Online · Soul Binder</title>
+<style>
+@font-face{font-family:Prompt;font-weight:500;src:url(/art/v62/fonts/Prompt-Medium.ttf)}
+@font-face{font-family:Prompt;font-weight:600;src:url(/art/v62/fonts/Prompt-SemiBold.ttf)}
+body{margin:0;background:#16142b url(/art/loading/village-clean.webp) center/cover;display:grid;place-items:center;min-height:100dvh}
+#again{font:600 18px Prompt;color:#fff1cc;background:#143a36;border:2px solid gold;border-radius:12px;padding:12px 24px;cursor:pointer}
+</style>
+<button id="again" hidden>ดูประกาศอีกครั้ง</button>
+<script type="module">
+import {openBinderWelcome} from "../src/ui/binder-welcome/index.ts";
+const again=document.getElementById("again");
+async function show(){
+  again.hidden=true;
+  const sign=await openBinderWelcome(()=>{again.hidden=false},document.body,location.search==="?en"?"en":"th");
+  sign.show();
+}
+again.onclick=show;
+show();
+</script>
+</html>

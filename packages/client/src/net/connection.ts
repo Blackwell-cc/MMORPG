@@ -36,11 +36,13 @@ import { LEVEL30_GIFT_MESSAGE, type Level30GiftView } from "@upclass/shared/data
 import { CLASS_PATH_MESSAGE, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import { SURVEY_STARTED, type SurveyStarted } from "@upclass/shared/data/survey.ts";
+import { handRoom } from "./room-hook.ts";
 import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
 import {
   RECONNECT_WINDOW_SECONDS,
   ROOM_FIELD,
   S2C,
+  type OnlineEvent,
   C2S,
   type AllocateStatsMessage,
   type AttackMessage,
@@ -426,6 +428,15 @@ export class ColyseusLink implements GameLink {
 
   rttMs(): number {
     return this.rtt;
+  }
+
+  private online: OnlineEvent | undefined;
+  onlineCount(): number | undefined {
+    return this.online?.now;
+  }
+
+  playedCount(): number | undefined {
+    return this.online?.day;
   }
 
   /** (G9.95) เวลาที่ได้ปิงจริงล่าสุด · 0 = ยังไม่เคยได้ */
@@ -868,6 +879,7 @@ export class ColyseusLink implements GameLink {
     room.onStateChange(() => {
       if (this.room === room) this.emitter.emit("fieldPatch");
     });
+    handRoom(room);
     room.onMessage(MAIN_QUEST_STATE, (e: MainQuestView) => this.emitter.emit("mainQuest", e));
     // (G10.65) คุยกับครูนาเดียแล้วหรือยัง (เควสเลือกเส้นทางอาชีพ)
     room.onMessage(CLASS_PATH_MESSAGE, (e: ClassPathView) => this.emitter.emit("classPath", e));
@@ -951,6 +963,7 @@ export class ColyseusLink implements GameLink {
     room.onMessage(S2C.rescueResult, (e: import("@upclass/shared").RescueResult) => this.emitter.emit("rescueResult", e));
     room.onMessage(S2C.monsterSitesResult, (e: MonsterSitesEvent) => this.emitter.emit("monsterSites", e));
     room.onMessage(S2C.dummyMeter, (e) => this.emitter.emit("dummyMeter", e));
+    room.onMessage(S2C.online, (e: OnlineEvent) => { if (e?.now > 0) this.online = e; });
     room.onMessage(S2C.updateNotice, (e: UpdateNoticeEvent) => this.emitter.emit("updateNotice", e));
     room.onMessage(S2C.transfer, (e: TransferEvent) => this.beginTransfer(room, e));
 

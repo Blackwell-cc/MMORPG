@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2027-01-02T11:31:05Z",
+  "updatedAt": "2027-01-02T17:56:45Z",
   "canonicalBranch": "main",
-  "codeCommit": "85fe841a5",
-  "releasedAt": "2027-01-02T18:30:30+07:00",
-  "rollbackCommit": "646580993",
+  "codeCommit": "939bb9e2d",
+  "releasedAt": "2027-01-03T00:54:00+07:00",
+  "rollbackCommit": "7a1a2c281",
   "saveSchema": 14,
   "mapCount": 21,
   "details": "coord/online-version.md",
@@ -72,6 +72,6 @@
   },
   "levelCap": 49,
   "sourceBranch": "main",
-  "releaseBranch": "codex/embercliff-runtime",
+  "releaseBranch": "codex/soul-icon-atlas",
   "integrationPending": true
 }

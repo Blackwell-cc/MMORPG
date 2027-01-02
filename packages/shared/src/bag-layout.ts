@@ -51,7 +51,7 @@ export function cleanBagArrange(raw: unknown): BagArrangeMessage | undefined {
 
 export type BagKind = "weapon" | "gear" | "fashion" | "use" | "refine" | "drop" | "quest";
 const GEAR = new Map(FIELD_GEAR.map((i) => [i.id, i.kind]));
-const WEAPON_KINDS: readonly unknown[] = ["sword", "bow", "staff", "dagger"];
+const WEAPON_KINDS: readonly unknown[] = ["sword", "bow", "staff", "dagger", "scythe"]; // (G7.214) scythe
 const KIND_OF_PREFIX: Readonly<Record<string, BagKind>> = {
   weapon: "weapon", fashion: "fashion",
   // (อุปกรณ์ขั้น B) โล่ เสื้อ กางเกง หมวก · (G6.23) เครื่องประดับ

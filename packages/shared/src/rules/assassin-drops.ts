@@ -1,3 +1,4 @@
+import { soulDrops } from "./soul-drops.ts";
 import { PAIRS } from "../data/assassin-pairs.ts";
 import type { DropChance, MonsterTypeDef } from "../data/slime.ts";
 import { KNIFE_SETS } from "../data/field-catalog.ts";
@@ -29,9 +30,9 @@ const byArt=new Map(PAIRS.map(p=>[p.art,p.id]));
 const cached=new WeakMap<readonly DropChance[], Map<string,readonly DropChance[]>>();
 type Source=Pick<MonsterTypeDef,"codexKey"|"drops"|"typeId">;
 export function fieldDrops(map:string,monster:Source):readonly DropChance[]{
-  return withAccessories(map,monster.typeId,bladeDrops(map,monster));
+  return soulDrops(map,monster,withAccessories(map,monster.typeId,bladeDrops(map,monster)));
 }
-function bladeDrops(map:string,monster:Source):readonly DropChance[]{
+export function bladeDrops(map:string,monster:Source):readonly DropChance[]{
   const {codexKey:key,drops}=monster;
   if(!key)return drops;
   const designs=BLADE_HUNTS[map]?.[key];

@@ -157,8 +157,12 @@ export const TH = {
   level: (level: number) => `เลเวล ${level}`,
   exp: (exp: number, next: number) => (next > 0 ? `EXP ${exp}/${next}` : `EXP ${exp}`),
   hp: (hp: number, max: number) => `HP ${Math.max(0, Math.round(hp))}/${Math.round(max)}`,
-  perf: (fps: number, players: number, monsters: number, pingMs: number) =>
-    `เฟรมเรต ${Math.round(fps)} · ผู้เล่น ${players} · มอนใกล้ตัว ${monsters} · หน่วง ${Math.round(pingMs)} ms`,
+  perf: (players: number, fps: number, pingMs: number, played?: number) =>
+    played === undefined
+      ? `ผู้เล่นออนไลน์ ${players} · เฟรมเรต ${Math.round(fps)} · หน่วง ${Math.round(pingMs)} ms`
+      : players < 10 && played > players // (G15.97 เจ้าของสั่ง 3 ม.ค. 2027) ช่วงคนน้อยให้เห็นยอดจริงของทั้งวันแทนเลขเล็ก
+      ? `เล่นใน 24 ชม. ${played} คน · เฟรมเรต ${Math.round(fps)} · หน่วง ${Math.round(pingMs)} ms`
+      : `ผู้เล่นออนไลน์ ${players} · เล่นใน 24 ชม. ${played} · เฟรมเรต ${Math.round(fps)} · หน่วง ${Math.round(pingMs)} ms`,
   /** pct = มอนเลเวลต่ำกว่าเรามาก ได้ EXP ไม่เต็ม (G4.27) */
   expGained: (n: number, pct?: number) => pct ? `+${n} EXP (มอนเลเวลต่ำ ได้ ${pct}%)` : `+${n} EXP`,
   levelUp: (level: number) => `เลเวลอัป! ตอนนี้เลเวล ${level}`,
@@ -403,8 +407,8 @@ export const TH = {
     forged: (n: number) => `ตีบวก +${n}`,
     level: (n: number) => `Lv. ${n} ขึ้นไป`,
     anyClass: "ทุกอาชีพ",
-    classes: { novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin", cleric: "Cleric" },
-    hands: { sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง", dagger: "มีด · มือหลัก", offDagger: "มีด · มือรอง", axe: "ขวาน · มือหลัก", offAxe: "ขวาน · มือรอง" },
+    classes: { "soul-binder":"Soul Binder", novice: "Novice", warrior: "Warrior", mage: "Mage", archer: "Archer", assassin: "Assassin", cleric: "Cleric" },
+    hands: { scythe:"เคียว · มือหลัก", lantern:"ตะเกียง · มือรอง", sword: "ดาบ · มือหลัก", shield: "โล่ · มือรอง", staff: "คทา · มือหลัก", spellbook: "ตำราเวท · มือรอง", bow: "ธนู · มือหลัก", quiver: "ซองลูกธนู · มือรอง", dagger: "มีด · มือหลัก", offDagger: "มีด · มือรอง", axe: "ขวาน · มือหลัก", offAxe: "ขวาน · มือรอง" },
     parts: { hand: "มือ", "right-hand": "มือหลัก", "left-hand": "มือรอง", head: "หมวก", body: "เสื้อ", legs: "กางเกง", "accessory-1": "ประดับ" },
     weight: (each: string) => `น้ำหนัก ${each} WT`,
     weightAll: (each: string, all: string) => `น้ำหนัก ${each} WT · รวม ${all} WT`,

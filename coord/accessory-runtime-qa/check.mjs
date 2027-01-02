@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 const root=process.argv[2]?pathToFileURL(resolve(process.argv[2])+'/'):new URL('../../',import.meta.url);
 const load=p=>import(new URL(`packages/shared/src/${p}`,root));
 const c=JSON.parse(readFileSync(new URL('../../data/Item/accessories-v1/catalog.json',import.meta.url),'utf8'));
-const baseline=JSON.parse(readFileSync(new URL('baseline.json',import.meta.url),'utf8'));
+const baseline=JSON.parse(readFileSync(new URL('baseline.current.json',import.meta.url),'utf8'));
 const {ITEM_TYPES}=await load('data/items.ts');
 const {equipmentOf,activeEquipment}=await load('data/equipment.ts');
 const {SET_BY_ID,ASSASSIN_SET_BY_ID,SETS}=await load('data/field-catalog.ts');

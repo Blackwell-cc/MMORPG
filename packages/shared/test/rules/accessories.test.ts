@@ -17,6 +17,8 @@ import { MONSTER_TYPES, type DropChance } from "../../src/data/slime.ts";
 import { fieldDrops } from "../../src/rules/assassin-drops.ts";
 import { itemWeightOf } from "../../src/rules/bag-weight.ts";
 import { dropOdds, pickDrop, pickOdds, rollDrops } from "../../src/rules/combat.ts";
+import { withAccessories } from "../../src/rules/accessory-drops.ts";
+import { isSoulGear } from "./soul-rows.ts";
 import { gearSets, type SetKey } from "../../src/rules/gear-sets.ts";
 import { activeGearTotals, type WornGear } from "../../src/rules/gear-stats.ts";
 import { tradable } from "../../src/rules/tradable.ts";
@@ -82,7 +84,7 @@ test("G7.193 ห้าเกรดเฉพาะเครื่องประ�
     if (accessoryOf(g.id)) { assert.equal(rollForestQuality(g.id, "x", never), undefined, g.id); continue; }
     assert.equal(rollAccessoryQuality(g.id, "x", never), undefined, g.id);
     const top = rollForestQuality(g.id, "x", dice(0.9999))!;
-    assert.equal(top.grade, /^(fg-warrior|sv-assassin|ec-berserker|wc-lion|wc-drake)-/.test(g.id) ? "legendary" : "rare", g.id);
+    assert.equal(top.grade, /^(fg-warrior|sv-assassin|ec-berserker|wc-lion|wc-drake|sr-45|sr-50)-/.test(g.id) ? "legendary" : "rare", g.id);
   }
   assert.equal(rollMeadowQuality(ITEM.amberRing, "x", never), undefined);
   assert.equal(rollAccessoryQuality(ITEM.slimeJelly, "x", never), undefined);
@@ -185,6 +187,22 @@ test("G7.225 Jade Seal: ring completes five groups, duplicate ring does not doub
   assert.equal(on([...body, ring, { ...ring, slot: "accessory-2" }]).counts.jadeseal, 5);
 });
 
+test("G7.225 Solar Scribe: existing ring completes the five-piece Mage set", () => {
+  const body = outfit("solarscribe", "mage")!;
+  assert.ok(body);
+  const on = (rows: WornGear[]) => gearSets(rows, "solarscribe", "mage");
+  assert.equal(on(body.slice(0, 2)).active, null);
+  assert.deepEqual(on(body.slice(0, 3)).bonus, { hp: 30, mp: 22 });
+  assert.deepEqual(on(body).bonus, { hp: 30, mp: 22, crit: 75, break: 175 });
+  const ring = worn("acc-sun-stone", plain("sun"));
+  for (const slot of ["accessory-1", "accessory-2"] as const) {
+    const five = on([...body, { ...ring, slot }]);
+    assert.equal(five.counts.solarscribe, 5);
+    assert.deepEqual(five.bonus, { hp: 30, mp: 34, crit: 75, break: 175, damage: 85 });
+  }
+  assert.equal(on([...body, ring, { ...ring, slot: "accessory-2" }]).counts.solarscribe, 5);
+});
+
 test("G7.193 เซ็ตมีดคู่เก่า 6 ตระกูลยังเป็น 2/3 และไม่ถูกเซ็ตที่ยังไม่ครบขั้นบัง", () => {
   const old = ACCESSORY_SETS.filter((s) => s.waitsForHead).map((s) => s.id);
   assert.deepEqual(old, ["traveler", "tracker", "training", "wolf", "moon", "wasp"]);
@@ -203,15 +221,19 @@ test("G7.193 เซ็ตมีดคู่เก่า 6 ตระกูลย�
   assert.deepEqual(got.bonus, { hp: 8 });
 });
 
-const live = register.allocations.map((a) => ({ ...a, monster: MONSTER_TYPES[a.typeId]!, table: fieldDrops(a.mapId, MONSTER_TYPES[a.typeId]!) }));
+// own = the table with accessories only · table = the live one, where a Soul Binder piece may have come in after them (G5.243, soul-drops.test.ts)
+const live = register.allocations.map((a) => ({ ...a, monster: MONSTER_TYPES[a.typeId]!, own: withAccessories(a.mapId, a.typeId, MONSTER_TYPES[a.typeId]!.drops), table: fieldDrops(a.mapId, MONSTER_TYPES[a.typeId]!) }));
+const nothing = (rows: readonly DropChance[]) => 1 - [...pickOdds(rows).values()].reduce((x, y) => x + y, 0);
 const isAccessoryRow = (d: DropChance) => !!accessoryOf(d.itemTypeId);
 
-test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 21 แมพ 361 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
-  assert.equal(live.length, 361);
-  assert.equal(new Set(live.map((a) => a.mapId)).size, 21);
+test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 22 แมพ 379 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
+  assert.equal(live.length, 379); // G6.104 ซากนครสุริยศิลา +18
+  assert.equal(new Set(live.map((a) => a.mapId)).size, 22);
   for (const a of live) {
-    const raw = pickOdds(a.table);
-    near(1 - [...raw.values()].reduce((x, y) => x + y, 0), a.rawNoDropAfterPpm / 1e6, `${a.typeId} ส่วนที่ไม่ตก`, 1.1e-6);
+    near(nothing(a.own), a.rawNoDropAfterPpm / 1e6, `${a.typeId} ส่วนที่ไม่ตก`, 1.1e-6);
+    // ของ Soul Binder ใช้ส่วนที่ไม่ตกได้ไม่เกินโอกาสของชิ้นตัวเอง
+    const soul = a.table.find((d) => isSoulGear(d.itemTypeId))?.chance ?? 0, used = nothing(a.own) - nothing(a.table);
+    assert.ok(used > -1e-9 && used <= soul + 1e-9, `${a.typeId}: ${used} / ${soul}`);
     const got = Object.fromEntries([...dropOdds(a.table, a.monster.level)].filter(([id]) => accessoryOf(id)));
     const want = Object.fromEntries(a.add.map(({ id, ppm }) => [id, ppm / 1e6]));
     if (a.mapId === "meadow-01") want[ITEM.amberRing] = 0.0005;
@@ -234,7 +256,8 @@ test("G7.193 แมพที่ยืมมอนทุ่งใบอ่อน�
 });
 
 test("G7.193 ตารางที่สุ่มแยกแถว: ประดับออกเมื่อไม่มีของอื่นชนะเท่านั้น โอกาสพอดี ทั้งคนเดียวและปาร์ตี้", () => {
-  const mixed = live.filter((a) => a.table[0]!.selection !== "exclusive" && a.table[0]!.itemTypeId.startsWith("hw-"));
+  // (G7.214) ตารางก่อนใส่ของ Soul Binder: ตัวที่มีของอาชีพนี้แปลงเป็นสุ่มครั้งเดียวแล้ว ข้อนี้ตรวจวิธีใส่ประดับในตารางสุ่มแยกแถว
+  const mixed = live.map((a) => ({ ...a, table: a.own })).filter((a) => a.table[0]!.selection !== "exclusive" && a.table[0]!.itemTypeId.startsWith("hw-"));
   assert.ok(mixed.length >= 6);
   for (const a of mixed) {
     const base = a.table.filter((d) => !isAccessoryRow(d));

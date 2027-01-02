@@ -16,13 +16,11 @@ export interface PortraitJob {
   portrait: "contain" | readonly [width: number, height: number, center: number, eye: number, floor: number];
 }
 
-interface Path<J extends PortraitJob> {
+type Path<J extends PortraitJob> = {
   title: string;
   jobs: readonly J[];
   label(job: J): string;
-  scenery(job: J): string;
-  portrait(job: J): string;
-}
+} & ({ scenery(job: J): string; portrait(job: J): string } | { drawCover(scene: HTMLElement, job: J): void });
 
 export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
   constructor(host: HTMLElement, context: CareerContext, private readonly path: Path<J>) {
@@ -34,6 +32,10 @@ export class PortraitCareer<J extends PortraitJob> extends CareerDialog<J> {
     parent.dataset.branch = job.branch;
     const scene = el("div", "ac-cover", parent);
     scene.setAttribute("aria-hidden", "true");
+    if ("drawCover" in this.path) {
+      this.path.drawCover(scene, job);
+      return scene;
+    }
     scene.style.backgroundImage = 'url("' + this.path.scenery(job) + '")';
     const hero = el("img", "", scene);
     hero.alt = "";
