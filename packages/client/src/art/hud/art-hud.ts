@@ -447,10 +447,14 @@ export class ArtHud implements HudView {
     this.newsRead.readAll();
     this.refreshNotices();
   }
-  private openMarket(): void {
+  openMarket(): void {
     this.market?.open();
     this.sold.view();
     this.refreshNotices();
+  }
+  closeMarket(): void {
+    if(!this.market?.isOpen)return;
+    this.host.querySelector<HTMLDialogElement>("dialog.world-market[open]")?.close();
   }
   private refreshNotices(): void {
     const sold = this.market ? this.sold.unseen : 0, news = this.newsRead.unread ?? 0;
@@ -741,7 +745,7 @@ export class ArtHud implements HudView {
       b.addEventListener("click", () => {
         if (i === SHORTCUT_ICONS.length) this.openNews();
         else if (i === 5 && !b.dataset.locked) this.mailbox?.open();
-        else if (i === 4 && !b.dataset.locked) this.openMarket();
+        else if (i === 4 && !b.dataset.locked) this.menuHandler?.("market");
         else if (i === 0 && !b.dataset.locked) {
           if (this.dailyRewards) this.dailyRewards.open();
           else this.boosts.gift();
@@ -1748,7 +1752,7 @@ export class ArtHud implements HudView {
       character: () => this.pressShortcut("character"),
       patchNotes: () => this.openNews(),
       mailbox: () => this.mailbox?.open(),
-      market: () => this.openMarket(),
+      market: () => this.menuHandler?.("market"),
       auto: (settings) => this.autoHandler?.(settings),
       showMenu: (open) => {
         this.menu.el.hidden = !open;

@@ -1,3 +1,4 @@
+import { WORLD_MARKET_NPC, WORLD_MARKET_PROP, WORLD_MARKET_MARKER } from "@upclass/shared/data/world-market-site.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { shownMarkers, type MarkerSpec } from "../src/logic/town-markers.ts";
@@ -49,7 +50,7 @@ test("town labels: the label name comes from the server NPC, the spot must match
 
 test("v69 town: every server NPC stands on a scenery actor (body drawn by the scene, not twice)", () => {
   for (const n of npcsOnMap("town-01")) {
-    if (n.role === "board") continue; // กระดานเป็นของประกอบ (props) ไม่ใช่คน
+    if (n.role === "board" || n.id === WORLD_MARKET_NPC) continue; // กระดานเป็นของประกอบ (props) ไม่ใช่คน
     const actor = TOWN_V69_ACTORS.find((a) => Math.hypot(a.x - n.x, a.y - n.y) <= 4);
     assert.ok(actor, `${n.id} at (${n.x},${n.y}) has no actor in TOWN_V69_ACTORS`);
   }
@@ -90,4 +91,12 @@ test("v69 town: the buy-back shop stands on the market merchant spot and shows o
   const atShop = shown.filter((s) => s.x === merchant.x && s.y === merchant.y - merchant.offsetY);
   assert.deepEqual(atShop.map((s) => [s.npcId, s.label]), [["town-buyer", "โทบี้ · พ่อค้ารับซื้อของ"]]);
   assert.ok(!shown.some((s) => s.label === "พ่อค้าตลาด"), "the scenery name is never drawn");
+});
+
+test("the plaza market has a real prop and its own clickable marker",()=>{
+  const market=npcsOnMap("town-01").find(n=>n.id===WORLD_MARKET_NPC)!;
+  assert.ok(market.market);
+  assert.ok(TOWN_01.props.some(p=>p.id===WORLD_MARKET_PROP));
+  const shown=shownMarkers([...TOWN_V69_MARKERS,WORLD_MARKET_MARKER],npcsOnMap("town-01"),TOWN_01.links??[]);
+  assert.equal(shown.filter(s=>s.npcId===WORLD_MARKET_NPC).length,1);
 });

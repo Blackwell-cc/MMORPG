@@ -461,7 +461,7 @@ export interface ChatLine {
 }
 
 /** (ลูกทีม ค เพิ่ม r8) ปุ่มเมนูที่ฉากรับไปทำ */
-export type HudMenuId = "quest" | "map" | "party" | "friends" | "guild" | "mage-skills" | "storage";
+export type HudMenuId = "quest" | "map" | "party" | "friends" | "guild" | "mage-skills" | "storage" | "market";
 
 /** (ลูกทีม ค เพิ่ม r8) ร้านรับซื้อที่เปิดอยู่ */
 export interface ShopView {
@@ -664,6 +664,8 @@ export interface HudView {
   /** (G15.73) บันทึกอัปเดตที่ยังไม่อ่าน · เรียกได้ทุกเฟรม · undefined = ยังไม่รู้ */
   unreadNews?(level: number): number | undefined;
   setMailbox?(state: import("@upclass/shared/mailbox.ts").MailboxState, send: (action: import("@upclass/shared/mailbox.ts").MailboxAction) => boolean): void;
+  openMarket?(): void;
+  closeMarket?(): void;
   setMarket?(state: import("@upclass/shared/market.ts").MarketState, send: (action: import("@upclass/shared/market.ts").MarketAction) => boolean): void;
   setBoosts?(state:import("@upclass/shared/boosts.ts").BoostState, claim:()=>void, refresh:()=>void, dailySend?:(action:import("@upclass/shared/boosts.ts").DailyRewardAction)=>boolean):void;
   /** (G11.118) ไอคอนบัฟปาร์ตี้ในแถบบัฟ ตามจำนวนสมาชิกที่ออนไลน์ */

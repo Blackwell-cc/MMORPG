@@ -1,3 +1,4 @@
+import { WORLD_MARKET_CENTER, WORLD_MARKET_PROP, WORLD_MARKET_WIDTH, WORLD_MARKET_APPROVED_WIDTH, WORLD_MARKET_FOOTPRINT, marketPlazaActors, atWorldMarket, WORLD_MARKET_COUNTER } from "../../src/data/world-market-site.ts";
 import { AMBER_OPEN, CAMP_OPEN, WEST_OPEN } from "@upclass/shared/data/west-access.ts";
 // หมู่บ้านนักผจญภัย town-01 ผังเต็ม v69: ขอบชนของเมืองแยกจากทุ่ง ต้องเดินถึงจุดสำคัญ คนประกอบฉาก และประตูทุ่งได้ทุกจุด
 import assert from "node:assert/strict";
@@ -68,7 +69,7 @@ test("หมู่บ้าน town-01 v69: ลงทะเบียนแล้
   assert.equal(TOWN_V69_SOURCE, "11142cb4761a9fe7584d2feac5e5a820cb729136");
   assert.deepEqual(TOWN_01.spawn, { x: 3840, y: 1260, clearRadius: 180 });
   assert.equal(isBlocked(TOWN, TOWN_01.spawn.x, TOWN_01.spawn.y, TOWN_01.spawn.clearRadius), false, "จุดเกิดว่างในรัศมี 180");
-  assert.equal(TOWN_01.props.length, 1548);
+  assert.equal(TOWN_01.props.length, 1549);
 });
 
 test("ขอบชนของเมืองแยกจากทุ่ง: ชื่อซ้ำกันได้แต่ใช้นิยามของแมพตัวเอง", () => {
@@ -97,9 +98,9 @@ test("ขอบชนของเมืองแยกจากทุ่ง: ช
 test("เดินถึงได้เกิน 70% ของเมือง จุดสำคัญครบ 11 จุด และคนประกอบฉากทั้ง 45 ตำแหน่ง", () => {
   assert.ok(fromSpawn.share >= 0.7, `เดินถึง ${(100 * fromSpawn.share).toFixed(1)}%`);
   assert.equal(TOWN_01.landmarks?.length, 11);
-  for (const l of TOWN_01.landmarks ?? []) assert.ok(fromSpawn.near(l.x, l.y, 80), `ถึง ${l.name} (${l.x},${l.y})`);
+  for (const l of TOWN_01.landmarks ?? []) assert.ok(fromSpawn.near(l.x, l.y, l.id==="square" ? 140 : 80), `ถึง ${l.name} (${l.x},${l.y})`);
   assert.equal(TOWN_V69_ACTORS.length, 45);
-  for (const a of TOWN_V69_ACTORS) assert.ok(fromSpawn.near(a.x, a.y, 80), `ยืนข้าง ${a.sprite} (${a.x},${a.y}) ได้`);
+  for (const a of marketPlazaActors(TOWN_V69_ACTORS)) assert.ok(fromSpawn.near(a.x, a.y, 80), `ยืนข้าง ${a.sprite} (${a.x},${a.y}) ได้`);
 });
 
 test("NPC ที่คุยได้อยู่ตรง actors ของ v69 และยืนคุยได้ในระยะ", () => {
@@ -162,4 +163,20 @@ test("เดินจริงด้วย moveBody: เดินลงใต้
   const field = MEADOW_01.links!.find((l) => l.id === "town-gate")!;
   const meadow = walkInto(meadowWorld, field.arrive, field);
   assert.ok(meadow.ok, `ทุ่ง: เดินจาก (5500,3808) ไม่ถึงวงประตู ค้างที่ (${meadow.p.x.toFixed(0)},${meadow.p.y.toFixed(0)})`);
+});
+
+test("market pavilion is centered, 80% scale, blocks its footprint and leaves a ring for crowds",()=>{
+  const p=TOWN_01.props.find(p=>p.id===WORLD_MARKET_PROP)!;
+  const def=propDefsOf(TOWN_01)[p.id]!;
+  const collider=def.colliders[0]!;
+  assert.equal(collider.shape,"rect");
+  assert.deepEqual({x:p.x+collider.dx,y:p.y+collider.dy},WORLD_MARKET_CENTER);
+  assert.equal(WORLD_MARKET_WIDTH,WORLD_MARKET_APPROVED_WIDTH*.8);
+  assert.equal(isBlocked(TOWN,WORLD_MARKET_CENTER.x,WORLD_MARKET_CENTER.y,R),true);
+  assert.ok(fromSpawn.near(WORLD_MARKET_COUNTER.x,WORLD_MARKET_COUNTER.y,60));
+  const crowd=[...Array(24)].map((_,i)=>{const a=i*Math.PI/12;return {x:WORLD_MARKET_CENTER.x+Math.cos(a)*(WORLD_MARKET_FOOTPRINT.w/2+75),y:WORLD_MARKET_CENTER.y+Math.sin(a)*(WORLD_MARKET_FOOTPRINT.h/2+75)};});
+  for(const at of crowd){assert.ok(atWorldMarket(TOWN_01.id,at));assert.equal(isBlocked(TOWN,at.x,at.y,R),false);assert.ok(fromSpawn.near(at.x,at.y,35));}
+  const relocated=marketPlazaActors(TOWN_V69_ACTORS);
+  assert.equal(relocated.length,TOWN_V69_ACTORS.length);
+  assert.equal(relocated.filter((a,i)=>a.x!==TOWN_V69_ACTORS[i]!.x||a.y!==TOWN_V69_ACTORS[i]!.y).length,6);
 });
