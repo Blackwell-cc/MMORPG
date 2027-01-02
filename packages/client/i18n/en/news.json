@@ -393,5 +393,11 @@
  "วาร์ปได้หลังสู้ 5 วินาที · สามศรไล่เงาคูลดาวน์ 2 วินาที · ขายของได้ทีละเยอะ ๆ": "Warp 5 s after a fight · Shadowchase Volley has a 2 s cooldown · sell many items at a time",
  "คลิกขวาผู้เล่น: ชวนปาร์ตี้ · แลกวัตถุดิบและยาได้เมื่อทั้งคู่เลเวล 30 ขึ้นไป": "Right-click a player: invite to party · trade materials and potions when both are Lv. 30+",
  "ประลองตรงจุดที่รับคำท้า วง 15 ม. เตรียม 5 วิ ใช้สกิลและชุดจริง ไม่เสียเงินหรือ EXP": "Duel where you accept: 15 m circle, 5 s to prepare, real skills and gear, no coins or EXP lost",
- "อีก {0} นาทีเกมจะปิดอัปเดตราว {1} นาที · เสร็จแล้วรีเฟรชหน้าเว็บเข้าเล่นต่อได้เลย": "The game closes for an update in {0} min, for about {1} min · then refresh the page to keep playing"
+ "อีก {0} นาทีเกมจะปิดอัปเดตราว {1} นาที · เสร็จแล้วรีเฟรชหน้าเว็บเข้าเล่นต่อได้เลย": "The game closes for an update in {0} min, for about {1} min · then refresh the page to keep playing",
+ "ศาลาตลาดโลกกลางลานเมือง": "World Market pavilion in the town square",
+ "ตลาดโลกมีร้านประจำกลางลานเมือง พบเจ้าหน้าที่ตลาดที่เคาน์เตอร์": "The World Market now has its own shop in the town square. Meet the clerk at the counter",
+ "ศาลาอยู่กลางวงลานหมู่บ้านนักผจญภัย ใกล้น้ำพุ": "The pavilion stands in the middle of Adventurers' Village, near the fountain",
+ "เปิดดูและค้นหาตลาดโลกได้ตามปกติทุกที่จากปุ่มตลาด": "You can still browse and search the World Market anywhere with the Market button",
+ "ซื้อ ลงขาย หรือยกเลิกรายการ ต้องมาที่ศาลาตลาด · ลงขายตั้งแต่ Lv. 30": "Buying, selling and cancelling happen at the pavilion · Selling opens at Lv. 30",
+ "ในเมืองกดเดินไปที่ร้านได้จากหน้าต่างตลาดโลก": "In town, press Walk there in the World Market window to go to it"
 }

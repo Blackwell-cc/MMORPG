@@ -15,7 +15,7 @@ export const SERVER_FILES = [
   "persistence/sqlite-backend.ts", "rooms/FieldRoom.ts", "rooms/assassin-ii/combat.mjs", "rooms/cleric-light.ts", "rooms/room-safety.ts", "social/player-interaction.ts",
 ].map((f) => `server/src/${f}`);
 /** ข้อมูลที่เซิร์ฟเวอร์อ่านแล้วส่งเป็นข้อความ (เควส) */
-export const SERVER_DATA = ["shared/src/beta.ts", "shared/src/data/main-quests.ts", "shared/src/data/class-power-quest.ts", "shared/src/data/quest-catalogue.ts", "shared/src/data/regional-quest-npcs.ts", "shared/src/update-news.ts"];
+export const SERVER_DATA = ["shared/src/beta.ts", "shared/src/data/world-market-site.ts", "shared/src/data/main-quests.ts", "shared/src/data/class-power-quest.ts", "shared/src/data/quest-catalogue.ts", "shared/src/data/regional-quest-npcs.ts", "shared/src/update-news.ts"];
 /** ข้อความสำหรับผู้ดูแลหรือนักพัฒนาในไฟล์ข้างบน ไม่ถึงผู้เล่น */
 export const STAFF_ONLY = [
   /ต้องเป็น(จำนวนเต็ม|ตัวเลข| true| synchronous|ข้อความ)/, /^(advance|recordPickupResult|requestId|judge|คอลัมน์|\[FieldRoom|CREATE )/, /ฐานข้อมูล|grant\.coins|คำขอเดียว/,

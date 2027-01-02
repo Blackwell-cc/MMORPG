@@ -1884,5 +1884,18 @@
  "แยกจากตัวหลัก": "Separate from your main character",
  "เลือกอาชีพของตัวละครใหม่": "Choose a class for your new character",
  "เข้าเกมด้วย Warrior": "Enter game as Warrior",
- "ลอง Warrior สกิลเต็ม Lv.10": "Try a fully skilled Warrior, Lv. 10"
+ "ลอง Warrior สกิลเต็ม Lv.10": "Try a fully skilled Warrior, Lv. 10",
+ "ลงขายได้ตั้งแต่ Lv. {0} (ตอนนี้ Lv. {1})": "Selling opens at Lv. {0} (you are Lv. {1})",
+ "เจ้าหน้าที่ตลาดโลก · ยินดีต้อนรับ": "World Market clerk · Welcome",
+ "เปิดดูตลาดโลกได้ทุกที่": "Browse the World Market anywhere",
+ "ซื้อและยกเลิกได้ทุกเลเวล · ลงขาย Lv. {0} ขึ้นไป": "Buy and cancel at any level · Sell from Lv. {0}",
+ "ซื้อ ลงขาย และยกเลิกที่ศาลากลางลานหมู่บ้านนักผจญภัย": "Buy, sell and cancel at the pavilion in the middle of Adventurers' Village",
+ "เดินไปที่ร้าน": "Walk there",
+ "ลงขาย Lv. {0}": "Sell from Lv. {0}",
+ "เงื่อนไขตลาดโลก": "World Market rules",
+ "ศาลาตลาดโลก": "World Market pavilion",
+ "กลางวงลานหมู่บ้านนักผจญภัย ใกล้น้ำพุ": "In the middle of Adventurers' Village, near the fountain",
+ "รับทราบ": "Got it",
+ "ตลาดโลก · ลานรวมพล": "World Market · Gathering Square",
+ "เดินมาที่ศาลาตลาดโลกกลางลานเมืองเพื่อซื้อขาย": "Come to the World Market pavilion in the town square to trade"
 }
