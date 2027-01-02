@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ซากนครสุริยศิลา • ตารางค่าสู้</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a201f;color:#f9f2d9;font:16px/1.6 Tahoma,sans-serif;font-variant-numeric:tabular-nums}main{width:min(1240px,94%);margin:28px auto 60px}header,.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+a,small,b,h2,th{color:#ffd18b}small{font: bold 14px Georgia;letter-spacing:2px}h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,34px)}h2{font-size:21px}a{margin-right:14px}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:20px 0 12px}button,select{font:inherit;background:#1c3836;color:inherit;border:1px solid #40615f;border-radius:10px;padding:6px 12px;cursor:pointer}nav button{padding:0 0 10px;font-size:14px;overflow:hidden}button:hover,button[aria-pressed=true]{border-color:#ffd18b;color:#ffd18b;background:#304842}button[aria-pressed=true]{box-shadow:0 0 0 1px #ffd18b}i{display:block;background:url(concept-v4.png);background-size:300% 200%;aspect-ratio:1;margin-bottom:6px}section{padding:18px;background:#163431;border-radius:12px;margin-bottom:18px}#detail{display:grid;grid-template-columns:1fr 1.55fr;gap:16px}p{color:#cbe1d7}#detail p{margin-top:6px}.scroll{overflow:auto;margin:14px 0}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{font-size:15px;text-align:right;padding:9px 10px;border-bottom:1px solid #2c4e4a}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#163431}tr.active td{background:#32544a;color:#fff2c6}label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}input{accent-color:#f1b458;width:19px;height:19px}footer{color:#bcd8cc;font-size:14px}section p+p{margin-top:8px}
+@media(max-width:850px){nav{grid-template-columns:repeat(3,1fr);gap:6px}#detail{grid-template-columns:1fr}nav button{font-size:12px}section{padding:12px}th,td{font-size:13px;padding:7px}h2{font-size:18px}main{margin-top:14px}th:first-child,td:first-child{max-width:106px;white-space:normal}}
+</style>
+<main><header><div><small>UPCLASS　 /　 W-02　 ·　 LV.42–52</small><h1>ซากนครสุริยศิลา</h1><p>ภาพ V4 ค่าสู้และพาสซีฟผ่านแล้ว</p></div><div><a href="drops/review.html">ของดรอปรอตรวจ</a><a href="review.html">ดูถิ่นมอนสเตอร์</a><a href="balance.csv" download>ดาวน์โหลด CSV</a></div></header>
+<nav aria-label="เลือกมอนสเตอร์"></nav>
+<section id="detail" aria-live="polite"></section>
+<section><div class="bar"><h2>ค่าสู้รายเลเวล</h2><label><input type="checkbox" id="all">เทียบทั้ง 6 ตัว</label>
+<label>EXP <select id="xp"><option>ค่าฐาน</option><option>หลังคูณอัตราล่า 75%</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>มอนสเตอร์</th><th>Lv.</th><th>HP</th><th>เกราะ</th><th>โล่</th><th>รายฮิต</th><th>รวม</th><th>DPS</th><th>Base</th><th>Job</th><th>สตัน ms</th><th>โบนัส</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p id="hint"></p><p><b>Shield Break</b> ดาเมจปกติเข้าโล่ 65% เข้า HP 35% ส่วนเกินโล่เข้า HP ฮิตที่ทำให้แตกจะหยุดท่ามอน ฮิตต่อไปก่อนหมดสตันได้โบนัสรวมสูงสุด 30% โล่คืนเต็มหลังหายสตัน 5 วินาที</p></section>
+<section><div class="bar"><h2>ทดสอบตีเป้านิ่ง</h2><label>แรงตีและความถี่ <select id="stream"></select></label></div>
+<div class="scroll"><table><thead><tr><th>มอนสเตอร์</th><th>Lv.</th><th>โล่แตกครั้งแรกที่ฮิต</th><th>แตกกี่ครั้ง</th><th>ฮิตจนล้ม</th><th>เวลา (วิ)</th></tr></thead><tbody id="hunt"></tbody></table></div>
+<p>ผู้เล่นเลเวลเท่ามอน สูงสุด Lv.50 เริ่มตีที่วินาที 0 ไม่มีคริติคอล เจาะเกราะ หรือสกิล ยังไม่รวมเวลาเดินหลบและผลของพาสซีฟ</p></section>
+<footer>เทียบมอนวงสอง 117 แบบจาก 11 แมพ • G6.104 • ข้อมูลอ้างอิง 57cfe5dd8</footer></main>
+<script>
+const {mobs,rows,streams}=%%DATA%%
+const $=s=>document.querySelector(s)
+let active=0
+mobs.forEach((m,i)=>{
+ const btn=document.createElement('button')
+ btn.innerHTML='<i style="background-position:'+i%3*50+'% '+(i>=3?100:0)+'%"></i>'+m.name+'<br>Lv.'+m.min+'–'+m.max
+ btn.onclick=()=>{active=i;render()}
+ $('nav').append(btn)
+})
+streams.forEach(([d,t])=>$('#stream').add(new Option(d+' ทุก '+t+' ms')))
+$('#stream').selectedIndex=1
+function render(){
+ const m=mobs[active],net=$('#xp').selectedIndex,idx=$('#stream').selectedIndex
+ document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===active))
+ $('#detail').innerHTML='<div><h2>'+m.name+' · '+m.role+'</h2><p>ธาตุ'+m.elementTH+'　แพ้ธาตุ '+(m.weak.join(' / ')||'–')+'</p><p>ง้าง '+m.windup+' ms　รอบ '+m.period+' ms　ระยะ '+m.reach+'</p></div><div><b>'+m.passive+'</b>　'+m.effect+'<p><b>วิธีรับมือ</b>　'+m.counter+'</p></div>'
+ const list=rows.filter(p=>$('#all').checked||p.key===m.key).sort((a,b)=>a.level-b.level)
+ const fill=(id,fn)=>$(id).innerHTML=list.map(p=>'<tr class="'+(p.key===m.key?'active':'')+'">'+[p.name,p.level,...fn(p)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
+ fill('#stats',p=>[p.hp.toLocaleString('en-US'),p.armor,p.shield,p.beats.join(' + '),p.damage,p.dps.toFixed(2),net?p.net:p.exp,net?p.netJob:p.job,p.stunMs,p.bonusPct+'%'])
+ fill('#hunt',p=>{const t=p.trials[idx];return [t.first,t.breaks,t.hit,t.seconds.toFixed(2)]})
+ $('#hint').textContent=net?'ตัวอย่างคนเดียวก่อนเพดาน ไม่มีบัฟ ผู้ล่าเลเวลเท่ามอนถึง 49 และใช้ผู้ล่า 49 สำหรับมอน 50–52 ปัจจุบัน Base เต็มที่ Lv.50':'EXP ก่อนคูณอัตราล่า ดาเมจก่อนป้องกัน DPS คิดเมื่อโดนทุกฮิต เกราะใช้คำนวณการเจาะเกราะ'
+}
+document.querySelectorAll('select,input').forEach(el=>el.onchange=render)
+render()
+</script></html>
