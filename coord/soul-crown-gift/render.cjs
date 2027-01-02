@@ -48,8 +48,8 @@ module.exports=async name=>{
    const a=on.getContext('2d').getImageData(0,0,388,524).data
    const b=off.getContext('2d').getImageData(0,0,388,524).data
    let top=524,count=0
-   for(let i=3;i<a.length;i+=4)if(a[i]>40&&b[i]<10){top=Math.min(top,Math.floor(i/(388*4)));count++}
-   if(top<1||count<50)throw Error(JSON.stringify({job,style,top,count}))
+   for(let i=3;i<a.length;i+=4)if(a[i]>40 && Math.abs(a[i-3]-b[i-3])+Math.abs(a[i-2]-b[i-2])+Math.abs(a[i-1]-b[i-1])>45){top=Math.min(top,Math.floor(i/(388*4)));count++}
+   if(top<1||count<2000)throw Error(JSON.stringify({job,style,top,count}))
    checked++
  }
  const {WarriorView}=await import('/src/art/world/warrior.ts')
