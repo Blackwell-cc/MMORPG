@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ช่องผาพายุเหมันต์ • ตารางมอนสเตอร์</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101e30;color:#ecf6ff;font:16px/1.6 Tahoma,system-ui,sans-serif}main{max-width:1190px;margin:auto;padding:24px}
+small,summary,th{color:#90ddf1}header{border-bottom:1px solid #3c4d63;padding-bottom:14px}h1,h2,p{margin:4px 0 10px}h1{font-size:clamp(24px,4vw,36px)}h2{font-size:21px}b,strong{color:#ffd389}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:18px 0}
+button,select{border:1px solid #43617c;background:#192d44;border-radius:10px;color:inherit;font:inherit;cursor:pointer;padding:8px}
+button{overflow:hidden;padding:0 0 7px;font-weight:600;font-size:15px}button[aria-pressed=true]{border-color:#ffce81;background:#493b32;color:#ffe1ad;box-shadow:0 0 0 1px #ffce81}
+button i{display:block;aspect-ratio:1;background-image:url(concept-v1.png);background-size:300% 200%;margin-bottom:6px}
+button small{display:block;font-size:13px}section{background:#1b3049;padding:18px;border-radius:14px;margin:12px 0}p{color:#d1deea}label{display:inline-block;margin:6px 14px 6px 0}select{margin-left:6px}table{border-collapse:collapse;white-space:nowrap;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:9px 11px;text-align:right;border-bottom:1px solid #385068}th:first-child,td:first-child{text-align:left}tr:nth-child(even){background:#192c42}.scroll{overflow-x:auto}summary{cursor:pointer}details{margin-top:16px}a{color:#a2e6ff}#warn{border-left:3px solid #e8b953;padding-left:12px;color:#ffdc9f}#style{color:#a2e6ff}
+@media(max-width:780px){main{padding:14px}nav{grid-template-columns:repeat(3,1fr);gap:6px}button{font-size:13px}section{padding:12px}td,th{padding:6px 8px}body{font-size:15px}}
+</style>
+<main>
+<header><small>UPCLASS ONLINE　/　E-01　·　วงสอง　/　ข้อเสนอ</small>
+<h1>ช่องผาพายุเหมันต์ <b>Lv.55–68</b></h1>
+มอนสเตอร์ 6 ชนิด　·　21 โปรไฟล์　·　เลือกภาพเพื่อดูค่าสู้และแหล่งดรอป</header>
+<nav aria-label="เลือกมอนสเตอร์"></nav>
+<section aria-live="polite"><h2 id="title"></h2><div id="style"></div><p id="move"></p></section>
+<label>ผู้เล่น<select id="level"><option>เลเวลเท่ามอน</option><option>Lv.50 ปัจจุบัน</option></select></label>
+<label>ดาเมจทดสอบ<select id="attack"><option>100 ทุก 0.50 วิ</option><option selected>160 ทุก 0.55 วิ</option><option>245 ทุก 0.70 วิ</option></select></label>
+<p id="warn"></p>
+<div class="scroll" id="stats"></div>
+<p><small>ดาเมจต่อรอบก่อนหักเกราะ · EXP และ Job เป็นค่าฐาน · เวลาล้มคำนวณจากการโจมตีเป้านิ่งต่อเนื่อง เริ่มที่วินาที 0</small></p>
+<section><h2>Shield Break</h2><p id="rules"></p><div class="scroll" id="time"></div></section>
+<section><h2>แหล่งดรอปคลาส 2 และแหวน</h2><div id="loot"></div><small>พรานม่านหิมะ Lv.55 เฉพาะ Nightstalker　·　เพลิงใต้ธาร Lv.60 เฉพาะ Frostfire Mage　·　แหวน Lv.60 ทุกอาชีพ</small></section>
+<details><summary>ตารางเปรียบเทียบทั้ง 21 โปรไฟล์</summary><div class="scroll" id="all"></div></details>
+<p><a href="balance.csv">เปิด CSV</a>　·　<a href="balance.md">ตารางฉบับเต็มและวิธีคำนวณ</a>　·　<a href="../ring-two-roster/review.html">แผนที่วงสอง</a></p>
+</main>
+<script>
+const {model,rules,warning}=%%DATA%%
+const $=id=>document.getElementById(id)
+const table=(fields,rows)=>'<table><thead><tr>'+fields.map(f=>'<th>'+f+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+let current=0
+const headers=['Lv.','HP','DEF/MDEF','Shield','ดาเมจ','DPS','EXP','Job','สตัน (วิ)','โบนัส']
+const cells=p=>[p.level,p.hp.toLocaleString('en-US'),p.armor,p.shield.toLocaleString('en-US'),p.parts.join(' + '),p.dps.toFixed(1),p.exp,p.job,(p.stunMs/1000).toFixed(3),p.bonusPct+'%']
+$('all').innerHTML=table(['ชนิด',...headers],model.flatMap(m=>m.profiles.map(p=>[m.name,...cells(p)])))
+$('rules').textContent=rules
+function show(i){
+ current=i
+ const m=model[i],cap=$('level').selectedIndex===1
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ $('title').textContent=m.name+'　·　'+m.passive
+ $('style').textContent='ธาตุ'+m.element+'　แพ้'+m.weak+'　ง้าง '+m.windup/1000+' วิ　รอบ '+m.period/1000+' วิ　ระยะ '+m.reach
+ $('move').textContent=m.description
+ $('warn').textContent=cap?warning:'ผลจำลองเมื่อผู้เล่นเลเวลเท่ากับมอน ใช้ค่าสำหรับวางแผนก่อนเปิดคลาส 2'
+ $('attack').disabled=cap
+ if(cap)$('attack').selectedIndex=1
+ $('stats').innerHTML=table(headers,m.profiles.map(cells))
+ $('time').innerHTML=table(['Lv.','แตกฮิตที่','แตกกี่รอบ','ล้มฮิตที่','เวลาล้ม (วิ)'],m.profiles.map(p=>{const t=cap?p.atCap:p.trials[$('attack').selectedIndex];return [p.level,t.first,t.breaks,t.hits,t.seconds.toFixed(2)]}))
+ $('loot').innerHTML=m.profiles.map(p=>'<p><b>Lv.'+p.level+'</b>　'+p.drops.map(d=>d.name+' '+d.ppm/10000+'%').join('　·　')+'</p>').join('')
+}
+model.forEach((m,i)=>{const b=document.createElement('button');b.innerHTML='<i style="background-position:'+i%3*50+'% '+Math.floor(i/3)*100+'%"></i>'+m.name+'<small>Lv.'+m.start+'–'+m.end+'</small>';b.onclick=()=>show(i);document.querySelector('nav').append(b)})
+$('attack').onchange=$('level').onchange=()=>show(current);show(0)
+</script></html>
