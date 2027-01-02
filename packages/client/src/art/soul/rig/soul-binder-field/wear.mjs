@@ -63,7 +63,7 @@ function extract(){
     [bounds[key][row],[309,256*row,289,256],null,[885,256*row,334,256],[1227,256*row,303,256]]
   set.pieces.forEach((it,i)=>{
    const pic=boxes[i]?sprite(src,boxes[i]):sprite(img.clips,set.clip,true)
-   byId.set(it.id,it);tiles.set(set.id+it.slot,pic)
+   byId.set(it.id,set.id);tiles.set(set.id+it.slot,pic)
    const icon=canvas(112,112),g=ctx(icon),k=103/Math.max(pic.width,pic.height)
    g.drawImage(pic,56-pic.width*k/2,56-pic.height*k/2,pic.width*k,pic.height*k)
    icons.set(it.id,icon.toDataURL())
@@ -134,7 +134,7 @@ function variant(id){
  return c
 }
 function sync(list){
- const worn=Object.fromEntries(list.map(it=>[it.slot,it.itemTypeId==="fashion.soul-crown"?"crown":byId.get(it.itemTypeId)?.set]))
+ const worn=Object.fromEntries(list.map(it=>[it.slot,it.itemTypeId==="fashion.soul-crown"?"crown":byId.get(it.itemTypeId)]))
  const main=worn['right-hand']
  role="binder"
  wear={head:worn.head||'base',body:worn.body||'base',legs:worn.legs||'base',scythe:main||'off',lantern:worn['left-hand']||'off'}
