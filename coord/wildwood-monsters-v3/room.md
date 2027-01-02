@@ -2,7 +2,9 @@
 
 Monster Design 2 · codex/wildwood-cleric-room จาก 92000dc1d · เฉพาะ previews/wildwood-cleric-room/ และบันทึกงาน
 
-## ทดลองเล่น
+> **อัปเดต** ห้องปัจจุบันใช้ [G7.208/G7.209](wardrobe.md) สวมทีละชิ้นและสลับของถือทั้งสองมือ ลิงก์เดิมยังใช้ได้ รายละเอียดด้านล่างเป็นประวัติ G7.207
+
+## ทดลองเล่นรุ่นแรก
 
 - [Dawn Bishop · สุริยพฤกษาศักดิ์สิทธิ์ Lv.55](http://127.0.0.1:15673/?cleric=1&map=wildwood-01&port=2943&slot=dawn)
 - [Apostate · พันธนาการรากทมิฬ Lv.60](http://127.0.0.1:15674/?cleric=1&map=wildwood-01&port=2944&slot=apostate)

@@ -1,3 +1,4 @@
+import { requireGameHands } from "./items/equipment-service.ts";
 // (G7.104 แชมป์ 22 ธ.ค. 2026) สวิตช์เกมจาก env ชุดเดียวสำหรับทุกเซิร์ฟเวอร์
 // เซิร์ฟเวอร์จริง (src/index.ts) เซิร์ฟเวอร์ e2e (tools/e2e/test-server.mts) และ playtest (tools/archer-playtest.mts tools/oak-playtest.mts)
 // อ่านและตั้งค่าผ่านไฟล์นี้ที่เดียว เดิมเซิร์ฟเวอร์ทดสอบตั้งแค่ setCombatStats จึงไม่ตรงเซิร์ฟเวอร์จริง:
@@ -50,6 +51,7 @@ export function serverSwitchesFromEnv(env: NodeJS.ProcessEnv = process.env): Ser
  * enableAccountNoviceMode ตรวจ process.env ซ้ำอีกชั้น (ต้องมีบัญชี ที่มา และ HTTPS ในโหมดจริง)
  */
 export function applyServerSwitches(sw: ServerSwitches): void {
+  requireGameHands();
   if (sw.noviceEntry) enableAccountNoviceMode();
   setCombatStats(sw.combatStats);
   setClassTrial(sw.classBalance);

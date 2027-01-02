@@ -1,3 +1,10 @@
+import {
+  FOREST_GEAR,
+  fieldCodes,
+  stockOn,
+  OUTFIT_03,
+  LOOK_BIT,
+} from '../../packages/client/src/logic/warrior-look.ts';
 import { createRig as native } from '../../packages/client/src/art/world/cleric-ii/rig.mjs';
 import { split, canvas } from '../../coord/wildwood-monsters-v3/fit/assembly.mjs';
 import { fitSpec } from '../../coord/wildwood-monsters-v3/fit/bindings.mjs';
@@ -73,7 +80,7 @@ export function createRig(images) {
   const rig = native(images),
     stock = rig.draw;
   const rest = [rig.pose(0), rig.pose(1)];
-  function paint(c, id, r, opts) {
+  function paint(c, id, r, opts, selected) {
     const { spec: s, layers } = sets[id],
       base = rest[id],
       k = (-base.anchor.y - (id ? 0 : 2)) / (s.floor - s.neck[1]);
@@ -109,113 +116,135 @@ export function createRig(images) {
       c.fillStyle = f;
       c.fill(new Path2D(d));
     };
-    place(c, r.body, swivel, () => {
-      c.scale(k, k);
-      c.translate(-bodyOrigin[0], -bodyOrigin[1]);
-      const cape = c.createLinearGradient(330, 750, 904, 996);
-      (id
-        ? ['#7d1932', '#45101f', '#290e1a', '#571225']
-        : ['#446138', '#1a2c20', '#283c21', '#3f5a32']
-      ).forEach((v, j) => cape.addColorStop(j / 3, v));
-      const under = new Path2D(
-        id
-          ? 'M307 918Q484 737 572 600L821 588 959 893 919 890 927 1005 865 960 830 1027 750 977 698 1040 690 997 599 1014 556 970 431 1043 449 982 334 1048 377 901Z'
-          : 'M325 904Q522 756 561 595L852 597 947 974Q713 1104 410 985L366 1010Z',
-      );
-      c.strokeStyle = '#21181c';
-      c.lineWidth = 7;
-      c.stroke(under);
-      c.fillStyle = cape;
-      c.fill(under);
-      path(
-        id ? 'M335 905L422 815 388 896 354 944Z' : 'M348 889L453 792 446 811 348 904Z',
-        id ? '#8d2537' : '#e7af4e',
-      );
-    });
-    attach('cape', r.body, bodyOrigin, swivel);
-    for (const key of ['far', 'near']) {
-      const leg = r[key],
-        ref = base[key].ankle,
-        at = leg.ankle;
-      const socket = [s.neck[0] + (ref.x - base.anchor.x) / k, s.floor + ref.y / k];
-      const boot = pos([key === 'far' ? 812 : 560, id ? 1010 : 1008]);
-      const roll = (at.a - ref.a) * rad,
-        bx = boot.x - ref.x,
-        by = boot.y - ref.y;
-      const shin = { x: at.x + bx * Math.cos(roll) - by * Math.sin(roll), y: at.y + bx * Math.sin(roll) + 5 };
-      const knee = { x: shin.x * 0.78 + leg.knee.x * 0.22, y: shin.y - 12 };
-      line(c, leg.hip, knee, 40, pants);
-      line(c, knee, shin, 33, pants);
-      attach(key, at, socket, at.a - ref.a);
-    }
-    line(c, r.rear, r.crook, 39, arm);
-    line(c, r.crook, left, 34, arm);
-    place(c, r.body, turn, () => {
-      c.scale(k, k);
-      c.translate(-bodyOrigin[0], -bodyOrigin[1]);
-      path(
-        id
-          ? 'M581 527L841 523 926 651 887 818 804 730 660 733 501 619Z'
-          : 'M535 560L858 548 925 734 834 767 757 671 610 702Z',
-        id ? '#452432' : '#284733',
-      );
-    });
-    line(
-      c,
-      { x: r.anchor.x, y: r.anchor.y - 9 },
-      { x: r.anchor.x, y: r.anchor.y + 14 },
-      34,
-      id ? ['#371d2c', '#6d4138'] : ['#372c1d', '#c4885e'],
-    );
-    const shoulder = mounted(id ? [582, 590] : [580, 606]);
-    line(c, shoulder, r.elbow, 36, arm);
-    line(c, r.elbow, right, 26, arm);
-    const angle = Math.atan2(shoulder.y - right.y, shoulder.x - right.x) / rad;
-    const neutral = Math.atan2((id ? 590 : 606) - s.grip[1], (id ? 582 : 580) - s.grip[0]) / rad;
-    if (r.cast && r.cast.blend > 0.25) {
-      const a = Math.atan2(r.elbow.y - right.y, r.elbow.x - right.x) / rad;
-      attach('sleeve', right, s.grip, a - neutral, 0.78);
-    } else attach('sleeve', right, s.grip, angle - neutral);
-    attach('coat', r.body, bodyOrigin, turn);
-    if (opts.hideBook) {
-      const start = mounted([852, 600]);
-      line(c, start, left, 39, arm);
-      place(c, left, r.left.a - 24, () => {
-        c.beginPath();
-        c.ellipse(0, 0, 21, 24, 0, 0, Math.PI * 2);
-        c.fillStyle = id ? '#411d2b' : '#22482e';
-        c.fill();
-        c.lineWidth = 4;
-        c.strokeStyle = id ? '#b67549' : '#ffc65e';
-        c.stroke();
-      });
-    }
-    attach('hood', r.anchor, s.neck, r.anchor.a - base.anchor.a);
-    if (!opts.hideBook) attach('tome', left, s.tome, r.left.a - base.left.a);
-    else attach('glove', left, s.grip, r.left.a - 38);
-    if (!opts.hideStaff) {
-      const roll = r.right.a - base.right.a;
-      attach('main', right, s.grip, roll);
-      if (id) {
-        const hook = [403, 225],
-          x = (hook[0] - s.grip[0]) * k,
-          y = (hook[1] - s.grip[1]) * k,
-          a = roll * rad;
-        const pivot = {
-          x: right.x + x * Math.cos(a) - y * Math.sin(a),
-          y: right.y + x * Math.sin(a) + y * Math.cos(a),
+    const replacePart = (part) => {
+      const slot =
+        {
+          cape: 'body',
+          back: 'body',
+          collar: 'body',
+          near: 'legs',
+          far: 'legs',
+          staff: 'right-hand',
+          book: 'left-hand',
+        }[part] ?? part;
+      if (!selected.has(slot)) return false;
+      if (part === 'cape') {
+        place(c, r.body, swivel, () => {
+          c.scale(k, k);
+          c.translate(-bodyOrigin[0], -bodyOrigin[1]);
+          const cape = c.createLinearGradient(330, 750, 904, 996);
+          (id
+            ? ['#7d1932', '#45101f', '#290e1a', '#571225']
+            : ['#446138', '#1a2c20', '#283c21', '#3f5a32']
+          ).forEach((v, j) => cape.addColorStop(j / 3, v));
+          const under = new Path2D(
+            id
+              ? 'M307 918Q484 737 572 600L821 588 959 893 919 890 927 1005 865 960 830 1027 750 977 698 1040 690 997 599 1014 556 970 431 1043 449 982 334 1048 377 901Z'
+              : 'M325 904Q522 756 561 595L852 597 947 974Q713 1104 410 985L366 1010Z',
+          );
+          c.strokeStyle = '#21181c';
+          c.lineWidth = 7;
+          c.stroke(under);
+          c.fillStyle = cape;
+          c.fill(under);
+          path(
+            id ? 'M335 905L422 815 388 896 354 944Z' : 'M348 889L453 792 446 811 348 904Z',
+            id ? '#8d2537' : '#e7af4e',
+          );
+        });
+        attach('cape', r.body, bodyOrigin, swivel);
+      } else if (slot === 'legs') {
+        const key = part;
+        const leg = r[key],
+          ref = base[key].ankle,
+          at = leg.ankle;
+        const socket = [s.neck[0] + (ref.x - base.anchor.x) / k, s.floor + ref.y / k];
+        const boot = pos([key === 'far' ? 812 : 560, id ? 1010 : 1008]);
+        const roll = (at.a - ref.a) * rad,
+          bx = boot.x - ref.x,
+          by = boot.y - ref.y;
+        const shin = {
+          x: at.x + bx * Math.cos(roll) - by * Math.sin(roll),
+          y: at.y + bx * Math.sin(roll) + 5,
         };
-        const swing = r.cast ? roll + (r.sway - roll) * r.cast.blend : r.sway + roll * 0.65;
-        attach('lamp', pivot, hook, swing);
+        const knee = { x: shin.x * 0.78 + leg.knee.x * 0.22, y: shin.y - 12 };
+        line(c, leg.hip, knee, 40, pants);
+        line(c, knee, shin, 33, pants);
+        attach(key, at, socket, at.a - ref.a);
+      } else if (part === 'back') {
+        line(c, r.rear, r.crook, 39, arm);
+        line(c, r.crook, left, 34, arm);
+        place(c, r.body, turn, () => {
+          c.scale(k, k);
+          c.translate(-bodyOrigin[0], -bodyOrigin[1]);
+          path(
+            id
+              ? 'M581 527L841 523 926 651 887 818 804 730 660 733 501 619Z'
+              : 'M535 560L858 548 925 734 834 767 757 671 610 702Z',
+            id ? '#452432' : '#284733',
+          );
+        });
+      } else if (part === 'body') {
+        line(
+          c,
+          { x: r.anchor.x, y: r.anchor.y - 9 },
+          { x: r.anchor.x, y: r.anchor.y + 14 },
+          34,
+          id ? ['#371d2c', '#6d4138'] : ['#372c1d', '#c4885e'],
+        );
+        const shoulder = mounted(id ? [582, 590] : [580, 606]);
+        line(c, shoulder, r.elbow, 36, arm);
+        line(c, r.elbow, right, 26, arm);
+        const angle = Math.atan2(shoulder.y - right.y, shoulder.x - right.x) / rad;
+        const neutral = Math.atan2((id ? 590 : 606) - s.grip[1], (id ? 582 : 580) - s.grip[0]) / rad;
+        if (r.cast && r.cast.blend > 0.25) {
+          const a = Math.atan2(r.elbow.y - right.y, r.elbow.x - right.x) / rad;
+          attach('sleeve', right, s.grip, a - neutral, 0.78);
+        } else attach('sleeve', right, s.grip, angle - neutral);
+        attach('coat', r.body, bodyOrigin, turn);
+      } else if (part === 'head') {
+        attach('hood', r.anchor, s.neck, r.anchor.a - base.anchor.a);
+      } else if (part === 'book') {
+        attach('tome', left, s.tome, r.left.a - base.left.a);
+      } else if (part === 'staff') {
+        const roll = r.right.a - base.right.a;
+        attach('main', right, s.grip, roll);
+        if (id) {
+          const hook = [403, 225],
+            x = (hook[0] - s.grip[0]) * k,
+            y = (hook[1] - s.grip[1]) * k,
+            a = roll * rad;
+          const pivot = {
+            x: right.x + x * Math.cos(a) - y * Math.sin(a),
+            y: right.y + x * Math.sin(a) + y * Math.cos(a),
+          };
+          const swing = r.cast ? roll + (r.sway - roll) * r.cast.blend : r.sway + roll * 0.65;
+          attach('lamp', pivot, hook, swing);
+        }
+        attach('glove', right, s.grip, r.right.a - base.right.a);
       }
-    }
-    attach('glove', right, s.grip, r.right.a - base.right.a);
+      return true;
+    };
+    stock(c, id, r, { ...opts, replacePart });
   }
   rig.draw = (c, id, r, opts = {}) => {
     const room = window.w01Room;
-    const render = room.enabled ? paint : stock;
+    if (!room?.set || !sets[id]) return stock(c, id, r, opts);
+    const bits = opts.bits ?? 0;
+    const selected = new Set();
+    for (const [slot, code] of (room.codes ??= Object.entries(room.set).map(([slot, item]) => [
+      slot,
+      fieldCodes[FOREST_GEAR.findIndex((g) => g.id === item)],
+    ]))) {
+      if (code.matches(bits)) selected.add(slot);
+    }
+    for (const slot of ['body', 'legs'])
+      rig.outfit[slot] =
+        !selected.has(slot) && !!(stockOn(bits, slot) || bits & (OUTFIT_03[slot] | LOOK_BIT[slot]));
+    const render = (ctx, i, pose, o) => paint(ctx, i, pose, o, selected);
     render(c, id, r, opts);
-    if (!room) return;
+    if (opts.portrait) return;
+    room.slots = [...selected];
     room.draws++;
     room.pose = { moving: r.m, cast: !!r.cast, staff: !opts.hideStaff, book: !opts.hideBook };
     if (!room.show) return;

@@ -45,6 +45,7 @@ const wait = () =>
         mobs: l?.state?.monsters.size,
         frames: kit?.draws,
         pose: kit?.pose,
+        slots: kit?.slots,
       };
     });
   try {
@@ -74,20 +75,94 @@ const wait = () =>
       const right = await status();
       console.log('walk', a.x, left.x, right.x);
       assert.ok(left.x < a.x && right.x > left.x && left.face !== right.face);
-      for (const slot of ['staff', 'book']) {
-        await p.click('#w01-' + slot);
-        await p.waitForFunction((k) => !window.w01Room.pose[k], slot, { timeout: 4000 });
+      const switchPart = async (key, slot, on) => {
+        const before = await status();
+        await p.click('#w01-' + key);
+        await p.waitForFunction(
+          ({ slot, on }) => {
+            const g = window.__upclass,
+              items = g.equipped(),
+              kit = window.w01Room;
+            const item = items.find((i) => i.slot === slot);
+            return (
+              !g.equip().busy &&
+              kit.slots.includes(slot) === on &&
+              (on
+                ? item?.itemTypeId === kit.set[slot]
+                : slot.endsWith('-hand')
+                  ? item && item.itemTypeId !== kit.set[slot]
+                  : !item)
+            );
+          },
+          { slot, on },
+          { timeout: 5500 },
+        );
+        const after = await status();
+        assert.deepEqual(
+          before.slots.filter((s) => s !== slot),
+          after.slots.filter((s) => s !== slot),
+        );
+        assert.ok(after.pose.staff && after.pose.book);
+        console.log('slot', key, on, after.slots.join(','));
+      };
+      assert.equal(a.slots.length, 5);
+      for (const slot of ['right-hand', 'left-hand']) {
+        const requestId = await p.evaluate((slot) => {
+          const u = window.__upclass;
+          if (u.equip().requestUnequip(slot)) throw Error('Client allowed empty hand');
+          const requestId = crypto.randomUUID();
+          if (!u.link.sendUnequip({ requestId, slot })) throw Error('Test message not sent');
+          return requestId;
+        }, slot);
+        await p.waitForFunction(
+          (id) =>
+            window.__upclass
+              .equip()
+              .log.some((r) => r.requestId === id && !r.ok && r.reason === 'weapon-required'),
+          requestId,
+          { timeout: 6000 },
+        );
+        assert.deepEqual((await status()).gear, a.gear);
+        console.log('swap only', slot);
       }
-      await shot(i + '-empty');
-      for (const slot of ['staff', 'book']) {
-        await p.click('#w01-' + slot);
-        await p.waitForFunction((k) => window.w01Room.pose[k], slot, { timeout: 4000 });
+      // Use the ordinary bag to replace a worn shirt with a real, different stack.
+      await p.keyboard.press('i');
+      await p
+        .locator('.v88-slot[data-item="top.tracker-outfit"]:visible')
+        .first()
+        .dblclick({ timeout: 5000 });
+      await p.waitForFunction(
+        () =>
+          !window.w01Room.slots.includes('body') &&
+          window.__upclass.equipped().some((i) => i.itemTypeId === 'top.tracker-outfit'),
+        null,
+        { timeout: 6000 },
+      );
+      await shot(i + '-inventory');
+      const shirt = await p.evaluate(() => window.w01Room.set.body);
+      const bagShirt = p.locator('.v88-slot[data-item="' + shirt + '"]:visible').first();
+      await bagShirt.dblclick({ timeout: 5000 });
+      await p.waitForFunction(() => window.w01Room.slots.includes('body'), null, { timeout: 6000 });
+      await p.keyboard.press('i');
+      console.log('inventory swap ok', i);
+      const slots = [
+        ['body', 'body'],
+        ['legs', 'legs'],
+        ['head', 'head'],
+        ['staff', 'right-hand'],
+        ['book', 'left-hand'],
+      ];
+      for (const [key, slot] of slots) {
+        await switchPart(key, slot, false);
+        await shot(i + '-no-' + key);
       }
-      await p.click('#w01-look');
-      await p.waitForTimeout(380);
       await shot(i + '-base');
-      assert.ok(!(await p.evaluate(() => window.w01Room.enabled)));
-      await p.click('#w01-look');
+      assert.equal((await status()).slots.length, 0);
+      for (const [key, slot] of slots) {
+        await switchPart(key, slot, true);
+        if (key === 'body') await shot(i + '-mixed');
+      }
+      assert.deepEqual((await status()).gear.sort(), a.gear.sort());
       await p.click('#w01-zoom');
       await p.waitForTimeout(400);
       const t = await p.evaluate(() => {
