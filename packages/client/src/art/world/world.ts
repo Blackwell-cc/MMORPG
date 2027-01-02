@@ -1848,7 +1848,7 @@ export class ArtWorld implements WorldRenderer {
 
     // ชั้นพื้น: รอยแตกและตราดาบกวาด วงเตือน วงใต้เท้า เงา ของบนพื้น
     const rigCalm = REDUCED_MOTION ? REDUCED_MOTION.matches : CALM;
-    const soulMaster=this.selfView(); soulPlayer.ground(ctx,UNIT,rigCalm,this.monsters,soulMaster); this.flights.paint(ctx,now,true,rigCalm,this.monsters);
+    const soulMaster=this.selfView(); soulPlayer.ground(ctx,UNIT,rigCalm,this.monsters,soulMaster,this.players); this.flights.paint(ctx,now,true,rigCalm,this.monsters);
     this.scene.events.emit("cleric:paint",ctx,false,rigCalm,this.players,this.monsters);
     this.archer.stormGround(ctx,now,rigCalm);
     this.burst.ground(ctx,now,rigCalm);
@@ -1950,7 +1950,7 @@ export class ArtWorld implements WorldRenderer {
     }
     soulPlayer.actors(ctx,UNIT,actors,rigCalm);actors.sort((a, b) => a.y - b.y);
     for (const a of actors) a.draw();
-    soulPlayer.foreground(ctx,UNIT,rigCalm,soulMaster,this.monsters); this.flights.paint(ctx,now,false,rigCalm,this.monsters);
+    soulPlayer.foreground(ctx,UNIT,rigCalm,soulMaster,this.monsters,this.players); this.flights.paint(ctx,now,false,rigCalm,this.monsters);
     this.scene.events.emit("cleric:paint",ctx,true,rigCalm,this.players,this.monsters);
     for(let i=this.shatters.length-1;i>=0;i--){
       const fx=this.shatters[i]!,age=now-fx.at;

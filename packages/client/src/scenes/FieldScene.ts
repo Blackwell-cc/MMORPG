@@ -2080,7 +2080,7 @@ export class FieldScene extends Phaser.Scene {
     this.gate.lockUntil(lifeLockedUntil(mine, pose, GAME_RULES.getUpMs));
     const attacking = now >= this.selfAttackFrom && now < this.selfAttackUntil;
     const guardFactor = guardSpeed(this.serverNow, mine.guardUntil ?? 0, mine.paceUntil ?? 0, this.knownSkillRanks?.["warrior.guard"] ?? 0);
-    const speedScale = pose.kind !== "alive" || feetHeld ? 0 : guardFactor * stepFactor(mine,this.serverNow) * wingFactor(mine,this.serverNow) * (attacking ? warriorMoveFactor(this.selfAttackMoveId, GAME_RULES.attackMoveFactor, this.knownSkillRanks?.["warrior.pace"] ?? 0) : 1);
+    const speedScale = pose.kind !== "alive" || feetHeld ? 0 : guardFactor * stepFactor(mine,this.serverNow) * wingFactor(mine,this.serverNow) * (mine.soulBinder ? soulPlayer.walkRate(this.serverNow) : 1) * (attacking ? warriorMoveFactor(this.selfAttackMoveId, GAME_RULES.attackMoveFactor, this.knownSkillRanks?.["warrior.pace"] ?? 0) : 1);
     if (thrusting && this.thrust) {
       const at = thrustPoint(this.thrust.path, ownT);
       this.predictor.reset(at.x, at.y, now);
@@ -2116,6 +2116,7 @@ export class FieldScene extends Phaser.Scene {
     s.setAppearance?.(look.appearance);
     this.gate.setAssassin(!!mine.assassinTrial);
     if(mine.assassinTrial)this.gate.setRate(this.ownRate*stepFactor(mine,this.serverNow));
+    else if(mine.soulBinder)this.gate.setRate(this.ownRate*soulPlayer.attackRate(this.serverNow)); // (G5.249) คมเคียวทมิฬ
     s.setSoulBinder?.(!!mine.soulBinder && !look.novice);
     s.setAssassinTrial?.(look.assassinTrial,(mine.stepUntil??0)>this.serverNow);
     s.setMageTrial?.(look.mageTrial, look.clericTrial);

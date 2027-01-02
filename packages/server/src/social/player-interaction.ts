@@ -168,7 +168,7 @@ export class PlayerInteractions {
     const { winner, done, by } = s.spar;
     if (winner === null || done === undefined) return this.publish(s);
     // ได้ผลแล้ว: ล้างผลควบคุม เดินในวงได้ แต่ตีและเสียเลือดไม่ได้ (DuelSeat.ready)
-    for (const seat of s.duel ?? []) seat.stunUntil = seat.rootUntil = seat.slowUntil = 0;
+    for (const seat of s.duel ?? []) seat.stunUntil = seat.rootUntil = seat.slowUntil = seat.soulSlowUntil = 0;
     if (now < done + SPAR.result) return this.publish(s);
     if (winner === "draw") return this.close(s, "ประลองเสมอกัน");
     const name = s.players[winner].name, loser = s.players[winner === 0 ? 1 : 0].name;
