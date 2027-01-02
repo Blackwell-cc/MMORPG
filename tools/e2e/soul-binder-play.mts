@@ -45,7 +45,7 @@ await server.listen(port, "127.0.0.1");
 
 // แถบที่จัดเอง: ไม่เรียงแบบเดิมของอาชีพ และมียาที่ช่อง 2
 const skills = castableSkills(JOB as never).map((s) => s.id), order = [...skills].reverse();
-const KEYS = ["1", "3", "4", "5", "6", "7", "8", "9", "0", "p1", "p2"];
+const KEYS = ["1", "3", "4", "5", "6", "7", "8", "9", "0", "b1", "b2"];
 const key = randomUUID(), name = "SoulTester", now = Date.now();
 const { playerId } = await services.save.loadOrCreatePlayer(key, name);
 await services.save.applyKillReward({ playerId, rewardId: "level", expGained: EXP_TO_NEXT.slice(0, LEVEL - 1).reduce((a, b) => a + b, 0), newLevel: LEVEL, newExp: 0 });
@@ -61,7 +61,7 @@ for (const s of (CLASS_SKILLS as any)[JOB].book.values()) db.prepare("INSERT INT
 for (const r of ["starter-kit:class-kit:v1", "class-skills:from-zero:v1"]) db.prepare("INSERT OR IGNORE INTO applied_rewards(player_id,reward_id,exp_gained,applied_at) VALUES(?,?,0,?)").run(playerId, r, now);
 for (const type of [ITEM.hpPotionS, ITEM.mpPotionS]) db.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,?)").run(randomUUID(), playerId, type, 99, now);
 const layout = { ...Object.fromEntries(order.map((id, i) => [KEYS[i]!, { kind: "skill", id }])), "2": { kind: "item", id: ITEM.hpPotionS } };
-db.prepare("INSERT OR REPLACE INTO player_hotbars(player_id,layout,saved_at) VALUES(?,?,?)").run(playerId, JSON.stringify(layout), now);
+db.prepare("INSERT OR REPLACE INTO player_hotbars(player_id,layout,saved_at) VALUES(?,?,?)").run(playerId, JSON.stringify({ job: JOB, slots: layout }), now);
 const homes = (wildCrowdPlans(MAP) as any[]).map((p) => p.home as { x: number; y: number });
 const beside = (h: { x: number; y: number }) => homes.filter((o) => Math.hypot(o.x - h.x, o.y - h.y) < 260).length;
 const at = homes.reduce((a, b) => (beside(b) > beside(a) ? b : a));
@@ -91,7 +91,7 @@ try {
   for (let i = 0; i < 4 && await page.locator(".un-window .un-go").count(); i++) { await page.locator(".un-window .un-go").first().click(); await sleep(500); }
   await shot("1-bar");
   // ที่เห็นบนแถบ = ที่กดแล้วออก
-  const bar = await page.evaluate(`[...document.querySelectorAll(".ahud-hit[data-key]")].map(c=>[c.dataset.key,__upclass.scene.hotbar.skillAt(c.dataset.key)??__upclass.scene.hotbar.slots.get?.(c.dataset.key)?.id??null])`) as [string, string | null][];
+  const bar = await page.evaluate(`[...document.querySelectorAll(".ahud-hit[data-key]")].map(c=>[c.dataset.key,__upclass.scene.hotbar.skillAt(c.dataset.key)??null])`) as [string, string | null][];
   check("the bar shows the arranged layout", bar.filter(([k, id]) => id?.startsWith("soul.") && (layout as any)[k]?.id === id).length >= 5, bar);
   const press = async (k: string) => {
     if (touch) { const b = await page.evaluate(`(()=>{const c=document.querySelector('.ahud-hit[data-key="${k}"]'),r=c?.getBoundingClientRect();return r&&{x:r.x+r.width/2,y:r.y+r.height/2}})()`) as any; if (b) await page.touchscreen.tap(b.x, b.y); }
