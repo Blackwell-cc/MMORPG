@@ -1,71 +1,41 @@
-import { createSoulBoard } from "./board.mjs";
-import { byId, manaCost, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
+import { createSoulBoard, saved } from "./board.mjs";
+import { byId, vesselCapacity, vesselBonus } from "@upclass/shared/data/soul-plan.mjs";
+import { soulCastNow, soulOpen, soulReady } from "../../logic/soul-cast.ts";
+import { serverText } from "../../logic/server-words.ts";
 import atlas from "./atlas.png?url";
 import { portal, soldier } from "./paint.mjs";
 import { rendGround, rendFront } from "./rend-fx.mjs";
 import { seekerGround, seekerFront } from "./seeker-fx.mjs";
 import { vesselBack, vesselFront } from "./vessel-fx.mjs";
-const castMs = { edge: 1200, ward: 1200 };
 import { effects } from "./effects.mjs";
-let socket, scene, latest, received = 0, board, bar = [], buffs = [];
+let socket, scene, latest, received = 0, board, buffs = [];
 const clock = () => latest.t + Math.min(200, performance.now() - received);
 const units = /* @__PURE__ */ new Map();
-const defaults = ["grasp", "keeper", "ward", "crescent", "hook", "edge", "seeker", "rend", "recall", "empty"];
 const art = (i) => 'url("' + atlas + '") ' + (0.16 + 33.22 * (i % 4)) + "% " + (0.16 + 33.22 * Math.floor(i / 4)) + "% /404% 404%";
-const key = (i) => String((i + 1) % 10);
 export function bindScene(s) {
   scene = s;
 }
 export function bindBuff(...nodes) {
   buffs = nodes;
 }
-export function use(slot, target) {
-  const id = bar[(+slot + 9) % 10];
-  if (!scene || !latest || !id || document.activeElement?.closest("input,textarea,select,[contenteditable]") || scene?.hud.windowOpen?.() || scene?.peaceful || scene?.social?.duel) return;
-  if (!byId[id] || !latest.r[id]) return;
-  scene.link.sendAttack({ requestId: scene.newRequestId(), kind: "skill", skillId: "soul." + id, aimX: scene.aimPoint().x, aimY: scene.aimPoint().y, targetId: typeof target === "string" ? target : target?.id });
-}
-function drag(el, id) {
-  el.addEventListener("pointerdown", (e) => {
-    if (!latest?.r[id] || e.button !== 0) return;
-    const ghost = document.createElement("div");
-    ghost.style.cssText = "pointer-events:none;position:fixed;border:2px solid gold;border-radius:8px;width:44px;height:44px;z-index:99999;background:" + art(byId[id].index);
-    function move(p) {
-      if (Math.hypot(p.clientX - e.clientX, p.clientY - e.clientY) < 6) return;
-      if (!ghost.isConnected) document.body.append(ghost);
-      ghost.style.left = p.clientX - 22 + "px";
-      ghost.style.top = p.clientY - 22 + "px";
-    }
-    function end(p) {
-      window.removeEventListener("pointermove", move, true);
-      window.removeEventListener("pointerup", end, true);
-      window.removeEventListener("pointercancel", end, true);
-      if (!ghost.isConnected) return;
-      ghost.remove();
-      if (p.type === "pointercancel") return;
-      for (const [i, name] of bar.entries()) {
-        const rect = document.querySelector('.ahud-hit[data-key="' + key(i) + '"]')?.getBoundingClientRect();
-        if (!rect || i === 9 || p.clientX < rect.left || p.clientX > rect.right || p.clientY < rect.top || p.clientY > rect.bottom) continue;
-        bar[bar.indexOf(id)] = name;
-        bar[i] = id;
-        localStorage.setItem("soul-binder:bar", JSON.stringify(bar));
-        hud();
-        break;
-      }
-    }
-    window.addEventListener("pointermove", move, true);
-    window.addEventListener("pointerup", end, true);
-    window.addEventListener("pointercancel", end, true);
-  });
-}
-export function show(stage, close, growth, learn) {
-  board?.frame.remove();
-  const r = Object.fromEntries(Object.keys(byId).map((k) => [k, growth.skillRanks["soul." + k] ?? 0]));
-  board = createSoulBoard(stage, close, { r, points: growth.skillPoints, jobLevel: growth.jobLevel, drag, apply: (plan) => {
-    const ranks = Object.fromEntries(Object.entries(plan).filter(([id, v]) => v > r[id]).map(([id, v]) => ["soul." + id, v]));
-    if (Object.keys(ranks).length && learn(ranks)) close();
-  } });
+// (G12.48 G15.89) The shared skill bar and AUTO cast through FieldScene; these answer what the room last said.
+export const ready = (id, now) => soulReady(id, byId[id.slice(5)]?.cost ?? 0, latest ?? undefined, now);
+// Souls are a second purse: AUTO saves them for the skill whose turn it is (skill-turns.ts purseHolds).
+export const purse = (now) => latest ? { have: latest.souls, cost: (id) => byId[id.slice(5)]?.cost ?? 0, cooled: (id) => soulOpen(id, latest, now) } : undefined;
+export const readyAt = (id) => latest?.ready[id.slice(5)] ?? 0;
+const drag = (begin) => (el, id) => el.addEventListener("pointerdown", (e) => begin?.("soul." + id, e));
+// (G15.90) One board per skill window: it stays open after confirming and gets the room's answers through the returned board.
+export function show(stage, close, growth, learn, begin, reset) {
+  if (board?.stage !== stage) {
+    board?.frame.remove();
+    const field = { ...saved(growth), reset, apply: (up) => learn(Object.fromEntries(Object.entries(up).map(([id, v]) => ["soul." + id, v]))) };
+    // Only a learned skill can go to the bar: on a phone a tap on any other one just shows it, as in the other classes.
+    field.drag = drag((id, e) => { if (field.r[id.slice(5)]) begin?.(id, e); });
+    board = createSoulBoard(stage, close, field);
+  }
+  board.sync(growth, true);
   board.frame.hidden = false;
+  return board;
 }
 export function hide() {
   if (board) board.frame.hidden = true;
@@ -75,17 +45,11 @@ export function connect(room) {
   latest = null;
   units.clear();
   document.querySelectorAll(".sb-active").forEach((n) => n.remove());
-  room.onMessage("soul:error", (text) => scene?.hud.notice(text, "warn"));
-  bar = [...defaults];
-  try {
-    const saved = JSON.parse(localStorage.getItem("soul-binder:bar") || "[]");
-    if (saved[9] === "empty" && saved.length === 10 && defaults.every((d) => saved.includes(d))) bar = saved;
-  } catch {
-  }
+  room.onMessage("soul:error", (text) => scene?.soulRefused?.(serverText(text)));
   room.onMessage("soul:state", (data) => {
     if (room !== socket) return;
     if (data.error) {
-      scene?.hud.notice(data.error, "warn");
+      scene?.hud.notice(serverText(data.error), "warn");
       return;
     }
     for (const a of data.alerts) {
@@ -93,8 +57,10 @@ export function connect(room) {
       if (a.id === "interrupted") scene?.hud.notice("หยุดร่ายบัฟแล้ว", "warn");
       if (a.id === "learn") scene?.hud.notice("ใช้ผังสกิลใหม่แล้ว", "good");
     }
+    const cast = soulCastNow(latest ?? undefined, data);
     latest = data;
     received = performance.now();
+    for (const id of cast) scene?.soulCast?.(id);
     for (const u of data.units) {
       const prev = units.get(u.id), d = prev ? Math.hypot(prev.x - u.x, prev.y - u.y) : 0;
       units.set(u.id, { ...u, prevX: d < 95 ? prev?.x ?? u.x : u.x, prevY: d < 95 ? prev?.y ?? u.y : u.y, step: (prev?.step ?? 0) + d });
@@ -104,7 +70,7 @@ export function connect(room) {
   });
 }
 function hud() {
-  const { r, mp, souls, spent, ready, edge, cycle, ward } = latest, t = clock();
+  const { r, souls, spent, edge, cycle, ward } = latest, t = clock();
   const status = [{ id: "lamp" }, latest.units[0], ward, edge, cycle];
   buffs.forEach((el, i) => {
     const b = status[i], id = ["lamp", "keeper", "ward", "edge", "cycle"][i];
@@ -118,42 +84,23 @@ function hud() {
     el.querySelector(".ahud-buff-tip").textContent = text;
     el.setAttribute("aria-label", text);
   });
+  // (G15.89) The shared bar draws the icon, key, count and cooldown; this only says "casting" or "souls short".
   document.querySelectorAll(".ahud-hit[data-key]").forEach((cell) => {
-    const k = cell.dataset.key;
+    const id = scene?.soulSkillAt?.(cell.dataset.key), s = byId[id];
     let icon = cell.querySelector(".sb-active");
-    if (!/^[1-9]$/.test(k)) {
+    const casting = s && latest.events.find((e) => e.id === id && e.channel && !e.finished && !e.cancel);
+    const msg = !s || !r[id] ? "" : casting ? "ร่าย" : souls < s.cost ? souls + "/" + s.cost : "";
+    if (!msg) {
       icon?.remove();
       return;
     }
-    const id = bar[(+k + 9) % 10], s = byId[id], rank = r[id], cost = s ? manaCost(s, rank) : 0;
     if (!icon) {
       icon = document.createElement("span");
       icon.className = "sb-active";
-      icon.style.cssText = "position:absolute;inset:1px;border-radius:7px;border:2px solid #ebbd74;color:white;font:600 18px Prompt;text-shadow:1px 1px 2px #000;pointer-events:auto;cursor:pointer";
-      icon.innerHTML = '<span style="position:absolute;inset:0;display:grid;place-items:center;border-radius:5px"></span><b style="position:absolute;top:-3px;left:-3px;color:#21122c;background:#ffe8bb;border-radius:4px;padding:0 4px;font:600 13px Prompt"></b>';
-      for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "pointerenter", "pointermove"])
-        icon.addEventListener(type, (e) => {
-          e.stopPropagation();
-          if (type === "click") use(cell.dataset.key);
-        });
+      icon.style.cssText = "position:absolute;inset:3px;border-radius:6px;display:grid;place-items:center;background:#1d1136b0;color:white;font:600 16px Prompt;text-shadow:1px 1px 2px #000;pointer-events:none";
       cell.append(icon);
     }
-    if (icon.dataset.skill !== id) {
-      icon.style.background = art(s?.index ?? 15);
-      icon.dataset.skill = id;
-    }
-    icon.dataset.rank = String(rank ?? 0);
-    icon.dataset.mp = String(mp);
-    icon.dataset.souls = String(souls);
-    icon.dataset.hits = String(latest.events.find((e) => e.id === id)?.links.filter((l) => l.beats?.length).length ?? 0);
-    const cd = ready[id] - t;
-    const casting = latest.events.find((e) => e.id === id && e.channel && !e.finished);
-    const msg = casting ? "ร่าย" : !s ? "+" : !rank ? "🔒" : cd > 0 ? cd < 1e3 ? (cd / 1e3).toFixed(1) : Math.ceil(cd / 1e3) : souls < s.cost ? souls + "/" + s.cost : mp < cost ? "MP" : "";
-    icon.children[0].textContent = String(msg);
-    icon.children[0].style.background = msg && s ? "#1d1136b0" : "transparent";
-    icon.children[1].textContent = k;
-    icon.style.borderColor = casting ? id === "edge" ? "#ff7269" : "#e6b6ff" : "#ebbd74";
-    icon.title = s ? s.name + " Lv. " + rank + " · " + cost + " MP · " + s.cd + " วิ · " + (castMs[id] ? "ร่าย " + castMs[id] / 1e3 + " วิ · " : "") + s.souls + "\n" + s.effect : "";
+    icon.textContent = msg;
   });
 }
 export function actors(c, unit, list, calm) {

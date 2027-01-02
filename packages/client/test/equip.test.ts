@@ -26,8 +26,9 @@ test("equipStateOf: ไม่ใช่อุปกรณ์ = none · ไม่�
   assert.equal(equipStateOf(ITEM.trackerSword, def.minLevel).kind, "ok");
   for (const id of EQUIPMENT_ITEM_IDS) {
     const d = EQUIPMENT[id]!;
-    if(id.startsWith("wc-lion-")||id.startsWith("wc-drake-")||id.startsWith("ec-berserker-")){assert.equal(equipStateOf(id,99,"warrior").kind,"restricted",id);continue;}
-    const role = ((RING_ROLES[id] ?? PLUM_ROLES[id] ?? PINE_ROLES[id] ?? WIND_ROLES[id])?.[0] as EquipmentClass|undefined) ?? classHatRole(id) ?? (d.hand === "quiver" || d.hand === "bow" ? "archer" : d.hand === "staff" || d.hand === "spellbook" ? "mage" : d.hand === "dagger" || d.hand === "offDagger" ? "assassin" : "warrior");
+    if(id.startsWith("wc-lion-")||id.startsWith("wc-drake-")||id.startsWith("ec-berserker-")||id.startsWith("sr-50-")){assert.equal(equipStateOf(id,99,"warrior").kind,"restricted",id);continue;}
+    if(id.startsWith("sb-gear-"))for(const other of ["warrior","mage","archer","assassin","cleric"] as const)assert.equal(equipStateOf(id,99,other).kind,"restricted",id+" "+other);
+    const role = id.startsWith("sb-gear-") ? "soul-binder" : ((RING_ROLES[id] ?? PLUM_ROLES[id] ?? PINE_ROLES[id] ?? WIND_ROLES[id])?.[0] as EquipmentClass|undefined) ?? classHatRole(id) ?? (d.hand === "quiver" || d.hand === "bow" ? "archer" : d.hand === "staff" || d.hand === "spellbook" ? "mage" : d.hand === "dagger" || d.hand === "offDagger" ? "assassin" : "warrior");
     // เลเวลผู้เล่นเริ่มที่ 1: ชิ้นเลเวล 1 สวมได้ทันที ชิ้นอื่นต่ำกว่าขั้น 1 เลเวล = low
     assert.equal(equipStateOf(id, Math.max(1, d.minLevel - 1), role).kind, d.minLevel > 1 ? "low" : "ok", id);
     assert.equal(equipStateOf(id, d.minLevel, role).kind, "ok", id);
@@ -35,7 +36,7 @@ test("equipStateOf: ไม่ใช่อุปกรณ์ = none · ไม่�
 });
 
 test("หมวดในกระเป๋า V88: ดาบ = อาวุธ · โล่ เสื้อ กางเกง หมวก = อุปกรณ์ (ไม่ตกไปอยู่ ของดรอป) · ของเดิมไม่เปลี่ยน", () => {
-  for (const id of EQUIPMENT_ITEM_IDS) assert.equal(v88CategoryOf(id), ["staff","bow","sword","dagger"].includes(EQUIPMENT[id]?.hand??"") ? "weapon" : "gear", id);
+  for (const id of EQUIPMENT_ITEM_IDS) assert.equal(v88CategoryOf(id), ["staff","bow","sword","dagger","scythe"].includes(EQUIPMENT[id]?.hand??"") ? "weapon" : "gear", id);
   assert.equal(v88CategoryOf(ITEM.slimeJelly), "drop");
   assert.equal(v88CategoryOf(ITEM.hpPotionS), "use");
 });

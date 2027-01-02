@@ -131,6 +131,7 @@ export class SkillWindow {
   }
   private assassin?: ReturnType<typeof createAssassinBoard>;
   private archer?: ArcherSkillBoard;
+  private soul?: soulPlayer.SoulBoard;
   private readonly changes: HTMLElement;
   private readonly minus: HTMLButtonElement;
   private readonly reset: HTMLButtonElement;
@@ -312,7 +313,7 @@ export class SkillWindow {
     } else if (this.archer) this.archer.frame.hidden = true;
     if(this.growth?.jobId==="soul-binder"){
       this.frame.hidden=true;
-      soulPlayer.show(this.stage,()=>this.close(),this.growth,r=>this.actions?.learnSkills?.(r)??false);
+      this.soul=soulPlayer.show(this.stage,()=>this.close(),this.growth,r=>this.actions?.learnSkills?.(r)??false,(id,e)=>this.deps.beginSkillDrag?.(id,e),this.resetDeps);
     }
     this.opened = true;
     this.root.hidden = false;
@@ -327,6 +328,7 @@ export class SkillWindow {
     this.open(archer);
     if (this.assassin && !this.assassin.frame.hidden) this.assassin.askReset();
     else if (this.archer && !this.archer.frame.hidden) this.archer.askReset();
+    else if (this.soul && !this.soul.frame.hidden) this.soul.askReset();
     else this.resetPoints.askNow();
   }
 
@@ -336,7 +338,7 @@ export class SkillWindow {
     this.actions?.goReset?.();
   }
 
-  /** ปุ่มรีเซ็ตของผังที่วาดเอง (Archer Assassin) */
+  /** ปุ่มรีเซ็ตของผังที่วาดเอง (Archer Assassin Soul Binder) */
   private readonly resetDeps: ArcherResetDeps = {
     info: () => {
       const info = this.actions?.resetInfo?.();
@@ -373,6 +375,7 @@ export class SkillWindow {
     this.askTree(this.tree);
     this.archer?.sync(this.growth);
     this.assassin?.sync(this.growth);
+    this.soul?.sync(this.growth);
     this.careers.refresh();
     if (!this.pending && Object.keys(this.plan).length && !validPlan(g, this.plan)) {
       this.plan = {};
@@ -391,12 +394,14 @@ export class SkillWindow {
       if (o.ok && !this.pending) this.plan = {}; // (G4.48) รีเซ็ตแต้มแล้ว: ล้างแผนที่วางค้างไว้เหมือนทุกอาชีพ
       this.archer?.resetOutcome();
       this.assassin?.resetOutcome();
+      this.soul?.resetOutcome();
       if (this.opened) this.render();
       return;
     }
     if (o.kind !== "skills") return;
     this.archer?.outcome(o.ok, o.text);
     this.assassin?.outcome(o.ok, o.text);
+    this.soul?.outcome(o.ok, o.text);
     if (!this.pending) return;
     this.pending = false;
     this.why = o.ok ? "" : o.text ?? TH.skills.fail;
@@ -502,6 +507,7 @@ export class SkillWindow {
     e.stopPropagation();
     if (this.assassin && !this.assassin.frame.hidden && this.assassin.dismissPanel()) return;
     if (this.archer && !this.archer.frame.hidden && this.archer.dismissPanel()) return;
+    if (this.soul && !this.soul.frame.hidden && this.soul.dismissPanel()) return;
     if (!this.frame.hidden && this.resetPoints.dismiss()) return;
     if (this.careers.isOpen) {
       e.preventDefault();

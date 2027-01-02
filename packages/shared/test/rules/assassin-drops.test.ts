@@ -13,6 +13,7 @@ import { BLADE_HUNTS, fieldDrops } from "../../src/rules/assassin-drops.ts";
 import { dropOdds, rollDrops } from "../../src/rules/combat.ts";
 import { gearSets } from "../../src/rules/gear-sets.ts";
 import { activeGearTotals } from "../../src/rules/gear-stats.ts";
+import { checkSoulShare, isSoulGear } from "./soul-rows.ts";
 
 test("G7.138 all 42 hand drops are reachable, symmetric, inside equipment budget and roll separately",()=>{
   const available=new Set<string>(OAK_LOOT.map(row=>row.id));
@@ -27,7 +28,13 @@ test("G7.138 all 42 hand drops are reachable, symmetric, inside equipment budget
         const rows=fieldDrops(map,monster);
         const odds=dropOdds(rows,monster.level);
         const old=dropOdds(monster.drops,monster.level);
-        assert.ok(Math.abs(total(old)-total(odds))<1e-10,key);
+        // (G7.214) a Soul Binder piece takes at most one sixth of the equipment odds; without one the total stays the same
+        const soul=rows.some(r=>isSoulGear(r.itemTypeId));
+        const gear=(m:ReadonlyMap<string,number>)=>total(m)-monster.drops.reduce((n,r)=>n+(r.pool!=="equipment"&&!accessoryOf(r.itemTypeId)?m.get(r.itemTypeId)??0:0),0);
+        const native=new Map([...odds].filter(([id])=>!isSoulGear(id)));
+        if(soul)assert.ok(gear(native)<=gear(old)+1e-10&&gear(native)>=gear(old)*5/6-1e-10,key+" "+gear(native)/gear(old));
+        else assert.ok(Math.abs(total(old)-total(odds))<1e-10,key);
+        assert.ok(total(odds)>total(old)-1e-10,key);
         for(const row of monster.drops)if(row.pool!=="equipment"&&!accessoryOf(row.itemTypeId))assert.equal(odds.get(row.itemTypeId),old.get(row.itemTypeId));
         for(const art of arts){
           const {id}=PAIRS.find(x=>x.art===art)!;
@@ -49,8 +56,10 @@ test("G7.138 all 42 hand drops are reachable, symmetric, inside equipment budget
   const wind=[0,0];
   for(const {def} of wildCrowdPlans("wind-rise-01")){
     const rows=fieldDrops("wind-rise-01",def);
-    assert.deepEqual(rows.filter(r=>!accessoryOf(r.itemTypeId)),def.drops);
     const odds=dropOdds(rows,def.level);
+    // (G7.214) same table as approved, except what one Soul Binder piece may take
+    const gear=new Set(def.drops.filter(r=>r.pool==="equipment").map(r=>r.itemTypeId));
+    checkSoulShare(new Map([...odds].filter(([id])=>!accessoryOf(id))),dropOdds(def.drops,def.level),id=>gear.has(id),def.typeId);
     for(const [i,id] of ["wind-compass-dagger","wind-compass-dagger-off"].entries()){
       const p=odds.get(id)??0;
       if(p>0)available.add(id);

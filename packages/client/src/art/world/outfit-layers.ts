@@ -1,3 +1,4 @@
+import {solarLayers} from "./sun-fit.mjs";
 import {jadecrag45} from "./jadecrag-fit.ts";
 import * as quarry from "./ironwhorl-fit.ts";
 import * as eclipse from "./eclipse-fit.ts";
@@ -32,29 +33,44 @@ const loading = new Map<Layer, HTMLImageElement>();
 const failedAt = new Map<Layer, number>();
 const RETRY_MS = 5000;
 
-/** The diadem stays on the shared head anchor; only its light moves. */
-function paintSoulCrown(c:Ctx, image:HTMLImageElement):void {
+// Neck-local units. Seat the band on the near temple and the far hairline.
+// Short cuts expose more temple than braids. Dye, skin and camera zoom do not change the fit.
+const crownSeats: Record<string, readonly [left: number, width: number, bottom: number]> = {
+  M01: [-79, 160, -57], M02: [-77, 160, -57], M03: [-76, 156, -58],
+  M04: [-80, 160, -57], M05: [-79, 160, -57], M06: [-77, 160, -57],
+  M07: [-80, 160, -57], M08: [-79, 160, -57], M09: [-64, 144, -60],
+  F01: [-78, 160, -57], F02: [-72, 153, -59], F03: [-78, 160, -57],
+  F04: [-69, 150, -59], F05: [-80, 160, -57], F06: [-68, 150, -60],
+  F07: [-73, 157, -58], F08: [-79, 160, -57], F09: [-77, 160, -57],
+  sb: [-86, 172, -62],
+};
+function paintSoulCrown(c:Ctx, image:HTMLImageElement, appearance?:string):void {
   const phase = performance.now() / 1000;
-  const width = 222, height = width * image.height / image.width;
-  const top = -78 - height;
+  const [left,width,bottom] = crownSeats[appearance?.slice(0,3) ?? ""] ?? crownSeats.M01!;
+  const height = 222 * image.height / image.width;
+  c.save();
+  c.translate(left + width / 2, bottom);
+  c.scale(width / 222, width / 222);
+  c.translate(0, -height * 0.54);
   c.save();
   c.globalAlpha *= 0.42;
   c.strokeStyle = "#c3acf9";
   c.lineWidth = 2;
   c.beginPath();
-  c.ellipse(-18, -184, 116, 32, -0.2, phase * 0.65, phase * 0.65 + 1.65);
+  c.ellipse(0, 0, 108, 32, -0.2, phase * 0.65, phase * 0.65 + 1.65);
   c.stroke();
   c.restore();
-  c.drawImage(image,-128,top,width,height);
+  c.drawImage(image,-111,-height*0.46,222,height);
   c.save();
   for (let i=0;i<3;i++) {
     const angle=phase*1.05+i*2.1;
-    const x=-18+108*Math.cos(angle), y=-184+30*Math.sin(angle);
+    const x=106*Math.cos(angle), y=30*Math.sin(angle)-0.2*x;
     const radius=2.4+1.2*Math.sin(angle*1.3);
     c.fillStyle=i%2?"#e2c7ff":"#b7ffe6";
     c.globalAlpha=0.5+0.3*Math.sin(angle);
     c.beginPath();c.moveTo(x,y-radius*1.6);c.lineTo(x+radius,y);c.lineTo(x,y+radius*1.6);c.lineTo(x-radius,y);c.closePath();c.fill();
   }
+  c.restore();
   c.restore();
 }
 
@@ -78,7 +94,7 @@ function layer(name: Layer): HTMLImageElement | undefined {
 export function drawSoulCrown(c:Ctx):boolean {
   const image=layer("soulCrown");
   if (!image) return false;
-  paintSoulCrown(c,image);
+  paintSoulCrown(c,image,"sb");
   return true;
 }
 const sheetsFor = () => {
@@ -116,7 +132,8 @@ function forestParts(bits:number){
       forestCache.set(cacheKey,img);
     }
     if(img.complete && img.naturalWidth){
-      if(i.kind==="staff")worn.rod={image:img,id:i.id};
+      if(i.id.startsWith("sr-")){ worn[i.slot]={image:img,id:i.id};return; }
+      if(i.kind==="staff")worn["right-hand"]=worn.rod={image:img,id:i.id};
       if(i.kind==="spellbook")worn.grimoire={image:img,id:i.id};
       if(i.id==="guardian-dagger") Object.assign(result,heldForestItem(i.id,img));
       else if(i.kind==="dagger" || i.kind==="offDagger") worn[i.kind]={image:img,id:i.id};
@@ -265,7 +282,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
   const queenCoat = worn.body?.id === "fsq-cuirass";
   const furnace=worn.body?.id==="wtfb-cuirass";
   const bookSleeve = worn.body?.id==="sw-mage-1"?["#613b34","#ffedcf","#c59772"]:worn.body?.id==="tp-stormseal-mage-1"?["#111436","#4e55a3","#292455"]:worn.body?.id==="mm-eclipse-mage-1"?["#402351","#925cb5","#381348"]: furnace?["#22151a","#794031","#452021"]:queenCoat ? ["#271829","#76444b","#321921"] : worn.body?.id==="pr-mage-1"?["#203e30","#52805a","#2e4935"]:worn.body?.id==="pr-cleric-1"?["#8e704d","#efe0bc","#bb9c70"]:worn.body?.id==="bp-mage-1"?["#462028","#903f62","#5c2739"]:worn.body?.id === "wr-jacket-mage" ? ["#714017","#f8e6be","#c2905e"] : worn.body?.id === "guardian-cuirass" ? ["#36191a","#b07549","#391a18"] : worn.body?.id === "wt-coat" ? ["#252f32","#526364","#343b3c"] : undefined;
-  const coat = parts && worn.body
+  const coat = parts && worn.body && !worn.body.id.startsWith("sr-")
     ? fit==="cleric" && worn.body.id==="oakheart-cuirass"
       ? clericOakCoat(worn.body,parts,tone)
       : forestJacket(worn.body,parts,tone)
@@ -275,7 +292,7 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     : fit==="cleric" && worn.head?.id==="oakheart-crown"
       ? (c:Ctx,back=false)=>clericOakCrown(c,worn.head!.image,back)
       : undefined;
-  return {
+  const layers={
     tone,
     grimoire:worn.grimoire?.image ?? book,
     pineCleric:worn.body?.id==="bp-cleric-1",
@@ -313,13 +330,13 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     windOffhand:!!ringFiles(worn.offDagger?.id??"")||worn.offDagger?.id==="pr-assassin-4"||worn.offDagger?.id==="bp-assassin-4"||worn.offDagger?.id==="wind-compass-dagger-off",
     wardenQuiver: worn.quiver?.id === "cv-warden-quiver",
     stairsQuiver: worn.quiver?.id==="wtfb-quiver" || worn.quiver?.id.startsWith("fs-") || worn.quiver?.id === "wt-guard-quiver" || worn.quiver?.id === "cc-guard-quiver" || worn.quiver?.id === "cv-orewing-quiver" || worn.quiver?.id === "pb-goldwind-quiver",
-    headBack: clericHat ? (c:Ctx)=>clericHat(c,true) : !hatArt && worn.head ? forestHatBack(worn.head) : undefined,
-    head: crown ? (c:Ctx)=>paintSoulCrown(c,crown) : antlers ? (c:Ctx)=>c.drawImage(antlers,-128,-263,256,256) : clericHat ?? (hatArt ? (c:Ctx) => {
+    headBack: clericHat ? (c:Ctx)=>clericHat(c,true) : !hatArt && worn.head && !worn.head.id.startsWith("sr-") ? forestHatBack(worn.head) : undefined,
+    head: crown ? (c:Ctx)=>paintSoulCrown(c,crown,appearance) : antlers ? (c:Ctx)=>c.drawImage(antlers,-128,-263,256,256) : clericHat ?? (hatArt ? (c:Ctx) => {
       if (hat === "hat.oak-guard") c.drawImage(hatArt,-127,-194,269,215);
       else if (hat === "hat.ranger-leaf") c.drawImage(hatArt,-142,-242,301,212);
       else c.drawImage(hatArt,-154,-242,326,202);
     } : worn.head ? (c:Ctx)=>forestCrown(c,worn.head!) : oakBand ? (c:Ctx)=>oak(c,oakBand) : undefined),
-    legs: worn.legs && parts ? forestTrousers(worn.legs,parts,shirtCoversWaist) :
+    legs: worn.legs && parts && !worn.legs.id.startsWith("sr-") ? forestTrousers(worn.legs,parts,shirtCoversWaist) :
       pants && lower && pelvis ? (c:Ctx,r:Rig) => {
         lower(c,r.far,1,true);
         lower(c,r.near,0,true);
@@ -328,4 +345,5 @@ export function outfitLayers(images: Partial<OutfitImages>, bits: number, appear
     chest: coat?.chest ?? (top && chest ? (c:Ctx,r:Rig)=>chest(c,r,tone) : undefined),
     arm: coat?.arm ?? (top && arm ? (c:Ctx,r:Rig,side:"left"|"right")=>arm(c,r[side],side==="left"?1:0,true,false,tone) : undefined),
   };
+  return solarLayers(layers,tone,bookPainter,skinPalette[tone],worn,fit==="cleric") as typeof layers & {solarLion?:boolean};
 }

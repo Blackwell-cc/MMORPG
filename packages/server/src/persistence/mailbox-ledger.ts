@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { EXTENSION, EXPIRES_AT } from "../mail/soul-crown-window.ts";
 import { liveSql } from "./deleted-character.ts";
 import { ITEM, ITEM_TYPES } from "@upclass/shared/data/items.ts";
 import { MAIL_BODY_MAX, MAIL_MAX_ATTACHMENTS, MAIL_PAGE_SIZE, MAIL_TITLE_MAX, type MailFilter, type MailItem, type MailKind, type MailMessage, type MailResult, type MailboxState } from "@upclass/shared/mailbox.ts";
@@ -85,11 +86,14 @@ function message(row: Record<string, unknown>): MailMessage {
   return { id: Number(row.id), kind: row.kind as MailKind, title: String(row.title), body: String(row.body), createdAt: Number(row.created_at), read: row.read_at !== null, claimed: row.claimed_at !== null, items: JSON.parse(String(row.items_json)) as MailItem[], coins: Number(row.coins) };
 }
 
+// Keep expired rows for the delivery audit. Even a claim from a cached page must pass this check.
+const visible = "(? < " + EXPIRES_AT + " OR kind <> 'admin' OR delivery_id NOT GLOB '" + EXTENSION + "*')";
+
 export class MailboxLedger {
   constructor(private readonly db: DatabaseSync, private readonly atomic: <T>(fn: () => T) => T, private readonly grant: (playerId: string, items: readonly MailItem[], coins: number) => void, private readonly now = Date.now) {}
 
   summary(playerId: string): MailboxState {
-    const row = this.db.prepare("SELECT COALESCE(SUM(read_at IS NULL),0) unread, COALESCE(SUM(read_at IS NULL OR (has_reward=1 AND claimed_at IS NULL)),0) pending, COALESCE(MAX(id),0) latest FROM mail_messages WHERE player_id=?").get(playerId)!;
+    const row = this.db.prepare("SELECT COALESCE(SUM(read_at IS NULL),0) unread, COALESCE(SUM(read_at IS NULL OR (has_reward=1 AND claimed_at IS NULL)),0) pending, COALESCE(MAX(id),0) latest FROM mail_messages WHERE player_id=? AND " + visible).get(playerId,this.now())!;
     return { unread: Number(row.unread), pending: Number(row.pending), latest: Number(row.latest) };
   }
 
@@ -98,7 +102,7 @@ export class MailboxLedger {
   }
 
   private page(playerId: string, filter: MailFilter, before?: number): MailboxState {
-    const rows = this.db.prepare("SELECT * FROM mail_messages WHERE player_id=? AND (?='all' OR kind=?) AND id<? ORDER BY id DESC LIMIT ?").all(playerId,filter,filter,before ?? Number.MAX_SAFE_INTEGER,MAIL_PAGE_SIZE+1);
+    const rows = this.db.prepare("SELECT * FROM mail_messages WHERE player_id=? AND " + visible + " AND (?='all' OR kind=?) AND id<? ORDER BY id DESC LIMIT ?").all(playerId,this.now(),filter,filter,before ?? Number.MAX_SAFE_INTEGER,MAIL_PAGE_SIZE+1);
     const messages = rows.slice(0, MAIL_PAGE_SIZE).map(message);
     return { ...this.summary(playerId), page: { messages, filter, ...(before !== undefined ? { before } : {}), ...(rows.length > MAIL_PAGE_SIZE ? { nextBefore: messages.at(-1)!.id } : {}) } };
   }
@@ -106,7 +110,7 @@ export class MailboxLedger {
   private claim(playerId: string, id: number): MailResult {
     try {
       return this.atomic(() => {
-        const row = this.db.prepare("SELECT * FROM mail_messages WHERE player_id=? AND id=?").get(playerId,id);
+        const row = this.db.prepare("SELECT * FROM mail_messages WHERE player_id=? AND id=? AND " + visible).get(playerId,id,this.now());
         if (!row) return "not-found";
         const mail = message(row);
         if (mail.claimed) return "already-claimed";
@@ -131,7 +135,7 @@ export class MailboxLedger {
     if (action === "list") return this.page(playerId,filter,before as number | undefined);
     if ((action !== "read" && action !== "claim") || !positive(id)) return undefined;
     if (action === "read") {
-      this.atomic(() => this.db.prepare("UPDATE mail_messages SET read_at=? WHERE player_id=? AND id=? AND read_at IS NULL").run(this.now(),playerId,id));
+      this.atomic(() => this.db.prepare("UPDATE mail_messages SET read_at=? WHERE player_id=? AND id=? AND read_at IS NULL AND " + visible).run(this.now(),playerId,id,this.now()));
       return this.page(playerId,filter,before as number | undefined);
     }
     const status = mayClaim ? this.claim(playerId,id) : "unavailable";

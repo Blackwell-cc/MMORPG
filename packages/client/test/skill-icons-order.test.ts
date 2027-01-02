@@ -13,6 +13,8 @@ import { registerHooks } from "node:module";
 registerHooks({
   load(url, context, next) {
     if (url.endsWith(".css")) return { format: "module", source: "", shortCircuit: true };
+    // ผังของ Soul Binder (art/soul/*.mjs) ขอภาพแบบ ?url
+    if (/\.(png|webp)\?url$/.test(url)) return { format: "module", source: `export default ${JSON.stringify(new URL(url).pathname)}`, shortCircuit: true };
     const out = next(url, context);
     if (url.includes("/packages/client/src/") && out.source) {
       const text = String(out.source);

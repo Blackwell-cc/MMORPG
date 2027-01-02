@@ -4,7 +4,9 @@ import { MonsterBrain } from '../../src/rooms/monsters.ts';
 import { BaseFieldRoom } from '../../src/rooms/FieldRoom.ts';
 import { RING_TYPES, RING_SPECIES } from '@upclass/shared/data/moon-storm.ts';
 import { RING_ITEMS, RING_GEAR, RING_SETS, RING_ROLES } from '@upclass/shared/data/moon-storm-gear.ts';
+import { SUN_GEAR } from '@upclass/shared/data/sun-gear.ts';
 import { fieldDrops } from '@upclass/shared/rules/assassin-drops.ts';
+import { withAccessories } from '@upclass/shared/rules/accessory-drops.ts';
 import { PINE_GEAR } from '@upclass/shared/data/pine-gear.ts';
 import { wildCrowdPlans } from '@upclass/shared/data/wild-crowd.ts';
 import { sellPriceOf,lootPrice } from '@upclass/shared/data/shop.ts';
@@ -16,6 +18,7 @@ import { dropOdds,rollDrops } from '@upclass/shared/rules/combat.ts';
 import { compileCollision } from '@upclass/shared/rules/collision.ts';
 import { MEADOW_01 } from '@upclass/shared/data/maps.ts';
 import { FIELD_TOTAL } from '@upclass/shared/data/farm-packs.ts';
+import { checkSoulShare } from '../../../shared/test/rules/soul-rows.ts';
 
 
 
@@ -47,10 +50,10 @@ for(const [prefix,map,min,max] of [['sv-','shadowveil-pavilion-01',45,57],['jc-'
 test('Gear • equip, roll, vendor prices, independent hands and cumulative tiers',()=>{
  for(const i of RING_ITEMS)assert.equal(sellPriceOf(i.id),lootPrice(i.id,i.pool,i.sell),i.id);
  for(const role of ['warrior','mage','archer','assassin','cleric']){
-   for(const i of RING_GEAR){
+   for(const i of [...RING_GEAR,...SUN_GEAR]){ // G6.104 Sun Ruins keeps its gear in a file of its own
      assert.equal(equipmentOf(i.id)?.minLevel,i.level,i.id);
      assert.equal(activeEquipment(i.slot,i.id,role),RING_ROLES[i.id].some(r=>r.toLowerCase()===role),role+' '+i.id);
-     for(const [draw,n] of /^(sv|fg)-/.test(i.id)?[[0,0],[.62,1],[.85,2],[.96,3],[.99,3]]:[[0,0],[.62,1],[.95,2]])assert.equal(rollForestQuality(i.id,'sample',()=>draw).options.length,n,i.id);
+     for(const [draw,n] of /^(sv|fg|sr)-/.test(i.id)?[[0,0],[.62,1],[.85,2],[.96,3],[.99,3]]:[[0,0],[.62,1],[.95,2]])assert.equal(rollForestQuality(i.id,'sample',()=>draw).options.length,n,i.id);
    }
    for(const [key,set] of Object.entries(RING_SETS)){
     if(key==='mirrorfang'){
@@ -76,6 +79,18 @@ test('Gear • equip, roll, vendor prices, independent hands and cumulative tier
         const worn=setRows.filter((_,j)=>k&(1<<j));
         assert.deepEqual(gearSets([...worn,...worn],key,role).bonus,expected[role==='warrior'?worn.length:0]);
       }
+      continue;
+    }
+    if(key==='solarscribe'||key==='solarlion'){
+      // G6.104: the mage set counts both hands once (2/3/4), the Lion Knight set waits for class 3 (3/4/5)
+      const scribe=key==='solarscribe',rows=SUN_GEAR.filter(i=>i.id.startsWith(scribe?'sr-45-':'sr-50-')).map(i=>({slot:i.slot,itemTypeId:i.id}));
+      assert.equal(rows.length,5);
+      assert.deepEqual(set.tiers.map(t=>t.count),scribe?[2,3,4]:[3,4,5]);
+      const full={},got=gearSets(rows,key,role);
+      for(const t of set.tiers)for(const [id,n] of Object.entries(t.bonus))full[id]=(full[id]??0)+n; // tiers add up
+      assert.equal(got.counts[key],!scribe?0:role==='mage'?4:role==='cleric'?1:0,role);
+      assert.deepEqual(got.bonus,scribe&&role==='mage'?full:{},role);
+      if(!scribe)assert.deepEqual(gearSets(rows,key,'lion-knight').bonus,full);
       continue;
     }
     if(key==='jadeseal'){
@@ -144,15 +159,16 @@ test('Quarry · shield guards are directional or timed and break interrupts wind
  }
 });
 
+/** Live odds against the approved winnerChance of the map's own table; a Soul Binder piece may take a small share (G5.243). */
+function approvedOdds(map,def){
+ const own=withAccessories(map,def.typeId,def.drops),gear=new Set(own.filter(d=>d.pool==='equipment').map(d=>d.itemTypeId));
+ checkSoulShare(dropOdds(fieldDrops(map,def),def.level),new Map(own.map(d=>[d.itemTypeId,d.winnerChance])),id=>gear.has(id),def.typeId);
+}
 test("Ironwhorl · actual rates after global adjustment and independent hand slots",()=>{
  const rows=RING_TYPES.filter(d=>d.codexKey.startsWith("iq-"));
  assert.equal(rows.length,18);
  for(const def of rows){
-  const table=fieldDrops("ironwhorl-quarry-01",def);
-  const odds=dropOdds(table,def.level);
-  for(const drop of table){
-   assert.ok(Math.abs(odds.get(drop.itemTypeId)-drop.winnerChance)<1e-10,drop.itemTypeId);
-  }
+  approvedOdds("ironwhorl-quarry-01",def);
  }
  const hands=RING_GEAR.filter(g=>g.id.startsWith('iq-cleric-')&&g.kind)
    .map(g=>({slot:g.slot,itemTypeId:g.id}));
@@ -164,11 +180,7 @@ test("Spirit Wreck · actual rates after global adjustment and independent hand 
  const rows=RING_TYPES.filter(d=>d.codexKey.startsWith("sw-"));
  assert.equal(rows.length,18);
  for(const def of rows){
-  const table=fieldDrops("spirit-wreck-01",def);
-  const odds=dropOdds(table,def.level);
-  for(const drop of table){
-   assert.ok(Math.abs(odds.get(drop.itemTypeId)-drop.winnerChance)<1e-10,drop.itemTypeId);
-  }
+  approvedOdds("spirit-wreck-01",def);
  }
  const hands=RING_GEAR.filter(g=>g.id.startsWith('sw-mage-')&&g.kind)
    .map(g=>({slot:g.slot,itemTypeId:g.id}));

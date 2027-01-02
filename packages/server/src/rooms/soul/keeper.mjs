@@ -143,14 +143,14 @@ export function companion(RouteGrid,findRoute,isBlocked,lineOfSight,nearestFree)
    if(o.units.length){
     let candidates=[]
     if(o.mode==='attack'){
-     const m=this.monsterBrains.get(o.lock)
+     const m=this.targets(rt).get(o.lock)
      if(m?.alive&&m.spawnSeq===o.generation&&dist(rt.state,m.state)<=commandRange&&!m.shieldedFrom(rt.state)&&lineOfSight(this.cfg.sight,rt.state,m.state)){
       // A straggler cannot cancel a teammate's attack.
       if(o.units.every(u=>u.chasing!=null&&t-u.chasing>=6000))focus(o,'hold')
       else candidates=[m]
      }else focus(o,'auto')
     }
-    if(o.mode==='auto')candidates=[...this.monsterBrains.values()].filter(m=>m.alive&&dist(m.state,rt.state)<=commandRange&&(dist(m.state,rt.state)<=acquireRange||o.lock===m.id||o.units.some(u=>u.focus===m.id))&&!m.shieldedFrom(rt.state)&&lineOfSight(this.cfg.sight,rt.state,m.state))
+    if(o.mode==='auto')candidates=[...this.targets(rt).values()].filter(m=>m.alive&&dist(m.state,rt.state)<=commandRange&&(dist(m.state,rt.state)<=acquireRange||o.lock===m.id||o.units.some(u=>u.focus===m.id))&&!m.shieldedFrom(rt.state)&&lineOfSight(this.cfg.sight,rt.state,m.state))
     for(const u of o.units)act(this,rt,o,u,dt,candidates)
    }
 

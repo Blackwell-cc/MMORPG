@@ -65,6 +65,7 @@ export type GearRole = EquipmentClass | "shadow-fang" | "gale-dancer" | "venom-s
 export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: GearRole): boolean {
   if(def.itemTypeId?.startsWith("sb-gear-") && role!=="soul-binder")return false;
   if(def.itemTypeId && Object.hasOwn(WHITECROWN_ROLES,def.itemTypeId))return WHITECROWN_ROLES[def.itemTypeId as keyof typeof WHITECROWN_ROLES]===role;
+  if(def.itemTypeId?.startsWith("sr-50-"))return role==="lion-knight";
   if(role==="lion-knight")role="warrior";
   if(role==="drake-ranger")role="archer";
   if(def.itemTypeId && Object.hasOwn(EMBERCLIFF_ROLES,def.itemTypeId))return role==="berserker";
@@ -97,7 +98,8 @@ export const fitsSlot = (def: Pick<EquipmentDef, "slot"> | undefined, slot: stri
 
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
 export function activeEquipment(slot: string, id: string, role: GearRole): boolean {
-  if (!Object.hasOwn(WHITECROWN_ROLES,id) && !Object.hasOwn(EMBERCLIFF_ROLES,id) && !RING_ROLES[id] && !PLUM_ROLES[id] && !PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
+  // (G7.214) Soul Binder clothes belong to one class as well, so they go through allowsEquipment like the gear of the outer maps
+  if (!id.startsWith("sb-gear-") && !Object.hasOwn(WHITECROWN_ROLES,id) && !Object.hasOwn(EMBERCLIFF_ROLES,id) && !RING_ROLES[id] && !PLUM_ROLES[id] && !PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
   return !!def && fitsSlot(def, slot) && allowsEquipment(def, role);
 }
