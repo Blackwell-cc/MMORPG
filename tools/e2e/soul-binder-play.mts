@@ -93,6 +93,48 @@ try {
   // ที่เห็นบนแถบ = ที่กดแล้วออก
   const bar = await page.evaluate(`[...document.querySelectorAll(".ahud-hit[data-key]")].map(c=>[c.dataset.key,__upclass.scene.hotbar.skillAt(c.dataset.key)??null])`) as [string, string | null][];
   check("the bar shows the arranged layout", bar.filter(([k, id]) => id?.startsWith("soul.") && (layout as any)[k]?.id === id).length >= 5, bar);
+  if (process.argv.includes("--drag")) {
+    // (เจ้าของสั่ง 2 ม.ค. 2027) จัดแถบได้เหมือนอาชีพอื่น: จากหน้าสกิลลงช่อง สลับช่อง ลากออก และจำไว้หลังเปิดหน้าใหม่
+    const skillAt = (k: string) => page.evaluate(`__upclass.scene.hotbar.skillAt("${k}")??null`) as Promise<string | null>;
+    const entry = (k: string) => page.evaluate(`__upclass.scene.potions.slots.entry("${k}")?.id??null`) as Promise<string | null>;
+    const mid = (sel: string) => page.evaluate(`(()=>{const r=document.querySelector('${sel}')?.getBoundingClientRect();return r&&r.width?{x:r.x+r.width/2,y:r.y+r.height/2}:null})()`) as Promise<{ x: number; y: number } | null>;
+    const slot = (k: string) => `.ahud-hit[data-key="${k}"]`, node = (id: string) => `.binder-board .skw-node[data-skill="${id.slice(5)}"]`;
+    const drag = async (from: string, to: string | { x: number; y: number }) => {
+      const a = await mid(from), b = typeof to === "string" ? await mid(to) : to;
+      if (!a || !b) return void check("something to drag", false, { from, to });
+      await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move(a.x + 12, a.y + 12, { steps: 3 }); await page.mouse.move(b.x, b.y, { steps: 12 }); await sleep(120); await page.mouse.up(); await sleep(500);
+    };
+    await page.keyboard.press("k"); await sleep(1200); await shot("d1-page");
+    const over = await page.evaluate(`(()=>{const c=document.querySelector('${slot("5")}').getBoundingClientRect(),e=document.elementFromPoint(c.x+c.width/2,c.y+c.height/2);return e?.className+" "+(e?.dataset?.key??"")})()`);
+    console.log("over slot 5:", over);
+    const was5 = await skillAt("5"), pick = skills.find((id) => id !== was5)!;
+    await drag(node(pick), slot("5"));
+    check("skill page to slot 5", await skillAt("5") === pick, { before: was5, pick, after: await skillAt("5") });
+    await shot("d2-after-page-drag");
+    await page.keyboard.press("k"); await sleep(600);
+    const [a6, a7] = [await entry("6"), await entry("7")];
+    await drag(slot("6"), slot("7"));
+    check("two slots swap", await entry("6") === a7 && await entry("7") === a6, { before: [a6, a7], after: [await entry("6"), await entry("7")] });
+    const [a2, a8] = [await entry("2"), await entry("8")];
+    await drag(slot("8"), slot("2"));
+    check("a skill and the potion swap", await entry("2") === a8 && await entry("8") === a2, { before: [a2, a8], after: [await entry("2"), await entry("8")] });
+    const a9 = await entry("9");
+    await drag(slot("9"), { x: W / 2, y: H / 2 - 60 });
+    check("dragged out of the bar, the slot is empty", a9 !== null && await entry("9") === null, { before: a9, after: await entry("9") });
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], mine = await Promise.all(keys.map(entry));
+    await sleep(1500);
+    const row = (db.prepare("SELECT layout FROM player_hotbars WHERE player_id=?").get(playerId) as any)?.layout;
+    check("the server keeps the bar", keys.every((k, i) => (JSON.parse(row).slots[k]?.id ?? null) === mine[i]), row);
+    await shot("d3-bar");
+    await page.evaluate("for(const k of Object.keys(localStorage))if(/hotbar/i.test(k))localStorage.removeItem(k)");
+    await page.reload({ timeout: 120_000 });
+    await page.waitForFunction("globalThis.__upclass?.scene?.potions?.slots&&!document.querySelector('.ahud-hotbar')?.hidden", undefined, { timeout: 90_000 });
+    await sleep(9000);
+    const back = await Promise.all(keys.map(entry));
+    check("another computer opens the same bar", JSON.stringify(back) === JSON.stringify(mine), { mine, back });
+    check("the page had no errors", errors.length === 0, errors.slice(0, 4));
+    throw "drag end";
+  }
   const press = async (k: string) => {
     if (touch) { const b = await page.evaluate(`(()=>{const c=document.querySelector('.ahud-hit[data-key="${k}"]'),r=c?.getBoundingClientRect();return r&&{x:r.x+r.width/2,y:r.y+r.height/2}})()`) as any; if (b) await page.touchscreen.tap(b.x, b.y); }
     else await page.keyboard.press(k);
@@ -137,7 +179,7 @@ try {
     await page.evaluate("__sent.length=0"); await sleep(8000);
     check("AUTO keeps casting with the skill page open", (await page.evaluate("__sent") as any[]).some((m) => String(m[1]).startsWith("soul.")));
   }
-} catch (e) { failed++; console.log("FAIL", String(e).slice(0, 500)); }
+} catch (e) { if (e !== "drag end") { failed++; console.log("FAIL", String(e).slice(0, 500)); } }
 clearInterval(watch);
 await browser.close();
 console.log("pictures", out, failed ? `SOUL_FAILED ${failed}` : "SOUL_OK");

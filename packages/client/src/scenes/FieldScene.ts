@@ -1657,11 +1657,9 @@ export class FieldScene extends Phaser.Scene {
     if (esc) this.swordQueue.clear();
     soulPlayer.bindScene(this);
     const skillPressed = this.heldSwordSkill(this.readHotbarKeys(), now);
-    if (esc) {
-      this.mageQueue.clear();
-      this.soulQueue.clear();
-    }
+    if (esc) this.mageQueue.clear();
     this.runMageQueue();
+    if (esc) this.soulQueue.clear();
     this.runSoulQueue(now);
     if (this.talk?.isOpen && walkedAway(this.talkFrom, this.selfPos())) this.talk.close();
     if (this.talkUnder.update(!!this.hud.windowOpen?.(), !!this.talk?.isOpen)) this.talk?.close();
