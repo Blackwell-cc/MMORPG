@@ -37,7 +37,7 @@ const gear=[
  ['เสื้อเกราะอสรพิษม่านเงา','body',5,6,1177,{agi:4,vit:6,dex:1,luk:1,def:17}],
  ['สนับขาหนามราตรี','legs',3,8,979,{agi:5,vit:3,dex:3,luk:1,def:9}],
  ['มีดเขี้ยวกระจก · มือหลัก','right-hand',4,5,1430,{agi:8,luk:1,atk:30}],
- ['มีดเขี้ยวกระจก · มือรอง','left-hand',5,6,1177,{agi:2,luk:4,def:19}]
+ ['มีดเขี้ยวกระจก · มือรอง','left-hand',5,6,1177,{vit:2,luk:4,def:19}]
 ].map(([name,slot,source,bp,price,stats],i)=>({...make(slot,name,'equipment',bp,price,Math.min(i,3)),source,slot,stats,level:50,tier:2,job:'Shadow Fang'}))
 const acc={...bracelet,pool:'mapRare',bp:reg.dropPpm/100,price:null,slot:reg.slot,icon:'acc-shadow-veil',setId:'draft-mirrorfang'}
 const tiers=[{count:4,hp:45,mp:10},{count:5,crit:120,break:150},{count:6,damage:80,crit:30}]

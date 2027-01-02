@@ -1748,7 +1748,7 @@
       "mapId": "shadowveil-pavilion-01",
       "category": "bracelet",
       "level": 50,
-      "setId": null,
+      "setId": "mirrorfang",
       "slot": "accessory-1",
       "allClasses": true,
       "stats": {
@@ -1780,12 +1780,32 @@
       },
       "source": {
         "kind": "field-map-local",
-        "typeIds": [],
-        "monsterNames": [],
-        "ready": false
+        "typeIds": [
+          "hollow.sv-silk.50",
+          "hollow.sv-silk.51",
+          "hollow.sv-thorn.50",
+          "hollow.sv-thorn.51",
+          "hollow.sv-thorn.52",
+          "hollow.sv-thorn.53",
+          "hollow.sv-echo.52",
+          "hollow.sv-echo.53",
+          "hollow.sv-echo.54",
+          "hollow.sv-echo.55",
+          "hollow.sv-hall.54",
+          "hollow.sv-hall.55",
+          "hollow.sv-hall.56",
+          "hollow.sv-hall.57"
+        ],
+        "monsterNames": [
+          "แพรคมธาร",
+          "ปมหนามเหมยราตรี",
+          "เงาอีกฟาก",
+          "ศาลาพันเขี้ยว"
+        ],
+        "ready": true
       },
       "pool": "mapRare",
-      "stage": "future-map",
+      "stage": "new",
       "releaseGate": "Wait for the actual local monster roster; target equip level is provisional.",
       "futureSetDecision": true
     },
@@ -2694,6 +2714,34 @@
           "bonus": {
             "damage": 75,
             "guard": 35
+          }
+        }
+      ]
+    },
+    {
+      "id": "mirrorfang",
+      "name": "เขี้ยวกระจกทมิฬ",
+      "accessoryId": "acc-shadow-veil",
+      "tiers": [
+        {
+          "count": 4,
+          "bonus": {
+            "hp": 45,
+            "mp": 10
+          }
+        },
+        {
+          "count": 5,
+          "bonus": {
+            "crit": 120,
+            "break": 150
+          }
+        },
+        {
+          "count": 6,
+          "bonus": {
+            "damage": 80,
+            "crit": 30
           }
         }
       ]
@@ -6615,6 +6663,244 @@
       ],
       "rawNoDropBeforePpm": 139900,
       "rawNoDropAfterPpm": 139800
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-lamp.45",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-lamp.46",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-lamp.47",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-gate.47",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-gate.48",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-gate.49",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-silk.49",
+      "retireAmberPpm": 0,
+      "add": [],
+      "rawNoDropBeforePpm": 100000,
+      "rawNoDropAfterPpm": 100000
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-silk.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-silk.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-thorn.50",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-thorn.51",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-thorn.52",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-thorn.53",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99200,
+      "rawNoDropAfterPpm": 99100
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-echo.52",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-echo.53",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-echo.54",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-echo.55",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 99500,
+      "rawNoDropAfterPpm": 99400
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-hall.54",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98800,
+      "rawNoDropAfterPpm": 98700
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-hall.55",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98800,
+      "rawNoDropAfterPpm": 98700
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-hall.56",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98800,
+      "rawNoDropAfterPpm": 98700
+    },
+    {
+      "mapId": "shadowveil-pavilion-01",
+      "typeId": "hollow.sv-hall.57",
+      "retireAmberPpm": 0,
+      "add": [
+        {
+          "id": "acc-shadow-veil",
+          "ppm": 100
+        }
+      ],
+      "rawNoDropBeforePpm": 98800,
+      "rawNoDropAfterPpm": 98700
     }
   ]
 }

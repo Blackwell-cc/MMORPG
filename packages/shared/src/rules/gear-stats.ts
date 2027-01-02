@@ -9,7 +9,7 @@ import { accessoryOf, accessoryPower } from "../data/accessories.ts";
 // ทาง Novice ใช้ seat.noviceGear() (atk matk def hp + MP MDEF สเตตัสจากของ G7.103 G7.108) · หน้าตัวละครแสดงตัวเลขจากเซิร์ฟเวอร์ และบอกว่าส่วนไหนมาจากอุปกรณ์ (ซ่อนเมื่อเป็น 0)
 
 import { STAT_IDS } from "../data/growth.ts";
-import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type EquipmentClass } from "../data/equipment.ts";
+import { activeEquipment, equipmentOf, EQUIPMENT_ITEM_IDS, type GearRole } from "../data/equipment.ts";
 import { gearBonusOf, FIELD_ATTRIBUTES, FIXED_ATTRIBUTES } from "../data/training.ts";
 import { forgeBonusOf } from "../data/forge.ts";
 import type { StatBlock } from "../services.ts";
@@ -95,7 +95,7 @@ export interface WornGear {
  * (G7.75 ทีม H) รวมเฉพาะของที่ใช้ได้กับอาชีพนี้ (activeEquipment ตามกฎมือ) ช่องละชิ้น · ตรงกับเซิร์ฟเวอร์ที่นับจาก PlayerState.gear
  * (เช่น Mage ที่เซฟเก่ายังสวมโล่ Warrior อยู่: โล่ไม่นับ)
  */
-export function activeGearTotals(worn: Iterable<WornGear>, role: EquipmentClass, table: Readonly<Record<string, GearStatLine>> = GEAR_STATS): GearTotals {
+export function activeGearTotals(worn: Iterable<WornGear>, role: GearRole, table: Readonly<Record<string, GearStatLine>> = GEAR_STATS): GearTotals {
   const bySlot = new Map<string, WornGear>();
   for (const w of worn) if (w.itemTypeId) bySlot.set(w.slot, w);
   const active = [...bySlot.values()].filter(w => {

@@ -16,7 +16,7 @@
     {"map":"ironwhorl-quarry-01","name":"เหมืองเกลียวเหล็ก","keys":["iq-turn","iq-hook","iq-spiral"]},
     {"map":"spirit-wreck-01","name":"สุสานเรือวิญญาณ","keys":["sw-lamp","sw-bell","sw-anchor"]},
     {"map":"frostglass-basin-01","name":"แอ่งเกลือเหมันต์","keys":["fg-spark","fg-dew","fg-chime"]},
-    {"map":"shadowveil-pavilion-01","name":"ศาลาม่านเงา","keys":["grove-amber-cleft","grove-birch-whistler","grove-heartroot-wraith"]},
+    {"map":"shadowveil-pavilion-01","name":"ศาลาม่านเงา","keys":["sv-lamp","sv-gate","sv-silk"]},
     {"map":"jadecrag-valley-01","name":"หุบเขาศิลาหยก","keys":["jc-fang","jc-eye","jc-current"]}
   ],
   "survey": [

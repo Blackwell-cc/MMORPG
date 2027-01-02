@@ -1,14 +1,14 @@
-import { equipmentOf, activeEquipment, type EquipmentClass } from "../data/equipment.ts";
+import { equipmentOf, activeEquipment, type GearRole } from "../data/equipment.ts";
 import { KNIFE_SETS, ASSASSIN_SET_BY_ID, SETS } from "../data/field-catalog.ts";
 import { CAPS, type Quality } from "../data/meadow-quality.ts";
 
 export type SetKey = keyof typeof SETS;
-/** Rime Lion counts its sword and shield separately; every other set counts both hands as one piece. */
-export const handsApart = (family: SetKey): boolean => family === "rimelion";
+/** Rime Lion and Mirror Fang count their hands separately; every other set counts both hands as one piece. */
+export const handsApart = (family: SetKey): boolean => family === "rimelion" || family === "mirrorfang";
 type Bonuses = Partial<Record<Quality["options"][number]["id"],number>>;
 // Caller has already resolved class restrictions and reduced equipment to one instance per slot.
-export function gearSets(worn:readonly {slot:string;itemTypeId:string}[], prefer:SetKey="maple", role?:EquipmentClass){
-  const keys=["maple","slate","pennant","caravan","windmill","amber","crystal","pollen","windward","pine","plum","eclipse","stormseal","coilguard","spiritguide","rimelion","jadeseal","warden","oakheart","guardian","sunscythe","furnace",...Object.keys(KNIFE_SETS)] as SetKey[];
+export function gearSets(worn:readonly {slot:string;itemTypeId:string}[], prefer:SetKey="maple", role?:GearRole){
+  const keys=["maple","slate","pennant","caravan","windmill","amber","crystal","pollen","windward","pine","plum","eclipse","stormseal","coilguard","spiritguide","rimelion","mirrorfang","jadeseal","warden","oakheart","guardian","sunscythe","furnace",...Object.keys(KNIFE_SETS)] as SetKey[];
   const groups=Object.fromEntries(keys.map(key=>[key,new Set<string>()])) as Record<SetKey,Set<string>>;
   for(const {itemTypeId:id,slot} of worn){
     const family=Object.hasOwn(ASSASSIN_SET_BY_ID,id)?ASSASSIN_SET_BY_ID[id]:undefined;

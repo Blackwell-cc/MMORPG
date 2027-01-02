@@ -1323,7 +1323,8 @@ function hand(c, img, r, key, k) {
           const scale = Math.hypot(x,y) / 219;
           c.rotate(Math.PI/4 + Math.atan2(y,x));
           c.scale(scale,scale);
-          if(near ? img.layers?.plumMain : img.layers?.plumOff)c.drawImage(blade,-65,-183,256,256);
+          if(blade.src?.includes("/sv-assassin-"))c.drawImage(blade,-64,-166,225,225);
+          else if(near ? img.layers?.plumMain : img.layers?.plumOff)c.drawImage(blade,-65,-183,256,256);
           else if(near ? img.layers?.pineMain : img.layers?.pineOff)c.drawImage(blade,-53,-203,256,256);
           else if(blade.src?.includes("/art/moon-storm/"))c.drawImage(blade,-83,-181,256,256);else c.drawImage(blade,-85,-171,256,256);
         } else {

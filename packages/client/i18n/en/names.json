@@ -1457,5 +1457,18 @@
  "คมผาศิลา": "Cliff Edge",
  "มฤตยูรอยแยกหยก": "Jade Rift Reaper",
  "รอยแยกกรงเล็บคู่": "Twin Rift Claws",
- "หีบของขวัญ": "Gift Chest"
+ "หีบของขวัญ": "Gift Chest",
+ "ชิงไส้ไฟ": "Wick Snatch",
+ "เมื่อตีพลาดครั้งแรกจะเคลื่อนอ้อมด้านข้าง 60 หน่วยก่อนง้างใหม่ คูลดาวน์ 6 วิ จับจังหวะสวนตรงจุดที่หยุด ไม่มีดาเมจตอนขยับ": "After a miss, sidesteps 60 units before winding up again. The step deals no damage. Counter when it stops. Cooldown 6s.",
+ "ปากประตู": "Maw of Stone",
+ "ขณะง้างกัดจะล็อกด้านหน้า หากผู้เล่นยังอยู่ในแนวปากตอนกัดจะถูกดึงเข้าใกล้ 30 หน่วย ก้าวออกข้างได้ มีดาเมจครั้งเดียว": "Locks its facing before biting. A hit pulls you up to 30 units closer and deals damage once. Step sideways to dodge.",
+ "ชายแพรย้อน": "Returning Silk",
+ "ฟันผ่านตำแหน่งเดิมสองครั้งห่าง 0.38 วิ แบ่งดาเมจ 60/40 หลบขวางแนวฟันหรือทำลายโล่เพื่อตัดครั้งหลัง": "Slashes the same line twice, 0.38s apart, for 60% then 40% damage. Step across the line or break its shield to cancel the second slash.",
+ "หนามเกี่ยวเงา": "Shadow Snare",
+ "ท่าที่สองของแต่ละคู่หากโดนลดความเร็วเดิน 20% นาน 1 วิ ไม่ซ้อน ภูมิคุ้มกันซ้ำ 5 วิ ถอยออกก่อนหนามหุบ": "Every second attack slows movement by 20% for 1s on hit. Does not stack. Immune for 5s afterward. Retreat before the thorns close.",
+ "ภาพค้าง": "Afterimage",
+ "ทุกครั้งที่สามเล็งจุดที่เหยื่อยืนก่อนหน้า 0.6 วิแทนตำแหน่งปัจจุบัน เปลี่ยนทางเดินเพื่อหลบ โจมตีครั้งเดียว ไม่สะท้อนดาเมจกลับผู้เล่น": "Every third attack targets your position from 0.6s ago. Change direction to dodge. Hits once and never reflects damage.",
+ "เสาสลับข้าง": "Alternating Pillars",
+ "ลงเสาซ้ายและขวาต่อกันห่าง 0.45 วิ ล็อกทิศเมื่อเริ่มง้าง ย้ายไปฝั่งที่ลงแล้วได้ โดนสูงสุดหนึ่งครั้งต่อรอบ แตกโล่ตัดท่าที่เหลือ เป็นมอนปกติขนาดใหญ่": "The left and right pillars fall 0.45s apart. Direction locks at windup. Move to the side already struck. Hits at most once per cycle. Break its shield to interrupt. Large normal monster.",
+ "Shadow Fang · สายพิษ": "Shadow Fang · Venom"
 }

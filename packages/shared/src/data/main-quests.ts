@@ -9748,10 +9748,10 @@ export const MAIN_QUEST_DATA = [
     "title": "เปิดทางล่า",
     "mapName": "ศาลาม่านเงา",
     "recommendedLevel": [
-      39,
-      39
+      45,
+      47
     ],
-    "minPlayerLevel": 38,
+    "minPlayerLevel": 44,
     "prerequisites": [
       "main-return-06"
     ],
@@ -9785,7 +9785,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-shadowveil-pavilion-01-01"
     ],
-    "about": "มีนา · ศาลาม่านเงา · ล่าผางับตาอำพัน Lv39 แล้วตรวจแนวล่า",
+    "about": "มีนา · ศาลาม่านเงา · ล่าโคมกลืนแสง Lv45–47 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -9795,13 +9795,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "shadowveil-pavilion-01",
-          "typeId": "hollow.grove-amber-cleft.39",
+          "typeId": "hollow.sv-lamp.45",
           "typeIds": [
-            "hollow.grove-amber-cleft.39"
+            "hollow.sv-lamp.45",
+            "hollow.sv-lamp.46",
+            "hollow.sv-lamp.47"
           ],
-          "monsterDataKey": "grove-amber-cleft",
-          "minLevel": 39,
-          "maxLevel": 39,
+          "monsterDataKey": "sv-lamp",
+          "minLevel": 45,
+          "maxLevel": 47,
           "quantity": 20,
           "enforceLevelFilter": true
         },
@@ -9835,9 +9837,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 9720,
-      "jobExperience": 4860,
-      "coins": 230,
+      "experience": 12540,
+      "jobExperience": 6270,
+      "coins": 260,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -9865,10 +9867,10 @@ export const MAIN_QUEST_DATA = [
     "title": "ตรวจแนวกลาง",
     "mapName": "ศาลาม่านเงา",
     "recommendedLevel": [
-      40,
-      40
+      47,
+      49
     ],
-    "minPlayerLevel": 39,
+    "minPlayerLevel": 46,
     "prerequisites": [
       "regional-shadowveil-pavilion-01-01"
     ],
@@ -9902,7 +9904,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-shadowveil-pavilion-01-02"
     ],
-    "about": "ไค · ศาลาม่านเงา · ล่าภูตขลุ่ยเบิร์ช Lv40 แล้วตรวจแนวล่า",
+    "about": "ไค · ศาลาม่านเงา · ล่าซุ้มศิลาเขมือบ Lv47–49 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -9912,13 +9914,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "shadowveil-pavilion-01",
-          "typeId": "hollow.grove-birch-whistler.40",
+          "typeId": "hollow.sv-gate.47",
           "typeIds": [
-            "hollow.grove-birch-whistler.40"
+            "hollow.sv-gate.47",
+            "hollow.sv-gate.48",
+            "hollow.sv-gate.49"
           ],
-          "monsterDataKey": "grove-birch-whistler",
-          "minLevel": 40,
-          "maxLevel": 40,
+          "monsterDataKey": "sv-gate",
+          "minLevel": 47,
+          "maxLevel": 49,
           "quantity": 25,
           "enforceLevelFilter": true
         },
@@ -9952,9 +9956,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 12675,
-      "jobExperience": 6337,
-      "coins": 250,
+      "experience": 16725,
+      "jobExperience": 8362,
+      "coins": 285,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -9982,10 +9986,10 @@ export const MAIN_QUEST_DATA = [
     "title": "สำรวจแนวลึก",
     "mapName": "ศาลาม่านเงา",
     "recommendedLevel": [
-      41,
-      42
+      49,
+      51
     ],
-    "minPlayerLevel": 40,
+    "minPlayerLevel": 48,
     "prerequisites": [
       "regional-shadowveil-pavilion-01-02"
     ],
@@ -10019,7 +10023,7 @@ export const MAIN_QUEST_DATA = [
     "navigationSiteIds": [
       "regional-shadowveil-pavilion-01-03"
     ],
-    "about": "ลูน่า · ศาลาม่านเงา · ล่าภูตรากหัวใจอำพัน Lv41–42 แล้วตรวจแนวล่า",
+    "about": "ลูน่า · ศาลาม่านเงา · ล่าแพรคมธาร Lv49–51 แล้วตรวจแนวล่า",
     "objectives": [
       {
         "key": "hunt",
@@ -10029,14 +10033,15 @@ export const MAIN_QUEST_DATA = [
         "readLevelFrom": "server-monster-definition-at-credited-kill",
         "target": {
           "mapId": "shadowveil-pavilion-01",
-          "typeId": "hollow.grove-heartroot-wraith.41",
+          "typeId": "hollow.sv-silk.49",
           "typeIds": [
-            "hollow.grove-heartroot-wraith.41",
-            "hollow.grove-heartroot-wraith.42"
+            "hollow.sv-silk.49",
+            "hollow.sv-silk.50",
+            "hollow.sv-silk.51"
           ],
-          "monsterDataKey": "grove-heartroot-wraith",
-          "minLevel": 41,
-          "maxLevel": 42,
+          "monsterDataKey": "sv-silk",
+          "minLevel": 49,
+          "maxLevel": 51,
           "quantity": 30,
           "enforceLevelFilter": true
         },
@@ -10070,9 +10075,9 @@ export const MAIN_QUEST_DATA = [
     ],
     "reward": {
       "kind": "configured",
-      "experience": 15930,
-      "jobExperience": 7965,
-      "coins": 270,
+      "experience": 21330,
+      "jobExperience": 10665,
+      "coins": 310,
       "items": [
         {
           "itemTypeId": "potion.hp-l",
@@ -14694,7 +14699,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG82-01",
     "speaker": "มีนา",
-    "text": "ช่วยล่าผางับตาอำพัน 20 ตัวที่ศาลาม่านเงา แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าโคมกลืนแสง 20 ตัวที่ศาลาม่านเงา แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG82-02",
@@ -14729,7 +14734,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG83-01",
     "speaker": "ไค",
-    "text": "ช่วยล่าภูตขลุ่ยเบิร์ช 25 ตัวที่ศาลาม่านเงา แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าซุ้มศิลาเขมือบ 25 ตัวที่ศาลาม่านเงา แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG83-02",
@@ -14764,7 +14769,7 @@ export const MAIN_QUEST_CUES = [
   {
     "id": "RG84-01",
     "speaker": "ลูน่า",
-    "text": "ช่วยล่าภูตรากหัวใจอำพัน 30 ตัวที่ศาลาม่านเงา แล้วตรวจแนวล่าด้วยนะ"
+    "text": "ช่วยล่าแพรคมธาร 30 ตัวที่ศาลาม่านเงา แล้วตรวจแนวล่าด้วยนะ"
   },
   {
     "id": "RG84-02",
@@ -15937,23 +15942,23 @@ export const MAIN_QUEST_REGIONAL_POINTS: Readonly<Record<string, MainQuestPoint>
   "regional-inspect-shadowveil-pavilion-01-1": {
     "id": "regional-inspect-shadowveil-pavilion-01-1",
     "mapId": "shadowveil-pavilion-01",
-    "x": 6340,
-    "y": 400,
-    "label": "แนวล่าผางับตาอำพัน"
+    "x": 5580,
+    "y": 2600,
+    "label": "แนวล่าโคมกลืนแสง"
   },
   "regional-inspect-shadowveil-pavilion-01-2": {
     "id": "regional-inspect-shadowveil-pavilion-01-2",
     "mapId": "shadowveil-pavilion-01",
-    "x": 1940,
-    "y": 1440,
-    "label": "แนวล่าภูตขลุ่ยเบิร์ช"
+    "x": 860,
+    "y": 860,
+    "label": "แนวล่าซุ้มศิลาเขมือบ"
   },
   "regional-inspect-shadowveil-pavilion-01-3": {
     "id": "regional-inspect-shadowveil-pavilion-01-3",
     "mapId": "shadowveil-pavilion-01",
-    "x": 3100,
-    "y": 3440,
-    "label": "แนวล่าภูตรากหัวใจอำพัน"
+    "x": 7020,
+    "y": 2620,
+    "label": "แนวล่าแพรคมธาร"
   },
   "regional-inspect-jadecrag-valley-01-1": {
     "id": "regional-inspect-jadecrag-valley-01-1",
@@ -16562,23 +16567,23 @@ export const MAIN_QUEST_REGIONAL_TARGETS: Readonly<Record<string, MainQuestPoint
   "regional-shadowveil-pavilion-01-01": {
     "id": "hunt-regional-shadowveil-pavilion-01-01",
     "mapId": "shadowveil-pavilion-01",
-    "x": 6340,
-    "y": 400,
-    "label": "ผางับตาอำพัน Lv39"
+    "x": 5580,
+    "y": 2600,
+    "label": "โคมกลืนแสง Lv45–47"
   },
   "regional-shadowveil-pavilion-01-02": {
     "id": "hunt-regional-shadowveil-pavilion-01-02",
     "mapId": "shadowveil-pavilion-01",
-    "x": 1940,
-    "y": 1440,
-    "label": "ภูตขลุ่ยเบิร์ช Lv40"
+    "x": 860,
+    "y": 860,
+    "label": "ซุ้มศิลาเขมือบ Lv47–49"
   },
   "regional-shadowveil-pavilion-01-03": {
     "id": "hunt-regional-shadowveil-pavilion-01-03",
     "mapId": "shadowveil-pavilion-01",
-    "x": 3100,
-    "y": 3440,
-    "label": "ภูตรากหัวใจอำพัน Lv41–42"
+    "x": 7020,
+    "y": 2620,
+    "label": "แพรคมธาร Lv49–51"
   },
   "regional-jadecrag-valley-01-01": {
     "id": "hunt-regional-jadecrag-valley-01-01",

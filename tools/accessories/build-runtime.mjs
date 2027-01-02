@@ -22,7 +22,8 @@ export function buildRuntime(c) {
   // Same map and same rows = one group. Rows that already exist in the tables (the amber ring) are not repeated here.
   const groups = new Map();
   for (const a of c.allocations) {
-    if (!a.add.length) continue;
+    // Keep native low-level profiles for the map overview even below the accessory threshold.
+    if (!a.add.length && a.mapId === "meadow-01") continue;
     for (const { id } of a.add) if (stage.get(id) !== "new") throw new Error(`${id} has no open source but is in an allocation`);
     const rows = a.add.map(({ id, ppm }) => [id, ppm]);
     const key = a.mapId + JSON.stringify(rows);

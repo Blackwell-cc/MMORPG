@@ -55,9 +55,14 @@ export function classHatRole(id?: string) {
   return id && Object.hasOwn(CLASS_HATS,id) ? CLASS_HATS[id as keyof typeof CLASS_HATS] : undefined;
 }
 
-export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: EquipmentClass | "cleric"): boolean {
+export type GearRole = EquipmentClass | "shadow-fang" | "gale-dancer" | "venom-sovereign";
+export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { itemTypeId?: string }, role: GearRole): boolean {
   const special=def.itemTypeId && (RING_ROLES[def.itemTypeId] ?? PLUM_ROLES[def.itemTypeId] ?? PINE_ROLES[def.itemTypeId] ?? WIND_ROLES[def.itemTypeId]);
-  if (special && !special.includes(role)) return false;
+  // A branch inherits its parent equipment, never its sibling's exclusive items.
+  if (role==="venom-sovereign") role="shadow-fang";
+  if (special?.includes("shadow-fang") && !special.includes(role)) return false;
+  if (role==="shadow-fang" || role==="gale-dancer") role="assassin";
+  if (special && !special.includes("shadow-fang") && !special.includes(role)) return false;
   if (role === "cleric") role = "mage";
   if (def.itemTypeId === "wtfb-shield") return role === "warrior" && def.slot === "left-hand";
   if (def.itemTypeId === "wtfb-sword" || def.itemTypeId === "fsq-sword" || def.itemTypeId === "guardian-sword" || def.itemTypeId === "oakheart-sword") return role === "warrior" && def.slot === "right-hand";
@@ -71,14 +76,14 @@ export function allowsEquipment(def: Pick<EquipmentDef, "slot" | "hand"> & { ite
 }
 
 // Invalid items in old saves stay removable. Never render them or block the class's normal attack.
-export function activeEquipment(slot: string, id: string, role: EquipmentClass | "cleric"): boolean {
+export function activeEquipment(slot: string, id: string, role: GearRole): boolean {
   if (!RING_ROLES[id] && !PLUM_ROLES[id] && !PINE_ROLES[id] && !WIND_ROLES[id] && slot !== "left-hand" && slot !== "right-hand" && !classHatRole(id)) return true;
   const def = equipmentOf(id);
   return !!def && def.slot === slot && allowsEquipment(def, role);
 }
 
 /** (G5.78 แชมป์) มือหลักถือธนูที่อาชีพนี้ใช้ได้จริง (ของผิดอาชีพจากเซฟเก่าไม่นับ) · เนตรเวหานับ DEX เฉพาะตอนนี้ */
-export function holdsBow(rightHand: string | undefined, role: EquipmentClass | "cleric"): boolean {
+export function holdsBow(rightHand: string | undefined, role: EquipmentClass): boolean {
   if (role === "cleric") role = "mage";
   return !!rightHand && equipmentOf(rightHand)?.hand === "bow" && activeEquipment("right-hand", rightHand, role);
 }

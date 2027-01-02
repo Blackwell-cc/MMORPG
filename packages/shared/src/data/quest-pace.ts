@@ -69,7 +69,8 @@ export function mainQuestReward(q: PacedQuest & {
   if (exp) return { baseExp: exp.base, jobExp: exp.job, ...rest };
   // เฉลี่ยหัวท้ายของช่วงเลเวลที่แนะนำ: ตอนที่ช่วงเริ่มเท่ากันแต่จบสูงกว่าได้มากกว่า
   const pct = sharePct(q), levels = q.recommendedLevel ?? [];
-  const need = pct === undefined || !levels.length ? 0 : (expToNextLevel(levels[0]!) + expToNextLevel(levels.at(-1)!)) / 2;
+  // A monster band can extend past the player cap. Do not average a real cost with zero.
+  const need = pct === undefined || !levels.length ? 0 : (expToNextLevel(levels[0]!) + (expToNextLevel(levels.at(-1)!) || expToNextLevel(levels[0]!))) / 2;
   if (pct !== undefined && need > 0) {
     const base = Math.round((need * pct) / 1000) * 10;
     return { baseExp: base, jobExp: base / 2, ...rest };

@@ -3948,6 +3948,9 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
           this.hitPlayer(sid,rt,attack,beat.damage,m.state,m.def.codexKey,m);
           continue;
         }
+        if(m.def.codexKey?.startsWith("sv-")){
+          if(!isInArea(area,rt.state.x,rt.state.y,0)||attack.pillarHits?.has(rt.playerId))continue;
+        }
         if(m.def.codexKey?.startsWith("fg-")){
           if(!isInArea(area,rt.state.x,rt.state.y,0))continue;
           if(m.def.codexKey==="fg-chime" && area.shape==="circle" &&
@@ -4029,6 +4032,12 @@ export class BaseFieldRoom extends Room<{ state: FieldState }> implements Monste
     }
     // (G5.16 V108) บัฟตั้งโล่: DEF +guardDefPct ทุกทิศ → ดาเมจ × 100 ÷ (100 + DEF%) (ขั้นต่ำ 1)
     attack.landed = true;
+    attack.pillarHits?.add(rt.playerId);
+    if(sourceKey==="sv-gate")this.pullToMaw(sid,from,30,attack.actionId);
+    if(sourceKey==="sv-thorn" && attack.rootStrike && (this.knotReady.get(rt)??0)<=this.now){
+      this.knotReady.set(rt,this.now+6000);
+      this.monsterSlow.set(rt,{until:this.now+1000,factor:.8});
+    }
     if((sourceKey==="sw-knot" || (sourceKey==="fg-pine" && attack.rootStrike)) && (this.knotReady.get(rt)??0)<=this.now){
       this.knotReady.set(rt,this.now+4000);
       this.monsterSlow.set(rt,{until:this.now+1200,factor:.8});

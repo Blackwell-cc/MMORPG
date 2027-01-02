@@ -1,3 +1,4 @@
+import {VEIL_ITEMS,VEIL_GEAR,VEIL_ROLES,VEIL_SET,VEIL_FAMILIES} from "./shadowveil-gear.ts";
 import {JADECRAG_ITEMS,JADECRAG_GEAR,JADECRAG_ROLES,JADECRAG_SETS,JADECRAG_FAMILIES} from "./jadecrag-gear.ts";
 import {FROST_ITEMS,FROST_GEAR,FROST_ROLES,FROST_SET,FROST_FAMILIES} from "./frostglass-gear.ts";
 import {QUARRY_ITEMS,QUARRY_GEAR,QUARRY_ROLES,QUARRY_SET,QUARRY_FAMILIES} from "./ironwhorl-gear.ts";
@@ -6,6 +7,7 @@ export const RING_ITEMS = [
   ...QUARRY_ITEMS,
   ...WRECK_ITEMS,
   ...FROST_ITEMS,
+  ...VEIL_ITEMS,
   ...JADECRAG_ITEMS,
   {"id":"mm-lunar-mirror","name":"กระจกเก็บเงาจันทร์","pool":"mapRare","sell":3200,"grade":"rare","maxStack":99,"sources":["ภูตลักไฟ","บัวงับจันทร์","ระลอกแฝด","เงาเย็บยิ้ม","พิณครวญจันทร์","ปากเหวกลืนแสง"],"description":"กระจกเก็บเงาจันทร์ · แอ่งจันทร์สะท้อน"},
   {"id":"mm-ember-thief-material","name":"กระเบื้องโคมชาด","pool":"material","sell":20,"grade":"common","maxStack":99,"sources":["ภูตลักไฟ"],"description":"กระเบื้องโคมชาด · แอ่งจันทร์สะท้อน"},
@@ -162,12 +164,14 @@ export const RING_GEAR = [
   ...QUARRY_GEAR,
   ...WRECK_GEAR,
   ...FROST_GEAR,
+  ...VEIL_GEAR,
   ...JADECRAG_GEAR,
 ] as const;
 export const RING_ROLES:Readonly<Record<string,readonly string[]>>={
   ...QUARRY_ROLES,
   ...WRECK_ROLES,
   ...FROST_ROLES,
+  ...VEIL_ROLES,
   ...JADECRAG_ROLES,
   "mm-eclipse-warrior-0": [
     "warrior"
@@ -332,6 +336,7 @@ export const RING_SETS={
   coilguard: QUARRY_SET,
   spiritguide: WRECK_SET,
   rimelion: FROST_SET,
+  mirrorfang: VEIL_SET,
   ...JADECRAG_SETS,
   "eclipse": {
     "name": "ผู้พิทักษ์คราส",
@@ -378,6 +383,7 @@ export const RING_SET_BY_ID={
   ...QUARRY_FAMILIES,
   ...WRECK_FAMILIES,
   ...FROST_FAMILIES,
+  ...VEIL_FAMILIES,
   ...JADECRAG_FAMILIES,
   "mm-eclipse-warrior-0": "eclipse",
   "mm-eclipse-warrior-1": "eclipse",

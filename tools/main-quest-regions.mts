@@ -57,7 +57,7 @@ for(let a=0;a<design.hunting.length;a++){
  for(let stage=0;stage<3;stage++){
   const episode=huntEpisode(a,stage),id='regional-'+arc.map+'-'+String(stage+1).padStart(2,'0'),key=arc.keys[stage],actor=actors[stage]!,name=names[actor]!;
   const species=plans.filter(p=>p.def.codexKey===key),types=[...new Map(species.map(p=>[p.def.typeId,p.def])).values()].sort((x,y)=>x.level!-y.level!||x.typeId.localeCompare(y.typeId));assert.ok(types.length,'actual species '+id);
-  const min=types[0]!.level!,max=types.at(-1)!.level!,monster=types[0]!.name;assert.ok(min>=lastLevel&&max<=MAX_LEVEL,id+' level sequence');lastLevel=min;
+  const min=types[0]!.level!,max=types.at(-1)!.level!,monster=types[0]!.name;assert.ok(min>=lastLevel&&min<=MAX_LEVEL&&max<=(arc.map==="shadowveil-pavilion-01"?57:MAX_LEVEL),id+' level sequence');lastLevel=min;
   let bound:any;for(const p of species.filter(p=>p.def.level===min)){const hit=route.at(p.home);if(hit){bound={...hit,home:p.home,typeId:p.def.typeId};break;}}
   if(!bound){route=routing(m,entrance.arrive,32);for(const p of species.filter(p=>p.def.level===min)){const hit=route.at(p.home);if(hit){bound={...hit,home:p.home,typeId:p.def.typeId};break;}}}assert.ok(bound,'reachable actual habitat '+id);
   const goal=design.balance.huntGoals[stage],parameter='regional.'+arc.map+'.'+(stage+1)+'.goal';assert.equal(parameters[parameter],undefined);parameters[parameter]=goal;

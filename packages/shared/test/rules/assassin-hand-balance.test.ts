@@ -14,14 +14,15 @@ function worn(itemTypeId:string, forgeLevel = 0) {
 
 test("G7.139 every registered main dagger works alone, forge increases ATK only on main",()=>{
   const hands = Object.values(EQUIPMENT).filter(e=>e.hand==="dagger"||e.hand==="offDagger");
-  assert.equal(hands.length,57); // G6.103 G6.104 +4 มีดผู้พิทักษ์คราสและผู้ผนึกอัสนี · G6.143 +2 มีดเตาหลอม · รวมมีดป่าสน bp-assassin-3/4 และภูเขาบ๊วย pr-assassin-3/4 ที่ main เพิ่ม
+  assert.equal(hands.length,59); // G6.105 +2 Shadow Fang · G6.103 G6.104 +4 มีดผู้พิทักษ์คราสและผู้ผนึกอัสนี · G6.143 +2 มีดเตาหลอม · รวมมีดป่าสน bp-assassin-3/4 และภูเขาบ๊วย pr-assassin-3/4 ที่ main เพิ่ม
   for(const {itemTypeId:id,hand} of hands){
     const stat=hand==="dagger"?"atk":"def";
-    const base=activeGearTotals([worn(id)],"assassin");
+    const role=id.startsWith("sv-assassin-")?"shadow-fang":"assassin";
+    const base=activeGearTotals([worn(id)],role);
     assert.ok(base[stat]>0,id);
     assert.equal(forgeStat(id)?.stat,stat,id);
     assert.equal(forgeStat(id)?.base,base[stat],id);
-    const max=activeGearTotals([worn(id,FORGE_MAX)],"assassin");
+    const max=activeGearTotals([worn(id,FORGE_MAX)],role);
     assert.equal(max[stat],base[stat]+FORGE_MAX,id);
     if(hand==="offDagger"){
       assert.equal(max.atk,0,id);

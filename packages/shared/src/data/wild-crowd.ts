@@ -1954,7 +1954,7 @@ export const WILD_CROWD: Readonly<Record<string, WildCrowdMap>> = {
   }),
   // (G6.95 รอบ 3) จัดฝูงแล้ว: จุดเดิม 101 จุดเป็น seeds
   "shadowveil-pavilion-01": packedWild("shadowveil-pavilion-01", {
-    band: [39, 44], entrance: "frost-south", low: { x: 4630, y: 4403 },
+    band: [45, 57], entrance: "frost-south", low: { x: 4630, y: 4403 },
     rules: { ...FARM_BASE_RULES, edge: { top: 400, bottom: 560, side: 420 } },
     spotsPerMonster: 85,
     habitats: SHADOW_HABITATS, sites: SHADOW_SITES,
@@ -1984,7 +1984,10 @@ function fieldPopulation(sites: readonly CrowdSite[], pines:boolean, region?:str
   const size = Math.ceil(sites.length/flocks.length);
   const remaining = new Set(sites);
   const roster = new Map<CrowdSite,MonsterTypeDef>();
-  const capacity = flocks.map(()=>size);
+  // E-03: 3 hunt targets meet the guild minimum of 60, the rest share the inner grounds.
+  const limits = flocks.map((_,i)=>region==="sv-" && sites.length>=183
+    ? i<3 ? 60 : Math.ceil((sites.length-180)/(flocks.length-3)) : size);
+  const capacity = [...limits];
   while(remaining.size){
     let chosen: CrowdSite|undefined, priority=-1, flock=0;
     for(const site of remaining){
@@ -1997,8 +2000,8 @@ function fieldPopulation(sites: readonly CrowdSite[], pines:boolean, region?:str
     }
     if(!chosen) throw Error("Invalid wind site");
     remaining.delete(chosen);
-    const ordinal=size-capacity[flock]!;
-    capacity[flock]=size-1-ordinal;
+    const ordinal=limits[flock]!-capacity[flock]!;
+    capacity[flock]=capacity[flock]!-1;
     const types=flocks[flock]!.types;
     roster.set(chosen,types[ordinal%types.length]!);
   }
@@ -2033,6 +2036,7 @@ function withExtras(sites: readonly CrowdSite[], base: number, plan: (sites: rea
 }
 
 function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[]): Map<CrowdSite, MonsterTypeDef> | undefined {
+  if(mapId==="shadowveil-pavilion-01")return fieldPopulation([...map.sites,...loose],false,"sv-");
   if(mapId==="frostglass-basin-01")return fieldPopulation([...map.sites,...loose],false,"fg-");
   if(mapId==="spirit-wreck-01")return fieldPopulation([...map.sites,...loose],false,"sw-");
   if(mapId==="ironwhorl-quarry-01")return fieldPopulation([...map.sites,...loose],false,"iq-");

@@ -12,6 +12,7 @@ export function sheet(file:string){
   return img;
 }
 export function ringFiles(id:string){
+  if(id.startsWith("sv-assassin-"))return id.endsWith("-0")?["sv-fit"]:id.endsWith("-1")?["sv-gear"]:id.endsWith("-2")?["sv-gear","sv-fit"]:[id];
   if(id.startsWith("jc-seal45-"))return /-[012]$/.test(id)?["jc-fitted","jc-gear"]:[id];
   if(id.startsWith("fg-"))return [/-[012]$/.test(id)?"fg-gear":id];
   if(id.startsWith("sw-"))return [/-[012]$/.test(id)?"sw-gear":id];

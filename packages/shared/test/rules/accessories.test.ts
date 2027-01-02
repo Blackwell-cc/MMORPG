@@ -1,5 +1,5 @@
 // (G7.193 · ทีม H 1 ม.ค. 2027) เครื่องประดับ 31 ชิ้น: ข้อมูลตรงทะเบียน ทอย 5 เกรด พลังเฉพาะส้ม เซ็ต 3/4/5 ดรอปประจำแมพ ราคา น้ำหนัก และของเดิมในเซฟ
-// โอกาสทุกแถวของ 298 โปรไฟล์เทียบก่อนและหลัง: node --import tsx coord/accessory-runtime-qa/check.mjs (ตัวตรวจรับของ Codex)
+// โอกาสทุกแถวของ 319 โปรไฟล์เทียบก่อนและหลัง: node --import tsx coord/accessory-runtime-qa/check.mjs (ตัวตรวจรับของ Codex)
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -82,7 +82,7 @@ test("G7.193 ห้าเกรดเฉพาะเครื่องประ�
     if (accessoryOf(g.id)) { assert.equal(rollForestQuality(g.id, "x", never), undefined, g.id); continue; }
     assert.equal(rollAccessoryQuality(g.id, "x", never), undefined, g.id);
     const top = rollForestQuality(g.id, "x", dice(0.9999))!;
-    assert.equal(top.grade, g.id.startsWith("fg-warrior-") ? "legendary" : "rare", g.id);
+    assert.equal(top.grade, /^(fg-warrior|sv-assassin)-/.test(g.id) ? "legendary" : "rare", g.id);
   }
   assert.equal(rollMeadowQuality(ITEM.amberRing, "x", never), undefined);
   assert.equal(rollAccessoryQuality(ITEM.slimeJelly, "x", never), undefined);
@@ -173,7 +173,7 @@ test("G7.193 เซ็ตมีดคู่เก่า 6 ตระกูลย�
   const old = ACCESSORY_SETS.filter((s) => s.waitsForHead).map((s) => s.id);
   assert.deepEqual(old, ["traveler", "tracker", "training", "wolf", "moon", "wasp"]);
   for (const s of ACCESSORY_SETS) {
-    assert.deepEqual(SETS[s.id as SetKey].tiers.map((t) => t.count), s.id==="rimelion" ? [4,5,6] : old.includes(s.id) ? [2, 3] : s.accessoryId ? [3, 4, 5] : [3, 4], s.id);
+    assert.deepEqual(SETS[s.id as SetKey].tiers.map((t) => t.count), s.id==="rimelion"||s.id==="mirrorfang" ? [4,5,6] : old.includes(s.id) ? [2, 3] : s.accessoryId ? [3, 4, 5] : [3, 4], s.id);
     if (s.accessoryId) assert.equal(SET_BY_ID[s.accessoryId], s.id);
   }
   const knife = Object.keys(ASSASSIN_SET_BY_ID).find((id) => ASSASSIN_SET_BY_ID[id] === "wolf" && equipmentOf(id)?.hand === "dagger")!;
@@ -190,9 +190,9 @@ test("G7.193 เซ็ตมีดคู่เก่า 6 ตระกูลย�
 const live = register.allocations.map((a) => ({ ...a, monster: MONSTER_TYPES[a.typeId]!, table: fieldDrops(a.mapId, MONSTER_TYPES[a.typeId]!) }));
 const isAccessoryRow = (d: DropChance) => !!accessoryOf(d.itemTypeId);
 
-test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 18 แมพ 298 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
-  assert.equal(live.length, 298);
-  assert.equal(new Set(live.map((a) => a.mapId)).size, 18);
+test("G7.193 ดรอปเฉพาะมอนท้องถิ่น 19 แมพ 319 โปรไฟล์ และใช้เฉพาะส่วนที่เดิมไม่ตกของ", () => {
+  assert.equal(live.length, 319);
+  assert.equal(new Set(live.map((a) => a.mapId)).size, 19);
   for (const a of live) {
     const raw = pickOdds(a.table);
     near(1 - [...raw.values()].reduce((x, y) => x + y, 0), a.rawNoDropAfterPpm / 1e6, `${a.typeId} ส่วนที่ไม่ตก`, 1.1e-6);
@@ -250,6 +250,7 @@ test("G7.193 ราคาและน้ำหนักใช้กติกา�
   for (const a of NEW_ACCESSORIES) {
     assert.equal(itemWeightOf(a.id), 3, a.id);
     if (worth[a.level]) assert.equal(price(a), sellPriceOf(worth[a.level]!), a.id);
+    else if (a.id==="acc-shadow-veil") assert.equal(price(a),1760,a.id);
     else if (a.level === 45) assert.equal(price(a), 1600, a.id); // 1,400 × ดาบ Lv.45 ÷ ดาบ Lv.40
     else assert.ok(!Object.hasOwn(SELL_PRICES, a.id) && !tradable(a.id), a.id);
     if (a.stage === "new") assert.ok(tradable(a.id), a.id);
