@@ -27,7 +27,7 @@ test("G5.147 the current Novice and all five class portraits use the approved ga
 
 test("G5.90 Every class opens the picture map shared with its skill page", () => {
   const page = src("ui/class-path-page.ts");
-  assert.match(page, /button\(actions, "ดูรายละเอียดอาชีพ ›", \(\) => this\.pick\(job\)\)/);
+  assert.match(page, /button\(actions, "ดูรายละเอียดอาชีพ ›", \(\) => job\.id === "soul-binder" \? this\.showPreviewCareer\(\) : this\.pick\(job\)\)/); // (G5.243) Soul Binder has its own picture map
   assert.match(page, /new MageCareer\(this\.host, \{ player, growth, choosing \}\)/);
   assert.match(src("scenes/mage-541-picker.ts"), /new MageCareer\(panel, options.career\)/);
   assert.match(src("scenes/FieldScene.ts"), /mage:\s*MAGE_PATH/);

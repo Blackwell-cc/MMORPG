@@ -304,7 +304,7 @@ const armReceipts = (file: string, id: string) =>
   sql(file, (db) => Number((db.prepare("SELECT COUNT(*) AS n FROM applied_rewards WHERE player_id=? AND reward_id=?").get(id, CLASS_ARM_REWARD) as { n: number }).n));
 
 test("G7.106 ตารางอาวุธตอนเปลี่ยนอาชีพ: อาชีพนั้นถือได้ที่ Lv.10 และ Warrior ไม่มีแถว", () => {
-  assert.deepEqual(Object.keys(CLASS_ARMS).sort(), ["archer", "cleric", "mage", "soul-binder"]);
+  assert.deepEqual(Object.keys(CLASS_ARMS).sort(), ["archer", "cleric", "mage", "soul-binder"]); // G5.243 เคียวกระดูกพิพากษา
   for (const [job, id] of Object.entries(CLASS_ARMS)) {
     const def = equipmentOf(id)!;
     assert.equal(def.slot, "right-hand", id);

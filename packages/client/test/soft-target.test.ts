@@ -32,7 +32,14 @@ const sword = (o: Partial<SwordPick> & Pick<SwordPick, "skillId" | "all">) =>
 
 test("the sword classes all have skills that pick a target by themselves", () => {
   for (const job of SWORDS) assert.ok(picking.some((p) => p.job === job), job);
-  for (const job of SKILL_CLASSES) assert.ok([...SWORDS, "mage", "archer", "cleric"].includes(job), `${job}: add the new class here`);
+  for (const job of SKILL_CLASSES) assert.ok([...SWORDS, "mage", "archer", "cleric", "soul-binder"].includes(job), `${job}: add the new class here`);
+  // (G7.214) Soul Binder skills: the room picks the target, and server/test/rooms/boss-stray.test.ts runs every class and every skill beside every boss.
+  // The page may only name the monster under the mouse or the one the player clicked, never one it chose by itself.
+  const field = readFileSync(new URL("../src/scenes/FieldScene.ts", import.meta.url), "utf8");
+  const named = [...field.matchAll(/this\.castSoul\((.+)\);/g)].map((m) => m[1]);
+  const pressed = "id, monsterUnder(this.aimPoint(), this.targetCandidates()) ?? this.clickAttack.target"; // the key, and the key kept for a moment
+  // AUTO: a buff names nobody · a skill names the monster AUTO is already fighting
+  assert.deepEqual(named.sort(), [pressed, pressed, "id, undefined, true", "order.skill, target.id, true"].sort());
 });
 
 for (const { type: { typeId: boss } } of FIELD_BOSSES) {

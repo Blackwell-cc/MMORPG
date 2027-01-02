@@ -29,6 +29,9 @@ test("G8.10 risks, cap and stats", () => {
   assert.equal(forgeStep(10), undefined);
   assert.equal(forgeStat("weapon.training-staff")?.stat, "matk");
   assert.equal(forgeStat("weapon.training-bow")?.stat, "atk");
+  // (G7.214) Soul Binder fights with MATK: forging the scythe used to add DEF
+  for (const hand of ["scythe", "lantern"]) assert.equal(forgeStat("sb-gear-hart-" + hand)?.stat, "matk", hand);
+  assert.equal(forgeStat("sb-gear-hart-body")?.stat, "def");
   assert.equal(forgeStat("top.training-shirt")?.stat, "def");
 });
 
