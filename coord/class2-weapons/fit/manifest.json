@@ -1,9 +1,9 @@
 {
   "mapId": "cloudwing-ridge-01",
-  "stage": "fitted-review-v3",
+  "stage": "owner-approved-v3-runtime-item-registration",
   "dataSource": "../drops/plan.json",
   "placement": "class2-exclusive",
-  "requirements": "Use plan level and tier, exact class ID. Server owns final permission. Do not allocate production IDs before G5.11/G7.196.",
+  "requirements": "Use exact class ID and plan level/tier. Server owns equip permission. Class II activation and in-world equipped renderer remain G5.11/G7.193.",
   "rigSources": {
     "gale": "66d6dfd8c:packages/client/src/art/world/codex/assassin-ii/gale.mjs",
     "thunderstone": "6db8b930e664d99adae8f37e3913a2778df10910:previews/mage-ii-motion/rig.mjs"
@@ -19,7 +19,9 @@
       "slot": "head",
       "kind": null,
       "icon": "icons/1.png",
-      "binding": "head"
+      "binding": "head",
+      "runtimeId": "cw-gale-crest",
+      "runtimeIcon": "/art/moon-storm/cw-gale-crest.webp"
     },
     {
       "draftId": "draft-cw-gale-body",
@@ -30,7 +32,9 @@
       "slot": "body",
       "kind": null,
       "icon": "icons/2.png",
-      "binding": "body"
+      "binding": "body",
+      "runtimeId": "cw-gale-body",
+      "runtimeIcon": "/art/moon-storm/cw-gale-body.webp"
     },
     {
       "draftId": "draft-cw-gale-legs",
@@ -41,7 +45,9 @@
       "slot": "legs",
       "kind": null,
       "icon": "icons/3.png",
-      "binding": "legs"
+      "binding": "legs",
+      "runtimeId": "cw-gale-legs",
+      "runtimeIcon": "/art/moon-storm/cw-gale-legs.webp"
     },
     {
       "draftId": "draft-cw-gale-dagger-right",
@@ -52,7 +58,9 @@
       "slot": "right-hand",
       "kind": "dagger",
       "icon": "icons/4.png",
-      "binding": "main"
+      "binding": "main",
+      "runtimeId": "cw-gale-dagger-right",
+      "runtimeIcon": "/art/moon-storm/cw-gale-dagger-right.webp"
     },
     {
       "draftId": "draft-cw-gale-dagger-left",
@@ -63,7 +71,9 @@
       "slot": "left-hand",
       "kind": "offDagger",
       "icon": "icons/4.png",
-      "binding": "off"
+      "binding": "off",
+      "runtimeId": "cw-gale-dagger-left",
+      "runtimeIcon": "/art/moon-storm/cw-gale-dagger-left.webp"
     },
     {
       "draftId": "draft-cw-thunder-circlet",
@@ -74,7 +84,9 @@
       "slot": "head",
       "kind": null,
       "icon": "icons/5.png",
-      "binding": "head"
+      "binding": "head",
+      "runtimeId": "cw-thunder-circlet",
+      "runtimeIcon": "/art/moon-storm/cw-thunder-circlet.webp"
     },
     {
       "draftId": "draft-cw-thunder-body",
@@ -85,7 +97,9 @@
       "slot": "body",
       "kind": null,
       "icon": "icons/6.png",
-      "binding": "body"
+      "binding": "body",
+      "runtimeId": "cw-thunder-body",
+      "runtimeIcon": "/art/moon-storm/cw-thunder-body.webp"
     },
     {
       "draftId": "draft-cw-thunder-legs",
@@ -96,7 +110,9 @@
       "slot": "legs",
       "kind": null,
       "icon": "icons/7.png",
-      "binding": "legs"
+      "binding": "legs",
+      "runtimeId": "cw-thunder-legs",
+      "runtimeIcon": "/art/moon-storm/cw-thunder-legs.webp"
     },
     {
       "draftId": "draft-cw-thunder-gauntlet",
@@ -119,7 +135,9 @@
           "release": 470,
           "end": 1040
         }
-      }
+      },
+      "runtimeId": "cw-thunder-gauntlet",
+      "runtimeIcon": "/art/moon-storm/cw-thunder-gauntlet.webp"
     },
     {
       "draftId": "draft-cw-thunder-rune",
@@ -130,7 +148,9 @@
       "slot": "left-hand",
       "kind": "rune-focus",
       "icon": "icons/9.png",
-      "binding": "off"
+      "binding": "off",
+      "runtimeId": "cw-thunder-rune",
+      "runtimeIcon": "/art/moon-storm/cw-thunder-rune.webp"
     }
   ],
   "accessory": {
@@ -143,11 +163,11 @@
     ],
     "icon": "../../../art/final/accessories-v1/icons/acc-cloudwing.png",
     "mode": "panel-only",
-    "registeredLevel": 75
+    "registeredLevel": 60
   },
   "test": "checks.json",
   "integration": {
-    "state": "waiting-for-class2-registration-and-owner-visual-review",
+    "state": "item-registration-and-field-runtime-tested-class2-activation-pending",
     "followUps": [
       "G6.192",
       "G7.196",
@@ -156,7 +176,8 @@
       "G5.11",
       "G4.58",
       "G17.3"
-    ]
+    ],
+    "handoff": "../runtime-handoff.md"
   },
   "revision": {
     "matte": "remove exposed mint/cream fringe from source and icons; preserve enclosed highlights",
@@ -169,6 +190,6 @@
   },
   "ownerReview": {
     "gale": "approved-v2",
-    "thunderstone": "all except right-hand approved; v3 gauntlet pending review"
+    "thunderstone": "approved-v3"
   }
 }

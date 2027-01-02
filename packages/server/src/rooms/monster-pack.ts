@@ -29,7 +29,7 @@ export function havensOf(layout: Pick<MapLayout, "spawn" | "links"> & { id?: str
   const { spawn, links = [] } = layout;
   // G6.228: Whitecrown's guide stands outside the entry haven. The native
   // spawn layout already reserves the guide's surroundings.
-  const contact = layout.id === "whitecrown-glacier-01" ? regionalQuestNpc(layout.id) : undefined;
+  const contact = (layout.id === "whitecrown-glacier-01" || layout.id === "cloudwing-ridge-01") ? regionalQuestNpc(layout.id) : undefined;
   return [
     { x: spawn.x, y: spawn.y, r: spawn.clearRadius },
     ...(contact ? [{ x: contact.x, y: contact.y, r: PACK_HAVEN.talkRadius }] : []),

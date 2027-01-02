@@ -1,0 +1,15 @@
+{
+  "findings": [
+    {
+      "key": "cw-mist",
+      "room": "cloudwing-ridge-01",
+      "monsters": 336,
+      "player": {
+        "x": 5685,
+        "y": 5650
+      }
+    }
+  ],
+  "errors": [],
+  "requests": []
+}

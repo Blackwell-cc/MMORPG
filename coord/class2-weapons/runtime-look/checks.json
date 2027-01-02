@@ -1,0 +1,60 @@
+{
+  "findings": [
+    {
+      "key": "cw-mist",
+      "room": "cloudwing-ridge-01",
+      "monsters": 336,
+      "player": {
+        "x": 5685,
+        "y": 5650
+      }
+    },
+    {
+      "key": "cw-stone",
+      "room": "cloudwing-ridge-01",
+      "monsters": 336,
+      "player": {
+        "x": 4325,
+        "y": 3550
+      }
+    },
+    {
+      "key": "cw-wing",
+      "room": "cloudwing-ridge-01",
+      "monsters": 336,
+      "player": {
+        "x": 6025,
+        "y": 1890
+      }
+    },
+    {
+      "key": "cw-serpent",
+      "room": "cloudwing-ridge-01",
+      "monsters": 336,
+      "player": {
+        "x": 10765,
+        "y": 1830
+      }
+    },
+    {
+      "key": "cw-bell",
+      "room": "cloudwing-ridge-01",
+      "monsters": 336,
+      "player": {
+        "x": 3305,
+        "y": 2210
+      }
+    },
+    {
+      "key": "cw-griffin",
+      "room": "cloudwing-ridge-01",
+      "monsters": 336,
+      "player": {
+        "x": 7225,
+        "y": 1990
+      }
+    }
+  ],
+  "errors": [],
+  "requests": []
+}

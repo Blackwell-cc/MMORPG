@@ -50,7 +50,7 @@ const outer = (key:string)=>g.outer.find(z=>z.id===key);
 // สวิตช์ปิด = เขตรอบนอกที่ล็อกเหมือนเดิม ไม่โชว์ชื่อแมพที่ยังไม่เปิด
 const inside = (key:string):key is Key=>Object.hasOwn(ids,key)&&(!outer(key)||live(key as Key));
 const title = (key:string)=>inside(key)?name(key):"เขตรอบนอก"+({n:"เหนือ",s:"ใต้",e:"ตะวันออก",w:"ตะวันตก"}[key[0]!]??"");
-const caption = (k:Key)=>k==="c"?"เขตปลอดภัย":(k===whitecrown||k===cloudwing||k===dawnsteam)?"รอกำหนดเลเวลมอนสเตอร์":(k==="ne"?"มอนสเตอร์":"แนะนำ")+" Lv. "+range(k)?.join("–");
+const caption = (k:Key)=>k==="c"?"เขตปลอดภัย":(k===whitecrown||k===dawnsteam)?"รอกำหนดเลเวลมอนสเตอร์":(k==="ne"?"มอนสเตอร์":"แนะนำ")+" Lv. "+range(k)?.join("–");
 const sides = ["เหนือ","ตะวันออก","ใต้","ตะวันตก"];
 function exits(k:Key){
   const links=layoutForMap(ids[k])?.links;
@@ -297,7 +297,7 @@ export class Atlas {
         <strong class="ua-tag">${this.current===k?"◎ คุณอยู่ที่นี่":"✓ เปิดแล้ว"}</strong></div>
       <div class="ua-info"><h3>${name(k)}</h3><div class="ua-lv"><b>${caption(k)}</b>${risk}</div>
       ${route}<h4>จุดสำคัญ</h4><p>${spots??"กำลังสำรวจ"}</p>
-      ${k==="c"?"":k===dawnsteam?"<p class='ua-note'>ธาตุเด่น · ไฟและน้ำ</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===cloudwing?"<p class='ua-note'>ธาตุเด่น · ลมและน้ำแข็ง</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===whitecrown?"<p class='ua-note'>ธาตุเด่น · น้ำแข็ง</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===winterstorm?"<p class='ua-note'>ธาตุเด่น · น้ำแข็งและสายฟ้า</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===shadow?"<p class='ua-note'>ธาตุเด่น · ความมืด</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===ember?"<p class='ua-note'>ธาตุเด่น · ไฟ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":"<p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>"}
+      ${k==="c"?"":k===dawnsteam?"<p class='ua-note'>ธาตุเด่น · ไฟและน้ำ</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===cloudwing?"<p class='ua-note'>ธาตุเด่น · ลม ดิน และน้ำ</p><p class='ua-note'>มอนสเตอร์ 6 ชนิด Lv.50–64 · ลานบอสสำรอง</p>":k===whitecrown?"<p class='ua-note'>ธาตุเด่น · น้ำแข็ง</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===winterstorm?"<p class='ua-note'>ธาตุเด่น · น้ำแข็งและสายฟ้า</p><p class='ua-note'>ลานบอสเตรียมไว้ · มอนสเตอร์รอออกแบบ</p>":k===shadow?"<p class='ua-note'>ธาตุเด่น · ความมืด</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":k===ember?"<p class='ua-note'>ธาตุเด่น · ไฟ</p><p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>":"<p class='ua-note'>ยังไม่มีมอนสเตอร์ประจำพื้นที่</p>"}
       <h4>ทางเชื่อม · ${routes.length} ประตู</h4>${row}</div>`;
   }
 }

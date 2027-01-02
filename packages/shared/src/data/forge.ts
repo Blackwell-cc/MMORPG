@@ -26,7 +26,7 @@ export function forgeStep(level: number,itemTypeId?:string) {
 export function forgeStat(id: string) {
   const def = equipmentOf(id);
   if (!def || def.slot.startsWith("fashion-")) return;
-  const stat = def.hand === "staff" || def.hand === "spellbook" ? "matk"
+  const stat = def.hand === "staff" || def.hand === "spellbook" || def.hand === "magic-glove" || def.hand === "rune-focus" ? "matk"
     : def.hand === "bow" || def.hand === "sword" || def.hand === "dagger" ? "atk" : "def"; // มีดมือรองเพิ่ม DEF ตามค่าฐานของมัน (G7.140)
   const label = { atk: "พลังโจมตีกายภาพ", matk: "พลังโจมตีเวท", def: "พลังป้องกัน" }[stat];
   return { stat, label, base: gearBonusOf(id)?.[stat] ?? 0, weapon: stat !== "def" } as const;

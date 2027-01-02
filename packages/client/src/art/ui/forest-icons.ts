@@ -1,3 +1,4 @@
+import {CLOUDWING_ITEMS} from "@upclass/shared/data/cloudwing-gear.ts";
 import {WHITECROWN_ITEMS} from "@upclass/shared/data/whitecrown-gear.ts";
 import {EMBERCLIFF_ITEMS} from "@upclass/shared/data/embercliff-gear.ts";
 import {RING_ITEMS} from "@upclass/shared/data/moon-storm-gear.ts";
@@ -42,7 +43,7 @@ export const forestIcons: Readonly<Record<string,string>> = {
   ...stairsIcons,...towerIcons,...campIcons,...millIcons,...amberIcons,
   ...Object.fromEntries([...CRYSTAL_ITEMS,...WARDEN_ITEMS].map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/crystal-cavern/items/${i.id}.png`])),
   ...Object.fromEntries([...PLUM_ITEMS,...PLUM_GEAR_ITEMS].map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/plum-ridge/items/${i.id}.png`])),
-  ...Object.fromEntries([...RING_ITEMS,...EMBERCLIFF_ITEMS,...WHITECROWN_ITEMS].map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/moon-storm/${i.id}.webp`])),
+  ...Object.fromEntries([...RING_ITEMS,...EMBERCLIFF_ITEMS,...WHITECROWN_ITEMS,...CLOUDWING_ITEMS].map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/moon-storm/${i.id}.webp`])),
   ...Object.fromEntries(PINE_ITEMS.map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/pine-watch/items/${i.id}.webp`])),
   ...Object.fromEntries(WIND_ITEMS.map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/wind-rise/items/${i.id}.png`])),
   ...Object.fromEntries(POLLEN_ITEMS.map(i=>[i.id,`${import.meta.env?.BASE_URL ?? "/"}art/pollen-bells/items/${i.id}.png`])),

@@ -43,7 +43,7 @@ export const FARM_PACK_RULES: PackRules = {
  */
 export const FIELD_TOTAL: Readonly<Record<string, number>> = {
   "hollowwood-01": 302, "forest-stairs-01": 180, "watchtower-01": 101, "caravan-camp-01": 325, "windmill-bluff-01": 117, "amber-root-01": 334,
-  "crystal-cavern-01": 126, "thunder-plateau-01": 300, "embercliff-flats-01": 252, "whitecrown-glacier-01": 336, "ironwhorl-quarry-01": 290, "spirit-wreck-01": 252,
+  "crystal-cavern-01": 126, "thunder-plateau-01": 300, "embercliff-flats-01": 252, "whitecrown-glacier-01": 336, "cloudwing-ridge-01": 336, "ironwhorl-quarry-01": 290, "spirit-wreck-01": 252,
   "frostglass-basin-01": 300, "shadowveil-pavilion-01": 278,
   "pollen-bells-01": 243, "wind-rise-01": 218, "bell-pines-01": 287, "moon-mirror-01": 252, "plum-ridge-01": 316, "sun-ruins-01": 246, "wildwood-01": 464,
 };

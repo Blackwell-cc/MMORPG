@@ -1,0 +1,33 @@
+{
+  "total": 336,
+  "packCount": 39,
+  "packMembers": 149,
+  "singles": 113,
+  "pairs": 37,
+  "perSpecies": [
+    62,
+    59,
+    59,
+    56,
+    53,
+    47
+  ],
+  "profiles": 20,
+  "reserved": [
+    {
+      "x": 6371,
+      "y": 6124
+    }
+  ],
+  "boss": {
+    "x": 8949,
+    "y": 3962,
+    "rx": 1000,
+    "ry": 690
+  },
+  "spawn": {
+    "x": 6091,
+    "y": 6124,
+    "clearRadius": 175
+  }
+}

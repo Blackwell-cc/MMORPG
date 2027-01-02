@@ -191,7 +191,7 @@ export function itemCardData(line: ItemCardLine, ctx: ItemCardContext): ItemCard
   const mine = ctx.equipmentClass;
   card.tags = [
     { text: T.level(level), bad: ctx.level !== undefined && ctx.level < level },
-    { text: def.itemTypeId.startsWith("wc-lion-")?"Lion Knight":def.itemTypeId.startsWith("wc-drake-")?"Drake Ranger":def.itemTypeId.startsWith("ec-berserker-")?"Berserker":def.itemTypeId.startsWith("sv-assassin-")?"Shadow Fang · สายพิษ":roles.length === CLASSES.length ? T.anyClass : roles.map((c) => T.classes[c]).join(" · "), bad: mine !== undefined && mine !== "hunter-trainee" && !allowsEquipment(def, mine) },
+    { text: def.itemTypeId.startsWith("cw-gale-")?"Gale Dancer":def.itemTypeId.startsWith("cw-thunder-")?"Thunderstone Mage":def.itemTypeId.startsWith("wc-lion-")?"Lion Knight":def.itemTypeId.startsWith("wc-drake-")?"Drake Ranger":def.itemTypeId.startsWith("ec-berserker-")?"Berserker":def.itemTypeId.startsWith("sv-assassin-")?"Shadow Fang · สายพิษ":roles.length === CLASSES.length ? T.anyClass : roles.map((c) => T.classes[c]).join(" · "), bad: mine !== undefined && mine !== "hunter-trainee" && !allowsEquipment(def, mine) },
   ];
   const base: Bonus = gearBonusOf(id) ?? {};
   const forge: Bonus = forgeBonusOf(id, line.forgeLevel) ?? {};

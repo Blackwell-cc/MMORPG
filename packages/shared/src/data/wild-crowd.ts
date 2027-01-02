@@ -2042,9 +2042,11 @@ function rosterOf(mapId: string, map: WildCrowdMap, loose: readonly CrowdSite[])
  * packed = วางเป็นฝูงแล้ว: ทั้งฝูงกลับมาพร้อมกัน ตัวเดี่ยวและคู่ (def.loose) กลับมาเอง (pack-return.ts)
  * band = ป้ายเลเวลของแมพ · entrance = ประตูที่ใช้นับ "เดินถึง" เหมือน WildCrowdMap
  */
+import {cloudwingPopulation} from "./cloudwing-population.ts";
 import {whitecrownPopulation} from "./whitecrown-population.ts";
 import {embercliffPopulation} from "./embercliff-population.ts";
 export const NATIVE_CROWD: Readonly<Record<string, { band: readonly [number, number]; entrance: string; packed?: boolean; plans: () => { id: string; def: MonsterTypeDef; home: Point }[] }>> = {
+  "cloudwing-ridge-01": {band:[50,64], entrance:"pines-south", packed:true, plans:cloudwingPopulation},
   "whitecrown-glacier-01": {band:[60,75], entrance:"winterstorm-south", packed:true, plans:whitecrownPopulation},
   "embercliff-flats-01": {band:[47,58], entrance:"thunder-east", packed:true, plans:embercliffPopulation},
   "jadecrag-valley-01": { band: [43, 53], entrance: "bell-pines-west", packed: true, plans: jadecragPopulation },

@@ -750,5 +750,9 @@
  },
  "ใช้กับโจมตีปกติเท่านั้น · STR +1 → ATK +1 · สกิลใช้ MATK": "Normal attacks only · STR +1 → ATK +1 · Skills use MATK",
  "ขวาน · มือหลัก": "Axe · Main Hand",
- "ขวาน · มือรอง": "Axe · Off Hand"
+ "ขวาน · มือรอง": "Axe · Off Hand",
+ "ถุงมือเวท · มือหลัก": "Magic Gauntlet · Main Hand",
+ "ศิลารูน · มือรอง": "Rune Focus · Off Hand",
+ "ธาตุเด่น · ลม ดิน และน้ำ": "Elements · Wind, Earth and Water",
+ "มอนสเตอร์ 6 ชนิด Lv.50–64 · ลานบอสสำรอง": "6 monster species Lv.50–64 · Reserved boss arena"
 }
