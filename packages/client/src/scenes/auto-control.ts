@@ -20,6 +20,7 @@ import { autoSkillOk, distance, huntSupplies, autoChoice, canHunt, huntOrder, hu
 import { AutoCoins } from "../logic/auto-coins.ts";
 import { HEAL_SKILLS } from "@upclass/shared/data/class-books.ts";
 import { BuffClock, dueBuff, dueHeal, healWalk, HEAL_WALK_ID, instantBuff, type Friend } from "../logic/auto-buff.ts";
+import { isSoulSkill, soulReach } from "../logic/soul-cast.ts";
 import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../logic/skill-turns.ts";
 import { keepPhase, type LootPhase } from "../logic/auto-loot-after.ts";
 import { CONTACT_RADIUS } from "../logic/walk-pickup.ts";
@@ -599,9 +600,11 @@ export class AutoControl {
     this.turnsOwner();
     const turnScene = {turns:this.turns,now,mp,maxMp,basic:c.basic,cost:(id:string)=>skillMpOf(id,ranks),
       cooled:(id:string)=>ranged ? h.rangedSkillReady(id) || h.offCooldown(id) : h.available(skillMoveOf(id))};
+    // (G12.48) Soul Binder: ท่าไม่มีในตารางท่าดาบ ความพร้อม (คูลดาวน์ วิญญาณ) มาจากห้อง ระยะของแต่ละท่าต่างกัน
     let ready = skillsInTurn(skills, turnScene).flatMap(id => {
       // Archer และ Mage: ความพร้อมตัดสินที่ฉาก (ระยะตัดสินใน huntOrder ด้วยระยะยิงเดียวกับตีธรรมดา)
       if (ranged) return h.rangedSkillReady(id) ? [{id,reach:Number.POSITIVE_INFINITY}] : [];
+      if (isSoulSkill(id)) return h.available(id) ? [{id,reach:soulReach(id)}] : [];
       // (G2.12) สกิล Novice: ฟันฉับ/โล่ผลัก ส่งและเล่นเป็นท่าเดิม มานาตามตาราง Novice
       const moveId = skillMoveOf(id);
       const move = moveForClass(getMove(moveId), !!me.novice);
@@ -677,7 +680,7 @@ export class AutoControl {
     // (G12.36) ฮีลหรือบัฟที่ถึงเวลาแต่มานาไม่พอ: ไม่ให้ท่าโจมตีกินมานาก่อน ตีธรรมดาระหว่างรอ
     this.buffRoom();
     const buffs = buffsInTurn(autoBuffs(c,h.potions.slots.entries(),ranks), skills, turnScene);
-    const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id),clock:this.buffs};
+    const care = {now,serverNow,me,mp,rank:(id:string)=>autoSkillRank(id,ranks),ready:(id:string)=>h.offCooldown(id) && (!isSoulSkill(id) || h.available(id)),clock:this.buffs};
     if (order.kind === "attack" && order.skill) {
       const rich = {...care,mp:Number.POSITIVE_INFINITY,foe:distance(me,order.target)};
       const heal = dueHeal(buffs, rich, c.hp)?.skill;

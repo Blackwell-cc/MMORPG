@@ -8,7 +8,7 @@ import { register } from "node:module";
 globalThis.Path2D ??= class { moveTo() {} lineTo() {} bezierCurveTo() {} quadraticCurveTo() {} arc() {} ellipse() {} closePath() {} rect() {} addPath() {} } as unknown as typeof Path2D;
 register("data:text/javascript," + encodeURIComponent([
   "const PICTURE = ['.png', '.webp', '.jpg', '.jpeg', '.svg'];",
-  "export async function resolve(s, c, next) { const b = s.split('?')[0]; if (b === 'phaser') return { shortCircuit: true, url: 'upclass-phaser:' }; if (PICTURE.some((e) => b.endsWith(e))) return { shortCircuit: true, url: 'upclass-picture:' + b }; return next(s, c); }",
+  "export async function resolve(s, c, next) { const b = s.split('?')[0]; if (b === 'phaser') return { shortCircuit: true, url: 'upclass-phaser:' }; if (b.endsWith('.css')) return { shortCircuit: true, url: 'data:text/javascript,' }; if (PICTURE.some((e) => b.endsWith(e))) return { shortCircuit: true, url: 'upclass-picture:' + b }; return next(s, c); }",
   "export async function load(u, c, next) { if (u === 'upclass-phaser:') return { shortCircuit: true, format: 'module', source: 'const any = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === \"prototype\" ? t.prototype : any, apply: () => any, construct: () => ({}) }); export default any;' }; if (u.startsWith('upclass-picture:')) return { shortCircuit: true, format: 'module', source: 'export default ' + JSON.stringify(u.slice(16)) }; const r = await next(u, c); return u.includes('/client/src/') && r.format === 'module' && r.source ? { ...r, source: 'import.meta.env ??= { BASE_URL: \"/\" };' + r.source } : r; }",
 ].join("\n")));
 

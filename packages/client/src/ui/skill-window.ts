@@ -312,7 +312,7 @@ export class SkillWindow {
     } else if (this.archer) this.archer.frame.hidden = true;
     if(this.growth?.jobId==="soul-binder"){
       this.frame.hidden=true;
-      soulPlayer.show(this.stage,()=>this.close(),this.growth,r=>this.actions?.learnSkills?.(r)??false);
+      soulPlayer.show(this.stage,()=>this.close(),this.growth,r=>this.actions?.learnSkills?.(r)??false,(id,e)=>this.deps.beginSkillDrag?.(id,e));
     }
     this.opened = true;
     this.root.hidden = false;

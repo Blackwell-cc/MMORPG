@@ -21,13 +21,14 @@ import { NOVICE_BREATH } from "@upclass/shared/rules/novice-skills.ts";
 import { BuffClock, dueBuff, dueHeal, instantBuff } from "../src/logic/auto-buff.ts";
 import type { HotbarLayout } from "../src/logic/hotbar-items.ts";
 import { skillMoveOf, skillMpOf } from "../src/logic/novice-tree.ts";
+import { isSoulSkill, soulBusyMs, soulReach } from "../src/logic/soul-cast.ts";
 import { buffsInTurn, saveForAid, skillsInTurn, SkillTurns } from "../src/logic/skill-turns.ts";
 
 const STEP = 140;
 const TIME = 90_000;
 const RANGED: readonly NoviceClass[] = ["mage", "cleric", "archer"];
 const keyOf = (id: string) => trialMageCooldownId(skillMoveOf(id));
-const durationOf = (id: string, rank: number) => trialMageAttack(id, rank)?.move.durationMs ?? getMove(skillMoveOf(id))?.durationMs ?? ARCHER_BASIC.durationMs;
+const durationOf = (id: string, rank: number) => isSoulSkill(id) ? soulBusyMs(id) : trialMageAttack(id, rank)?.move.durationMs ?? getMove(skillMoveOf(id))?.durationMs ?? ARCHER_BASIC.durationMs;
 
 interface Plan { level: number; rank?: number; config?: Partial<AutoChoice>; potions?: boolean; time?: number; hp?: (now: number) => number; turns?: SkillTurns }
 
@@ -68,7 +69,7 @@ function fight(job: NoviceClass, plan: Plan) {
     }
     if (now < busy) { idleFrom = now; continue; }
     const scene = { turns, now, mp, maxMp, basic: config.basic, cost: (id: string) => skillMpOf(id, ranks), cooled: cooled(now) };
-    const reach = (id: string) => RANGED.includes(job) ? Infinity : skillReach(getMove(skillMoveOf(id))!);
+    const reach = (id: string) => RANGED.includes(job) ? Infinity : isSoulSkill(id) ? soulReach(id) : skillReach(getMove(skillMoveOf(id))!);
     let ready = skillsInTurn(huntingSkills(config, slots, ranks), scene).map((id) => ({ id, reach: reach(id) }));
     const decide = () => huntOrder({ me, anchor: me, config, mage: job === "mage" || job === "cleric", archer: job === "archer", ...(job === "assassin" ? { melee: KNIFE_HOLD.auto } : {}),
       mobs: [mob], drops: [], ready, focus: "m", avoid: () => false, clear: () => true });

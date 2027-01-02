@@ -1,4 +1,3 @@
-import * as soulPlayer from "../art/soul/player.mjs";
 import * as PathFX from "../art/world/archer-ii-fx.mjs";
 import { GUILD_ACTION, GUILD_NOTICE, GUILD_PROGRESS, GUILD_RESULT, GUILD_STATE, type GuildAction, type GuildNotice, type GuildProgress, type GuildSnapshot, type GuildResult } from "@upclass/shared/guild.ts";
 import { C2S as ForgeC2S, S2C as ForgeS2C } from "@upclass/shared";
@@ -37,6 +36,7 @@ import { LEVEL30_GIFT_MESSAGE, type Level30GiftView } from "@upclass/shared/data
 import { CLASS_PATH_MESSAGE, type ClassPathView } from "@upclass/shared/data/class-path-quest.ts";
 import { MAIN_QUEST_ACTION, MAIN_QUEST_STATE, MAIN_QUEST_RESULT, type MainQuestAction, type MainQuestView, type MainQuestResult } from "@upclass/shared/data/main-quests.ts";
 import { SURVEY_STARTED, type SurveyStarted } from "@upclass/shared/data/survey.ts";
+import { handRoom } from "./room-hook.ts";
 import { TUTORIAL_CONFIRM_MESSAGE, TUTORIAL_MESSAGE, TUTORIAL_RESULT_MESSAGE, type TutorialConfirmMessage, type TutorialEvent, type TutorialResult } from "./tutorial-protocol.ts";
 import {
   RECONNECT_WINDOW_SECONDS,
@@ -879,7 +879,7 @@ export class ColyseusLink implements GameLink {
     room.onStateChange(() => {
       if (this.room === room) this.emitter.emit("fieldPatch");
     });
-    soulPlayer.connect(room);
+    handRoom(room);
     room.onMessage(MAIN_QUEST_STATE, (e: MainQuestView) => this.emitter.emit("mainQuest", e));
     // (G10.65) คุยกับครูนาเดียแล้วหรือยัง (เควสเลือกเส้นทางอาชีพ)
     room.onMessage(CLASS_PATH_MESSAGE, (e: ClassPathView) => this.emitter.emit("classPath", e));

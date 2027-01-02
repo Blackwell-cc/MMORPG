@@ -1,0 +1,130 @@
+// (G12.48 G15.89 แชมป์ 2 ม.ค. 2027) เล่น Soul Binder ในเบราว์เซอร์จริง: แถบสกิลกลาง ปุ่มเลขดื่มยา AUTO ใช้ครบทุกท่า จอคอมและมือถือ
+//   (packages/client) node ../../node_modules/vite/bin/vite.js --port 5290 --strictPort --host 127.0.0.1
+//   node --import tsx tools/e2e/soul-binder-play.mts [--client http://127.0.0.1:5290] [--size 1366x768] [--secs 75] [--out <folder>]
+// เซฟชั่วคราวในเครื่อง เงียบเสมอ ถือล็อกเบราว์เซอร์กลาง
+import { randomUUID } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { DatabaseSync } from "node:sqlite";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { castableSkills, CLASS_SKILLS } from "@upclass/shared/data/class-books.ts";
+import { ITEM } from "@upclass/shared/data/items.ts";
+import { EXP_TO_NEXT } from "@upclass/shared/data/progression.ts";
+import { wildCrowdPlans } from "@upclass/shared/data/wild-crowd.ts";
+import { playerNameKey } from "@upclass/shared/rules/player-name.ts";
+import { createServer } from "../../packages/server/src/app.ts";
+import { setNoviceMode } from "../../packages/server/src/growth/novice-mode.ts";
+import { createDurableServices } from "../../packages/server/src/persistence/index.ts";
+import { applyServerSwitches, serverSwitchesFromEnv } from "../../packages/server/src/server-switches.ts";
+import { freePort } from "../../packages/server/test/rooms/boot-free-port.ts";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const opt = (name: string, or: string) => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? or : process.argv[i + 1]!; };
+const CLIENT = opt("client", "http://127.0.0.1:5290"), SECS = Number(opt("secs", "75")), LEVEL = Number(opt("level", "40")), LOCK = "D:/upclass-tmp/browser.lock";
+const MAP = opt("map", "plum-ridge-01"), JOB = "soul-binder", [W, H] = opt("size", "1366x768").split("x").map(Number) as [number, number], touch = W < 900;
+if (/:5173|:2567|:809\d|:8080/.test(CLIENT)) throw new Error("พอร์ตของเจ้าของหรือเกมจริง");
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const grab = () => { try { mkdirSync(LOCK); return true; } catch { return false; } };
+while (!grab()) await sleep(1000);
+writeFileSync(join(LOCK, "who"), `lead soul-binder-play ${new Date().toISOString()}`);
+process.on("exit", () => rmSync(LOCK, { recursive: true, force: true }));
+const temp = mkdtempSync(join(tmpdir(), "soul-play-")), file = join(temp, "save.sqlite"), out = opt("out", join(temp, "shots"));
+mkdirSync(out, { recursive: true });
+let failed = 0;
+const check = (what: string, ok: boolean, more: unknown = "") => { if (!ok) failed++; console.log(ok ? "ok  " : "FAIL", what, JSON.stringify(more)); };
+
+applyServerSwitches(serverSwitchesFromEnv());
+setNoviceMode(true);
+const services = createDurableServices(file) as any, rooms: any[] = [];
+const server = createServer(services, { wrapRoom: ((Base: any) => class extends Base { async onCreate(o: unknown) { await super.onCreate(o); rooms.push(this); } }) as any });
+const port = await freePort();
+await server.listen(port, "127.0.0.1");
+
+// แถบที่จัดเอง: ไม่เรียงแบบเดิมของอาชีพ และมียาที่ช่อง 2
+const skills = castableSkills(JOB as never).map((s) => s.id), order = [...skills].reverse();
+const KEYS = ["1", "3", "4", "5", "6", "7", "8", "9", "0", "p1", "p2"];
+const key = randomUUID(), name = "SoulTester", now = Date.now();
+const { playerId } = await services.save.loadOrCreatePlayer(key, name);
+await services.save.applyKillReward({ playerId, rewardId: "level", expGained: EXP_TO_NEXT.slice(0, LEVEL - 1).reduce((a, b) => a + b, 0), newLevel: LEVEL, newExp: 0 });
+if (!(await services.save.changeFirstClass({ playerId, jobId: JOB, level: LEVEL } as never)).ok) throw new Error("เปลี่ยนอาชีพไม่ได้");
+const db = new DatabaseSync(file, { timeout: 5000 });
+db.prepare("UPDATE players SET name_chosen=1, name_key=?, job_level=40, int_added=60, vit_added=30 WHERE player_id=?").run(playerNameKey(name), playerId);
+db.prepare("DELETE FROM skill_ranks WHERE player_id=?").run(playerId);
+for (const s of (CLASS_SKILLS as any)[JOB].book.values()) db.prepare("INSERT INTO skill_ranks(player_id,skill_id,learned,updated_at) VALUES(?,?,?,?)").run(playerId, s.id, Math.min(5, s.maxRank), now);
+for (const r of ["class-skills:from-zero:v1"]) db.prepare("INSERT OR IGNORE INTO applied_rewards(player_id,reward_id,exp_gained,applied_at) VALUES(?,?,0,?)").run(playerId, r, now);
+for (const type of [ITEM.hpPotionS, ITEM.mpPotionS]) db.prepare("INSERT INTO item_stacks(stack_id,player_id,item_type_id,qty,created_at) VALUES(?,?,?,?,?)").run(randomUUID(), playerId, type, 99, now);
+const layout = { ...Object.fromEntries(order.map((id, i) => [KEYS[i]!, { kind: "skill", id }])), "2": { kind: "item", id: ITEM.hpPotionS } };
+db.prepare("INSERT OR REPLACE INTO player_hotbars(player_id,layout,saved_at) VALUES(?,?,?)").run(playerId, JSON.stringify(layout), now);
+const homes = (wildCrowdPlans(MAP) as any[]).map((p) => p.home as { x: number; y: number });
+const beside = (h: { x: number; y: number }) => homes.filter((o) => Math.hypot(o.x - h.x, o.y - h.y) < 260).length;
+const at = homes.reduce((a, b) => (beside(b) > beside(a) ? b : a));
+await services.save.setLastMap(playerId, MAP, { x: Math.round(at.x), y: Math.round(at.y) });
+
+const { chromium } = createRequire(import.meta.url)(process.env.UPCLASS_PLAYWRIGHT_MODULE ?? "playwright");
+const browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio", "--use-angle=d3d11", "--ignore-gpu-blocklist"] });
+const live = () => rooms.flatMap((r) => [...(r.runtimes?.values() ?? [])].map((rt: any) => ({ room: r, rt }))).filter((x) => x.rt.playerId === playerId).at(-1)!;
+/** ห้องจดทุกครั้งที่ร่ายสำเร็จ: คูลดาวน์ของท่านั้นเลื่อนไป */
+const casts: Record<string, number> = {}; const last: Record<string, number> = {}; let attacks = 0;
+const watch = setInterval(() => {
+  const x = live(); if (!x) return;
+  const o = [...(x.room.soul?.owners?.values?.() ?? [])].find((v: any) => v.playerId === playerId || v.rt === x.rt) as any;
+  for (const [id, t] of Object.entries((o?.ready ?? {}) as Record<string, number>)) { if (last[id] !== undefined ? t > last[id]! : t > 0) casts["soul." + id] = (casts["soul." + id] ?? 0) + 1; last[id] = t; }
+}, 20);
+try {
+  const page = await (await browser.newContext({ viewport: { width: W, height: H }, ...(touch ? { isMobile: true, hasTouch: true } : {}) })).newPage();
+  page.setDefaultTimeout(40_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e: Error) => errors.push(e.message));
+  await page.addInitScript({ content: `globalThis.__name=(f)=>f;localStorage.setItem(${JSON.stringify("upclass.playerKey." + name)},${JSON.stringify(key)});
+    globalThis.__sent=[];const t=setInterval(()=>{const l=globalThis.__upclass?.scene?.link;if(!l||l.__seen)return;l.__seen=1;const f=l.sendAttack.bind(l);l.sendAttack=(m)=>{const ok=f(m);__sent.push([m.kind,m.skillId??"",!!ok]);return ok}},5);` });
+  const shot = (what: string) => page.screenshot({ path: join(out, `${W}x${H}-${what}.png`) });
+  await page.goto(`${CLIENT}/?${new URLSearchParams({ mute: "1", slot: name, name, port: String(port), ...(touch ? { touch: "1" } : {}) })}`, { timeout: 120_000 });
+  await page.waitForFunction("globalThis.__upclass?.view()?.status==='connected'&&!!__upclass.scene.selfPos()&&!__upclass.scene.arrival", undefined, { timeout: 90_000 });
+  await sleep(2500);
+  for (let i = 0; i < 4 && await page.locator(".un-window .un-go").count(); i++) { await page.locator(".un-window .un-go").first().click(); await sleep(500); }
+  await shot("1-bar");
+  // ที่เห็นบนแถบ = ที่กดแล้วออก
+  const bar = await page.evaluate(`[...document.querySelectorAll(".ahud-hit[data-key]")].map(c=>[c.dataset.key,__upclass.scene.hotbar.skillAt(c.dataset.key)??__upclass.scene.hotbar.slots.get?.(c.dataset.key)?.id??null])`) as [string, string | null][];
+  check("the bar shows the arranged layout", bar.filter(([k, id]) => id?.startsWith("soul.") && (layout as any)[k]?.id === id).length >= 5, bar);
+  const press = async (k: string) => {
+    if (touch) { const b = await page.evaluate(`(()=>{const c=document.querySelector('.ahud-hit[data-key="${k}"]'),r=c?.getBoundingClientRect();return r&&{x:r.x+r.width/2,y:r.y+r.height/2}})()`) as any; if (b) await page.touchscreen.tap(b.x, b.y); }
+    else await page.keyboard.press(k);
+  };
+  const hp = () => live().rt.state.hp as number;
+  live().rt.state.hp = Math.round(live().rt.state.maxHp * 0.3);
+  const before = hp(), qty = () => (db.prepare("SELECT SUM(qty) q FROM item_stacks WHERE player_id=? AND item_type_id=?").get(playerId, ITEM.hpPotionS) as any).q as number, had = qty();
+  await press("2"); await sleep(1200);
+  check("key 2 drinks the potion placed there", qty() === had - 1 || hp() > before * 1.2, { before, after: hp(), had, now: qty() });
+  live().rt.state.hp = live().rt.state.maxHp; live().rt.mp = 9999;
+  for (const k of ["1", "3", "4"]) {
+    await page.evaluate("__sent.length=0"); await press(k); await sleep(1500);
+    const sent = (await page.evaluate("__sent") as any[]).map((m) => m[1]).filter((s) => s.startsWith("soul."));
+    check(`slot ${k} casts what it shows`, sent[0] === (layout as any)[k].id, { shows: (layout as any)[k].id, sent });
+  }
+  // AUTO: ทุกท่าที่เรียนต้องออก
+  const heal = setInterval(() => { const x = live(); if (x) { x.rt.state.hp = x.rt.state.maxHp; } }, 100);
+  await page.evaluate("__sent.length=0"); for (const k of Object.keys(casts)) delete casts[k];
+  if (touch) await page.locator("[data-touch=auto]").first().tap(); else await page.keyboard.press("z");
+  await sleep(1000);
+  check("AUTO is on", await page.evaluate("__upclass.scene.auto.active") === true);
+  for (let t = 0; t < SECS; t += 5) { await sleep(5000); if (t === 15) await shot("2-auto"); }
+  await shot("3-auto");
+  const sent = await page.evaluate("__sent") as [string, string, boolean][], count: Record<string, number> = {};
+  for (const [kind, id] of sent) count[id || kind] = (count[id || kind] ?? 0) + 1;
+  check("AUTO casts every learned skill", skills.every((id) => count[id]), { asked: count, room: casts, never: skills.filter((id) => !count[id]) });
+  check("AUTO stayed on", await page.evaluate("__upclass.scene.auto.active") === true);
+  const warn = await page.evaluate(`[...document.querySelectorAll(".ahud-notices *")].map(e=>e.textContent).slice(0,6)`);
+  check("the page had no errors", errors.length === 0, errors.slice(0, 4));
+  console.log("notices", JSON.stringify(warn));
+  clearInterval(heal);
+  if (!touch) { // เปิดหน้าต่างสกิลแล้ว AUTO ยังทำงาน
+    await page.keyboard.press("k"); await sleep(800); await shot("4-skills");
+    await page.evaluate("__sent.length=0"); await sleep(8000);
+    check("AUTO keeps casting with the skill page open", (await page.evaluate("__sent") as any[]).some((m) => String(m[1]).startsWith("soul.")));
+  }
+} catch (e) { failed++; console.log("FAIL", String(e).slice(0, 500)); }
+clearInterval(watch);
+await browser.close();
+console.log("pictures", out, failed ? `SOUL_FAILED ${failed}` : "SOUL_OK");
+process.exit(failed ? 1 : 0);

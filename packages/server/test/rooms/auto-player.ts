@@ -28,6 +28,7 @@ import { setNoviceMode } from "../../src/growth/novice-mode.ts";
 import { createDurableServices } from "../../src/persistence/index.ts";
 import { configureFieldRoom, resetFieldRoomConfig } from "../../src/rooms/config.ts";
 import type { FieldRoom } from "../../src/rooms/FieldRoom.ts";
+import { order as soulOf } from "../../src/rooms/soul/index.mjs";
 import { geodeFor, cobraFor, marshalFor, bellFor, bastionFor, dewdropFor, glasswingFor, twinpineFor, calendarFor, type OakBrain } from "../../src/rooms/oakheart.ts";
 import { bootFreePort } from "./boot-free-port.ts";
 import { newRequestId, until, watch } from "./helpers.ts";
@@ -45,6 +46,7 @@ class Store {
   getItem(k: string) { return this.rows.get(k) ?? null; }
   setItem(k: string, v: string) { this.rows.set(k, v); }
 }
+const { byId: soulPlan } = (await import("@upclass/shared/data/soul-plan.mjs" as string)) as { byId: Record<string, { cost: number }> };
 const client = (f: string) => import(new URL(`../../../client/src/${f}.ts`, import.meta.url).href) as Promise<any>;
 
 export interface Build { level: number; job: NoviceClass; stats: Record<string, number>; skills: Record<string, number>; gear: [string, string][] }
@@ -128,10 +130,13 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
   let bag: any[] = await services.save.getInventory(playerId);
   const actors = new Map<string, string>();
   // ห้องส่งอะไรถึงคนนี้บ้าง (ผลใช้ของ กระเป๋า คำปฏิเสธ)
-  let auto: any;
+  let auto: any, soulSeen: any;
+  const { isSoulSkill, soulCastNow, soulReady } = await client("logic/soul-cast");
   const send = seat.send.bind(seat), lastSkill = new Map<string, string>();
   seat.send = (type: any, msg: any, ...rest: any[]) => {
     if (type === S2C.inventory) bag = msg.stacks ?? msg.items;
+    // (G12.48) ทางเดียวกับ art/soul/player.mjs: คูลดาวน์ของท่าเลื่อนไป = เพิ่งร่ายสำเร็จ
+    if (type === "soul:state") { for (const id of soulCastNow(soulSeen, msg)) auto?.acted({ moveId: id, resolvesAt: msg.t }); soulSeen = structuredClone(msg); }
     if (type === S2C.useItemResult) { if (msg.ok) log.potions[msg.itemTypeId] = (log.potions[msg.itemTypeId] ?? 0) + 1; }
     if (type === S2C.rejected) { const k = `${lastSkill.get(msg.requestId) ?? "?"}: ${msg.reason}`; log.rejected[k] = (log.rejected[k] ?? 0) + 1; const id = lastSkill.get(msg.requestId); if (id && id !== "basic") auto?.refused(id, msg.reason); }
     return send(type, msg, ...rest);
@@ -161,10 +166,12 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
     return true;
   };
   let lastFire = clock();
+  const soulCost = (id: string) => soulPlan[id.slice(5)]?.cost ?? 0;
   const mpOk = (id: string) => rt().growth.mp >= (trialMageAttack(id, ranks[id])?.mp ?? skillOf(id)?.mpCost ?? 0);
   const selfBuffReady = (id: string) => { const s = rt().state; return (id === ROOTS.id ? s.rootsReadyAt : id === BURST.id ? s.burstReadyAt : s.wingReadyAt) <= clock(); };
   const cooled = (id: string): boolean => {
     const r = rt(), t = clock();
+    if (isSoulSkill(id)) return soulReady(id, soulCost(id), soulOf(r), t);
     if (classOfSkill(id) === "cleric") return (clericReady.get(id) ?? 0) <= t;
     if (id === WING.id || id === BURST.id || id === ROOTS.id) return selfBuffReady(id);
     return (r.skillReadyAt.get(trialMageCooldownId(id)) ?? r.skillReadyAt.get(skillMoveOf(id)) ?? 0) <= t;
@@ -229,7 +236,7 @@ async function enter(a: Arena, build: Build, name: string, at: Spot, opt: { bag?
       void Promise.resolve((room as any).messages[C2S.useItem](seat, { requestId: newRequestId("u"), itemTypeId: item })).finally(() => { using = false; });
     } },
     read: () => ({ state: (room as any).state, me: rt()?.state, ranks, bag, mp: rt()?.growth.mp, maxMp: rt()?.growth.maxMp ?? 0, connected: true, blocked: false, serverNow: clock() }),
-    available: (id: string) => (rt().skillReadyAt.get(id) ?? 0) <= clock() + 80,
+    available: (id: string) => isSoulSkill(id) ? cooled(id) : (rt().skillReadyAt.get(id) ?? 0) <= clock() + 80,
     rangedSkillReady: rangedReady, offCooldown: cooled, feet: () => rt()?.state && { x: rt().state.x, y: rt().state.y }, requested: (id: string) => asked.has(id),
     castBusy: () => clock() < castUntil, cancel: () => { walk.cancel("replaced", undefined, clock()); route = undefined; }, act,
   });

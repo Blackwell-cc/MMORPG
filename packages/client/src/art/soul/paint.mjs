@@ -77,7 +77,6 @@ export function portal(c,x,y,t,r,calm){
 import sheet from './skeleton-b.png?url'
 const art=new Image()
 art.src=sheet
-await art.decode()
 const parts={
  head:[89,66,465,447,305,486],
  chest:[792,54,305,548,939,365],
@@ -85,6 +84,8 @@ const parts={
  boot:[756,801,349,308,890,1090]
 }
 function piece(c,part,x,y,height,angle=0){
+ // (G18.169) The page opens without this picture; the soldier appears once it has arrived.
+ if(!art.naturalWidth)return
  const [sx,sy,w,h,ax,ay]=part,k=height/h
  c.save()
  c.translate(x,y);c.rotate(angle)
